@@ -15,7 +15,7 @@ public class Song {
     private Long id;
 
     @jakarta.persistence.Column(unique = true)
-    private Long itunesTrackId; // iTunes Unique ID
+    private Long itunesTrackId; // iTunes에서 제공하는 곡 고유 ID
 
     private String artist;
     private String title;

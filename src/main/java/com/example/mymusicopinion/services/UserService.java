@@ -73,7 +73,7 @@ public class UserService {
 
     @Transactional
     public UserResponseDto updateUserInfo(User user, UserUpdateRequestDto requestDto) {
-        // Reload user from DB to ensure persistent state
+        // 수정 전에 현재 사용자 정보를 다시 조회한다.
         User persistentUser = userRepository.findById(user.getId()).orElseThrow(
                 () -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));
 

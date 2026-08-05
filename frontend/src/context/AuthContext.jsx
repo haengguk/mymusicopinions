@@ -7,7 +7,7 @@ export const AuthProvider = ({ children }) => {
     const [loading, setLoading] = useState(true)
 
     useEffect(() => {
-        // Check for token on mount
+        // 새로고침 뒤에도 로그인 상태를 복원한다.
         const token = localStorage.getItem('token')
         const username = localStorage.getItem('username')
 

@@ -32,7 +32,7 @@ public class MusicController {
     @GetMapping("/youtube-video")
     public ResponseEntity<String> getYoutubeVideoId(@RequestParam("term") String term) {
         String videoId = youtubeService.searchVideoId(term);
-        // Return JSON: { "videoId": "..." }
+        // 프론트에서 필요한 videoId만 내려준다.
         if (videoId != null) {
             return ResponseEntity.ok("{\"videoId\": \"" + videoId + "\"}");
         } else {

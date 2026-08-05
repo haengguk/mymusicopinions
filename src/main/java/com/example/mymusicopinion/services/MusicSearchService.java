@@ -83,7 +83,7 @@ public class MusicSearchService {
                 }
             }
         } catch (Exception e) {
-            // ignore
+            // 통계 병합이 실패해도 외부 검색 결과는 그대로 반환한다.
         }
 
         return results;

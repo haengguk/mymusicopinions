@@ -11,7 +11,7 @@ import lombok.Setter;
 @Setter
 public class ReviewRequestDto {
 
-    // Song Info (for creation)
+    // 곡이 아직 없을 때 저장할 정보
     @NotNull
     private Long itunesTrackId;
     private String title;
@@ -21,7 +21,7 @@ public class ReviewRequestDto {
     private int releaseYear;
     private String genre;
 
-    // Review Info
+    // 리뷰 내용
     @Min(1)
     @Max(5)
     private int rating;

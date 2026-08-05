@@ -27,7 +27,7 @@ public class Post {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    private String category = "FREE"; // FREE or RECOMMEND
+    private String category = "FREE"; // 자유글 또는 추천글
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "song_id")

@@ -2,6 +2,7 @@ package com.example.mymusicopinion.services;
 
 import com.example.mymusicopinion.dto.PostCommentRequestDto;
 import com.example.mymusicopinion.exceptions.BadRequestException;
+import com.example.mymusicopinion.exceptions.ForbiddenException;
 import com.example.mymusicopinion.exceptions.ResourceNotFoundException;
 import com.example.mymusicopinion.models.Post;
 import com.example.mymusicopinion.models.PostComment;
@@ -43,10 +44,7 @@ public class PostCommentService {
         comment.setComment(postCommentRequestDto.getComment());
         comment.setUser(user);
 
-        post.setCommentCount(post.getCommentCount() + 1); // 댓글 수 증가
-        // postRepository.save(post); // Transactional이 없으면 명시적 저장 필요하지만, 여기선
-        // postCommentRepository.save와 별개이므로 저장 권장.
-        // 또는 메서드에 @Transactional 추가
+        post.setCommentCount(post.getCommentCount() + 1);
 
         return postCommentRepository.save(comment);
     }
@@ -81,9 +79,12 @@ public class PostCommentService {
     }
 
     @org.springframework.transaction.annotation.Transactional
-    public PostComment updateComment(Long commentId, PostCommentRequestDto postCommentRequestDto) {
+    public PostComment updateComment(Long postId, Long commentId, PostCommentRequestDto postCommentRequestDto,
+            User user) {
         PostComment comment = postCommentRepository.findById(commentId)
                 .orElseThrow(() -> new ResourceNotFoundException("해당 댓글이 없습니다."));
+
+        validateComment(postId, comment, user);
 
         comment.setComment(postCommentRequestDto.getComment());
 
@@ -91,20 +92,27 @@ public class PostCommentService {
     }
 
     @org.springframework.transaction.annotation.Transactional
-    public void deleteComment(Long postId, Long commentId) {
+    public void deleteComment(Long postId, Long commentId, User user) {
         if (!postRepository.existsById(postId)) {
             throw new ResourceNotFoundException("해당 게시글이 없습니다.");
         }
 
         PostComment comment = postCommentRepository.findById(commentId)
                 .orElseThrow(() -> new ResourceNotFoundException("해당 댓글이 없습니다."));
-        if (!comment.getPost().getId().equals(postId)) {
-            throw new BadRequestException("해당 게시글의 댓글이 아닙니다.");
-        }
+        validateComment(postId, comment, user);
 
         Post post = comment.getPost();
         post.setCommentCount(Math.max(0, post.getCommentCount() - 1));
 
         postCommentRepository.deleteById(commentId);
+    }
+
+    private void validateComment(Long postId, PostComment comment, User user) {
+        if (!comment.getPost().getId().equals(postId)) {
+            throw new BadRequestException("해당 게시글의 댓글이 아닙니다.");
+        }
+        if (comment.getUser() == null || user == null || !comment.getUser().getId().equals(user.getId())) {
+            throw new ForbiddenException("댓글 작성자만 수정하거나 삭제할 수 있습니다.");
+        }
     }
 }

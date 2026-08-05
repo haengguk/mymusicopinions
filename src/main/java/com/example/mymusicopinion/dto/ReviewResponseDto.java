@@ -19,7 +19,7 @@ public class ReviewResponseDto {
     private String username;
     private int likeCount;
 
-    // Song Info
+    // 곡 정보
     private Long songId;
     private String songTitle;
     private String songArtist;

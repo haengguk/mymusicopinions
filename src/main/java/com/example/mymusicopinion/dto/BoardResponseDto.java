@@ -18,7 +18,7 @@ public class BoardResponseDto {
     private LocalDateTime createdAt;
     private String category;
 
-    // Song Info (Optional for List)
+    // 추천 게시글에만 포함되는 곡 정보
     private String songTitle;
     private String songImageUrl;
 
@@ -35,7 +35,7 @@ public class BoardResponseDto {
             dto.setSongImageUrl(post.getSong().getImageUrl());
         }
 
-        // commentCount needs to be set separately or via query
+        // 댓글 수는 조회 방식에 따라 별도로 채운다.
         return dto;
     }
 }

@@ -1,8 +1,11 @@
 package com.example.mymusicopinion.controllers;
 
+import com.example.mymusicopinion.dto.ReviewResponseDto;
 import com.example.mymusicopinion.dto.SongRequestDto;
+import com.example.mymusicopinion.dto.SongStatusResponseDto;
 import com.example.mymusicopinion.models.Review;
 import com.example.mymusicopinion.models.Song;
+import com.example.mymusicopinion.security.UserDetailsImpl;
 import com.example.mymusicopinion.services.ReviewService;
 import com.example.mymusicopinion.services.SongService;
 import jakarta.validation.Valid;
@@ -13,6 +16,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -67,7 +71,7 @@ public class SongController {
     }
 
     @GetMapping("/{id}/reviews")
-    public Page<com.example.mymusicopinion.dto.ReviewResponseDto> getReviewBySongPaged(
+    public Page<ReviewResponseDto> getReviewBySongPaged(
             @PathVariable("id") Long songId,
             @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
         return reviewService.getReviewBySongId(songId, pageable);
@@ -100,7 +104,7 @@ public class SongController {
     @PostMapping("/{id}/like")
     public ResponseEntity<Void> likeSong(
             @PathVariable("id") Long id,
-            @org.springframework.security.core.annotation.AuthenticationPrincipal com.example.mymusicopinion.security.UserDetailsImpl userDetails) {
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
         songService.toggleSongLike(id, userDetails.getUser());
         return ResponseEntity.ok().build();
     }
@@ -108,17 +112,17 @@ public class SongController {
     @PostMapping("/{id}/favorite")
     public ResponseEntity<Void> favoriteSong(
             @PathVariable("id") Long id,
-            @org.springframework.security.core.annotation.AuthenticationPrincipal com.example.mymusicopinion.security.UserDetailsImpl userDetails) {
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
         songService.toggleFavorite(id, userDetails.getUser());
         return ResponseEntity.ok().build();
     }
 
     @GetMapping("/{id}/status")
-    public ResponseEntity<com.example.mymusicopinion.dto.SongStatusResponseDto> getSongStatus(
+    public ResponseEntity<SongStatusResponseDto> getSongStatus(
             @PathVariable("id") Long id,
-            @org.springframework.security.core.annotation.AuthenticationPrincipal com.example.mymusicopinion.security.UserDetailsImpl userDetails) {
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
         if (userDetails == null) {
-            return ResponseEntity.ok(new com.example.mymusicopinion.dto.SongStatusResponseDto(false, false, false));
+            return ResponseEntity.ok(new SongStatusResponseDto(false, false, false));
         }
         return ResponseEntity.ok(songService.getSongStatus(id, userDetails.getUser()));
     }

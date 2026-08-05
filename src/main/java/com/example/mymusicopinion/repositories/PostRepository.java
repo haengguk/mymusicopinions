@@ -11,8 +11,4 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     Page<Post> findByCategory(String category, Pageable pageable);
 
     java.util.List<Post> findByUserOrderByCreatedAtDesc(User user);
-    // Page<Song> findByTitleContainingIgnoreCase(String title, Pageable pageable);
-    // Page<Song> findByArtistContainingIgnoreCase(String Artist, Pageable
-    // pageable);
-    // Page<Song> findByGenreIgnoreCase(String Genre, Pageable pageable);
 }

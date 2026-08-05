@@ -22,12 +22,12 @@ public class ItunesResponseDto {
         private String artistName;
         private String collectionName;
         private String trackName;
-        private String artworkUrl100; // 100x100 Image
-        private String previewUrl; // 30s preview
+        private String artworkUrl100; // 100x100 앨범 이미지
+        private String previewUrl; // 30초 미리듣기 주소
         private String releaseDate;
         private String primaryGenreName;
 
-        // Custom fields from DB
+        // 내부 DB에서 채우는 통계
         private int reviewCount;
         private double averageRating;
     }

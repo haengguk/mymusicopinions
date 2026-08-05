@@ -21,7 +21,7 @@ public class PostResponseDto {
     private int commentCount;
     private int likeCount;
 
-    // Song Info
+    // 연결된 곡 정보
     private Long songId;
     private String songTitle;
     private String songArtist;

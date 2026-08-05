@@ -3,7 +3,6 @@ package com.example.mymusicopinion.controllers;
 import com.example.mymusicopinion.dto.PostCommentRequestDto;
 import com.example.mymusicopinion.models.PostComment;
 import com.example.mymusicopinion.services.PostCommentService;
-import com.example.mymusicopinion.services.PostService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -11,19 +10,19 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import com.example.mymusicopinion.dto.PostCommentResponseDto;
+import com.example.mymusicopinion.security.UserDetailsImpl;
 
 @RestController
 @RequestMapping("/api/board/{postId}/comments")
 public class PostCommentController {
 
-    private final PostService postService;
     private final PostCommentService postCommentService;
 
-    public PostCommentController(PostService postService, PostCommentService postCommentService) {
-        this.postService = postService;
+    public PostCommentController(PostCommentService postCommentService) {
         this.postCommentService = postCommentService;
     }
 
@@ -31,7 +30,7 @@ public class PostCommentController {
     public ResponseEntity<PostCommentResponseDto> addComment(
             @PathVariable("postId") Long postId,
             @Valid @RequestBody PostCommentRequestDto postCommentRequestDto,
-            @org.springframework.security.core.annotation.AuthenticationPrincipal com.example.mymusicopinion.security.UserDetailsImpl userDetails) {
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
         PostComment postComment = postCommentService.addComment(postId, postCommentRequestDto, userDetails.getUser());
 
         return ResponseEntity.status(HttpStatus.CREATED).body(PostCommentResponseDto.from(postComment));
@@ -41,7 +40,7 @@ public class PostCommentController {
     public ResponseEntity<Void> likeComment(
             @PathVariable("postId") Long postId,
             @PathVariable("commentId") Long commentId,
-            @org.springframework.security.core.annotation.AuthenticationPrincipal com.example.mymusicopinion.security.UserDetailsImpl userDetails) {
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
         postCommentService.toggleCommentLike(commentId, userDetails.getUser());
         return ResponseEntity.ok().build();
     }
@@ -58,10 +57,11 @@ public class PostCommentController {
     public ResponseEntity<PostCommentResponseDto> updateComment(
             @PathVariable("postId") Long postId,
             @PathVariable("commentId") Long commentId,
-            @Valid @RequestBody PostCommentRequestDto postCommentRequestDto) {
+            @Valid @RequestBody PostCommentRequestDto postCommentRequestDto,
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
 
         PostComment updatedComment = postCommentService
-                .updateComment(commentId, postCommentRequestDto);
+                .updateComment(postId, commentId, postCommentRequestDto, userDetails.getUser());
 
         return ResponseEntity.ok(PostCommentResponseDto.from(updatedComment));
     }
@@ -69,9 +69,10 @@ public class PostCommentController {
     @DeleteMapping("/{commentId}")
     public ResponseEntity<Void> deleteComment(
             @PathVariable("postId") Long postId,
-            @PathVariable("commentId") Long commentId) {
+            @PathVariable("commentId") Long commentId,
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
 
-        postCommentService.deleteComment(postId, commentId);
+        postCommentService.deleteComment(postId, commentId, userDetails.getUser());
         return ResponseEntity.noContent().build();
     }
 

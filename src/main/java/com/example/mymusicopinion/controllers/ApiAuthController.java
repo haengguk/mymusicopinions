@@ -1,5 +1,6 @@
 package com.example.mymusicopinion.controllers;
 
+import com.example.mymusicopinion.config.JwtUtil;
 import com.example.mymusicopinion.dto.LoginRequestDto;
 import com.example.mymusicopinion.dto.SignupRequestDto;
 import com.example.mymusicopinion.services.UserService;
@@ -31,7 +32,7 @@ public class ApiAuthController {
     @PostMapping("/login")
     public ResponseEntity<String> login(@RequestBody LoginRequestDto loginRequestDto, HttpServletResponse response) {
         String token = userService.login(loginRequestDto);
-        response.addHeader(com.example.mymusicopinion.config.JwtUtil.AUTHORIZATION_HEADER, token);
+        response.addHeader(JwtUtil.AUTHORIZATION_HEADER, token);
         return ResponseEntity.ok("로그인 성공");
     }
 }

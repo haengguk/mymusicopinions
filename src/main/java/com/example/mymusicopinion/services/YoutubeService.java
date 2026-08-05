@@ -51,7 +51,7 @@ public class YoutubeService {
                 return response.getItems().get(0).getId().getVideoId();
             }
         } catch (Exception e) {
-            // ignore
+            // 영상 검색 실패 시 결과 없음으로 처리한다.
         }
 
         return null;

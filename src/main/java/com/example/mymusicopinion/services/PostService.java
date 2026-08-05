@@ -2,6 +2,7 @@ package com.example.mymusicopinion.services;
 
 import com.example.mymusicopinion.dto.PostRequestDto;
 import com.example.mymusicopinion.dto.PostResponseDto;
+import com.example.mymusicopinion.exceptions.ForbiddenException;
 import com.example.mymusicopinion.exceptions.ResourceNotFoundException;
 import com.example.mymusicopinion.models.Post;
 import com.example.mymusicopinion.models.PostLike;
@@ -56,7 +57,7 @@ public class PostService {
         post.setCreatedAt(LocalDateTime.now());
         post.setUser(user);
 
-        // Handle Song Recommendation
+        // 추천 게시글이면 선택한 곡을 게시글과 연결한다.
         if ("RECOMMEND".equals(post.getCategory()) && requestDto.getItunesTrackId() != null) {
             Song song = songRepository
                     .findByItunesTrackId(requestDto.getItunesTrackId())
@@ -95,45 +96,27 @@ public class PostService {
     }
 
     @org.springframework.transaction.annotation.Transactional
-    public void deletePostById(Long id) {
-        if (!postRepository.existsById(id)) {
-            throw new ResourceNotFoundException("해당 게시글이 없습니다.");
-        }
-        postRepository.deleteById(id);
+    public void deletePostById(Long id, User user) {
+        Post post = getPostById(id);
+        validateOwner(post, user);
+        postRepository.delete(post);
     }
 
     @org.springframework.transaction.annotation.Transactional
-    public Post updatePostById(Long id, PostRequestDto postRequestDto) {
+    public Post updatePostById(Long id, PostRequestDto postRequestDto, User user) {
         Post existingPost = postRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("해당 게시글이 없습니다."));
 
+        validateOwner(existingPost, user);
+
         existingPost.setTitle(postRequestDto.getTitle());
         existingPost.setContent(postRequestDto.getContent());
-        // existingPost.setCreatedAt(LocalDateTime.now()); --> 이 부분은 처음 생성된 시간이기 때문에 건들지
-        // 않기
-
         return postRepository.save(existingPost);
     }
 
-    // public Page<Song> searchByTitle(String title, Pageable pageable) {
-    // return songRepository.findByTitleContainingIgnoreCase(title, pageable);
-    // }
-    //
-    // public Page<Song> searchByArtist(String artist, Pageable pageable) {
-    // return songRepository.findByArtistContainingIgnoreCase(artist, pageable);
-    // }
-    //
-    // public Page<Song> searchByGenre(String genre, Pageable pageable) {
-    // return songRepository.findByGenreIgnoreCase(genre, pageable);
-    // }
-    //
-    // public Song likeSong(Long id) {
-    // // 노래가 없을 경우 예외처리
-    // Song song = songRepository.findById(id)
-    // .orElseThrow(() -> new IllegalArgumentException("해당 노래가 없습니다."));
-    // // likeCount를 불러와 +1
-    // song.setLikeCount(song.getLikeCount() + 1);
-    // // 변경된 likeCount를 저장
-    // return songRepository.save(song);
-    // }
+    private void validateOwner(Post post, User user) {
+        if (post.getUser() == null || user == null || !post.getUser().getId().equals(user.getId())) {
+            throw new ForbiddenException("게시글 작성자만 수정하거나 삭제할 수 있습니다.");
+        }
+    }
 }

@@ -48,6 +48,10 @@ public class SecurityConfig {
         http.authorizeHttpRequests(authz -> authz
                 .requestMatchers(PathRequest.toStaticResources().atCommonLocations()).permitAll()
                 .requestMatchers("/api/auth/**").permitAll()
+                // 곡 데이터는 리뷰나 추천글을 작성할 때 내부에서만 생성한다.
+                .requestMatchers(HttpMethod.POST, "/api/songs").denyAll()
+                .requestMatchers(HttpMethod.PUT, "/api/songs/**").denyAll()
+                .requestMatchers(HttpMethod.DELETE, "/api/songs/**").denyAll()
                 .requestMatchers(HttpMethod.GET, "/api/board/**", "/api/songs/**", "/api/posts/**").permitAll()
                 .requestMatchers("/view/**", "/error", "/").permitAll()
                 .anyRequest().authenticated());

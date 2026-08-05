@@ -190,7 +190,7 @@ public class SongService {
         double avg = reviews.stream().mapToInt(Review::getRating).average()
                 .orElse(0.0);
 
-        // Round to 1 decimal place
+        // 평균 평점은 소수점 첫째 자리까지만 저장한다.
         avg = Math.round(avg * 10.0) / 10.0;
 
         song.setReviewCount(count);

@@ -1,5 +1,7 @@
 package com.example.mymusicopinion.controllers;
 
+import com.example.mymusicopinion.dto.BoardResponseDto;
+import com.example.mymusicopinion.dto.ReviewResponseDto;
 import com.example.mymusicopinion.dto.UserResponseDto;
 import com.example.mymusicopinion.dto.UserUpdateRequestDto;
 import com.example.mymusicopinion.security.UserDetailsImpl;
@@ -7,6 +9,8 @@ import com.example.mymusicopinion.services.UserService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/users")
@@ -31,13 +35,13 @@ public class UserController {
     }
 
     @GetMapping("/me/reviews")
-    public ResponseEntity<java.util.List<com.example.mymusicopinion.dto.ReviewResponseDto>> getMyReviews(
+    public ResponseEntity<List<ReviewResponseDto>> getMyReviews(
             @AuthenticationPrincipal UserDetailsImpl userDetails) {
         return ResponseEntity.ok(userService.getMyReviews(userDetails.getUser()));
     }
 
     @GetMapping("/me/posts")
-    public ResponseEntity<java.util.List<com.example.mymusicopinion.dto.BoardResponseDto>> getMyPosts(
+    public ResponseEntity<List<BoardResponseDto>> getMyPosts(
             @AuthenticationPrincipal UserDetailsImpl userDetails) {
         return ResponseEntity.ok(userService.getMyPosts(userDetails.getUser()));
     }

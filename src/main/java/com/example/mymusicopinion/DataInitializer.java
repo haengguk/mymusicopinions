@@ -109,7 +109,7 @@ public class DataInitializer implements CommandLineRunner {
                         count++;
                     }
                 } catch (Exception e) {
-                    // ignore
+                    // 한 곡 조회가 실패해도 나머지 초기화는 계속한다.
                 }
             }
             songPool = songRepository.saveAll(songPool);

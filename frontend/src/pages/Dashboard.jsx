@@ -11,19 +11,19 @@ export default function Dashboard() {
     const [loading, setLoading] = useState(true)
     const navigate = useNavigate()
 
-    // Scroll Restoration
+    // 목록으로 돌아왔을 때 이전 스크롤 위치를 복원한다.
     useScrollRestoration('dashboard_scroll', songs)
 
     useEffect(() => {
         const fetchData = async () => {
             try {
-                // Fetch Songs (8 items for grid/carousel look)
-                // Fetch Reviews (Top 3 popular)
+                // 화면에 보여줄 곡 8개를 가져온다.
+                // 좋아요가 많은 리뷰 3개를 가져온다.
                 const [songsRes, reviewsRes] = await Promise.all([
                     api.get('/api/songs?size=8&sort=id,desc&hasReviews=true'),
                     api.get('/api/reviews?size=3&sort=likeCount,desc')
                 ])
-                // Filter out songs without iTunes ID (likely test/junk data) to keep dashboard clean
+                // 테스트용 데이터가 섞이지 않도록 iTunes ID가 있는 곡만 보여준다.
                 const cleanSongs = songsRes.data.content.filter(song => song.itunesTrackId)
                 setSongs(cleanSongs)
                 setReviews(reviewsRes.data.content)

@@ -16,7 +16,7 @@ const api = axios.create({
     },
 })
 
-// Request Interceptor: Add Token
+// 로그인한 요청에는 토큰을 함께 보낸다.
 api.interceptors.request.use(
     (config) => {
         const token = localStorage.getItem('token')

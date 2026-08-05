@@ -1,12 +1,17 @@
 package com.example.mymusicopinion.controllers;
 
 import com.example.mymusicopinion.dto.ReviewRequestDto;
+import com.example.mymusicopinion.dto.ReviewResponseDto;
 import com.example.mymusicopinion.models.Review;
 import com.example.mymusicopinion.services.ReviewService;
-import com.example.mymusicopinion.services.SongService;
+import com.example.mymusicopinion.security.UserDetailsImpl;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -22,7 +27,7 @@ public class ReviewController {
     @PostMapping
     public ResponseEntity<Review> addReview(
             @Valid @RequestBody ReviewRequestDto reviewRequestDto,
-            @org.springframework.security.core.annotation.AuthenticationPrincipal com.example.mymusicopinion.security.UserDetailsImpl userDetails) {
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
 
         Review savedReview = reviewService.addReview(reviewRequestDto, userDetails.getUser());
 
@@ -30,15 +35,19 @@ public class ReviewController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Review> updateReview(@Valid @PathVariable("id") Long id,
-            @RequestBody ReviewRequestDto reviewRequestDto) {
-        Review updateReview = reviewService.updateReview(id, reviewRequestDto);
+    public ResponseEntity<Review> updateReview(
+            @PathVariable("id") Long id,
+            @Valid @RequestBody ReviewRequestDto reviewRequestDto,
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
+        Review updateReview = reviewService.updateReview(id, reviewRequestDto, userDetails.getUser());
         return ResponseEntity.ok(updateReview);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteReview(@PathVariable("id") Long id) {
-        reviewService.deleteReview(id);
+    public ResponseEntity<Void> deleteReview(
+            @PathVariable("id") Long id,
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
+        reviewService.deleteReview(id, userDetails.getUser());
         return ResponseEntity.noContent().build();
     }
 
@@ -46,15 +55,13 @@ public class ReviewController {
     public ResponseEntity<Object> getReviews(
             @RequestParam(value = "songId", required = false) Long songId,
             @RequestParam(value = "sort", required = false, defaultValue = "latest") String sort,
-            @org.springframework.data.web.PageableDefault(size = 10) org.springframework.data.domain.Pageable pageable) {
+            @PageableDefault(size = 10) Pageable pageable) {
 
         if (songId != null) {
             return ResponseEntity.ok(reviewService.getReviewBySong(songId, sort));
         }
 
-        // Map Page<Review> to DTO if needed, or just return Page
-        // ReviewResponseDto is cleaner
-        org.springframework.data.domain.Page<com.example.mymusicopinion.dto.ReviewResponseDto> dtoPage = reviewService
+        Page<ReviewResponseDto> dtoPage = reviewService
                 .getAllReviews(pageable);
 
         return ResponseEntity.ok(dtoPage);
@@ -63,7 +70,7 @@ public class ReviewController {
     @PostMapping("/{id}/like")
     public ResponseEntity<Void> likeReview(
             @PathVariable("id") Long id,
-            @org.springframework.security.core.annotation.AuthenticationPrincipal com.example.mymusicopinion.security.UserDetailsImpl userDetails) {
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
         reviewService.toggleReviewLike(id, userDetails.getUser());
         return ResponseEntity.ok().build();
     }

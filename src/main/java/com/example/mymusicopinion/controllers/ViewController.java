@@ -30,12 +30,6 @@ public class ViewController {
         return "songs";
     }
 
-    // @PostMapping("/songs/{id}/like")
-    // public String likeSong(@PathVariable("id") Long id) {
-    // songService.likeSong(id);
-    // return "redirect:/songs/view";
-    // }
-
     @GetMapping("/songs/new")
     public String showSongForm(Model model) {
         model.addAttribute("songRequestDto", new SongRequestDto());

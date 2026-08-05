@@ -12,15 +12,14 @@ import Dashboard from './pages/Dashboard'
 import ProfilePage from './pages/ProfilePage'
 import ArtistPage from './pages/ArtistPage'
 
-// Wrapper component to decide Home vs Dashboard
+// 로그인 상태에 따라 첫 화면을 나눈다.
 const HomeRoute = () => {
   const { user, loading } = useAuth()
 
-  if (loading) return null // or a spinner
+  if (loading) return null
   return user ? <Dashboard /> : <LandingPage />
 }
 
-// Placeholders for now
 import SongsPage from './pages/SongsPage'
 import SongDetailPage from './pages/SongDetailPage'
 

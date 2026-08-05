@@ -14,11 +14,11 @@ public class PostRequestDto {
     @NotBlank(message = "내용을 입력해주세요.")
     private String content;
 
-    private String category; // Optional, defaults to FREE if null
+    private String category; // 비어 있으면 FREE로 저장
 
-    // For Song Recommendation
-    private Long songId; // Internal DB ID if known
-    private Long itunesTrackId; // iTunes ID (preferred for search)
+    // 추천 게시글에 첨부할 곡 정보
+    private Long songId; // 이미 저장된 곡이면 사용하는 내부 ID
+    private Long itunesTrackId; // 검색 결과에서 받은 iTunes 곡 ID
     private String songTitle;
     private String songArtist;
     private String songImageUrl;
