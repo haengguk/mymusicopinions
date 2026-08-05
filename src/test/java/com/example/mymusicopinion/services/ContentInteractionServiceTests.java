@@ -1,0 +1,206 @@
+package com.example.mymusicopinion.services;
+
+import com.example.mymusicopinion.dto.SongStatusResponseDto;
+import com.example.mymusicopinion.models.Favorite;
+import com.example.mymusicopinion.models.Post;
+import com.example.mymusicopinion.models.PostComment;
+import com.example.mymusicopinion.models.PostCommentLike;
+import com.example.mymusicopinion.models.PostLike;
+import com.example.mymusicopinion.models.Review;
+import com.example.mymusicopinion.models.ReviewLike;
+import com.example.mymusicopinion.models.Song;
+import com.example.mymusicopinion.models.SongLike;
+import com.example.mymusicopinion.models.User;
+import com.example.mymusicopinion.repositories.FavoriteRepository;
+import com.example.mymusicopinion.repositories.PostCommentLikeRepository;
+import com.example.mymusicopinion.repositories.PostCommentRepository;
+import com.example.mymusicopinion.repositories.PostLikeRepository;
+import com.example.mymusicopinion.repositories.PostRepository;
+import com.example.mymusicopinion.repositories.ReviewLikeRepository;
+import com.example.mymusicopinion.repositories.ReviewRepository;
+import com.example.mymusicopinion.repositories.SongLikeRepository;
+import com.example.mymusicopinion.repositories.SongRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class ContentInteractionServiceTests {
+
+    @Mock
+    private SongRepository songRepository;
+    @Mock
+    private SongLikeRepository songLikeRepository;
+    @Mock
+    private FavoriteRepository favoriteRepository;
+    @Mock
+    private ReviewRepository reviewRepository;
+    @Mock
+    private ReviewLikeRepository reviewLikeRepository;
+    @Mock
+    private PostRepository postRepository;
+    @Mock
+    private PostLikeRepository postLikeRepository;
+    @Mock
+    private PostCommentRepository postCommentRepository;
+    @Mock
+    private PostCommentLikeRepository postCommentLikeRepository;
+
+    private SongService songService;
+    private ReviewService reviewService;
+    private PostService postService;
+    private PostCommentService postCommentService;
+    private User user;
+    private Song song;
+
+    @BeforeEach
+    void setUp() {
+        songService = new SongService(songRepository, songLikeRepository, favoriteRepository, reviewRepository);
+        reviewService = new ReviewService(reviewRepository, songService, reviewLikeRepository);
+        postService = new PostService(postRepository, songRepository, postLikeRepository);
+        postCommentService = new PostCommentService(postRepository, postCommentRepository, postCommentLikeRepository);
+
+        user = new User();
+        user.setId(1L);
+        song = new Song();
+        song.setId(10L);
+    }
+
+    @Test
+    void 곡_좋아요가_없으면_추가하고_개수를_증가시킨다() {
+        song.setLikeCount(2);
+        when(songRepository.findById(10L)).thenReturn(Optional.of(song));
+        when(songLikeRepository.findBySongAndUser(song, user)).thenReturn(Optional.empty());
+
+        songService.toggleSongLike(10L, user);
+
+        assertThat(song.getLikeCount()).isEqualTo(3);
+        verify(songLikeRepository).save(any(SongLike.class));
+    }
+
+    @Test
+    void 곡_좋아요를_취소해도_개수는_음수가_되지_않는다() {
+        SongLike existingLike = new SongLike(user, song);
+        song.setLikeCount(0);
+        when(songRepository.findById(10L)).thenReturn(Optional.of(song));
+        when(songLikeRepository.findBySongAndUser(song, user)).thenReturn(Optional.of(existingLike));
+
+        songService.toggleSongLike(10L, user);
+
+        assertThat(song.getLikeCount()).isZero();
+        verify(songLikeRepository).delete(existingLike);
+        verify(songLikeRepository, never()).save(any(SongLike.class));
+    }
+
+    @Test
+    void 보관하지_않은_곡은_보관함에_추가한다() {
+        when(songRepository.findById(10L)).thenReturn(Optional.of(song));
+        when(favoriteRepository.findBySongAndUser(song, user)).thenReturn(Optional.empty());
+
+        songService.toggleFavorite(10L, user);
+
+        verify(favoriteRepository).save(any(Favorite.class));
+    }
+
+    @Test
+    void 이미_보관한_곡은_보관함에서_제거한다() {
+        Favorite favorite = new Favorite(user, song);
+        when(songRepository.findById(10L)).thenReturn(Optional.of(song));
+        when(favoriteRepository.findBySongAndUser(song, user)).thenReturn(Optional.of(favorite));
+
+        songService.toggleFavorite(10L, user);
+
+        verify(favoriteRepository).delete(favorite);
+    }
+
+    @Test
+    void 곡_상태는_좋아요_보관_리뷰_여부를_함께_반환한다() {
+        when(songRepository.findById(10L)).thenReturn(Optional.of(song));
+        when(songLikeRepository.existsBySongAndUser(song, user)).thenReturn(true);
+        when(favoriteRepository.existsBySongAndUser(song, user)).thenReturn(false);
+        when(reviewRepository.existsBySongIdAndUserId(10L, 1L)).thenReturn(true);
+
+        SongStatusResponseDto result = songService.getSongStatus(10L, user);
+
+        assertThat(result.isLiked()).isTrue();
+        assertThat(result.isFavorited()).isFalse();
+        assertThat(result.isReviewed()).isTrue();
+    }
+
+    @Test
+    void 리뷰_통계는_개수와_소수점_첫째자리_평균을_저장한다() {
+        Review first = review((byte) 4);
+        Review second = review((byte) 5);
+        Review third = review((byte) 5);
+        when(songRepository.findById(10L)).thenReturn(Optional.of(song));
+        when(reviewRepository.findBySongId(10L, org.springframework.data.domain.Sort.unsorted()))
+                .thenReturn(List.of(first, second, third));
+
+        songService.updateSongStats(10L);
+
+        assertThat(song.getReviewCount()).isEqualTo(3);
+        assertThat(song.getAverageRating()).isEqualTo(4.7);
+        verify(songRepository).save(song);
+    }
+
+    @Test
+    void 게시글_좋아요는_추가와_개수_증가를_같이_처리한다() {
+        Post post = new Post();
+        post.setId(20L);
+        post.setLikeCount(1);
+        when(postRepository.findById(20L)).thenReturn(Optional.of(post));
+        when(postLikeRepository.findByUserAndPost(user, post)).thenReturn(Optional.empty());
+
+        postService.togglePostLike(20L, user);
+
+        assertThat(post.getLikeCount()).isEqualTo(2);
+        verify(postLikeRepository).save(any(PostLike.class));
+    }
+
+    @Test
+    void 리뷰_좋아요를_취소하면_개수를_감소시킨다() {
+        Review review = review((byte) 5);
+        review.setId(30L);
+        review.setLikeCount(3);
+        ReviewLike existingLike = new ReviewLike(user, review);
+        when(reviewRepository.findById(30L)).thenReturn(Optional.of(review));
+        when(reviewLikeRepository.findByReviewAndUser(review, user)).thenReturn(Optional.of(existingLike));
+
+        reviewService.toggleReviewLike(30L, user);
+
+        assertThat(review.getLikeCount()).isEqualTo(2);
+        verify(reviewLikeRepository).delete(existingLike);
+    }
+
+    @Test
+    void 댓글_좋아요가_없으면_추가하고_개수를_증가시킨다() {
+        PostComment comment = new PostComment();
+        comment.setId(40L);
+        comment.setLikeCount(0);
+        when(postCommentRepository.findById(40L)).thenReturn(Optional.of(comment));
+        when(postCommentLikeRepository.findByUserAndPostComment(user, comment)).thenReturn(Optional.empty());
+
+        postCommentService.toggleCommentLike(40L, user);
+
+        assertThat(comment.getLikeCount()).isEqualTo(1);
+        verify(postCommentLikeRepository).save(any(PostCommentLike.class));
+    }
+
+    private Review review(byte rating) {
+        Review review = new Review();
+        review.setSong(song);
+        review.setRating(rating);
+        return review;
+    }
+}

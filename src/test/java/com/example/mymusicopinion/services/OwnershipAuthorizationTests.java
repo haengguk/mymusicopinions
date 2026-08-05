@@ -3,6 +3,7 @@ package com.example.mymusicopinion.services;
 import com.example.mymusicopinion.dto.PostCommentRequestDto;
 import com.example.mymusicopinion.dto.PostRequestDto;
 import com.example.mymusicopinion.dto.ReviewUpdateRequestDto;
+import com.example.mymusicopinion.exceptions.BadRequestException;
 import com.example.mymusicopinion.exceptions.ForbiddenException;
 import com.example.mymusicopinion.models.Post;
 import com.example.mymusicopinion.models.PostComment;
@@ -26,6 +27,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -149,6 +151,91 @@ class OwnershipAuthorizationTests {
         postCommentService.updateComment(10L, 40L, request, owner);
 
         verify(postCommentRepository).save(comment);
+    }
+
+    @Test
+    void 작성자는_게시글_제목과_내용을_수정할_수_있다() {
+        User owner = user(1L);
+        Post post = post(10L, owner);
+        PostRequestDto request = new PostRequestDto();
+        request.setTitle("수정한 제목");
+        request.setContent("수정한 내용");
+        when(postRepository.findById(10L)).thenReturn(Optional.of(post));
+        when(postRepository.save(post)).thenReturn(post);
+
+        Post result = postService.updatePostById(10L, request, owner);
+
+        assertThat(result.getTitle()).isEqualTo("수정한 제목");
+        assertThat(result.getContent()).isEqualTo("수정한 내용");
+        verify(postRepository).save(post);
+    }
+
+    @Test
+    void 다른_사용자는_게시글을_삭제할_수_없다() {
+        User owner = user(1L);
+        User other = user(2L);
+        Post post = post(10L, owner);
+        when(postRepository.findById(10L)).thenReturn(Optional.of(post));
+
+        assertThatThrownBy(() -> postService.deletePostById(10L, other))
+                .isInstanceOf(ForbiddenException.class);
+
+        verify(postRepository, never()).delete(any(Post.class));
+    }
+
+    @Test
+    void 작성자는_리뷰를_삭제하고_곡_통계를_갱신한다() {
+        User owner = user(1L);
+        Review review = review(20L, owner);
+        when(reviewRepository.findById(20L)).thenReturn(Optional.of(review));
+
+        reviewService.deleteReview(20L, owner);
+
+        verify(reviewRepository).delete(review);
+        verify(songService).updateSongStats(30L);
+    }
+
+    @Test
+    void 다른_사용자는_리뷰를_수정할_수_없다() {
+        User owner = user(1L);
+        User other = user(2L);
+        Review review = review(20L, owner);
+        when(reviewRepository.findById(20L)).thenReturn(Optional.of(review));
+
+        assertThatThrownBy(() -> reviewService.updateReview(20L, new ReviewUpdateRequestDto(), other))
+                .isInstanceOf(ForbiddenException.class);
+
+        verify(reviewRepository, never()).save(any(Review.class));
+        verify(songService, never()).updateSongStats(any(Long.class));
+    }
+
+    @Test
+    void 작성자는_댓글을_삭제하면_게시글_댓글수를_감소시킨다() {
+        User owner = user(1L);
+        Post post = post(10L, owner);
+        post.setCommentCount(2);
+        PostComment comment = comment(40L, post, owner);
+        when(postRepository.existsById(10L)).thenReturn(true);
+        when(postCommentRepository.findById(40L)).thenReturn(Optional.of(comment));
+
+        postCommentService.deleteComment(10L, 40L, owner);
+
+        assertThat(post.getCommentCount()).isEqualTo(1);
+        verify(postCommentRepository).deleteById(40L);
+    }
+
+    @Test
+    void 다른_게시글의_댓글은_수정할_수_없다() {
+        User owner = user(1L);
+        Post post = post(10L, owner);
+        PostComment comment = comment(40L, post, owner);
+        when(postCommentRepository.findById(40L)).thenReturn(Optional.of(comment));
+
+        assertThatThrownBy(() -> postCommentService.updateComment(
+                99L, 40L, new PostCommentRequestDto(), owner))
+                .isInstanceOf(BadRequestException.class);
+
+        verify(postCommentRepository, never()).save(any(PostComment.class));
     }
 
     private User user(Long id) {
