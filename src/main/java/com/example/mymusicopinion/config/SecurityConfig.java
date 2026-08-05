@@ -1,11 +1,13 @@
 package com.example.mymusicopinion.config;
 
 import com.example.mymusicopinion.repositories.UserRepository;
-import org.springframework.boot.autoconfigure.security.servlet.PathRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.security.servlet.PathRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -13,7 +15,12 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 @Configuration
@@ -45,6 +52,14 @@ public class SecurityConfig {
         http.sessionManagement(session -> session
                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS));
 
+        http.exceptionHandling(exceptions -> exceptions
+                .authenticationEntryPoint((request, response, exception) ->
+                        writeErrorResponse(response, HttpServletResponse.SC_UNAUTHORIZED,
+                                "UNAUTHORIZED", "로그인이 필요합니다."))
+                .accessDeniedHandler((request, response, exception) ->
+                        writeErrorResponse(response, HttpServletResponse.SC_FORBIDDEN,
+                                "FORBIDDEN", "접근 권한이 없습니다.")));
+
         http.authorizeHttpRequests(authz -> authz
                 .requestMatchers(PathRequest.toStaticResources().atCommonLocations()).permitAll()
                 .requestMatchers("/api/auth/**").permitAll()
@@ -52,7 +67,13 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/songs").denyAll()
                 .requestMatchers(HttpMethod.PUT, "/api/songs/**").denyAll()
                 .requestMatchers(HttpMethod.DELETE, "/api/songs/**").denyAll()
-                .requestMatchers(HttpMethod.GET, "/api/board/**", "/api/songs/**", "/api/posts/**").permitAll()
+                .requestMatchers(HttpMethod.GET,
+                        "/api/board/**",
+                        "/api/songs/**",
+                        "/api/music/**",
+                        "/api/artists/**",
+                        "/api/reviews/**")
+                .permitAll()
                 .requestMatchers("/view/**", "/error", "/").permitAll()
                 .anyRequest().authenticated());
 
@@ -63,8 +84,8 @@ public class SecurityConfig {
     }
 
     @Bean
-    public org.springframework.web.cors.CorsConfigurationSource corsConfigurationSource() {
-        org.springframework.web.cors.CorsConfiguration configuration = new org.springframework.web.cors.CorsConfiguration();
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration configuration = new CorsConfiguration();
 
         configuration.setAllowedOriginPatterns(allowedOriginPatterns);
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
@@ -72,8 +93,19 @@ public class SecurityConfig {
         configuration.setAllowCredentials(true);
         configuration.addExposedHeader("Authorization");
 
-        org.springframework.web.cors.UrlBasedCorsConfigurationSource source = new org.springframework.web.cors.UrlBasedCorsConfigurationSource();
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
         return source;
+    }
+
+    private void writeErrorResponse(HttpServletResponse response, int status, String code, String message)
+            throws IOException {
+        response.setStatus(status);
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        String body = """
+                {"code":"%s","message":"%s"}
+                """.formatted(code, message).trim();
+        response.getWriter().write(body);
     }
 }

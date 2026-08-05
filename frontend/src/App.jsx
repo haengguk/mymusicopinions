@@ -1,5 +1,6 @@
-import { Routes, Route } from 'react-router-dom'
-import { AuthProvider, useAuth } from './context/AuthContext'
+import { Navigate, Routes, Route, useLocation } from 'react-router-dom'
+import { AuthProvider } from './context/AuthContext'
+import { useAuth } from './context/authState'
 import Navbar from './components/layout/Navbar'
 import LandingPage from './pages/LandingPage'
 import BoardPage from './pages/BoardPage'
@@ -18,6 +19,18 @@ const HomeRoute = () => {
 
   if (loading) return null
   return user ? <Dashboard /> : <LandingPage />
+}
+
+const ProtectedRoute = ({ children }) => {
+  const { user, loading } = useAuth()
+  const location = useLocation()
+
+  if (loading) return null
+  if (!user) {
+    return <Navigate to="/login" replace state={{ from: location }} />
+  }
+
+  return children
 }
 
 import SongsPage from './pages/SongsPage'
@@ -39,10 +52,24 @@ function App() {
             <Route path="/songs" element={<SongsPage />} />
             <Route path="/songs/:itunesTrackId" element={<SongDetailPage />} />
             <Route path="/board" element={<BoardPage />} />
-            <Route path="/board/write" element={<PostWritePage />} />
+            <Route
+              path="/board/write"
+              element={(
+                <ProtectedRoute>
+                  <PostWritePage />
+                </ProtectedRoute>
+              )}
+            />
             <Route path="/board/:postId" element={<PostDetailPage />} />
 
-            <Route path="/profile" element={<ProfilePage />} />
+            <Route
+              path="/profile"
+              element={(
+                <ProtectedRoute>
+                  <ProfilePage />
+                </ProtectedRoute>
+              )}
+            />
             <Route path="/artists/:artistName" element={<ArtistPage />} />
           </Routes>
         </div>

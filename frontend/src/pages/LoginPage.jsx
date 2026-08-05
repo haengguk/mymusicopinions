@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { User, Lock, ArrowRight, AlertCircle } from 'lucide-react'
 import api from '../api/axios'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/authState'
 
 const fieldClassName =
     'mt-3 flex items-center gap-3 border-b border-[color:var(--mmo-rule)] pb-3 transition-colors focus-within:border-[var(--mmo-ink)]'
@@ -16,6 +16,7 @@ export default function LoginPage() {
     const [error, setError] = useState('')
     const [loading, setLoading] = useState(false)
     const navigate = useNavigate()
+    const location = useLocation()
     const { login } = useAuth()
 
     const handleSubmit = async (e) => {
@@ -29,7 +30,12 @@ export default function LoginPage() {
             const token = response.headers['authorization']
             if (token) {
                 login(token, formData.username)
-                navigate('/')
+
+                const from = location.state?.from
+                const destination = from?.pathname
+                    ? from.pathname + (from.search || '') + (from.hash || '')
+                    : '/'
+                navigate(destination, { replace: true })
             } else {
                 setError('로그인 실패: 토큰을 받지 못했습니다.')
             }

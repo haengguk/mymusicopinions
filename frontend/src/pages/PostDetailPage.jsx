@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { ArrowLeft, User, Calendar, MessageSquare, Heart, ArrowRight } from 'lucide-react'
 import api from '../api/axios'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/authState'
 
 const formatDate = (dateString) =>
     new Date(dateString).toLocaleString('ko-KR', {

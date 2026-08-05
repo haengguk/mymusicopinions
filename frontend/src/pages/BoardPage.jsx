@@ -3,7 +3,7 @@ import { motion } from 'framer-motion'
 import { MessageSquare, PenSquare, Calendar, User, Heart, ArrowRight } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import api from '../api/axios'
-import { useAuth } from '../context/AuthContext'
+import { useAuth } from '../context/authState'
 import { useScrollRestoration } from '../hooks/useScrollRestoration'
 
 const formatDate = (dateString) =>

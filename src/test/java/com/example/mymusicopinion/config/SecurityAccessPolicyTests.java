@@ -1,0 +1,102 @@
+package com.example.mymusicopinion.config;
+
+import com.example.mymusicopinion.controllers.ArtistController;
+import com.example.mymusicopinion.controllers.MusicController;
+import com.example.mymusicopinion.controllers.ReviewController;
+import com.example.mymusicopinion.controllers.UserController;
+import com.example.mymusicopinion.repositories.SongRepository;
+import com.example.mymusicopinion.repositories.UserRepository;
+import com.example.mymusicopinion.services.MusicSearchService;
+import com.example.mymusicopinion.services.ReviewService;
+import com.example.mymusicopinion.services.UserService;
+import com.example.mymusicopinion.services.YoutubeService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Page;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.Collections;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@WebMvcTest({
+        MusicController.class,
+        ArtistController.class,
+        ReviewController.class,
+        UserController.class
+})
+@Import(SecurityConfig.class)
+class SecurityAccessPolicyTests {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @MockitoBean
+    private JwtUtil jwtUtil;
+    @MockitoBean
+    private UserRepository userRepository;
+    @MockitoBean
+    private MusicSearchService musicSearchService;
+    @MockitoBean
+    private YoutubeService youtubeService;
+    @MockitoBean
+    private SongRepository songRepository;
+    @MockitoBean
+    private ReviewService reviewService;
+    @MockitoBean
+    private UserService userService;
+
+    @Test
+    void 비로그인_사용자도_음악을_검색할_수_있다() throws Exception {
+        when(musicSearchService.searchMusic(eq("oasis"), any()))
+                .thenReturn(Collections.emptyList());
+
+        mockMvc.perform(get("/api/music/search")
+                        .param("term", "oasis"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void 비로그인_사용자도_아티스트를_조회할_수_있다() throws Exception {
+        when(musicSearchService.getArtistAlbums("oasis"))
+                .thenReturn(Collections.emptyList());
+
+        mockMvc.perform(get("/api/artists/oasis/albums"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void 비로그인_사용자도_리뷰를_조회할_수_있다() throws Exception {
+        when(reviewService.getAllReviews(any())).thenReturn(Page.empty());
+
+        mockMvc.perform(get("/api/reviews"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void 개인_정보_API는_로그인이_필요하다() throws Exception {
+        mockMvc.perform(get("/api/users/me"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+    }
+
+    @Test
+    @WithMockUser
+    void 로그인해도_곡을_직접_등록할_수_없다() throws Exception {
+        mockMvc.perform(post("/api/songs")
+                        .contentType("application/json")
+                        .content("{}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+    }
+}

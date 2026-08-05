@@ -1,31 +1,42 @@
-import { createContext, useContext, useState, useEffect } from 'react'
-
-const AuthContext = createContext(null)
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import {
+    AUTH_EXPIRED_EVENT,
+    clearStoredAuth,
+    loadStoredUser,
+    saveStoredAuth,
+} from '../utils/authStorage'
+import { AuthContext } from './authState'
 
 export const AuthProvider = ({ children }) => {
-    const [user, setUser] = useState(null)
-    const [loading, setLoading] = useState(true)
+    const [user, setUser] = useState(loadStoredUser)
+    const navigate = useNavigate()
+    const loading = false
 
     useEffect(() => {
-        // 새로고침 뒤에도 로그인 상태를 복원한다.
-        const token = localStorage.getItem('token')
-        const username = localStorage.getItem('username')
+        const handleExpiredSession = () => {
+            setUser(null)
 
-        if (token && username) {
-            setUser({ username })
+            const { pathname, search, hash } = window.location
+            if (pathname !== '/login' && pathname !== '/signup') {
+                navigate('/login', {
+                    replace: true,
+                    state: { from: { pathname, search, hash } },
+                })
+            }
         }
-        setLoading(false)
-    }, [])
+
+        window.addEventListener(AUTH_EXPIRED_EVENT, handleExpiredSession)
+        return () => window.removeEventListener(AUTH_EXPIRED_EVENT, handleExpiredSession)
+    }, [navigate])
 
     const login = (token, username) => {
-        localStorage.setItem('token', token)
-        localStorage.setItem('username', username)
+        saveStoredAuth(token, username)
         setUser({ username })
     }
 
     const logout = () => {
-        localStorage.removeItem('token')
-        localStorage.removeItem('username')
+        clearStoredAuth()
         setUser(null)
     }
 
@@ -35,5 +46,3 @@ export const AuthProvider = ({ children }) => {
         </AuthContext.Provider>
     )
 }
-
-export const useAuth = () => useContext(AuthContext)
