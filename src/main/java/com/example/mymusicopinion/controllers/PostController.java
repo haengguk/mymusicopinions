@@ -62,12 +62,12 @@ public class PostController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Post> updatePostById(
+    public ResponseEntity<PostResponseDto> updatePostById(
             @PathVariable("id") Long id,
             @Valid @RequestBody PostRequestDto postRequestDto,
             @AuthenticationPrincipal UserDetailsImpl userDetails) {
         Post updatedPost = postService.updatePostById(id, postRequestDto, userDetails.getUser());
-        return ResponseEntity.ok(updatedPost);
+        return ResponseEntity.ok(PostResponseDto.from(updatedPost));
     }
 
     @PostMapping("/{id}/like")

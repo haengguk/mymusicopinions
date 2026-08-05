@@ -2,6 +2,7 @@ package com.example.mymusicopinion.services;
 
 import com.example.mymusicopinion.dto.ReviewRequestDto;
 import com.example.mymusicopinion.dto.ReviewResponseDto;
+import com.example.mymusicopinion.dto.ReviewUpdateRequestDto;
 import com.example.mymusicopinion.exceptions.ForbiddenException;
 import com.example.mymusicopinion.exceptions.ResourceNotFoundException;
 import com.example.mymusicopinion.models.Review;
@@ -67,7 +68,7 @@ public class ReviewService {
                 .toList();
     }
 
-    public Review updateReview(Long id, ReviewRequestDto reviewRequestDto, User user) {
+    public Review updateReview(Long id, ReviewUpdateRequestDto reviewRequestDto, User user) {
         Review updateReview = reviewRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("해당 리뷰가 없습니다"));
 

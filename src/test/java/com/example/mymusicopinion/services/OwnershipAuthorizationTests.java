@@ -2,7 +2,7 @@ package com.example.mymusicopinion.services;
 
 import com.example.mymusicopinion.dto.PostCommentRequestDto;
 import com.example.mymusicopinion.dto.PostRequestDto;
-import com.example.mymusicopinion.dto.ReviewRequestDto;
+import com.example.mymusicopinion.dto.ReviewUpdateRequestDto;
 import com.example.mymusicopinion.exceptions.ForbiddenException;
 import com.example.mymusicopinion.models.Post;
 import com.example.mymusicopinion.models.PostComment;
@@ -109,7 +109,7 @@ class OwnershipAuthorizationTests {
     void 작성자는_리뷰를_수정할_수_있다() {
         User owner = user(1L);
         Review review = review(20L, owner);
-        ReviewRequestDto request = new ReviewRequestDto();
+        ReviewUpdateRequestDto request = new ReviewUpdateRequestDto();
         request.setRating(4);
         request.setComment("수정한 리뷰");
         when(reviewRepository.findById(20L)).thenReturn(Optional.of(review));

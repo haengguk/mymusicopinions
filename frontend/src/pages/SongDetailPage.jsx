@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react'
 import { useParams, useLocation, useNavigate } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
-import { Star, ArrowLeft, MessageSquare, Play, Pause, Save, Heart, Bookmark, ThumbsUp } from 'lucide-react'
+import { motion as Motion, AnimatePresence } from 'framer-motion'
+import { Star, ArrowLeft, MessageSquare, Play, Pause, Save, Heart, Bookmark, ThumbsUp, X } from 'lucide-react'
 import YouTube from 'react-youtube'
 import Skeleton from 'react-loading-skeleton'
 import api from '../api/axios'
 import { useAuth } from '../context/authState'
+import OwnerActions from '../components/content/OwnerActions'
 
 const defaultArtwork =
     'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=2070&auto=format&fit=crop'
@@ -66,6 +67,17 @@ export default function SongDetailPage() {
     const [comment, setComment] = useState('')
     const [isSubmitting, setIsSubmitting] = useState(false)
     const [playing, setPlaying] = useState(false)
+    const [editingReviewId, setEditingReviewId] = useState(null)
+    const [editingReviewRating, setEditingReviewRating] = useState(5)
+    const [editingReviewComment, setEditingReviewComment] = useState('')
+    const [reviewActionLoadingId, setReviewActionLoadingId] = useState(null)
+    const [confirmReviewDeleteId, setConfirmReviewDeleteId] = useState(null)
+
+    const updateReviewList = (nextReviews) => {
+        setReviews(nextReviews)
+        const total = nextReviews.reduce((acc, review) => acc + review.rating, 0)
+        setAverageRating(nextReviews.length ? (total / nextReviews.length).toFixed(1) : 0)
+    }
 
     const resolveSongRecord = async (trackKey) => {
         if (!trackKey) return null
@@ -73,7 +85,7 @@ export default function SongDetailPage() {
         try {
             const response = await api.get(`/api/songs/itunes/${trackKey}`)
             return mapSongData(response.data)
-        } catch (itunesError) {
+        } catch {
             try {
                 const fallbackResponse = await api.get(`/api/songs/${trackKey}`)
                 return mapSongData(fallbackResponse.data)
@@ -156,10 +168,7 @@ export default function SongDetailPage() {
             try {
                 const reviewResponse = await api.get(`/api/reviews?songId=${songId}&sort=${reviewSort}`)
                 const fetchedReviews = reviewResponse.data.content || reviewResponse.data
-                setReviews(fetchedReviews)
-
-                const total = fetchedReviews.reduce((acc, rev) => acc + rev.rating, 0)
-                setAverageRating(fetchedReviews.length ? (total / fetchedReviews.length).toFixed(1) : 0)
+                updateReviewList(fetchedReviews)
             } catch (error) {
                 console.error('Failed to fetch reviews', error)
             }
@@ -236,9 +245,7 @@ export default function SongDetailPage() {
 
             const reviewResponse = await api.get(`/api/reviews?songId=${songId}&sort=${reviewSort}`)
             const fetchedReviews = reviewResponse.data.content || reviewResponse.data
-            setReviews(fetchedReviews)
-            const total = fetchedReviews.reduce((acc, rev) => acc + rev.rating, 0)
-            setAverageRating(fetchedReviews.length ? (total / fetchedReviews.length).toFixed(1) : 0)
+            updateReviewList(fetchedReviews)
         } catch (error) {
             console.error('Review like failed', error)
         }
@@ -284,15 +291,60 @@ export default function SongDetailPage() {
             if (songId) {
                 const reviewResponse = await api.get(`/api/reviews?songId=${songId}&sort=${reviewSort}`)
                 const fetchedReviews = reviewResponse.data.content || reviewResponse.data
-                setReviews(fetchedReviews)
-                const total = fetchedReviews.reduce((acc, rev) => acc + rev.rating, 0)
-                setAverageRating(fetchedReviews.length ? (total / fetchedReviews.length).toFixed(1) : 0)
+                updateReviewList(fetchedReviews)
             }
         } catch (error) {
             console.error('Review submit failed', error)
             alert(error.response?.data?.message || '리뷰 작성에 실패했습니다.')
         } finally {
             setIsSubmitting(false)
+        }
+    }
+
+    const startReviewEdit = (review) => {
+        setEditingReviewId(review.id)
+        setEditingReviewRating(review.rating)
+        setEditingReviewComment(review.comment)
+        setConfirmReviewDeleteId(null)
+    }
+
+    const cancelReviewEdit = () => {
+        setEditingReviewId(null)
+        setEditingReviewComment('')
+    }
+
+    const handleUpdateReview = async (reviewId) => {
+        const trimmedComment = editingReviewComment.trim()
+        if (!trimmedComment) return
+
+        setReviewActionLoadingId(reviewId)
+        try {
+            const response = await api.put(`/api/reviews/${reviewId}`, {
+                rating: editingReviewRating,
+                comment: trimmedComment,
+            })
+            updateReviewList(reviews.map((review) => (review.id === reviewId ? response.data : review)))
+            cancelReviewEdit()
+        } catch (error) {
+            console.error('Review update failed', error)
+            alert(error.response?.data?.message || '리뷰 수정에 실패했습니다.')
+        } finally {
+            setReviewActionLoadingId(null)
+        }
+    }
+
+    const handleDeleteReview = async (reviewId) => {
+        setReviewActionLoadingId(reviewId)
+        try {
+            await api.delete(`/api/reviews/${reviewId}`)
+            updateReviewList(reviews.filter((review) => review.id !== reviewId))
+            setStatus((prev) => ({ ...prev, reviewed: false }))
+            setConfirmReviewDeleteId(null)
+        } catch (error) {
+            console.error('Review delete failed', error)
+            alert(error.response?.data?.message || '리뷰 삭제에 실패했습니다.')
+        } finally {
+            setReviewActionLoadingId(null)
         }
     }
 
@@ -542,7 +594,7 @@ export default function SongDetailPage() {
 
                             <AnimatePresence>
                                 {showReviewForm && (
-                                    <motion.form
+                                    <Motion.form
                                         initial={{ height: 0, opacity: 0 }}
                                         animate={{ height: 'auto', opacity: 1 }}
                                         exit={{ height: 0, opacity: 0 }}
@@ -597,14 +649,14 @@ export default function SongDetailPage() {
                                                 </div>
                                             </div>
                                         </div>
-                                    </motion.form>
+                                    </Motion.form>
                                 )}
                             </AnimatePresence>
 
                             <div className="mt-2 border-b border-[color:var(--mmo-rule)]">
                                 {reviews.length > 0 ? (
                                     reviews.map((review, index) => (
-                                        <motion.div
+                                        <Motion.div
                                             key={review.id}
                                             initial={{ opacity: 0, y: 10 }}
                                             animate={{ opacity: 1, y: 0 }}
@@ -617,24 +669,89 @@ export default function SongDetailPage() {
                                             </div>
 
                                             <div>
-                                                <div className="flex flex-wrap items-center gap-2 text-[var(--mmo-accent)]">
-                                                    {[...Array(review.rating)].map((_, starIndex) => (
-                                                        <Star key={starIndex} className="h-4 w-4 fill-current" />
-                                                    ))}
-                                                </div>
-                                                <p className="mt-4 whitespace-pre-wrap text-base leading-8 text-[var(--mmo-ink)]">
-                                                    {review.comment}
-                                                </p>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => handleToggleReviewLike(review.id)}
-                                                    className="mt-4 inline-flex items-center gap-2 border-b border-[color:var(--mmo-rule)] pb-2 text-[11px] uppercase tracking-[0.28em] text-[var(--mmo-muted)] transition-colors hover:text-[var(--mmo-ink)]"
-                                                >
-                                                    <ThumbsUp className="h-4 w-4" />
-                                                    도움돼요 {review.likeCount || 0}
-                                                </button>
+                                                {editingReviewId === review.id ? (
+                                                    <div className="border-y border-[color:var(--mmo-rule)] py-5">
+                                                        <div className="flex flex-wrap gap-2">
+                                                            {[1, 2, 3, 4, 5].map((starValue) => (
+                                                                <button
+                                                                    key={starValue}
+                                                                    type="button"
+                                                                    onClick={() => setEditingReviewRating(starValue)}
+                                                                    className={
+                                                                        starValue <= editingReviewRating
+                                                                            ? 'text-[var(--mmo-accent)]'
+                                                                            : 'text-[var(--mmo-accent-soft)]'
+                                                                    }
+                                                                    aria-label={`${starValue}점`}
+                                                                >
+                                                                    <Star className="h-5 w-5 fill-current" />
+                                                                </button>
+                                                            ))}
+                                                        </div>
+                                                        <textarea
+                                                            value={editingReviewComment}
+                                                            onChange={(event) => setEditingReviewComment(event.target.value)}
+                                                            className="mt-4 h-28 w-full border border-[color:var(--mmo-rule)] bg-transparent px-4 py-3 text-base leading-7 text-[var(--mmo-ink)] outline-none"
+                                                            aria-label="리뷰 내용"
+                                                        />
+                                                        <div className="mt-4 flex justify-end gap-5">
+                                                            <button
+                                                                type="button"
+                                                                onClick={cancelReviewEdit}
+                                                                className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.24em] text-[var(--mmo-muted)] hover:text-[var(--mmo-ink)]"
+                                                            >
+                                                                <X className="h-4 w-4" />
+                                                                취소
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleUpdateReview(review.id)}
+                                                                disabled={
+                                                                    reviewActionLoadingId === review.id ||
+                                                                    !editingReviewComment.trim()
+                                                                }
+                                                                className="inline-flex items-center gap-2 border-b border-[var(--mmo-ink)] pb-2 text-[11px] uppercase tracking-[0.24em] text-[var(--mmo-ink)] disabled:opacity-40"
+                                                            >
+                                                                <Save className="h-4 w-4" />
+                                                                {reviewActionLoadingId === review.id ? '저장 중' : '저장'}
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                ) : (
+                                                    <>
+                                                        <div className="flex flex-wrap items-center gap-2 text-[var(--mmo-accent)]">
+                                                            {[...Array(review.rating)].map((_, starIndex) => (
+                                                                <Star key={starIndex} className="h-4 w-4 fill-current" />
+                                                            ))}
+                                                        </div>
+                                                        <p className="mt-4 whitespace-pre-wrap text-base leading-8 text-[var(--mmo-ink)]">
+                                                            {review.comment}
+                                                        </p>
+                                                        <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => handleToggleReviewLike(review.id)}
+                                                                className="inline-flex items-center gap-2 border-b border-[color:var(--mmo-rule)] pb-2 text-[11px] uppercase tracking-[0.28em] text-[var(--mmo-muted)] transition-colors hover:text-[var(--mmo-ink)]"
+                                                            >
+                                                                <ThumbsUp className="h-4 w-4" />
+                                                                도움돼요 {review.likeCount || 0}
+                                                            </button>
+                                                            {user?.username === review.username && (
+                                                                <OwnerActions
+                                                                    itemLabel="리뷰"
+                                                                    confirming={confirmReviewDeleteId === review.id}
+                                                                    loading={reviewActionLoadingId === review.id}
+                                                                    onEdit={() => startReviewEdit(review)}
+                                                                    onRequestDelete={() => setConfirmReviewDeleteId(review.id)}
+                                                                    onConfirmDelete={() => handleDeleteReview(review.id)}
+                                                                    onCancelDelete={() => setConfirmReviewDeleteId(null)}
+                                                                />
+                                                            )}
+                                                        </div>
+                                                    </>
+                                                )}
                                             </div>
-                                        </motion.div>
+                                        </Motion.div>
                                     ))
                                 ) : (
                                     <div className="py-16 text-center text-[var(--mmo-muted)]">
