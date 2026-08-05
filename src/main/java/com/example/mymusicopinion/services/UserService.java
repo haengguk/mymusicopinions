@@ -8,12 +8,14 @@ import com.example.mymusicopinion.dto.ReviewResponseDto;
 import com.example.mymusicopinion.dto.SignupRequestDto;
 import com.example.mymusicopinion.dto.UserResponseDto;
 import com.example.mymusicopinion.dto.UserUpdateRequestDto;
+import com.example.mymusicopinion.dto.UserSongResponseDto;
 import com.example.mymusicopinion.models.User;
 import com.example.mymusicopinion.repositories.PostCommentRepository;
+import com.example.mymusicopinion.repositories.FavoriteRepository;
+import com.example.mymusicopinion.repositories.SongLikeRepository;
 import com.example.mymusicopinion.repositories.PostRepository;
 import com.example.mymusicopinion.repositories.ReviewRepository;
 import com.example.mymusicopinion.repositories.UserRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,18 +29,29 @@ public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
+    private final ReviewRepository reviewRepository;
+    private final PostRepository postRepository;
+    private final PostCommentRepository postCommentRepository;
+    private final FavoriteRepository favoriteRepository;
+    private final SongLikeRepository songLikeRepository;
 
-    @Autowired
-    private ReviewRepository reviewRepository;
-    @Autowired
-    private PostRepository postRepository;
-    @Autowired
-    private PostCommentRepository postCommentRepository;
-
-    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder, JwtUtil jwtUtil) {
+    public UserService(
+            UserRepository userRepository,
+            PasswordEncoder passwordEncoder,
+            JwtUtil jwtUtil,
+            ReviewRepository reviewRepository,
+            PostRepository postRepository,
+            PostCommentRepository postCommentRepository,
+            FavoriteRepository favoriteRepository,
+            SongLikeRepository songLikeRepository) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtUtil = jwtUtil;
+        this.reviewRepository = reviewRepository;
+        this.postRepository = postRepository;
+        this.postCommentRepository = postCommentRepository;
+        this.favoriteRepository = favoriteRepository;
+        this.songLikeRepository = songLikeRepository;
     }
 
     public void signup(SignupRequestDto signupRequestDto) {
@@ -94,6 +107,20 @@ public class UserService {
     public List<ReviewResponseDto> getMyReviews(User user) {
         return reviewRepository.findByUserOrderByCreatedAtDesc(user).stream()
                 .map(ReviewResponseDto::from)
+                .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public List<UserSongResponseDto> getMyFavorites(User user) {
+        return favoriteRepository.findByUserOrderByIdDesc(user).stream()
+                .map(favorite -> UserSongResponseDto.from(favorite.getSong()))
+                .collect(Collectors.toList());
+    }
+
+    @Transactional(readOnly = true)
+    public List<UserSongResponseDto> getMyLikedSongs(User user) {
+        return songLikeRepository.findByUserOrderByIdDesc(user).stream()
+                .map(songLike -> UserSongResponseDto.from(songLike.getSong()))
                 .collect(Collectors.toList());
     }
 

@@ -4,6 +4,7 @@ import com.example.mymusicopinion.dto.BoardResponseDto;
 import com.example.mymusicopinion.dto.ReviewResponseDto;
 import com.example.mymusicopinion.dto.UserResponseDto;
 import com.example.mymusicopinion.dto.UserUpdateRequestDto;
+import com.example.mymusicopinion.dto.UserSongResponseDto;
 import com.example.mymusicopinion.security.UserDetailsImpl;
 import com.example.mymusicopinion.services.UserService;
 import org.springframework.http.ResponseEntity;
@@ -38,6 +39,18 @@ public class UserController {
     public ResponseEntity<List<ReviewResponseDto>> getMyReviews(
             @AuthenticationPrincipal UserDetailsImpl userDetails) {
         return ResponseEntity.ok(userService.getMyReviews(userDetails.getUser()));
+    }
+
+    @GetMapping("/me/favorites")
+    public ResponseEntity<List<UserSongResponseDto>> getMyFavorites(
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
+        return ResponseEntity.ok(userService.getMyFavorites(userDetails.getUser()));
+    }
+
+    @GetMapping("/me/liked-songs")
+    public ResponseEntity<List<UserSongResponseDto>> getMyLikedSongs(
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
+        return ResponseEntity.ok(userService.getMyLikedSongs(userDetails.getUser()));
     }
 
     @GetMapping("/me/posts")

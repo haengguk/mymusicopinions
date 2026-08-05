@@ -15,4 +15,6 @@ public interface FavoriteRepository extends JpaRepository<Favorite, Long> {
     void deleteBySongAndUser(Song song, User user);
 
     List<Favorite> findByUser(User user);
+
+    List<Favorite> findByUserOrderByIdDesc(User user);
 }

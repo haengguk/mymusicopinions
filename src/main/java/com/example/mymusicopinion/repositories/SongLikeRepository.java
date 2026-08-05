@@ -4,6 +4,7 @@ import com.example.mymusicopinion.models.SongLike;
 import com.example.mymusicopinion.models.Song;
 import com.example.mymusicopinion.models.User;
 import org.springframework.data.jpa.repository.JpaRepository;
+import java.util.List;
 import java.util.Optional;
 
 public interface SongLikeRepository extends JpaRepository<SongLike, Long> {
@@ -12,4 +13,6 @@ public interface SongLikeRepository extends JpaRepository<SongLike, Long> {
     boolean existsBySongAndUser(Song song, User user);
 
     void deleteBySongAndUser(Song song, User user);
+
+    List<SongLike> findByUserOrderByIdDesc(User user);
 }
