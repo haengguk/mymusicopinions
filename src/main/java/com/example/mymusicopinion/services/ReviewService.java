@@ -98,7 +98,7 @@ public class ReviewService {
 
     @Transactional
     public void toggleReviewLike(Long reviewId, User user) {
-        Review review = reviewRepository.findById(reviewId)
+        Review review = reviewRepository.findByIdForUpdate(reviewId)
                 .orElseThrow(() -> new ResourceNotFoundException("해당 리뷰가 없습니다"));
 
         java.util.Optional<ReviewLike> existingLike = reviewLikeRepository

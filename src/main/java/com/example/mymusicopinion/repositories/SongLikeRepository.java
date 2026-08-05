@@ -15,4 +15,6 @@ public interface SongLikeRepository extends JpaRepository<SongLike, Long> {
     void deleteBySongAndUser(Song song, User user);
 
     List<SongLike> findByUserOrderByIdDesc(User user);
+
+    long countBySongId(Long songId);
 }

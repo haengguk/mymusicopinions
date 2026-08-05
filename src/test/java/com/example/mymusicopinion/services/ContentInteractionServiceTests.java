@@ -80,7 +80,7 @@ class ContentInteractionServiceTests {
     @Test
     void 곡_좋아요가_없으면_추가하고_개수를_증가시킨다() {
         song.setLikeCount(2);
-        when(songRepository.findById(10L)).thenReturn(Optional.of(song));
+        when(songRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(song));
         when(songLikeRepository.findBySongAndUser(song, user)).thenReturn(Optional.empty());
 
         songService.toggleSongLike(10L, user);
@@ -93,7 +93,7 @@ class ContentInteractionServiceTests {
     void 곡_좋아요를_취소해도_개수는_음수가_되지_않는다() {
         SongLike existingLike = new SongLike(user, song);
         song.setLikeCount(0);
-        when(songRepository.findById(10L)).thenReturn(Optional.of(song));
+        when(songRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(song));
         when(songLikeRepository.findBySongAndUser(song, user)).thenReturn(Optional.of(existingLike));
 
         songService.toggleSongLike(10L, user);
@@ -105,7 +105,7 @@ class ContentInteractionServiceTests {
 
     @Test
     void 보관하지_않은_곡은_보관함에_추가한다() {
-        when(songRepository.findById(10L)).thenReturn(Optional.of(song));
+        when(songRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(song));
         when(favoriteRepository.findBySongAndUser(song, user)).thenReturn(Optional.empty());
 
         songService.toggleFavorite(10L, user);
@@ -116,7 +116,7 @@ class ContentInteractionServiceTests {
     @Test
     void 이미_보관한_곡은_보관함에서_제거한다() {
         Favorite favorite = new Favorite(user, song);
-        when(songRepository.findById(10L)).thenReturn(Optional.of(song));
+        when(songRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(song));
         when(favoriteRepository.findBySongAndUser(song, user)).thenReturn(Optional.of(favorite));
 
         songService.toggleFavorite(10L, user);
@@ -159,7 +159,7 @@ class ContentInteractionServiceTests {
         Post post = new Post();
         post.setId(20L);
         post.setLikeCount(1);
-        when(postRepository.findById(20L)).thenReturn(Optional.of(post));
+        when(postRepository.findByIdForUpdate(20L)).thenReturn(Optional.of(post));
         when(postLikeRepository.findByUserAndPost(user, post)).thenReturn(Optional.empty());
 
         postService.togglePostLike(20L, user);
@@ -174,7 +174,7 @@ class ContentInteractionServiceTests {
         review.setId(30L);
         review.setLikeCount(3);
         ReviewLike existingLike = new ReviewLike(user, review);
-        when(reviewRepository.findById(30L)).thenReturn(Optional.of(review));
+        when(reviewRepository.findByIdForUpdate(30L)).thenReturn(Optional.of(review));
         when(reviewLikeRepository.findByReviewAndUser(review, user)).thenReturn(Optional.of(existingLike));
 
         reviewService.toggleReviewLike(30L, user);
@@ -188,7 +188,7 @@ class ContentInteractionServiceTests {
         PostComment comment = new PostComment();
         comment.setId(40L);
         comment.setLikeCount(0);
-        when(postCommentRepository.findById(40L)).thenReturn(Optional.of(comment));
+        when(postCommentRepository.findByIdForUpdate(40L)).thenReturn(Optional.of(comment));
         when(postCommentLikeRepository.findByUserAndPostComment(user, comment)).thenReturn(Optional.empty());
 
         postCommentService.toggleCommentLike(40L, user);

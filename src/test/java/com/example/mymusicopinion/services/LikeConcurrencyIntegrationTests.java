@@ -1,0 +1,210 @@
+package com.example.mymusicopinion.services;
+
+import com.example.mymusicopinion.models.Post;
+import com.example.mymusicopinion.models.PostComment;
+import com.example.mymusicopinion.models.Review;
+import com.example.mymusicopinion.models.Song;
+import com.example.mymusicopinion.models.User;
+import com.example.mymusicopinion.repositories.FavoriteRepository;
+import com.example.mymusicopinion.repositories.PostCommentLikeRepository;
+import com.example.mymusicopinion.repositories.PostCommentRepository;
+import com.example.mymusicopinion.repositories.PostLikeRepository;
+import com.example.mymusicopinion.repositories.PostRepository;
+import com.example.mymusicopinion.repositories.ReviewLikeRepository;
+import com.example.mymusicopinion.repositories.ReviewRepository;
+import com.example.mymusicopinion.repositories.SongLikeRepository;
+import com.example.mymusicopinion.repositories.SongRepository;
+import com.example.mymusicopinion.repositories.UserRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@SpringBootTest(properties = {
+        "app.seed.enabled=false",
+        "spring.jpa.hibernate.ddl-auto=create-drop",
+        "spring.datasource.hikari.maximum-pool-size=20"
+})
+class LikeConcurrencyIntegrationTests {
+
+    private static final int USER_COUNT = 12;
+
+    @Autowired
+    private SongService songService;
+    @Autowired
+    private PostService postService;
+    @Autowired
+    private ReviewService reviewService;
+    @Autowired
+    private PostCommentService postCommentService;
+    @Autowired
+    private UserRepository userRepository;
+    @Autowired
+    private SongRepository songRepository;
+    @Autowired
+    private PostRepository postRepository;
+    @Autowired
+    private ReviewRepository reviewRepository;
+    @Autowired
+    private PostCommentRepository postCommentRepository;
+    @Autowired
+    private SongLikeRepository songLikeRepository;
+    @Autowired
+    private PostLikeRepository postLikeRepository;
+    @Autowired
+    private ReviewLikeRepository reviewLikeRepository;
+    @Autowired
+    private PostCommentLikeRepository postCommentLikeRepository;
+    @Autowired
+    private FavoriteRepository favoriteRepository;
+
+    @BeforeEach
+    void clearData() {
+        postCommentLikeRepository.deleteAllInBatch();
+        reviewLikeRepository.deleteAllInBatch();
+        postLikeRepository.deleteAllInBatch();
+        songLikeRepository.deleteAllInBatch();
+        favoriteRepository.deleteAllInBatch();
+        postCommentRepository.deleteAllInBatch();
+        reviewRepository.deleteAllInBatch();
+        postRepository.deleteAllInBatch();
+        songRepository.deleteAllInBatch();
+        userRepository.deleteAllInBatch();
+    }
+
+    @Test
+    void 여러_사용자가_동시에_곡을_좋아요해도_개수가_유실되지_않는다() throws Exception {
+        Song song = songRepository.save(song("동시성 테스트 곡"));
+        List<User> users = createUsers(USER_COUNT);
+
+        runConcurrently(users, user -> songService.toggleSongLike(song.getId(), user));
+
+        Song result = songRepository.findById(song.getId()).orElseThrow();
+        assertThat(result.getLikeCount()).isEqualTo(USER_COUNT);
+        assertThat(songLikeRepository.countBySongId(song.getId())).isEqualTo(USER_COUNT);
+    }
+
+    @Test
+    void 여러_사용자가_동시에_게시글을_좋아요해도_개수가_유실되지_않는다() throws Exception {
+        List<User> users = createUsers(USER_COUNT);
+        Post post = new Post();
+        post.setTitle("동시성 테스트 게시글");
+        post.setContent("내용");
+        post.setUser(users.get(0));
+        post = postRepository.save(post);
+        Long postId = post.getId();
+
+        runConcurrently(users, user -> postService.togglePostLike(postId, user));
+
+        Post result = postRepository.findById(postId).orElseThrow();
+        assertThat(result.getLikeCount()).isEqualTo(USER_COUNT);
+        assertThat(postLikeRepository.countByPostId(postId)).isEqualTo(USER_COUNT);
+    }
+
+    @Test
+    void 여러_사용자가_동시에_리뷰를_좋아요해도_개수가_유실되지_않는다() throws Exception {
+        List<User> users = createUsers(USER_COUNT);
+        Song song = songRepository.save(song("리뷰 대상 곡"));
+        Review review = new Review();
+        review.setSong(song);
+        review.setUser(users.get(0));
+        review.setRating((byte) 5);
+        review.setComment("리뷰");
+        review = reviewRepository.save(review);
+        Long reviewId = review.getId();
+
+        runConcurrently(users, user -> reviewService.toggleReviewLike(reviewId, user));
+
+        Review result = reviewRepository.findById(reviewId).orElseThrow();
+        assertThat(result.getLikeCount()).isEqualTo(USER_COUNT);
+        assertThat(reviewLikeRepository.countByReviewId(reviewId)).isEqualTo(USER_COUNT);
+    }
+
+    @Test
+    void 여러_사용자가_동시에_댓글을_좋아요해도_개수가_유실되지_않는다() throws Exception {
+        List<User> users = createUsers(USER_COUNT);
+        Post post = new Post();
+        post.setTitle("댓글 대상 게시글");
+        post.setContent("내용");
+        post.setUser(users.get(0));
+        post = postRepository.save(post);
+
+        PostComment comment = new PostComment();
+        comment.setPost(post);
+        comment.setUser(users.get(0));
+        comment.setComment("댓글");
+        comment = postCommentRepository.save(comment);
+        Long commentId = comment.getId();
+
+        runConcurrently(users, user -> postCommentService.toggleCommentLike(commentId, user));
+
+        PostComment result = postCommentRepository.findById(commentId).orElseThrow();
+        assertThat(result.getLikeCount()).isEqualTo(USER_COUNT);
+        assertThat(postCommentLikeRepository.countByPostCommentId(commentId)).isEqualTo(USER_COUNT);
+    }
+
+    @Test
+    void 같은_사용자의_동시_곡_좋아요_두_번은_최종적으로_취소된다() throws Exception {
+        Song song = songRepository.save(song("중복 요청 테스트 곡"));
+        User user = createUsers(1).get(0);
+
+        runConcurrently(List.of(user, user), current -> songService.toggleSongLike(song.getId(), current));
+
+        Song result = songRepository.findById(song.getId()).orElseThrow();
+        assertThat(result.getLikeCount()).isZero();
+        assertThat(songLikeRepository.countBySongId(song.getId())).isZero();
+    }
+
+    private List<User> createUsers(int count) {
+        List<User> users = new ArrayList<>();
+        for (int index = 0; index < count; index++) {
+            users.add(new User("concurrent-user-" + index, "password"));
+        }
+        return userRepository.saveAll(users);
+    }
+
+    private Song song(String title) {
+        Song song = new Song();
+        song.setTitle(title);
+        song.setArtist("테스트 아티스트");
+        return song;
+    }
+
+    private void runConcurrently(List<User> users, Consumer<User> action) throws Exception {
+        ExecutorService executor = Executors.newFixedThreadPool(users.size());
+        CountDownLatch ready = new CountDownLatch(users.size());
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<?>> futures = new ArrayList<>();
+
+        try {
+            for (User user : users) {
+                futures.add(executor.submit(() -> {
+                    ready.countDown();
+                    start.await();
+                    action.accept(user);
+                    return null;
+                }));
+            }
+
+            assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
+            start.countDown();
+            for (Future<?> future : futures) {
+                future.get(15, TimeUnit.SECONDS);
+            }
+        } finally {
+            executor.shutdownNow();
+            executor.awaitTermination(5, TimeUnit.SECONDS);
+        }
+    }
+}

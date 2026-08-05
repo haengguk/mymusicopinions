@@ -14,11 +14,12 @@ import com.example.mymusicopinion.repositories.SongRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 
 @Service
-@org.springframework.transaction.annotation.Transactional(readOnly = true)
+@Transactional(readOnly = true)
 public class PostService {
 
     private final PostRepository postRepository;
@@ -33,9 +34,10 @@ public class PostService {
         this.postLikeRepository = postLikeRepository;
     }
 
-    @org.springframework.transaction.annotation.Transactional
+    @Transactional
     public void togglePostLike(Long postId, User user) {
-        Post post = getPostById(postId);
+        Post post = postRepository.findByIdForUpdate(postId)
+                .orElseThrow(() -> new ResourceNotFoundException("해당 게시글이 없습니다"));
         java.util.Optional<PostLike> existingLike = postLikeRepository
                 .findByUserAndPost(user, post);
 
@@ -48,7 +50,7 @@ public class PostService {
         }
     }
 
-    @org.springframework.transaction.annotation.Transactional
+    @Transactional
     public Post addPost(PostRequestDto requestDto, User user) {
         Post post = new Post();
         post.setTitle(requestDto.getTitle());
@@ -89,20 +91,20 @@ public class PostService {
                 .orElseThrow(() -> new ResourceNotFoundException("해당 게시글이 없습니다"));
     }
 
-    @org.springframework.transaction.annotation.Transactional(readOnly = true)
+    @Transactional(readOnly = true)
     public PostResponseDto getPostResponseDtoById(Long id) {
         Post post = getPostById(id);
         return PostResponseDto.from(post);
     }
 
-    @org.springframework.transaction.annotation.Transactional
+    @Transactional
     public void deletePostById(Long id, User user) {
         Post post = getPostById(id);
         validateOwner(post, user);
         postRepository.delete(post);
     }
 
-    @org.springframework.transaction.annotation.Transactional
+    @Transactional
     public Post updatePostById(Long id, PostRequestDto postRequestDto, User user) {
         Post existingPost = postRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("해당 게시글이 없습니다."));

@@ -17,6 +17,7 @@ import com.example.mymusicopinion.repositories.SongRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -25,7 +26,7 @@ import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 
 @Service
-@org.springframework.transaction.annotation.Transactional(readOnly = true)
+@Transactional(readOnly = true)
 public class SongService {
     private final SongRepository songRepository;
     private final SongLikeRepository songLikeRepository;
@@ -133,9 +134,10 @@ public class SongService {
         return songRepository.findByGenreIgnoreCase(genre, pageable);
     }
 
-    @org.springframework.transaction.annotation.Transactional
+    @Transactional
     public void toggleSongLike(Long songId, User user) {
-        Song song = getSongById(songId);
+        Song song = songRepository.findByIdForUpdate(songId)
+                .orElseThrow(() -> new ResourceNotFoundException("해당 노래가 없습니다"));
 
         Optional<SongLike> existingLike = songLikeRepository
                 .findBySongAndUser(song, user);
@@ -149,9 +151,10 @@ public class SongService {
         }
     }
 
-    @org.springframework.transaction.annotation.Transactional
+    @Transactional
     public void toggleFavorite(Long songId, User user) {
-        Song song = getSongById(songId);
+        Song song = songRepository.findByIdForUpdate(songId)
+                .orElseThrow(() -> new ResourceNotFoundException("해당 노래가 없습니다"));
         Optional<Favorite> existingFav = favoriteRepository
                 .findBySongAndUser(song, user);
 
@@ -172,7 +175,7 @@ public class SongService {
     }
 
     @EventListener(ApplicationReadyEvent.class)
-    @org.springframework.transaction.annotation.Transactional
+    @Transactional
     public void syncAllSongStats() {
         java.util.List<Song> songs = songRepository.findAll();
         for (Song song : songs) {
@@ -180,7 +183,7 @@ public class SongService {
         }
     }
 
-    @org.springframework.transaction.annotation.Transactional
+    @Transactional
     public void updateSongStats(Long songId) {
         Song song = getSongById(songId);
         List<Review> reviews = reviewRepository.findBySongId(songId,

@@ -11,4 +11,6 @@ public interface PostCommentLikeRepository extends JpaRepository<PostCommentLike
     Optional<PostCommentLike> findByUserAndPostComment(User user, PostComment postComment);
 
     boolean existsByUserAndPostComment(User user, PostComment postComment);
+
+    long countByPostCommentId(Long postCommentId);
 }

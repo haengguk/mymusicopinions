@@ -14,11 +14,12 @@ import com.example.mymusicopinion.repositories.PostRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
 @Service
-@org.springframework.transaction.annotation.Transactional(readOnly = true)
+@Transactional(readOnly = true)
 public class PostCommentService {
 
     private final PostRepository postRepository;
@@ -33,7 +34,7 @@ public class PostCommentService {
         this.postCommentLikeRepository = postCommentLikeRepository;
     }
 
-    @org.springframework.transaction.annotation.Transactional
+    @Transactional
     public PostComment addComment(Long postId, PostCommentRequestDto postCommentRequestDto,
             User user) {
         Post post = postRepository.findById(postId)
@@ -49,9 +50,9 @@ public class PostCommentService {
         return postCommentRepository.save(comment);
     }
 
-    @org.springframework.transaction.annotation.Transactional
+    @Transactional
     public void toggleCommentLike(Long commentId, User user) {
-        PostComment comment = postCommentRepository.findById(commentId)
+        PostComment comment = postCommentRepository.findByIdForUpdate(commentId)
                 .orElseThrow(() -> new ResourceNotFoundException("해당 댓글이 없습니다."));
 
         java.util.Optional<PostCommentLike> existingLike = postCommentLikeRepository
@@ -78,7 +79,7 @@ public class PostCommentService {
                 .map(com.example.mymusicopinion.dto.PostCommentResponseDto::from);
     }
 
-    @org.springframework.transaction.annotation.Transactional
+    @Transactional
     public PostComment updateComment(Long postId, Long commentId, PostCommentRequestDto postCommentRequestDto,
             User user) {
         PostComment comment = postCommentRepository.findById(commentId)
@@ -91,7 +92,7 @@ public class PostCommentService {
         return postCommentRepository.save(comment);
     }
 
-    @org.springframework.transaction.annotation.Transactional
+    @Transactional
     public void deleteComment(Long postId, Long commentId, User user) {
         if (!postRepository.existsById(postId)) {
             throw new ResourceNotFoundException("해당 게시글이 없습니다.");
