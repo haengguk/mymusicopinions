@@ -52,7 +52,7 @@ Cloudflare Pages, Render, Neon PostgreSQL이며 실제 배포 전에는 각 서�
 - [x] 백엔드 전체 테스트 성공
 - [ ] 프론트엔드 lint 성공
 - [x] 프론트엔드 production build 성공
-- [ ] 기존 H2 런타임 파일의 Git 추적 해제
+- [x] 기존 H2 런타임 파일의 Git 추적 해제
 
 운영 프로필은 Flyway가 V1부터 스키마를 관리하고 Hibernate는 `ddl-auto=validate`로 검증만 한다.
 빈 PostgreSQL에서 V1 적용, checksum 검증과 Hibernate validation을 Testcontainers로 확인했다.

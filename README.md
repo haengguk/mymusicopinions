@@ -130,7 +130,7 @@ Cloudflare Pages(React) → Render(Spring Boot) → Neon(PostgreSQL)
 ```
 
 Flyway V1, Hibernate `validate`, PostgreSQL Testcontainers와 DB readiness 검증은 완료했습니다.
-로컬 코드 검증에서 남은 배포 차단 항목은 프론트엔드 lint와 기존 H2 런타임 파일의 Git 추적 해제입니다.
+로컬 코드 검증에서 남은 배포 차단 항목은 프론트엔드 lint입니다.
 실제 배포 전에는 신규 빈 Neon DB와 Render·Cloudflare 리소스 구성, 운영 환경 변수 등록,
 공식 무료 플랜 제한 재확인과 스모크 테스트가 필요합니다.
 
