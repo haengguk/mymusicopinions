@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { motion, useScroll, useTransform } from 'framer-motion'
+import { motion as Motion, useScroll, useTransform } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 
@@ -53,7 +53,7 @@ const HeroSection = () => {
         <section ref={heroRef} className="relative overflow-hidden border-b border-[color:var(--mmo-rule)] pt-28 lg:pt-32">
             <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(159,67,50,0.05),transparent_28%,rgba(23,19,16,0.03)_82%)]" />
             <div className="mx-auto grid max-w-7xl items-end gap-10 px-6 pb-14 lg:grid-cols-[minmax(0,1.05fr)_minmax(320px,0.95fr)] lg:gap-14 lg:pb-16">
-                <motion.div
+                <Motion.div
                     style={{ y: copyY }}
                     initial={{ opacity: 0, y: 26 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -83,26 +83,26 @@ const HeroSection = () => {
                     </p>
 
                     <div className="mt-10 flex flex-col gap-5 sm:flex-row sm:items-end">
-                        <motion.button
+                        <Motion.button
                             whileHover={{ x: 8 }}
                             onClick={() => navigate('/signup')}
                             className="group inline-flex items-center gap-3 self-start border-b-2 border-[var(--mmo-ink)] pb-2 text-[12px] font-semibold uppercase tracking-[0.28em] text-[var(--mmo-ink)]"
                         >
                             Join the issue
                             <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
-                        </motion.button>
-                        <motion.button
+                        </Motion.button>
+                        <Motion.button
                             whileHover={{ x: 8 }}
                             onClick={() => navigate('/songs')}
                             className="group inline-flex items-center gap-3 self-start border-b border-[color:var(--mmo-rule)] pb-2 text-[12px] uppercase tracking-[0.28em] text-[var(--mmo-muted)]"
                         >
                             Browse the archive
                             <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
-                        </motion.button>
+                        </Motion.button>
                     </div>
-                </motion.div>
+                </Motion.div>
 
-                <motion.div
+                <Motion.div
                     style={{ y: imageY }}
                     initial={{ opacity: 0, scale: 0.96 }}
                     animate={{ opacity: 1, scale: 1 }}
@@ -130,7 +130,7 @@ const HeroSection = () => {
                             </p>
                         </div>
                     </div>
-                </motion.div>
+                </Motion.div>
             </div>
         </section>
     )
@@ -155,7 +155,7 @@ const Features = () => {
 
                 <div className="grid border-t border-[color:var(--mmo-rule)] md:grid-cols-3 md:border-t-0 md:border-l">
                     {proofItems.map((item, index) => (
-                        <motion.article
+                        <Motion.article
                             key={item.index}
                             initial={{ opacity: 0, y: 24 }}
                             whileInView={{ opacity: 1, y: 0 }}
@@ -172,7 +172,7 @@ const Features = () => {
                             <p className="mt-4 max-w-sm text-base leading-7 text-[var(--mmo-muted)]">
                                 {item.desc}
                             </p>
-                        </motion.article>
+                        </Motion.article>
                     ))}
                 </div>
             </div>
@@ -199,7 +199,7 @@ const DetailSection = () => {
 
                 <div className="space-y-8 border-t border-[color:var(--mmo-rule)]">
                     {detailItems.map((item, index) => (
-                        <motion.div
+                        <Motion.div
                             key={item.index}
                             initial={{ opacity: 0, y: 28 }}
                             whileInView={{ opacity: 1, y: 0 }}
@@ -215,10 +215,10 @@ const DetailSection = () => {
                                     {item.desc}
                                 </p>
                             </div>
-                        </motion.div>
+                        </Motion.div>
                     ))}
 
-                    <motion.p
+                    <Motion.p
                         initial={{ opacity: 0, y: 18 }}
                         whileInView={{ opacity: 1, y: 0 }}
                         viewport={{ once: true }}
@@ -226,7 +226,7 @@ const DetailSection = () => {
                         className="font-display balance-keep pt-4 max-w-4xl text-[2.2rem] font-extrabold leading-[1.08] tracking-[-0.05em] text-[var(--mmo-ink)] md:text-[3.5rem]"
                     >
                         알고리즘이 아닌 사람의 문장으로 다음 곡을 찾는 곳.
-                    </motion.p>
+                    </Motion.p>
                 </div>
             </div>
         </section>
@@ -249,14 +249,14 @@ const FinalCta = () => {
                     </h2>
                 </div>
 
-                <motion.button
+                <Motion.button
                     whileHover={{ x: 8 }}
                     onClick={() => navigate('/signup')}
                     className="group inline-flex items-center gap-3 self-start border-b-2 border-[var(--mmo-ink)] pb-2 text-[12px] font-semibold uppercase tracking-[0.28em] text-[var(--mmo-ink)]"
                 >
                     Create your account
                     <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
-                </motion.button>
+                </Motion.button>
             </div>
         </section>
     )

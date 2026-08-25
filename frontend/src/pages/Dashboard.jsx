@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { motion } from 'framer-motion'
+import { motion as Motion } from 'framer-motion'
 import { ArrowRight, Star } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import api from '../api/axios'
@@ -52,7 +52,7 @@ export default function Dashboard() {
         <div className="min-h-screen bg-transparent pb-24 pt-24 text-[var(--mmo-ink)]">
             <header className="border-b border-[color:var(--mmo-rule)]">
                 <div className="mx-auto grid max-w-7xl gap-10 px-6 py-12 lg:grid-cols-[minmax(0,1.02fr)_minmax(320px,0.98fr)] lg:gap-14">
-                    <motion.div
+                    <Motion.div
                         initial={{ opacity: 0, y: 26 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.6 }}
@@ -102,9 +102,9 @@ export default function Dashboard() {
                                 </p>
                             </div>
                         </div>
-                    </motion.div>
+                    </Motion.div>
 
-                    <motion.button
+                    <Motion.button
                         initial={{ opacity: 0, scale: 0.97 }}
                         animate={{ opacity: 1, scale: 1 }}
                         transition={{ duration: 0.8, delay: 0.08 }}
@@ -141,7 +141,7 @@ export default function Dashboard() {
                                 <h2 className="font-display text-4xl leading-tight">첫 곡이 등록되면 여기가 오늘의 리드가 됩니다.</h2>
                             </div>
                         )}
-                    </motion.button>
+                    </Motion.button>
                 </div>
             </header>
 
@@ -162,7 +162,7 @@ export default function Dashboard() {
 
                     <div className="border-t border-[color:var(--mmo-rule)]">
                         {songs.map((song, idx) => (
-                            <motion.button
+                            <Motion.button
                                 key={song.id}
                                 initial={{ opacity: 0, y: 20 }}
                                 animate={{ opacity: 1, y: 0 }}
@@ -201,7 +201,7 @@ export default function Dashboard() {
                                     상세 보기
                                     <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
                                 </span>
-                            </motion.button>
+                            </Motion.button>
                         ))}
 
                         {songs.length === 0 && (
@@ -228,7 +228,7 @@ export default function Dashboard() {
 
                     <div className="border-t border-[color:var(--mmo-rule)]">
                         {reviews.map((review, idx) => (
-                            <motion.article
+                            <Motion.article
                                 key={review.id}
                                 initial={{ opacity: 0, y: 20 }}
                                 animate={{ opacity: 1, y: 0 }}
@@ -268,7 +268,7 @@ export default function Dashboard() {
                                         {review.songArtist}
                                     </div>
                                 </button>
-                            </motion.article>
+                            </Motion.article>
                         ))}
 
                         {reviews.length === 0 && (

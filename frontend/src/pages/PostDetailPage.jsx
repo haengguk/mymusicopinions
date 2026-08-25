@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { ArrowLeft, User, Calendar, MessageSquare, Heart, ArrowRight, Save, X } from 'lucide-react'
 import api from '../api/axios'
@@ -36,12 +36,7 @@ export default function PostDetailPage() {
     const [commentActionLoadingId, setCommentActionLoadingId] = useState(null)
     const [confirmCommentDeleteId, setConfirmCommentDeleteId] = useState(null)
 
-    useEffect(() => {
-        fetchPost()
-        fetchComments()
-    }, [postId])
-
-    const fetchPost = async () => {
+    const fetchPost = useCallback(async () => {
         try {
             const res = await api.get(`/api/board/${postId}`)
             setPost(res.data)
@@ -51,16 +46,21 @@ export default function PostDetailPage() {
         } finally {
             setLoading(false)
         }
-    }
+    }, [postId])
 
-    const fetchComments = async () => {
+    const fetchComments = useCallback(async () => {
         try {
             const res = await api.get(`/api/board/${postId}/comments`)
             setComments(res.data.content || res.data)
         } catch (err) {
             console.error('Failed to fetch comments', err)
         }
-    }
+    }, [postId])
+
+    useEffect(() => {
+        fetchPost()
+        fetchComments()
+    }, [fetchComments, fetchPost])
 
     const handlePostLike = async () => {
         if (!user) {

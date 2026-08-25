@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
-import { useLocation, useNavigationType } from 'react-router-dom'
+import { useNavigationType } from 'react-router-dom'
 
 /**
  * 스크롤 복원을 수동으로 관리하는 훅.
@@ -8,9 +8,9 @@ import { useLocation, useNavigationType } from 'react-router-dom'
  * 
  * @param {string} key - 스토리지 키 (페이지/탭별 고유)
  * @param {any} dependency - 복원 트리거 (주로 데이터 목록)
+ * @param {boolean} ready - 비동기 데이터 준비 여부
  */
-export const useScrollRestoration = (key, dependency) => {
-    const location = useLocation()
+export const useScrollRestoration = (key, dependency, ready) => {
     const navType = useNavigationType() // POP, PUSH, REPLACE (탐색 유형)
 
     // 1. 브라우저의 기본 복원 기능 비활성화
@@ -22,26 +22,35 @@ export const useScrollRestoration = (key, dependency) => {
 
     const hasRestored = useRef(false)
     const lastKey = useRef(key)
+    const keyChanged = useRef(false)
+    const dependencyAtKeyChange = useRef(null)
 
-    // 키 변경 감지 (탭 전환)
-    const isKeyChanged = lastKey.current !== key
-    if (isKeyChanged) {
-        hasRestored.current = false
-        lastKey.current = key
-    }
+    useEffect(() => {
+        if (lastKey.current !== key) {
+            lastKey.current = key
+            hasRestored.current = false
+            keyChanged.current = true
+            dependencyAtKeyChange.current = dependency
+        }
+    }, [dependency, key])
 
     // 2. 메인 스크롤 로직
     useEffect(() => {
-        const shouldRestore = Array.isArray(dependency) ? dependency.length > 0 : !!dependency
+        const shouldRestore = ready ?? (Array.isArray(dependency) ? dependency.length > 0 : !!dependency)
+
+        if (keyChanged.current && dependencyAtKeyChange.current === dependency) return
 
         // 이번 사이클에서 로직이 아직 실행되지 않았을 때
         if (!hasRestored.current && shouldRestore) {
+            const shouldReset = keyChanged.current || navType === 'PUSH' || navType === 'REPLACE'
 
             // 우선순위: 키 변경 또는 새로운 탐색 (PUSH/REPLACE) -> 최상단으로 초기화
-            if (isKeyChanged || navType === 'PUSH' || navType === 'REPLACE') {
-                console.log(`📜 [Scroll] 최상단으로 초기화 (사유: ${isKeyChanged ? '탭 변경' : navType})`)
+            if (shouldReset) {
+                console.log(`📜 [Scroll] 최상단으로 초기화 (사유: ${keyChanged.current ? '탭 변경' : navType})`)
                 window.scrollTo(0, 0)
                 hasRestored.current = true
+                keyChanged.current = false
+                dependencyAtKeyChange.current = null
             }
             // 뒤로 가기 (POP) -> 특정 위치로 복원
             else if (navType === 'POP') {
@@ -59,9 +68,11 @@ export const useScrollRestoration = (key, dependency) => {
                     window.scrollTo(0, 0)
                 }
                 hasRestored.current = true
+                keyChanged.current = false
+                dependencyAtKeyChange.current = null
             }
         }
-    }, [dependency, key, navType, isKeyChanged])
+    }, [dependency, key, navType, ready])
 
     // 3. 스크롤 위치 저장 (실시간)
     useEffect(() => {

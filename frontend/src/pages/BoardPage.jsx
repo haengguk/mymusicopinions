@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react'
-import { motion } from 'framer-motion'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { motion as Motion } from 'framer-motion'
 import { MessageSquare, PenSquare, Calendar, User, Heart, ArrowRight } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import api from '../api/axios'
@@ -29,14 +29,18 @@ const getPostPreview = (post) => {
 export default function BoardPage() {
     const [activeTab, setActiveTab] = useState(() => sessionStorage.getItem('board_active_tab') || 'FREE')
     const [posts, setPosts] = useState([])
-    const [page, setPage] = useState(0)
     const [hasMore, setHasMore] = useState(true)
-    const [loading, setLoading] = useState(false)
+    const [loading, setLoading] = useState(true)
+    const pageRef = useRef(0)
+    const loadingRef = useRef(false)
+    const hasMoreRef = useRef(true)
+    const requestIdRef = useRef(0)
+    const initializedTabRef = useRef(null)
 
     const { user } = useAuth()
     const navigate = useNavigate()
 
-    useScrollRestoration(`board_scroll_${activeTab}`, posts)
+    useScrollRestoration(`board_scroll_${activeTab}`, posts, !loading)
 
     const categories = {
         FREE: {
@@ -51,44 +55,59 @@ export default function BoardPage() {
         },
     }
 
-    const fetchPosts = async (pageNum, isNewTab = false) => {
-        if (!isNewTab && loading) return
+    const fetchPosts = useCallback(async (category, pageNum, replace = false) => {
+        if (loadingRef.current) return
 
+        const requestId = ++requestIdRef.current
+        loadingRef.current = true
         setLoading(true)
         try {
-            const response = await api.get(`/api/board?category=${activeTab}&size=20&page=${pageNum}&sort=createdAt,desc`)
+            const response = await api.get(`/api/board?category=${category}&size=20&page=${pageNum}&sort=createdAt,desc`)
+            if (requestId !== requestIdRef.current) return
+
             const newPosts = response.data.content
             const isLast = response.data.last
 
-            setPosts((prev) => (isNewTab ? newPosts : [...prev, ...newPosts]))
+            pageRef.current = pageNum
+            hasMoreRef.current = !isLast
+            setPosts((prev) => (replace ? newPosts : [...prev, ...newPosts]))
             setHasMore(!isLast)
         } catch (error) {
+            if (requestId !== requestIdRef.current) return
+
             console.error('Failed to fetch posts', error)
+            hasMoreRef.current = false
             setHasMore(false)
         } finally {
-            setLoading(false)
+            if (requestId === requestIdRef.current) {
+                loadingRef.current = false
+                setLoading(false)
+            }
         }
-    }
+    }, [])
 
     useEffect(() => {
+        if (initializedTabRef.current === activeTab) return
+
+        initializedTabRef.current = activeTab
+        requestIdRef.current += 1
+        loadingRef.current = false
+        pageRef.current = 0
+        hasMoreRef.current = true
         sessionStorage.setItem('board_active_tab', activeTab)
-        setPage(0)
         setHasMore(true)
         setPosts([])
-        fetchPosts(0, true)
-    }, [activeTab])
+        fetchPosts(activeTab, 0, true)
+    }, [activeTab, fetchPosts])
 
     useEffect(() => {
         if (loading || !hasMore) return
 
         const observer = new IntersectionObserver(
             (entries) => {
-                if (entries[0].isIntersecting) {
-                    setPage((prev) => {
-                        const nextPage = prev + 1
-                        fetchPosts(nextPage, false)
-                        return nextPage
-                    })
+                if (entries[0].isIntersecting && hasMoreRef.current && !loadingRef.current) {
+                    const nextPage = pageRef.current + 1
+                    fetchPosts(activeTab, nextPage)
                 }
             },
             { threshold: 1.0 }
@@ -98,7 +117,7 @@ export default function BoardPage() {
         if (sentinel) observer.observe(sentinel)
 
         return () => observer.disconnect()
-    }, [loading, hasMore, activeTab])
+    }, [activeTab, fetchPosts, hasMore, loading])
 
     const handleWrite = () => {
         if (!user) {
@@ -176,7 +195,7 @@ export default function BoardPage() {
 
                         <div className="border-b border-[color:var(--mmo-rule)]">
                             {posts.map((post, index) => (
-                                <motion.button
+                                <Motion.button
                                     key={post.id}
                                     initial={{ opacity: 0, y: 18 }}
                                     animate={{ opacity: 1, y: 0 }}
@@ -249,7 +268,7 @@ export default function BoardPage() {
                                             <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
                                         </span>
                                     </div>
-                                </motion.button>
+                                </Motion.button>
                             ))}
 
                             {loading && posts.length === 0 && (

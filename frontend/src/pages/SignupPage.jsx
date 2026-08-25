@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { motion } from 'framer-motion'
+import { motion as Motion } from 'framer-motion'
 import { Link, useNavigate } from 'react-router-dom'
 import { User, Lock, ArrowRight, AlertCircle, CheckCircle2 } from 'lucide-react'
 import api from '../api/axios'
@@ -39,7 +39,7 @@ export default function SignupPage() {
             <div className="min-h-screen bg-transparent px-6 pb-16 pt-28 text-[var(--mmo-ink)]">
                 <div className="mx-auto max-w-4xl border-y border-[color:var(--mmo-rule)]">
                     <div className="grid lg:grid-cols-[minmax(0,0.95fr)_minmax(320px,1.05fr)]">
-                        <motion.section
+                        <Motion.section
                             initial={{ opacity: 0, y: 24 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ duration: 0.55 }}
@@ -55,9 +55,9 @@ export default function SignupPage() {
                             <p className="mt-6 max-w-md text-lg leading-8 text-[var(--mmo-muted)]">
                                 잠시 후 로그인 페이지로 이동합니다.
                             </p>
-                        </motion.section>
+                        </Motion.section>
 
-                        <motion.section
+                        <Motion.section
                             initial={{ opacity: 0, y: 24 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ duration: 0.55, delay: 0.08 }}
@@ -79,7 +79,7 @@ export default function SignupPage() {
                                 로그인 페이지로 이동
                                 <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
                             </Link>
-                        </motion.section>
+                        </Motion.section>
                     </div>
                 </div>
             </div>
@@ -90,7 +90,7 @@ export default function SignupPage() {
         <div className="min-h-screen bg-transparent px-6 pb-16 pt-28 text-[var(--mmo-ink)]">
             <div className="mx-auto max-w-6xl border-y border-[color:var(--mmo-rule)]">
                 <div className="grid lg:grid-cols-[minmax(0,0.95fr)_minmax(360px,1.05fr)]">
-                    <motion.section
+                    <Motion.section
                         initial={{ opacity: 0, y: 24 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.55 }}
@@ -125,9 +125,9 @@ export default function SignupPage() {
                                 </p>
                             </div>
                         </div>
-                    </motion.section>
+                    </Motion.section>
 
-                    <motion.section
+                    <Motion.section
                         initial={{ opacity: 0, y: 24 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.55, delay: 0.08 }}
@@ -145,14 +145,14 @@ export default function SignupPage() {
                         </p>
 
                         {error && (
-                            <motion.div
+                            <Motion.div
                                 initial={{ opacity: 0, y: -8 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 className="mt-8 flex items-start gap-3 border border-[rgba(159,67,50,0.24)] bg-[rgba(159,67,50,0.06)] px-4 py-4 text-sm text-[var(--mmo-accent)]"
                             >
                                 <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
                                 <span>{error}</span>
-                            </motion.div>
+                            </Motion.div>
                         )}
 
                         <form onSubmit={handleSubmit} className="mt-10 space-y-8">
@@ -192,7 +192,7 @@ export default function SignupPage() {
                                 </div>
                             </div>
 
-                            <motion.button
+                            <Motion.button
                                 whileHover={{ x: 8 }}
                                 whileTap={{ x: 2 }}
                                 disabled={loading}
@@ -200,7 +200,7 @@ export default function SignupPage() {
                             >
                                 <span>{loading ? '가입 중' : '회원가입'}</span>
                                 <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-                            </motion.button>
+                            </Motion.button>
                         </form>
 
                         <div className="mt-10 border-t border-[color:var(--mmo-rule)] pt-6 text-sm text-[var(--mmo-muted)]">
@@ -212,7 +212,7 @@ export default function SignupPage() {
                                 로그인
                             </Link>
                         </div>
-                    </motion.section>
+                    </Motion.section>
                 </div>
             </div>
         </div>

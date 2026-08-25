@@ -50,7 +50,7 @@ Cloudflare Pages, Render, Neon PostgreSQL이며 실제 배포 전에는 각 서�
 - [x] CORS 기본값에서 이전 Railway/Vercel 주소 제거
 - [x] DB 연결까지 확인하는 readiness 엔드포인트 추가
 - [x] 백엔드 전체 테스트 성공
-- [ ] 프론트엔드 lint 성공
+- [x] 프론트엔드 lint 성공
 - [x] 프론트엔드 production build 성공
 - [x] 기존 H2 런타임 파일의 Git 추적 해제
 

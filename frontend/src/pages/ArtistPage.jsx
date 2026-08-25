@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { motion } from 'framer-motion'
+import { motion as Motion } from 'framer-motion'
 import { ArrowLeft, Disc, Star, ExternalLink, ArrowRight } from 'lucide-react'
 import api from '../api/axios'
 
@@ -66,7 +66,7 @@ export default function ArtistPage() {
                             뒤로가기
                         </button>
 
-                        <motion.div
+                        <Motion.div
                             initial={{ opacity: 0, y: 18 }}
                             animate={{ opacity: 1, y: 0 }}
                             className="mt-8 overflow-hidden border border-[color:var(--mmo-rule)]"
@@ -76,7 +76,7 @@ export default function ArtistPage() {
                                 alt={artistName}
                                 className="aspect-square w-full object-cover"
                             />
-                        </motion.div>
+                        </Motion.div>
 
                         <p className="mt-6 text-[11px] uppercase tracking-[0.32em] text-[var(--mmo-accent)]">
                             Artist archive
@@ -124,7 +124,7 @@ export default function ArtistPage() {
                             {topTracks.length > 0 ? (
                                 <div className="mt-6 border-b border-[color:var(--mmo-rule)]">
                                     {topTracks.map((track, index) => (
-                                        <motion.button
+                                        <Motion.button
                                             key={track.id}
                                             initial={{ opacity: 0, y: 12 }}
                                             animate={{ opacity: 1, y: 0 }}
@@ -157,7 +157,7 @@ export default function ArtistPage() {
                                                 </span>
                                                 <span>리뷰 {track.reviewCount}개</span>
                                             </div>
-                                        </motion.button>
+                                        </Motion.button>
                                     ))}
                                 </div>
                             ) : (

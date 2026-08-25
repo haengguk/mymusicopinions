@@ -43,6 +43,23 @@ const formatYear = (dateString) => {
     return new Date(dateString).getFullYear()
 }
 
+const resolveSongRecord = async (trackKey) => {
+    if (!trackKey) return null
+
+    try {
+        const response = await api.get(`/api/songs/itunes/${trackKey}`)
+        return mapSongData(response.data)
+    } catch {
+        try {
+            const fallbackResponse = await api.get(`/api/songs/${trackKey}`)
+            return mapSongData(fallbackResponse.data)
+        } catch (fallbackError) {
+            console.error('Failed to resolve song record', fallbackError)
+            return null
+        }
+    }
+}
+
 export default function SongDetailPage() {
     const { itunesTrackId } = useParams()
     const location = useLocation()
@@ -52,7 +69,13 @@ export default function SongDetailPage() {
     const [songInfo, setSongInfo] = useState(() =>
         location.state?.track ? mapSongData(location.state.track) : null
     )
-    const [resolvedSongId, setResolvedSongId] = useState(location.state?.track?.id || null)
+    const [resolvedSongRecord, setResolvedSongRecord] = useState(() => ({
+        trackKey: itunesTrackId,
+        id: location.state?.track?.id || null,
+    }))
+    const resolvedSongId = resolvedSongRecord.trackKey === itunesTrackId
+        ? resolvedSongRecord.id
+        : null
     const [songLoading, setSongLoading] = useState(!location.state?.track)
     const [songError, setSongError] = useState('')
 
@@ -79,23 +102,6 @@ export default function SongDetailPage() {
         setAverageRating(nextReviews.length ? (total / nextReviews.length).toFixed(1) : 0)
     }
 
-    const resolveSongRecord = async (trackKey) => {
-        if (!trackKey) return null
-
-        try {
-            const response = await api.get(`/api/songs/itunes/${trackKey}`)
-            return mapSongData(response.data)
-        } catch {
-            try {
-                const fallbackResponse = await api.get(`/api/songs/${trackKey}`)
-                return mapSongData(fallbackResponse.data)
-            } catch (fallbackError) {
-                console.error('Failed to resolve song record', fallbackError)
-                return null
-            }
-        }
-    }
-
     const ensureSongId = async () => {
         if (resolvedSongId) return resolvedSongId
 
@@ -103,14 +109,14 @@ export default function SongDetailPage() {
         if (!resolvedSong?.id) return null
 
         setSongInfo((prev) => ({ ...(prev || {}), ...resolvedSong }))
-        setResolvedSongId(resolvedSong.id)
+        setResolvedSongRecord({ trackKey: itunesTrackId, id: resolvedSong.id })
         return resolvedSong.id
     }
 
     useEffect(() => {
         let active = true
 
-        if (!songInfo && !itunesTrackId) {
+        if (!itunesTrackId) {
             navigate('/songs')
             return undefined
         }
@@ -131,7 +137,7 @@ export default function SongDetailPage() {
             }
 
             setSongInfo(dbSong)
-            setResolvedSongId(dbSong.id || null)
+            setResolvedSongRecord({ trackKey: itunesTrackId, id: dbSong.id || null })
             setLikeCount(dbSong.likeCount || 0)
 
             if (user && dbSong.id) {
@@ -150,7 +156,9 @@ export default function SongDetailPage() {
                 setStatus({ liked: false, favorited: false, reviewed: false })
             }
 
-            setSongLoading(false)
+            if (active) {
+                setSongLoading(false)
+            }
         }
 
         fetchSongDetailsAndStatus()
@@ -158,33 +166,44 @@ export default function SongDetailPage() {
         return () => {
             active = false
         }
-    }, [itunesTrackId, user])
+    }, [itunesTrackId, navigate, user])
 
     useEffect(() => {
-        const fetchReviews = async () => {
-            const songId = resolvedSongId || (await ensureSongId())
-            if (!songId) return
+        if (!resolvedSongId) return undefined
 
+        let active = true
+
+        const fetchReviews = async () => {
             try {
-                const reviewResponse = await api.get(`/api/reviews?songId=${songId}&sort=${reviewSort}`)
+                const reviewResponse = await api.get(`/api/reviews?songId=${resolvedSongId}&sort=${reviewSort}`)
+                if (!active) return
+
                 const fetchedReviews = reviewResponse.data.content || reviewResponse.data
-                updateReviewList(fetchedReviews)
+                const total = fetchedReviews.reduce((acc, review) => acc + review.rating, 0)
+                setReviews(fetchedReviews)
+                setAverageRating(fetchedReviews.length ? (total / fetchedReviews.length).toFixed(1) : 0)
             } catch (error) {
                 console.error('Failed to fetch reviews', error)
             }
         }
 
         fetchReviews()
-    }, [itunesTrackId, reviewSort])
+
+        return () => {
+            active = false
+        }
+    }, [resolvedSongId, reviewSort])
 
     useEffect(() => {
+        let active = true
+
         const fetchYoutubeVideo = async () => {
             if (!songInfo?.artistName || !songInfo?.trackName) return
 
             try {
                 const queryTerm = `${songInfo.artistName} ${songInfo.trackName} official audio`
                 const res = await api.get(`/api/music/youtube-video?term=${encodeURIComponent(queryTerm)}`)
-                if (res.data?.videoId) {
+                if (active && res.data?.videoId) {
                     setVideoId(res.data.videoId)
                 }
             } catch (error) {
@@ -194,6 +213,10 @@ export default function SongDetailPage() {
 
         if (songInfo) {
             fetchYoutubeVideo()
+        }
+
+        return () => {
+            active = false
         }
     }, [songInfo])
 
