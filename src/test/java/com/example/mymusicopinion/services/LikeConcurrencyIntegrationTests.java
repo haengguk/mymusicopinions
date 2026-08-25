@@ -4,6 +4,7 @@ import com.example.mymusicopinion.models.Post;
 import com.example.mymusicopinion.models.PostComment;
 import com.example.mymusicopinion.models.Review;
 import com.example.mymusicopinion.models.Song;
+import com.example.mymusicopinion.models.SongLike;
 import com.example.mymusicopinion.models.User;
 import com.example.mymusicopinion.repositories.FavoriteRepository;
 import com.example.mymusicopinion.repositories.PostCommentLikeRepository;
@@ -15,27 +16,26 @@ import com.example.mymusicopinion.repositories.ReviewRepository;
 import com.example.mymusicopinion.repositories.SongLikeRepository;
 import com.example.mymusicopinion.repositories.SongRepository;
 import com.example.mymusicopinion.repositories.UserRepository;
+import com.example.mymusicopinion.support.PostgreSqlIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@SpringBootTest(properties = {
-        "app.seed.enabled=false",
-        "spring.jpa.hibernate.ddl-auto=create-drop",
-        "spring.datasource.hikari.maximum-pool-size=20"
-})
+@PostgreSqlIntegrationTest
 class LikeConcurrencyIntegrationTests {
 
     private static final int USER_COUNT = 12;
@@ -164,6 +164,28 @@ class LikeConcurrencyIntegrationTests {
         Song result = songRepository.findById(song.getId()).orElseThrow();
         assertThat(result.getLikeCount()).isZero();
         assertThat(songLikeRepository.countBySongId(song.getId())).isZero();
+    }
+
+    @Test
+    void 같은_사용자와_곡의_좋아요는_유니크_제약조건으로_중복되지_않는다() {
+        Song song = songRepository.save(song("유니크 제약조건 테스트 곡"));
+        User user = createUsers(1).get(0);
+        songLikeRepository.saveAndFlush(new SongLike(user, song));
+
+        assertThatThrownBy(() -> songLikeRepository.saveAndFlush(new SongLike(user, song)))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThat(songLikeRepository.countBySongId(song.getId())).isEqualTo(1);
+    }
+
+    @Test
+    void 동시성_스레드의_예외는_테스트_실패로_전달된다() {
+        User user = new User("thread-failure-user", "password");
+
+        assertThatThrownBy(() -> runConcurrently(List.of(user), ignored -> {
+            throw new IllegalStateException("thread failure");
+        }))
+                .isInstanceOf(ExecutionException.class)
+                .hasCauseInstanceOf(IllegalStateException.class);
     }
 
     private List<User> createUsers(int count) {

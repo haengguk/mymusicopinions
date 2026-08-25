@@ -1,0 +1,105 @@
+package com.example.mymusicopinion;
+
+import com.example.mymusicopinion.support.PostgreSqlIntegrationTest;
+import org.flywaydb.core.Flyway;
+import org.flywaydb.core.api.MigrationInfo;
+import org.flywaydb.core.api.output.MigrateResult;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+import java.util.List;
+import java.util.Set;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+
+@PostgreSqlIntegrationTest
+class FlywayPostgreSqlIntegrationTests {
+
+    private static final Set<String> APPLICATION_TABLES = Set.of(
+            "users",
+            "songs",
+            "reviews",
+            "posts",
+            "post_comments",
+            "favorites",
+            "song_likes",
+            "review_likes",
+            "post_likes",
+            "post_comment_likes");
+
+    @Autowired
+    private Flyway flyway;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @Test
+    void 빈_PostgreSQL에_V1이_적용되고_Hibernate_검증이_완료된다() {
+        Integer success = jdbcTemplate.queryForObject("""
+                SELECT COUNT(*)
+                FROM flyway_schema_history
+                WHERE version = '1' AND success = TRUE
+                """, Integer.class);
+
+        assertThat(success).isEqualTo(1);
+        assertThat(flyway.info().current()).isNotNull();
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("1");
+    }
+
+    @Test
+    void Flyway를_다시_실행해도_추가_마이그레이션이_없고_checksum이_유효하다() {
+        MigrationInfo versionOne = findVersionOne();
+        Integer storedChecksum = jdbcTemplate.queryForObject("""
+                SELECT checksum
+                FROM flyway_schema_history
+                WHERE version = '1' AND success = TRUE
+                """, Integer.class);
+
+        assertThat(storedChecksum).isEqualTo(versionOne.getChecksum());
+        assertThatCode(flyway::validate).doesNotThrowAnyException();
+
+        MigrateResult result = flyway.migrate();
+
+        assertThat(result.migrationsExecuted).isZero();
+        assertThatCode(flyway::validate).doesNotThrowAnyException();
+    }
+
+    @Test
+    void 주요_테이블과_유니크_제약조건이_생성된다() {
+        List<String> tables = jdbcTemplate.queryForList("""
+                SELECT table_name
+                FROM information_schema.tables
+                WHERE table_schema = current_schema()
+                """, String.class);
+        List<String> uniqueConstraints = jdbcTemplate.queryForList("""
+                SELECT tc.table_name || ':' || string_agg(kcu.column_name, ',' ORDER BY kcu.ordinal_position)
+                FROM information_schema.table_constraints tc
+                JOIN information_schema.key_column_usage kcu
+                  ON tc.constraint_schema = kcu.constraint_schema
+                 AND tc.constraint_name = kcu.constraint_name
+                WHERE tc.constraint_schema = current_schema()
+                  AND tc.constraint_type = 'UNIQUE'
+                GROUP BY tc.table_name, tc.constraint_name
+                """, String.class);
+
+        assertThat(tables).containsAll(APPLICATION_TABLES);
+        assertThat(uniqueConstraints).contains(
+                "users:username",
+                "songs:itunes_track_id",
+                "favorites:user_id,song_id",
+                "song_likes:user_id,song_id",
+                "review_likes:user_id,review_id",
+                "post_likes:user_id,post_id",
+                "post_comment_likes:user_id,comment_id");
+    }
+
+    private MigrationInfo findVersionOne() {
+        return List.of(flyway.info().applied()).stream()
+                .filter(info -> info.getVersion() != null)
+                .filter(info -> "1".equals(info.getVersion().getVersion()))
+                .findFirst()
+                .orElseThrow();
+    }
+}

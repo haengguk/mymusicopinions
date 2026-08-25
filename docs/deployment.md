@@ -40,11 +40,11 @@ Cloudflare Pages, Render, Neon PostgreSQL이며 실제 배포 전에는 각 서�
 
 아래 항목을 모두 해결하기 전에는 사용자 데이터가 들어가는 운영 배포를 진행하지 않는다.
 
-- [ ] Flyway 의존성과 `V1__baseline_schema.sql` 추가
-- [ ] 운영 설정을 `spring.jpa.hibernate.ddl-auto=validate`로 변경
-- [ ] PostgreSQL Testcontainers 통합 테스트 추가
-- [ ] 빈 DB에서 전체 Flyway 마이그레이션 성공 확인
-- [ ] 기존 Railway 데이터가 있다면 백업과 Neon 복원 리허설 완료
+- [x] Flyway 의존성과 `V1__baseline_schema.sql` 추가
+- [x] 운영 설정을 `spring.jpa.hibernate.ddl-auto=validate`로 변경
+- [x] PostgreSQL Testcontainers 통합 테스트 추가
+- [x] 빈 DB에서 전체 Flyway 마이그레이션 성공 확인
+- [x] 기존 Railway 데이터를 이전하지 않고 신규 빈 PostgreSQL에서 V1부터 시작하도록 결정
 - [x] 운영 시드 기본 비활성화 및 누락 시 자동 실행 방지
 - [x] 운영 오류 메시지와 스택트레이스 비공개
 - [x] CORS 기본값에서 이전 Railway/Vercel 주소 제거
