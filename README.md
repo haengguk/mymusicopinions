@@ -19,9 +19,9 @@ My Music Opinion(MMO)은 iTunes 검색 결과와 사용자 리뷰 데이터를 �
 | --- | --- |
 | Backend | Java 17, Spring Boot 3.4.3, Spring Data JPA, Spring Security |
 | Frontend | React 19, Vite 7, Axios, Tailwind CSS |
-| Database | PostgreSQL, H2(현재 로컬·테스트) |
+| Database | PostgreSQL, H2(테스트 전용) |
 | External API | iTunes Search API, YouTube Data API(선택) |
-| Test | JUnit 5, Mockito, Spring Security Test |
+| Test | JUnit 5, Mockito, Spring Security Test, PostgreSQL Testcontainers |
 | Deployment target | Cloudflare Pages, Render, Neon PostgreSQL |
 
 ## 구현 특징
@@ -48,6 +48,12 @@ iTunes 검색 결과에서 track ID 목록을 모은 뒤 내부 DB를 한 번에
 음악, 아티스트, 게시판과 리뷰의 공개 조회는 로그인 없이 사용할 수 있습니다. 작성·수정·삭제,
 좋아요, 즐겨찾기와 마이페이지는 인증이 필요하며 콘텐츠 변경은 작성자만 수행할 수 있습니다.
 
+### 운영 스키마와 상태 확인
+
+운영 PostgreSQL 스키마는 Flyway가 V1부터 관리하고 Hibernate는 `validate`로 일치 여부만
+검증합니다. PostgreSQL Testcontainers로 빈 DB 마이그레이션과 동시성 동작을 확인하며,
+`/actuator/health/liveness`와 `/actuator/health/readiness`로 프로세스와 DB 상태를 분리해 확인합니다.
+
 ## 프로젝트 구조
 
 ```text
@@ -61,6 +67,7 @@ iTunes 검색 결과에서 track ID 목록을 모은 뒤 내부 DB를 한 번에
 │   ├── repositories    Spring Data JPA 저장소
 │   └── services        비즈니스 로직과 트랜잭션
 ├── src/main/resources
+│   ├── db/migration    Flyway 스키마 마이그레이션
 │   ├── application.properties
 │   └── application-prod.properties
 ├── src/test             백엔드 단위·통합 테스트
@@ -122,11 +129,12 @@ npm run build
 Cloudflare Pages(React) → Render(Spring Boot) → Neon(PostgreSQL)
 ```
 
-운영 배포 전 남아 있는 핵심 작업은 Flyway baseline 마이그레이션, Hibernate `validate` 전환,
-PostgreSQL Testcontainers 통합 테스트와 DB readiness 확인입니다. 완료되지 않은 항목이 있으므로
-현재 운영 설정의 `ddl-auto=update`를 그대로 사용해 새 운영 배포를 진행하지 않습니다.
+Flyway V1, Hibernate `validate`, PostgreSQL Testcontainers와 DB readiness 검증은 완료했습니다.
+로컬 코드 검증에서 남은 배포 차단 항목은 프론트엔드 lint와 기존 H2 런타임 파일의 Git 추적 해제입니다.
+실제 배포 전에는 신규 빈 Neon DB와 Render·Cloudflare 리소스 구성, 운영 환경 변수 등록,
+공식 무료 플랜 제한 재확인과 스모크 테스트가 필요합니다.
 
-환경 변수, 기존 Railway DB 이전, 배포 순서, 스모크 테스트와 롤백 절차는
+환경 변수, 신규 PostgreSQL 준비, 배포 순서, 스모크 테스트와 롤백 절차는
 [무료 배포 운영 가이드](docs/deployment.md)를 확인합니다.
 
 ## 저장소 작업 지침

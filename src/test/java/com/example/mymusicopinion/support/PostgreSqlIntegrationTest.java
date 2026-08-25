@@ -1,6 +1,7 @@
 package com.example.mymusicopinion.support;
 
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 
@@ -16,6 +17,7 @@ import java.lang.annotation.Target;
 @Documented
 @Inherited
 @SpringBootTest
+@AutoConfigureMockMvc
 @ActiveProfiles("postgresql-test")
 @Import(PostgreSqlTestContainerConfiguration.class)
 public @interface PostgreSqlIntegrationTest {

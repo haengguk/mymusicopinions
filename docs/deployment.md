@@ -48,14 +48,14 @@ Cloudflare Pages, Render, Neon PostgreSQL이며 실제 배포 전에는 각 서�
 - [x] 운영 시드 기본 비활성화 및 누락 시 자동 실행 방지
 - [x] 운영 오류 메시지와 스택트레이스 비공개
 - [x] CORS 기본값에서 이전 Railway/Vercel 주소 제거
-- [ ] DB 연결까지 확인하는 readiness 엔드포인트 추가
+- [x] DB 연결까지 확인하는 readiness 엔드포인트 추가
 - [x] 백엔드 전체 테스트 성공
 - [ ] 프론트엔드 lint 성공
 - [x] 프론트엔드 production build 성공
+- [ ] 기존 H2 런타임 파일의 Git 추적 해제
 
-현재 `application-prod.properties`의 `ddl-auto=update`는 Flyway 도입 전 임시 설정이다.
-문서만 작성한 상태에서 이를 `validate`로 먼저 바꾸면 빈 DB에서 서버가 시작되지 않으므로,
-반드시 V1 마이그레이션과 함께 전환한다.
+운영 프로필은 Flyway가 V1부터 스키마를 관리하고 Hibernate는 `ddl-auto=validate`로 검증만 한다.
+빈 PostgreSQL에서 V1 적용, checksum 검증과 Hibernate validation을 Testcontainers로 확인했다.
 
 ## 3. 필요한 계정과 값
 
@@ -171,8 +171,8 @@ URL과 비밀번호를 셸 기록이나 CI 로그에 남기지 않는 방식으�
 3. Runtime은 Docker, Dockerfile 경로는 저장소 루트의 `Dockerfile`을 사용한다.
 4. 무료 인스턴스를 선택하고 4절의 환경 변수를 등록한다.
 5. Auto Deploy는 초기 검증이 끝날 때까지 끄고, 안정화 후 필요에 따라 켠다.
-6. 현재 liveness 확인 경로는 `/`이며 `Hello` 응답만 확인한다.
-7. DB readiness 엔드포인트가 추가되면 Health Check Path를 해당 경로로 변경한다.
+6. Render Health Check Path는 `/actuator/health/readiness`로 설정한다.
+7. 프로세스 상태만 별도로 확인할 때는 `/actuator/health/liveness`를 사용한다.
 
 배포 로그에서 다음을 확인한다.
 

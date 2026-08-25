@@ -61,6 +61,10 @@ public class SecurityConfig {
                                 "FORBIDDEN", "접근 권한이 없습니다.")));
 
         http.authorizeHttpRequests(authz -> authz
+                .requestMatchers(
+                        "/actuator/health/liveness",
+                        "/actuator/health/readiness")
+                .permitAll()
                 .requestMatchers(PathRequest.toStaticResources().atCommonLocations()).permitAll()
                 .requestMatchers("/api/auth/**").permitAll()
                 // 곡 데이터는 리뷰나 추천글을 작성할 때 내부에서만 생성한다.
