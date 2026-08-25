@@ -43,3 +43,10 @@ out/
 frontend/.env
 src/main/resources/application-local.properties
 src/main/resources/application-*.local.properties
+
+### Local Runtime Data ###
+/data/
+*.dump
+*.backup
+/.codex
+/.codex-log/
