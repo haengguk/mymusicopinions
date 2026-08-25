@@ -10,11 +10,12 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 
 @Component
-@ConditionalOnProperty(name = "app.seed.enabled", havingValue = "true", matchIfMissing = true)
+@ConditionalOnProperty(name = "app.seed.enabled", havingValue = "true", matchIfMissing = false)
 public class DataInitializer implements CommandLineRunner {
 
     private final UserRepository userRepository;
@@ -46,7 +47,7 @@ public class DataInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) throws Exception {
-        // 비동기로 실행하여 메인 스레드(서버 부팅)를 막지 않음
+        // 초기 데이터 생성 때문에 서버 시작이 늦어지지 않도록 백그라운드에서 실행한다.
         CompletableFuture.runAsync(() -> {
             try {
                 processInitialization();
@@ -57,7 +58,7 @@ public class DataInitializer implements CommandLineRunner {
         });
     }
 
-    // @Transactional // 제거: HTTP 요청이 포함된 긴 작업이므로 트랜잭션을 쪼갭니다.
+    // 외부 API 호출이 포함돼 전체 초기화를 하나의 트랜잭션으로 묶지 않는다.
     public void processInitialization() {
         if (userRepository.count() > 0) {
             return;
@@ -148,10 +149,10 @@ public class DataInitializer implements CommandLineRunner {
                 Review review = new Review();
                 review.setUser(reviewer);
                 review.setSong(song);
-                review.setRating((byte) (random.nextInt(5) + 1)); // 1 ~ 5
+                review.setRating((byte) (random.nextInt(5) + 1));
                 review.setComment(comments[random.nextInt(comments.length)]);
                 review.setCreatedAt(
-                        java.time.LocalDateTime.now().minusDays(random.nextInt(365)).plusHours(random.nextInt(24)));
+                        LocalDateTime.now().minusDays(random.nextInt(365)).plusHours(random.nextInt(24)));
 
                 reviews.add(review);
             }
@@ -173,16 +174,16 @@ public class DataInitializer implements CommandLineRunner {
                 post.setUser(poster);
                 post.setTitle(titles[random.nextInt(titles.length)] + " " + i);
                 post.setContent("내용입니다. " + UUID.randomUUID().toString().substring(0, 8));
-                post.setCreatedAt(java.time.LocalDateTime.now()
+                post.setCreatedAt(LocalDateTime.now()
                         .minusDays(random.nextInt(30))
                         .minusMinutes(random.nextInt(1440)));
 
                 boolean isRecommend = random.nextBoolean();
                 if (isRecommend) {
-                    post.setCategory("RECOMMEND"); // 대문자 명시
+                    post.setCategory("RECOMMEND");
                     post.setSong(songPool.get(random.nextInt(songPool.size())));
                 } else {
-                    post.setCategory("FREE"); // 대문자 명시
+                    post.setCategory("FREE");
                 }
 
                 posts.add(post);
@@ -193,7 +194,7 @@ public class DataInitializer implements CommandLineRunner {
             // 댓글 생성
             List<PostComment> postComments = new ArrayList<>();
             for (Post post : posts) {
-                int commentCount = random.nextInt(6); // 0 to 5
+                int commentCount = random.nextInt(6);
                 for (int j = 0; j < commentCount; j++) {
                     User commenter = userPool.get(random.nextInt(userPool.size()));
                     PostComment pc = new PostComment();

@@ -14,7 +14,7 @@ public class Song {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @jakarta.persistence.Column(unique = true)
+    @Column(unique = true)
     private Long itunesTrackId; // iTunes에서 제공하는 곡 고유 ID
 
     private String artist;
@@ -23,12 +23,12 @@ public class Song {
     private String imageUrl;
     private String genre;
     private int releaseYear;
-    @jakarta.persistence.Column(nullable = false)
+    @Column(nullable = false)
     private int likeCount = 0;
 
-    @jakarta.persistence.Column(nullable = false)
+    @Column(nullable = false)
     private double averageRating = 0.0;
 
-    @jakarta.persistence.Column(nullable = false)
+    @Column(nullable = false)
     private int reviewCount = 0;
 }

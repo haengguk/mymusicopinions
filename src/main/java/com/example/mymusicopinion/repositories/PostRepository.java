@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 
 import jakarta.persistence.LockModeType;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -21,5 +22,5 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 
     Page<Post> findByCategory(String category, Pageable pageable);
 
-    java.util.List<Post> findByUserOrderByCreatedAtDesc(User user);
+    List<Post> findByUserOrderByCreatedAtDesc(User user);
 }

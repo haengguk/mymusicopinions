@@ -1,6 +1,7 @@
 package com.example.mymusicopinion.services;
 
 import com.example.mymusicopinion.dto.PostCommentRequestDto;
+import com.example.mymusicopinion.dto.PostCommentResponseDto;
 import com.example.mymusicopinion.exceptions.BadRequestException;
 import com.example.mymusicopinion.exceptions.ForbiddenException;
 import com.example.mymusicopinion.exceptions.ResourceNotFoundException;
@@ -17,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @Transactional(readOnly = true)
@@ -26,7 +28,6 @@ public class PostCommentService {
     private final PostCommentRepository postCommentRepository;
     private final PostCommentLikeRepository postCommentLikeRepository;
 
-    // 생성자를 통한 의존성 주입방식
     public PostCommentService(PostRepository postRepository, PostCommentRepository postCommentRepository,
             PostCommentLikeRepository postCommentLikeRepository) {
         this.postRepository = postRepository;
@@ -55,7 +56,7 @@ public class PostCommentService {
         PostComment comment = postCommentRepository.findByIdForUpdate(commentId)
                 .orElseThrow(() -> new ResourceNotFoundException("해당 댓글이 없습니다."));
 
-        java.util.Optional<PostCommentLike> existingLike = postCommentLikeRepository
+        Optional<PostCommentLike> existingLike = postCommentLikeRepository
                 .findByUserAndPostComment(user, comment);
 
         if (existingLike.isPresent()) {
@@ -71,12 +72,12 @@ public class PostCommentService {
         return postCommentRepository.findByPostId(postId);
     }
 
-    public Page<com.example.mymusicopinion.dto.PostCommentResponseDto> getCommentsByPostId(Long postId,
+    public Page<PostCommentResponseDto> getCommentsByPostId(Long postId,
             Pageable pageable) {
         postRepository.findById(postId)
                 .orElseThrow(() -> new ResourceNotFoundException("해당 게시물이 없습니다."));
         return postCommentRepository.findByPostId(postId, pageable)
-                .map(com.example.mymusicopinion.dto.PostCommentResponseDto::from);
+                .map(PostCommentResponseDto::from);
     }
 
     @Transactional

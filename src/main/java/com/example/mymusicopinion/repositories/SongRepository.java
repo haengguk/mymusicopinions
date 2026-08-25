@@ -10,6 +10,7 @@ import org.springframework.data.repository.query.Param;
 
 import jakarta.persistence.LockModeType;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface SongRepository extends JpaRepository<Song, Long> {
@@ -23,11 +24,11 @@ public interface SongRepository extends JpaRepository<Song, Long> {
 
     Page<Song> findByGenreIgnoreCase(String Genre, Pageable pageable);
 
-    java.util.Optional<Song> findByItunesTrackId(Long itunesTrackId);
+    Optional<Song> findByItunesTrackId(Long itunesTrackId);
 
-    java.util.List<Song> findByItunesTrackIdIn(java.util.List<Long> itunesTrackIds);
+    List<Song> findByItunesTrackIdIn(List<Long> itunesTrackIds);
 
     Page<Song> findByReviewCountGreaterThan(int count, Pageable pageable);
 
-    java.util.List<Song> findTop10ByArtistContainingIgnoreCaseOrderByAverageRatingDesc(String artist);
+    List<Song> findTop10ByArtistContainingIgnoreCaseOrderByAverageRatingDesc(String artist);
 }

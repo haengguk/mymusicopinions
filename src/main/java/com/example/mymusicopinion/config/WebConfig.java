@@ -10,7 +10,7 @@ import java.util.List;
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
 
-    @Value("${app.cors.allowed-origin-patterns:https://*.vercel.app,https://*.up.railway.app,http://localhost:3000,http://localhost:5173,http://localhost:5175}")
+    @Value("${app.cors.allowed-origin-patterns}")
     private List<String> allowedOriginPatterns;
 
     @Override

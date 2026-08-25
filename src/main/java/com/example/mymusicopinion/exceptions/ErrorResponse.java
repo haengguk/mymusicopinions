@@ -2,8 +2,6 @@ package com.example.mymusicopinion.exceptions;
 
 import lombok.Getter;
 
-// 일종의 dto 역할을 하는 클래스
-
 @Getter
 public class ErrorResponse {
     private final String code;

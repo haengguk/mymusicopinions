@@ -33,7 +33,6 @@ public class UserDetailsImpl implements UserDetails {
         return user.getUsername();
     }
 
-    //이하 3개의 메소드는 계정 만료, 계정 휴면, 비밀번호 유효기간을 반환하는 메소드. 현재는 사용X
     @Override
     public boolean isAccountNonExpired() {
         return true;

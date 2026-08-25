@@ -1,7 +1,13 @@
 .git
 .gradle
 .codex
+.agents
+.env
+.env.*
+AGENTS.md
+README.md
 build
 data
+docs
 frontend
 output

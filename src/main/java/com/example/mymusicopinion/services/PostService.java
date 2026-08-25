@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 
 @Service
 @Transactional(readOnly = true)
@@ -38,7 +39,7 @@ public class PostService {
     public void togglePostLike(Long postId, User user) {
         Post post = postRepository.findByIdForUpdate(postId)
                 .orElseThrow(() -> new ResourceNotFoundException("해당 게시글이 없습니다"));
-        java.util.Optional<PostLike> existingLike = postLikeRepository
+        Optional<PostLike> existingLike = postLikeRepository
                 .findByUserAndPost(user, post);
 
         if (existingLike.isPresent()) {

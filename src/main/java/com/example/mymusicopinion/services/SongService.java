@@ -16,6 +16,7 @@ import com.example.mymusicopinion.repositories.SongLikeRepository;
 import com.example.mymusicopinion.repositories.SongRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -177,7 +178,7 @@ public class SongService {
     @EventListener(ApplicationReadyEvent.class)
     @Transactional
     public void syncAllSongStats() {
-        java.util.List<Song> songs = songRepository.findAll();
+        List<Song> songs = songRepository.findAll();
         for (Song song : songs) {
             updateSongStats(song.getId());
         }
@@ -186,8 +187,7 @@ public class SongService {
     @Transactional
     public void updateSongStats(Long songId) {
         Song song = getSongById(songId);
-        List<Review> reviews = reviewRepository.findBySongId(songId,
-                org.springframework.data.domain.Sort.unsorted());
+        List<Review> reviews = reviewRepository.findBySongId(songId, Sort.unsorted());
 
         int count = reviews.size();
         double avg = reviews.stream().mapToInt(Review::getRating).average()

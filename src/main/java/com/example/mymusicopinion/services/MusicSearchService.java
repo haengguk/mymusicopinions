@@ -11,6 +11,9 @@ import org.springframework.web.client.RestClient;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 @Service
 public class MusicSearchService {
@@ -65,14 +68,13 @@ public class MusicSearchService {
         try {
             List<Long> trackIds = results.stream()
                     .map(ItunesResponseDto.ItunesResultDto::getTrackId)
-                    .filter(java.util.Objects::nonNull)
+                    .filter(Objects::nonNull)
                     .toList();
 
             if (!trackIds.isEmpty()) {
                 List<Song> dbSongs = songRepository.findByItunesTrackIdIn(trackIds);
-                java.util.Map<Long, Song> songMap = dbSongs.stream()
-                        .collect(java.util.stream.Collectors
-                                .toMap(Song::getItunesTrackId, song -> song));
+                Map<Long, Song> songMap = dbSongs.stream()
+                        .collect(Collectors.toMap(Song::getItunesTrackId, song -> song));
 
                 for (ItunesResponseDto.ItunesResultDto result : results) {
                     if (result.getTrackId() != null && songMap.containsKey(result.getTrackId())) {

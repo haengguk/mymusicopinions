@@ -13,10 +13,12 @@ import com.example.mymusicopinion.repositories.ReviewLikeRepository;
 import com.example.mymusicopinion.repositories.ReviewRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @Transactional(readOnly = true)
@@ -26,7 +28,6 @@ public class ReviewService {
     private final SongService songService;
     private final ReviewLikeRepository reviewLikeRepository;
 
-    // 생성자를 통한 의존성 주입방식
     public ReviewService(ReviewRepository reviewRepository, SongService songService,
             ReviewLikeRepository reviewLikeRepository) {
         this.reviewRepository = reviewRepository;
@@ -54,12 +55,10 @@ public class ReviewService {
     }
 
     public List<ReviewResponseDto> getReviewBySong(Long songId, String sort) {
-        org.springframework.data.domain.Sort sortObj = org.springframework.data.domain.Sort
-                .by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt");
+        Sort sortObj = Sort.by(Sort.Direction.DESC, "createdAt");
 
         if ("likes".equals(sort)) {
-            sortObj = org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC,
-                    "likeCount");
+            sortObj = Sort.by(Sort.Direction.DESC, "likeCount");
         }
 
         return reviewRepository.findBySongId(songId, sortObj)
@@ -101,7 +100,7 @@ public class ReviewService {
         Review review = reviewRepository.findByIdForUpdate(reviewId)
                 .orElseThrow(() -> new ResourceNotFoundException("해당 리뷰가 없습니다"));
 
-        java.util.Optional<ReviewLike> existingLike = reviewLikeRepository
+        Optional<ReviewLike> existingLike = reviewLikeRepository
                 .findByReviewAndUser(review, user);
 
         if (existingLike.isPresent()) {
