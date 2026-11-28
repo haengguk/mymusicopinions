@@ -3,6 +3,7 @@ package com.example.mymusicopinion.services;
 import com.example.mymusicopinion.dto.ReviewRequestDto;
 import com.example.mymusicopinion.dto.ReviewResponseDto;
 import com.example.mymusicopinion.dto.ReviewUpdateRequestDto;
+import com.example.mymusicopinion.exceptions.ConflictException;
 import com.example.mymusicopinion.exceptions.ForbiddenException;
 import com.example.mymusicopinion.exceptions.ResourceNotFoundException;
 import com.example.mymusicopinion.models.Review;
@@ -11,6 +12,7 @@ import com.example.mymusicopinion.models.Song;
 import com.example.mymusicopinion.models.User;
 import com.example.mymusicopinion.repositories.ReviewLikeRepository;
 import com.example.mymusicopinion.repositories.ReviewRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -23,6 +25,8 @@ import java.util.Optional;
 @Service
 @Transactional(readOnly = true)
 public class ReviewService {
+
+    private static final String DUPLICATE_REVIEW_MESSAGE = "이미 이 노래에 대한 리뷰를 작성하셨습니다.";
 
     private final ReviewRepository reviewRepository;
     private final SongService songService;
@@ -40,7 +44,7 @@ public class ReviewService {
         Song song = songService.getOrCreateSong(reviewRequestDto);
 
         if (reviewRepository.existsBySongIdAndUserId(song.getId(), user.getId())) {
-            throw new IllegalArgumentException("이미 이 노래에 대한 리뷰를 작성하셨습니다.");
+            throw new ConflictException(DUPLICATE_REVIEW_MESSAGE);
         }
 
         Review review = new Review();
@@ -49,7 +53,13 @@ public class ReviewService {
         review.setComment(reviewRequestDto.getComment());
         review.setUser(user);
 
-        Review savedReview = reviewRepository.save(review);
+        Review savedReview;
+        try {
+            savedReview = reviewRepository.saveAndFlush(review);
+        } catch (DataIntegrityViolationException e) {
+            // 동시에 들어온 중복 작성은 위 확인을 통과하므로 유니크 제약 위반으로 판별한다.
+            throw new ConflictException(DUPLICATE_REVIEW_MESSAGE);
+        }
         songService.updateSongStats(song.getId());
         return savedReview;
     }
@@ -67,6 +77,7 @@ public class ReviewService {
                 .toList();
     }
 
+    @Transactional
     public Review updateReview(Long id, ReviewUpdateRequestDto reviewRequestDto, User user) {
         Review updateReview = reviewRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("해당 리뷰가 없습니다"));
@@ -81,6 +92,7 @@ public class ReviewService {
         return savedReview;
     }
 
+    @Transactional
     public void deleteReview(Long id, User user) {
         Review review = reviewRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("해당 리뷰가 없습니다."));

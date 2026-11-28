@@ -2,11 +2,16 @@ package com.example.mymusicopinion.services;
 
 import com.example.mymusicopinion.config.JwtUtil;
 import com.example.mymusicopinion.dto.BoardResponseDto;
+import com.example.mymusicopinion.dto.LoginRequestDto;
 import com.example.mymusicopinion.dto.ReviewResponseDto;
 import com.example.mymusicopinion.dto.SignupRequestDto;
 import com.example.mymusicopinion.dto.UserResponseDto;
 import com.example.mymusicopinion.dto.UserSongResponseDto;
 import com.example.mymusicopinion.dto.UserUpdateRequestDto;
+import com.example.mymusicopinion.exceptions.BadRequestException;
+import com.example.mymusicopinion.exceptions.ConflictException;
+import com.example.mymusicopinion.exceptions.ResourceNotFoundException;
+import com.example.mymusicopinion.exceptions.UnauthorizedException;
 import com.example.mymusicopinion.models.Favorite;
 import com.example.mymusicopinion.models.Post;
 import com.example.mymusicopinion.models.PostComment;
@@ -119,16 +124,72 @@ class UserServiceActivityTests {
     }
 
     @Test
-    void 새_비밀번호를_입력하면_암호화해서_저장한다() {
+    void 현재_비밀번호가_맞으면_새_비밀번호를_암호화해서_저장한다() {
+        user.setPassword("encoded-old");
         UserUpdateRequestDto request = new UserUpdateRequestDto();
+        request.setCurrentPassword("old-password");
         request.setPassword("new-password");
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("old-password", "encoded-old")).thenReturn(true);
         when(passwordEncoder.encode("new-password")).thenReturn("encoded-password");
 
         userService.updateUserInfo(user, request);
 
         assertThat(user.getPassword()).isEqualTo("encoded-password");
         verify(userRepository).save(user);
+    }
+
+    @Test
+    void 현재_비밀번호_없이는_비밀번호를_바꿀_수_없다() {
+        UserUpdateRequestDto request = new UserUpdateRequestDto();
+        request.setPassword("new-password");
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+
+        assertThatThrownBy(() -> userService.updateUserInfo(user, request))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("현재 비밀번호를 입력");
+
+        verify(passwordEncoder, never()).encode(anyString());
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void 현재_비밀번호가_틀리면_비밀번호를_바꿀_수_없다() {
+        user.setPassword("encoded-old");
+        UserUpdateRequestDto request = new UserUpdateRequestDto();
+        request.setCurrentPassword("wrong-password");
+        request.setPassword("new-password");
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("wrong-password", "encoded-old")).thenReturn(false);
+
+        assertThatThrownBy(() -> userService.updateUserInfo(user, request))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("현재 비밀번호가 일치하지 않습니다");
+
+        assertThat(user.getPassword()).isEqualTo("encoded-old");
+        verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void 아이디가_없거나_비밀번호가_틀리면_같은_인증_오류로_응답한다() {
+        user.setPassword("encoded");
+        LoginRequestDto unknownUser = new LoginRequestDto();
+        unknownUser.setUsername("nobody");
+        unknownUser.setPassword("1234");
+        LoginRequestDto wrongPassword = new LoginRequestDto();
+        wrongPassword.setUsername("musicfan");
+        wrongPassword.setPassword("wrong");
+        when(userRepository.findByUsername("nobody")).thenReturn(Optional.empty());
+        when(userRepository.findByUsername("musicfan")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("wrong", "encoded")).thenReturn(false);
+
+        assertThatThrownBy(() -> userService.login(unknownUser))
+                .isInstanceOf(UnauthorizedException.class)
+                .hasMessage("아이디 또는 비밀번호가 올바르지 않습니다.");
+        assertThatThrownBy(() -> userService.login(wrongPassword))
+                .isInstanceOf(UnauthorizedException.class)
+                .hasMessage("아이디 또는 비밀번호가 올바르지 않습니다.");
+        verify(jwtUtil, never()).createJwtToken(anyString());
     }
 
     @Test
@@ -168,14 +229,13 @@ class UserServiceActivityTests {
         SignupRequestDto request = new SignupRequestDto();
         request.setUsername("musicfan");
         request.setPassword("1234");
-        when(passwordEncoder.encode("1234")).thenReturn("encoded");
         when(userRepository.findByUsername("musicfan")).thenReturn(Optional.of(user));
 
         assertThatThrownBy(() -> userService.signup(request))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("중복");
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("이미 사용 중인 아이디");
 
-        verify(userRepository, never()).save(any(User.class));
+        verify(userRepository, never()).saveAndFlush(any(User.class));
     }
 
     @Test
@@ -184,7 +244,7 @@ class UserServiceActivityTests {
         when(userRepository.findById(1L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> userService.updateUserInfo(user, request))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("사용자를 찾을 수 없습니다");
 
         verify(userRepository, never()).save(any(User.class));

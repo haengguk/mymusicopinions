@@ -36,16 +36,16 @@ class FlywayPostgreSqlIntegrationTests {
     private JdbcTemplate jdbcTemplate;
 
     @Test
-    void 빈_PostgreSQL에_V1이_적용되고_Hibernate_검증이_완료된다() {
+    void 빈_PostgreSQL에_전체_마이그레이션이_적용되고_Hibernate_검증이_완료된다() {
         Integer success = jdbcTemplate.queryForObject("""
                 SELECT COUNT(*)
                 FROM flyway_schema_history
-                WHERE version = '1' AND success = TRUE
+                WHERE version IN ('1', '2') AND success = TRUE
                 """, Integer.class);
 
-        assertThat(success).isEqualTo(1);
+        assertThat(success).isEqualTo(2);
         assertThat(flyway.info().current()).isNotNull();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("1");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("2");
     }
 
     @Test
@@ -88,6 +88,7 @@ class FlywayPostgreSqlIntegrationTests {
         assertThat(uniqueConstraints).contains(
                 "users:username",
                 "songs:itunes_track_id",
+                "reviews:user_id,song_id",
                 "favorites:user_id,song_id",
                 "song_likes:user_id,song_id",
                 "review_likes:user_id,review_id",

@@ -30,7 +30,7 @@ public class ApiAuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<String> login(@RequestBody LoginRequestDto loginRequestDto, HttpServletResponse response) {
+    public ResponseEntity<String> login(@Valid @RequestBody LoginRequestDto loginRequestDto, HttpServletResponse response) {
         String token = userService.login(loginRequestDto);
         response.addHeader(JwtUtil.AUTHORIZATION_HEADER, token);
         return ResponseEntity.ok("로그인 성공");

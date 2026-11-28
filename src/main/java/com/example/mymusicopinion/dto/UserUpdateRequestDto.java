@@ -8,6 +8,7 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 public class UserUpdateRequestDto {
+    private String currentPassword; // 비밀번호를 바꿀 때만 필요
     private String password; // 입력한 경우에만 변경
     private String bio; // 입력한 경우에만 변경
 }
