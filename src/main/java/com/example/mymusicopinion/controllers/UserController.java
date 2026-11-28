@@ -5,8 +5,11 @@ import com.example.mymusicopinion.dto.ReviewResponseDto;
 import com.example.mymusicopinion.dto.UserResponseDto;
 import com.example.mymusicopinion.dto.UserUpdateRequestDto;
 import com.example.mymusicopinion.dto.SongResponseDto;
+import com.example.mymusicopinion.dto.WithdrawRequestDto;
 import com.example.mymusicopinion.security.AuthUser;
 import com.example.mymusicopinion.services.UserService;
+import com.example.mymusicopinion.services.WithdrawalService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -18,9 +21,11 @@ import java.util.List;
 public class UserController {
 
     private final UserService userService;
+    private final WithdrawalService withdrawalService;
 
-    public UserController(UserService userService) {
+    public UserController(UserService userService, WithdrawalService withdrawalService) {
         this.userService = userService;
+        this.withdrawalService = withdrawalService;
     }
 
     @GetMapping("/me")
@@ -33,6 +38,14 @@ public class UserController {
             @AuthenticationPrincipal AuthUser authUser,
             @RequestBody UserUpdateRequestDto requestDto) {
         return ResponseEntity.ok(userService.updateUserInfo(authUser.id(), requestDto));
+    }
+
+    @PostMapping("/me/withdrawal")
+    public ResponseEntity<Void> withdraw(
+            @AuthenticationPrincipal AuthUser authUser,
+            @Valid @RequestBody WithdrawRequestDto requestDto) {
+        withdrawalService.withdraw(authUser.id(), requestDto.getCurrentPassword());
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/me/reviews")

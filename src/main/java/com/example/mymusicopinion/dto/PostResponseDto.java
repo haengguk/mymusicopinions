@@ -38,7 +38,7 @@ public class PostResponseDto {
         dto.setCommentCount(post.getCommentCount());
         if (post.getUser() != null) {
             dto.setUserId(post.getUser().getId());
-            dto.setUsername(post.getUser().getUsername());
+            dto.setUsername(post.getUser().getDisplayName());
         }
         if (post.getSong() != null) {
             dto.setSongId(post.getSong().getId());

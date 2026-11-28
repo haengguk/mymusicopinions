@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import api from '../api/axios'
+import { useAuth } from '../context/authState'
 import SongActivityList from '../components/profile/SongActivityList'
 
 const formatDate = (dateString) =>
@@ -37,6 +38,11 @@ const activityTabs = [
 
 export default function ProfilePage() {
     const navigate = useNavigate()
+    const { logout } = useAuth()
+    const [withdrawOpen, setWithdrawOpen] = useState(false)
+    const [withdrawPassword, setWithdrawPassword] = useState('')
+    const [withdrawError, setWithdrawError] = useState('')
+    const [withdrawing, setWithdrawing] = useState(false)
 
     const [userInfo, setUserInfo] = useState({ username: '', bio: '' })
     const [savedBio, setSavedBio] = useState('')
@@ -140,6 +146,32 @@ export default function ProfilePage() {
             setMessage({ type: 'error', text: error.response?.data?.message || '정보 수정에 실패했습니다.' })
         } finally {
             setSaving(false)
+        }
+    }
+
+    const closeWithdraw = () => {
+        setWithdrawOpen(false)
+        setWithdrawPassword('')
+        setWithdrawError('')
+    }
+
+    const handleWithdraw = async (event) => {
+        event.preventDefault()
+        if (!withdrawPassword) {
+            setWithdrawError('현재 비밀번호를 입력해주세요.')
+            return
+        }
+
+        setWithdrawing(true)
+        setWithdrawError('')
+        try {
+            await api.post('/api/users/me/withdrawal', { currentPassword: withdrawPassword })
+            logout()
+            navigate('/', { replace: true })
+        } catch (error) {
+            console.error('회원 탈퇴에 실패했습니다.', error)
+            setWithdrawError(error.response?.data?.message || '회원 탈퇴에 실패했습니다.')
+            setWithdrawing(false)
         }
     }
 
@@ -419,6 +451,44 @@ export default function ProfilePage() {
                                     </Motion.div>
                                 </AnimatePresence>
                             )}
+                        </section>
+
+                        <section className="border-t border-[color:var(--mmo-rule)] pt-8">
+                            <div className="grid gap-5 lg:grid-cols-[170px_minmax(0,1fr)]">
+                                <p className="text-[11px] uppercase tracking-[0.28em] text-[var(--mmo-accent)]">Account</p>
+                                {withdrawOpen ? (
+                                    <form onSubmit={handleWithdraw} className="max-w-xl">
+                                        <p className="text-sm leading-7 text-[var(--mmo-muted)]">
+                                            탈퇴하면 좋아요와 보관한 곡이 삭제되고 같은 계정으로 다시 로그인할 수 없습니다.
+                                            작성한 리뷰, 게시글, 댓글은 &apos;탈퇴한 사용자&apos;로 표시되어 남습니다.
+                                        </p>
+                                        <input
+                                            type="password"
+                                            value={withdrawPassword}
+                                            onChange={(event) => setWithdrawPassword(event.target.value)}
+                                            className="mt-5 w-full border-b border-[color:var(--mmo-rule)] bg-transparent py-3 text-[1.05rem] outline-none placeholder:text-[#988d82]"
+                                            placeholder="현재 비밀번호"
+                                            autoComplete="current-password"
+                                        />
+                                        {withdrawError && <p className="mt-4 text-sm leading-7 text-[#a84635]">{withdrawError}</p>}
+                                        <div className="mt-6 flex gap-6">
+                                            <button type="button" onClick={closeWithdraw} disabled={withdrawing} className="text-[11px] uppercase tracking-[0.24em] text-[var(--mmo-muted)] hover:text-[var(--mmo-ink)]">
+                                                취소
+                                            </button>
+                                            <button type="submit" disabled={withdrawing} className="inline-flex items-center gap-2 border-b-2 border-[#a84635] pb-2 text-[12px] font-semibold uppercase tracking-[0.28em] text-[#a84635] disabled:opacity-50">
+                                                {withdrawing && <LoaderCircle className="h-4 w-4 animate-spin" />}
+                                                {withdrawing ? '처리 중' : '회원 탈퇴'}
+                                            </button>
+                                        </div>
+                                    </form>
+                                ) : (
+                                    <div>
+                                        <button type="button" onClick={() => setWithdrawOpen(true)} className="text-[11px] uppercase tracking-[0.24em] text-[var(--mmo-muted)] hover:text-[#a84635]">
+                                            회원 탈퇴
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
                         </section>
                     </main>
                 </div>

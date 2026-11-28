@@ -1,0 +1,114 @@
+package com.example.mymusicopinion.services;
+
+import com.example.mymusicopinion.exceptions.BusinessException;
+import com.example.mymusicopinion.exceptions.ErrorCode;
+import com.example.mymusicopinion.models.Post;
+import com.example.mymusicopinion.models.PostComment;
+import com.example.mymusicopinion.models.Review;
+import com.example.mymusicopinion.models.Song;
+import com.example.mymusicopinion.models.User;
+import com.example.mymusicopinion.repositories.FavoriteRepository;
+import com.example.mymusicopinion.repositories.PostCommentLikeRepository;
+import com.example.mymusicopinion.repositories.PostCommentRepository;
+import com.example.mymusicopinion.repositories.PostLikeRepository;
+import com.example.mymusicopinion.repositories.PostRepository;
+import com.example.mymusicopinion.repositories.ReviewLikeRepository;
+import com.example.mymusicopinion.repositories.ReviewRepository;
+import com.example.mymusicopinion.repositories.SongLikeRepository;
+import com.example.mymusicopinion.repositories.SongRepository;
+import com.example.mymusicopinion.repositories.UserRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Predicate;
+
+@Service
+public class WithdrawalService {
+
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final SongRepository songRepository;
+    private final ReviewRepository reviewRepository;
+    private final PostRepository postRepository;
+    private final PostCommentRepository postCommentRepository;
+    private final SongLikeRepository songLikeRepository;
+    private final ReviewLikeRepository reviewLikeRepository;
+    private final PostLikeRepository postLikeRepository;
+    private final PostCommentLikeRepository postCommentLikeRepository;
+    private final FavoriteRepository favoriteRepository;
+
+    public WithdrawalService(
+            UserRepository userRepository,
+            PasswordEncoder passwordEncoder,
+            SongRepository songRepository,
+            ReviewRepository reviewRepository,
+            PostRepository postRepository,
+            PostCommentRepository postCommentRepository,
+            SongLikeRepository songLikeRepository,
+            ReviewLikeRepository reviewLikeRepository,
+            PostLikeRepository postLikeRepository,
+            PostCommentLikeRepository postCommentLikeRepository,
+            FavoriteRepository favoriteRepository) {
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.songRepository = songRepository;
+        this.reviewRepository = reviewRepository;
+        this.postRepository = postRepository;
+        this.postCommentRepository = postCommentRepository;
+        this.songLikeRepository = songLikeRepository;
+        this.reviewLikeRepository = reviewLikeRepository;
+        this.postLikeRepository = postLikeRepository;
+        this.postCommentLikeRepository = postCommentLikeRepository;
+        this.favoriteRepository = favoriteRepository;
+    }
+
+    // 곡 통계 정합성을 위해 작성한 리뷰·게시글·댓글은 유지하고 "탈퇴한 사용자"로 표시
+    @Transactional
+    public void withdraw(Long userId, String currentPassword) {
+        User user = userRepository.findById(userId)
+                .filter(found -> !found.isWithdrawn())
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "사용자를 찾을 수 없습니다."));
+
+        if (!passwordEncoder.matches(currentPassword, user.getPassword())) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "현재 비밀번호가 일치하지 않습니다.");
+        }
+
+        // 대상 행 id 오름차순 잠금 후 실제 삭제된 좋아요만 카운터 차감, 동시 탈퇴 요청에도 한 번만 반영
+        undoLikes(songLikeRepository.findSongIdsByUserId(userId), songRepository::findByIdForUpdate,
+                songId -> songLikeRepository.deleteByUserIdAndSongId(userId, songId) > 0, Song::decreaseLikeCount);
+        undoLikes(reviewLikeRepository.findReviewIdsByUserId(userId), reviewRepository::findByIdForUpdate,
+                reviewId -> reviewLikeRepository.deleteByUserIdAndReviewId(userId, reviewId) > 0,
+                Review::decreaseLikeCount);
+        undoLikes(postLikeRepository.findPostIdsByUserId(userId), postRepository::findByIdForUpdate,
+                postId -> postLikeRepository.deleteByUserIdAndPostId(userId, postId) > 0, Post::decreaseLikeCount);
+        undoLikes(postCommentLikeRepository.findCommentIdsByUserId(userId), postCommentRepository::findByIdForUpdate,
+                commentId -> postCommentLikeRepository.deleteByUserIdAndCommentId(userId, commentId) > 0,
+                PostComment::decreaseLikeCount);
+
+        songLikeRepository.deleteAllByUserId(userId);
+        reviewLikeRepository.deleteAllByUserId(userId);
+        postLikeRepository.deleteAllByUserId(userId);
+        postCommentLikeRepository.deleteAllByUserId(userId);
+        favoriteRepository.deleteAllByUserId(userId);
+
+        // 삭제 처리된 리뷰·게시글·댓글은 조회 제외 대상이라 카운터 차감 불필요
+        user.withdraw(passwordEncoder.encode(UUID.randomUUID().toString()));
+    }
+
+    private <T> void undoLikes(List<Long> targetIds, Function<Long, Optional<T>> lockTarget,
+            Predicate<Long> deleteLike, Consumer<T> decrease) {
+        for (Long targetId : targetIds) {
+            lockTarget.apply(targetId).ifPresent(target -> {
+                if (deleteLike.test(targetId)) {
+                    decrease.accept(target);
+                }
+            });
+        }
+    }
+}

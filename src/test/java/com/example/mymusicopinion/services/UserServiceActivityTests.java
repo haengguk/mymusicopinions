@@ -35,6 +35,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -186,7 +187,7 @@ class UserServiceActivityTests {
                 .isInstanceOf(BusinessException.class)
                 .hasFieldOrPropertyWithValue("errorCode", ErrorCode.UNAUTHORIZED)
                 .hasMessage("아이디 또는 비밀번호가 올바르지 않습니다.");
-        verify(jwtUtil, never()).createJwtToken(anyString());
+        verify(jwtUtil, never()).createJwtToken(anyLong());
     }
 
     @Test

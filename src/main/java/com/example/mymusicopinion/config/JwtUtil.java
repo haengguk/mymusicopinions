@@ -31,11 +31,11 @@ public class JwtUtil {
         key = Keys.hmacShaKeyFor(bytes);
     }
 
-    public String createJwtToken(String username) {
+    public String createJwtToken(Long userId) {
         Date date = new Date();
 
         return Jwts.builder()
-                .setSubject(username)
+                .setSubject(String.valueOf(userId))
                 .setExpiration(new Date(date.getTime() + TOKEN_TTL_SECONDS * 1000))
                 .setIssuedAt(date)
                 .signWith(key, signatureAlgorithm)

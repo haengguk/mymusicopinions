@@ -1,9 +1,14 @@
 package com.example.mymusicopinion.repositories;
 
-import com.example.mymusicopinion.models.ReviewLike;
 import com.example.mymusicopinion.models.Review;
+import com.example.mymusicopinion.models.ReviewLike;
 import com.example.mymusicopinion.models.User;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.List;
 import java.util.Optional;
 
 public interface ReviewLikeRepository extends JpaRepository<ReviewLike, Long> {
@@ -14,4 +19,15 @@ public interface ReviewLikeRepository extends JpaRepository<ReviewLike, Long> {
     void deleteByReviewAndUser(Review review, User user);
 
     long countByReviewId(Long reviewId);
+
+    @Query("select l.review.id from ReviewLike l where l.user.id = :userId order by l.review.id")
+    List<Long> findReviewIdsByUserId(@Param("userId") Long userId);
+
+    @Modifying(flushAutomatically = true)
+    @Query("delete from ReviewLike l where l.user.id = :userId")
+    void deleteAllByUserId(@Param("userId") Long userId);
+
+    @Modifying(flushAutomatically = true)
+    @Query("delete from ReviewLike l where l.user.id = :userId and l.review.id = :reviewId")
+    int deleteByUserIdAndReviewId(@Param("userId") Long userId, @Param("reviewId") Long reviewId);
 }

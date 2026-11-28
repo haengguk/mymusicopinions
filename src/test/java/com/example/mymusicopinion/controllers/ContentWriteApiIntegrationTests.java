@@ -58,7 +58,7 @@ class ContentWriteApiIntegrationTests {
     void setUp() {
         ItunesLookupStub.stubAnyTrack(musicSearchService);
         author = userRepository.save(new User("api-writer-" + SEQUENCE.incrementAndGet(), "encoded"));
-        token = jwtUtil.createJwtToken(author.getUsername());
+        token = jwtUtil.createJwtToken(author.getId());
     }
 
     @Test

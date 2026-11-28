@@ -40,12 +40,12 @@ class FlywayPostgreSqlIntegrationTests {
         Integer success = jdbcTemplate.queryForObject("""
                 SELECT COUNT(*)
                 FROM flyway_schema_history
-                WHERE version IN ('1', '2', '3', '4', '5') AND success = TRUE
+                WHERE version IN ('1', '2', '3', '4', '5', '6') AND success = TRUE
                 """, Integer.class);
 
-        assertThat(success).isEqualTo(5);
+        assertThat(success).isEqualTo(6);
         assertThat(flyway.info().current()).isNotNull();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("5");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("6");
     }
 
     @Test

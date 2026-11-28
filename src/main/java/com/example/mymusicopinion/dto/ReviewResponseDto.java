@@ -35,7 +35,7 @@ public class ReviewResponseDto {
 
         if (review.getUser() != null) {
             dto.setUserId(review.getUser().getId());
-            dto.setUsername(review.getUser().getUsername());
+            dto.setUsername(review.getUser().getDisplayName());
         }
 
         if (review.getSong() != null) {

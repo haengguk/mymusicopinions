@@ -5,12 +5,17 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.LocalDateTime;
+
 @Entity
 @Getter
 @Setter
 @NoArgsConstructor
 @Table(name = "users")
 public class User {
+
+    public static final String WITHDRAWN_DISPLAY_NAME = "탈퇴한 사용자";
+    private static final String WITHDRAWN_USERNAME_PREFIX = "deleted-";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -25,9 +30,27 @@ public class User {
     @Column
     private String bio;
 
+    private LocalDateTime deletedAt;
+
     public User(String username, String password) {
         this.username = username;
         this.password = password;
     }
 
+    public boolean isWithdrawn() {
+        return deletedAt != null;
+    }
+
+    // 작성한 글에 아이디 대신 표시되는 이름
+    public String getDisplayName() {
+        return isWithdrawn() ? WITHDRAWN_DISPLAY_NAME : username;
+    }
+
+    // 같은 아이디 재가입을 위한 아이디 변경과 로그인 불가 비밀번호로 교체
+    public void withdraw(String unusableEncodedPassword) {
+        this.deletedAt = LocalDateTime.now();
+        this.username = WITHDRAWN_USERNAME_PREFIX + id;
+        this.password = unusableEncodedPassword;
+        this.bio = null;
+    }
 }

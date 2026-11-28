@@ -9,6 +9,7 @@ import com.example.mymusicopinion.repositories.UserRepository;
 import com.example.mymusicopinion.services.MusicSearchService;
 import com.example.mymusicopinion.services.ReviewService;
 import com.example.mymusicopinion.services.UserService;
+import com.example.mymusicopinion.services.WithdrawalService;
 import com.example.mymusicopinion.services.YoutubeService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,6 +56,8 @@ class SecurityAccessPolicyTests {
     private ReviewService reviewService;
     @MockitoBean
     private UserService userService;
+    @MockitoBean
+    private WithdrawalService withdrawalService;
 
     @Test
     void 비로그인_사용자도_음악을_검색할_수_있다() throws Exception {

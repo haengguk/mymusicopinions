@@ -73,10 +73,11 @@ public class UserService {
     public String login(LoginRequestDto loginRequestDto) {
         // 아이디 존재 여부가 드러나지 않도록 실패 사유를 하나로 응답한다.
         User user = userRepository.findByUsername(loginRequestDto.getUsername())
-                .filter(found -> passwordEncoder.matches(loginRequestDto.getPassword(), found.getPassword()))
+                .filter(found -> !found.isWithdrawn()
+                        && passwordEncoder.matches(loginRequestDto.getPassword(), found.getPassword()))
                 .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHORIZED, "아이디 또는 비밀번호가 올바르지 않습니다."));
 
-        return jwtUtil.createJwtToken(user.getUsername());
+        return jwtUtil.createJwtToken(user.getId());
     }
 
     public UserResponseDto getMyInfo(Long userId) {

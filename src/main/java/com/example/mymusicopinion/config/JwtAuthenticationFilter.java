@@ -37,10 +37,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (token != null) {
             try {
                 Claims userInfo = jwtUtil.getUserInfoFromToken(token);
-                String username = userInfo.getSubject();
+                // 사용자 ID 기반 토큰, 탈퇴 후 재가입한 같은 아이디 계정에 이전 토큰 적용 차단
+                Long userId = Long.valueOf(userInfo.getSubject());
 
-                User user = userRepository.findByUsername(username).orElseThrow(
-                        () -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));
+                User user = userRepository.findById(userId)
+                        .filter(found -> !found.isWithdrawn())
+                        .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));
 
                 AuthUser authUser = new AuthUser(user.getId(), user.getUsername());
                 Authentication authentication = new UsernamePasswordAuthenticationToken(authUser, null, List.of());

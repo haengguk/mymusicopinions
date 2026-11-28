@@ -27,7 +27,7 @@ public class PostCommentResponseDto {
 
         if (comment.getUser() != null) {
             dto.setUserId(comment.getUser().getId());
-            dto.setUsername(comment.getUser().getUsername());
+            dto.setUsername(comment.getUser().getDisplayName());
         }
 
         return dto;
