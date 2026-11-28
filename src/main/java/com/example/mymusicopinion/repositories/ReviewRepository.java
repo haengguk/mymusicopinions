@@ -1,7 +1,6 @@
 package com.example.mymusicopinion.repositories;
 
 import com.example.mymusicopinion.models.Review;
-import com.example.mymusicopinion.models.User;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -36,7 +35,7 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     boolean existsBySongIdAndUserIdAndDeletedAtIsNull(Long songId, Long userId);
 
     @EntityGraph(attributePaths = {"user", "song"})
-    List<Review> findByUserAndDeletedAtIsNullOrderByCreatedAtDesc(User user);
+    List<Review> findByUserIdAndDeletedAtIsNullOrderByCreatedAtDesc(Long userId);
 
     @Query("""
             select new com.example.mymusicopinion.repositories.ReviewStats(count(review), avg(review.rating))

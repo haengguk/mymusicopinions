@@ -109,7 +109,7 @@ class SongCreationIntegrationTests {
         request.setTitle("조작된 제목");
         request.setArtist("조작된 아티스트");
 
-        reviewService.addReview(request, user);
+        reviewService.addReview(request, user.getId());
 
         Song song = songRepository.findByItunesTrackId(trackId).orElseThrow();
         assertThat(song.getTitle()).isEqualTo("Test Song " + trackId);
@@ -122,8 +122,8 @@ class SongCreationIntegrationTests {
         long trackId = SEQUENCE.incrementAndGet();
         List<User> users = createUsers(2);
 
-        reviewService.addReview(reviewRequest(trackId), users.get(0));
-        reviewService.addReview(reviewRequest(trackId), users.get(1));
+        reviewService.addReview(reviewRequest(trackId), users.get(0).getId());
+        reviewService.addReview(reviewRequest(trackId), users.get(1).getId());
 
         verify(musicSearchService, times(1)).lookupTrack(trackId);
         assertThat(songRepository.count()).isEqualTo(1);
@@ -143,9 +143,9 @@ class SongCreationIntegrationTests {
         for (int index = 0; index < REQUEST_COUNT; index++) {
             User user = users.get(index);
             if (index % 2 == 0) {
-                actions.add(() -> reviewService.addReview(reviewRequest(trackId), user));
+                actions.add(() -> reviewService.addReview(reviewRequest(trackId), user.getId()));
             } else {
-                actions.add(() -> postService.addPost(recommendPost(trackId), user));
+                actions.add(() -> postService.addPost(recommendPost(trackId), user.getId()));
             }
         }
 
@@ -162,7 +162,7 @@ class SongCreationIntegrationTests {
         when(musicSearchService.lookupTrack(trackId)).thenReturn(Optional.empty());
         User user = createUsers(1).get(0);
 
-        assertThatThrownBy(() -> reviewService.addReview(reviewRequest(trackId), user))
+        assertThatThrownBy(() -> reviewService.addReview(reviewRequest(trackId), user.getId()))
                 .isInstanceOf(BusinessException.class)
                 .hasFieldOrPropertyWithValue("errorCode", ErrorCode.BAD_REQUEST);
 
@@ -177,7 +177,7 @@ class SongCreationIntegrationTests {
                 .thenThrow(new BusinessException(ErrorCode.EXTERNAL_API_UNAVAILABLE, "연결 실패"));
         User user = createUsers(1).get(0);
 
-        assertThatThrownBy(() -> postService.addPost(recommendPost(trackId), user))
+        assertThatThrownBy(() -> postService.addPost(recommendPost(trackId), user.getId()))
                 .isInstanceOf(BusinessException.class)
                 .hasFieldOrPropertyWithValue("errorCode", ErrorCode.EXTERNAL_API_UNAVAILABLE);
 
@@ -191,7 +191,7 @@ class SongCreationIntegrationTests {
         PostRequestDto request = recommendPost(SEQUENCE.incrementAndGet());
         request.setCategory(PostCategory.FREE);
 
-        postService.addPost(request, user);
+        postService.addPost(request, user.getId());
 
         verify(musicSearchService, never()).lookupTrack(anyLong());
         assertThat(songRepository.count()).isZero();

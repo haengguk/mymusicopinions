@@ -38,8 +38,8 @@ public class PostComment {
         this.deletedAt = LocalDateTime.now();
     }
 
-    public boolean isWrittenBy(User author) {
-        return user != null && author != null && user.getId().equals(author.getId());
+    public boolean isWrittenBy(Long userId) {
+        return user != null && userId != null && user.getId().equals(userId);
     }
 
     public void update(String comment) {

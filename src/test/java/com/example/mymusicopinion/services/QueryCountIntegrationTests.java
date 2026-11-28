@@ -165,7 +165,7 @@ class QueryCountIntegrationTests {
 
     @Test
     void 내_리뷰_목록은_작성자와_곡을_함께_조회한다() {
-        assertQueryCount(1, () -> userService.getMyReviews(viewer));
+        assertQueryCount(1, () -> userService.getMyReviews(viewer.getId()));
     }
 
     @Test
@@ -176,7 +176,7 @@ class QueryCountIntegrationTests {
 
     @Test
     void 내_게시글_목록은_곡을_함께_조회한다() {
-        assertQueryCount(1, () -> userService.getMyPosts(viewer));
+        assertQueryCount(1, () -> userService.getMyPosts(viewer.getId()));
     }
 
     @Test
@@ -187,8 +187,8 @@ class QueryCountIntegrationTests {
 
     @Test
     void 내_보관함과_좋아요_곡_목록은_곡을_함께_조회한다() {
-        assertQueryCount(1, () -> userService.getMyFavorites(viewer));
-        assertQueryCount(1, () -> userService.getMyLikedSongs(viewer));
+        assertQueryCount(1, () -> userService.getMyFavorites(viewer.getId()));
+        assertQueryCount(1, () -> userService.getMyLikedSongs(viewer.getId()));
     }
 
     private void assertQueryCount(long expected, Runnable action) {

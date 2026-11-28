@@ -52,12 +52,12 @@ class ReviewWriteIntegrationTests {
 
     @Test
     void 리뷰_수정이_DB와_곡_통계에_반영된다() {
-        ReviewResponseDto review = reviewService.addReview(reviewRequest(SEQUENCE.incrementAndGet(), 2), author);
+        ReviewResponseDto review = reviewService.addReview(reviewRequest(SEQUENCE.incrementAndGet(), 2), author.getId());
 
         ReviewUpdateRequestDto update = new ReviewUpdateRequestDto();
         update.setRating(5);
         update.setComment("다시 들으니 더 좋다");
-        reviewService.updateReview(review.getId(), update, author);
+        reviewService.updateReview(review.getId(), update, author.getId());
 
         Review reloaded = reviewRepository.findById(review.getId()).orElseThrow();
         assertThat(reloaded.getRating()).isEqualTo((byte) 5);
@@ -70,9 +70,9 @@ class ReviewWriteIntegrationTests {
 
     @Test
     void 리뷰를_삭제하면_삭제_표시만_남기고_곡_통계에서_빠진다() {
-        ReviewResponseDto review = reviewService.addReview(reviewRequest(SEQUENCE.incrementAndGet(), 4), author);
+        ReviewResponseDto review = reviewService.addReview(reviewRequest(SEQUENCE.incrementAndGet(), 4), author.getId());
 
-        reviewService.deleteReview(review.getId(), author);
+        reviewService.deleteReview(review.getId(), author.getId());
 
         Review stored = reviewRepository.findById(review.getId()).orElseThrow();
         assertThat(stored.getDeletedAt()).isNotNull();
@@ -85,10 +85,10 @@ class ReviewWriteIntegrationTests {
     @Test
     void 삭제한_리뷰가_있어도_같은_곡에_다시_리뷰를_쓸_수_있다() {
         long trackId = SEQUENCE.incrementAndGet();
-        ReviewResponseDto first = reviewService.addReview(reviewRequest(trackId, 2), author);
-        reviewService.deleteReview(first.getId(), author);
+        ReviewResponseDto first = reviewService.addReview(reviewRequest(trackId, 2), author.getId());
+        reviewService.deleteReview(first.getId(), author.getId());
 
-        ReviewResponseDto second = reviewService.addReview(reviewRequest(trackId, 5), author);
+        ReviewResponseDto second = reviewService.addReview(reviewRequest(trackId, 5), author.getId());
 
         assertThat(second.getId()).isNotEqualTo(first.getId());
         Song song = songRepository.findById(second.getSongId()).orElseThrow();
@@ -99,17 +99,17 @@ class ReviewWriteIntegrationTests {
     @Test
     void 같은_곡에_리뷰를_두_번_쓰면_충돌로_거절한다() {
         long trackId = SEQUENCE.incrementAndGet();
-        reviewService.addReview(reviewRequest(trackId, 3), author);
+        reviewService.addReview(reviewRequest(trackId, 3), author.getId());
 
-        assertThatThrownBy(() -> reviewService.addReview(reviewRequest(trackId, 5), author))
+        assertThatThrownBy(() -> reviewService.addReview(reviewRequest(trackId, 5), author.getId()))
                 .isInstanceOf(BusinessException.class)
                 .hasFieldOrPropertyWithValue("errorCode", ErrorCode.CONFLICT);
-        assertThat(reviewRepository.findByUserAndDeletedAtIsNullOrderByCreatedAtDesc(author)).hasSize(1);
+        assertThat(reviewRepository.findByUserIdAndDeletedAtIsNullOrderByCreatedAtDesc(author.getId())).hasSize(1);
     }
 
     @Test
     void DB_유니크_인덱스가_살아_있는_중복_리뷰를_막는다() {
-        ReviewResponseDto first = reviewService.addReview(reviewRequest(SEQUENCE.incrementAndGet(), 3), author);
+        ReviewResponseDto first = reviewService.addReview(reviewRequest(SEQUENCE.incrementAndGet(), 3), author.getId());
 
         Review duplicate = new Review();
         duplicate.setSong(songRepository.findById(first.getSongId()).orElseThrow());

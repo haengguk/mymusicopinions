@@ -94,7 +94,7 @@ class CounterConsistencyIntegrationTests {
             actions.add(() -> {
                 PostCommentRequestDto request = new PostCommentRequestDto();
                 request.setComment("동시 댓글");
-                return postCommentService.addComment(post.getId(), request, user);
+                return postCommentService.addComment(post.getId(), request, user.getId());
             });
         }
         assertThat(runConcurrently(actions)).isEmpty();
@@ -109,11 +109,11 @@ class CounterConsistencyIntegrationTests {
         Post post = savePost(author);
         PostCommentRequestDto request = new PostCommentRequestDto();
         request.setComment("삭제 대상");
-        postCommentService.addComment(post.getId(), request, users.get(1));
-        PostCommentResponseDto target = postCommentService.addComment(post.getId(), request, author);
+        postCommentService.addComment(post.getId(), request, users.get(1).getId());
+        PostCommentResponseDto target = postCommentService.addComment(post.getId(), request, author.getId());
 
         Callable<Object> delete = () -> {
-            postCommentService.deleteComment(post.getId(), target.getId(), author);
+            postCommentService.deleteComment(post.getId(), target.getId(), author.getId());
             return null;
         };
         List<Throwable> failures = runConcurrently(List.of(delete, delete));
@@ -131,7 +131,7 @@ class CounterConsistencyIntegrationTests {
         for (int index = 0; index < users.size(); index++) {
             User user = users.get(index);
             int rating = 1 + index % 5;
-            actions.add(() -> reviewService.addReview(reviewRequest(song.getItunesTrackId(), rating), user));
+            actions.add(() -> reviewService.addReview(reviewRequest(song.getItunesTrackId(), rating), user.getId()));
         }
         assertThat(runConcurrently(actions)).isEmpty();
 
@@ -144,7 +144,7 @@ class CounterConsistencyIntegrationTests {
         Song song = saveSong();
         List<ReviewResponseDto> reviews = new ArrayList<>();
         for (User user : users) {
-            reviews.add(reviewService.addReview(reviewRequest(song.getItunesTrackId(), 3), user));
+            reviews.add(reviewService.addReview(reviewRequest(song.getItunesTrackId(), 3), user.getId()));
         }
 
         List<Callable<Object>> actions = new ArrayList<>();
@@ -156,11 +156,11 @@ class CounterConsistencyIntegrationTests {
                     ReviewUpdateRequestDto update = new ReviewUpdateRequestDto();
                     update.setRating(5);
                     update.setComment("수정");
-                    return reviewService.updateReview(reviewId, update, user);
+                    return reviewService.updateReview(reviewId, update, user.getId());
                 });
             } else {
                 actions.add(() -> {
-                    reviewService.deleteReview(reviewId, user);
+                    reviewService.deleteReview(reviewId, user.getId());
                     return null;
                 });
             }

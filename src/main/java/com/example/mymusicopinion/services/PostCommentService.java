@@ -11,6 +11,7 @@ import com.example.mymusicopinion.models.User;
 import com.example.mymusicopinion.repositories.PostCommentLikeRepository;
 import com.example.mymusicopinion.repositories.PostCommentRepository;
 import com.example.mymusicopinion.repositories.PostRepository;
+import com.example.mymusicopinion.repositories.UserRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -25,17 +26,21 @@ public class PostCommentService {
     private final PostRepository postRepository;
     private final PostCommentRepository postCommentRepository;
     private final PostCommentLikeRepository postCommentLikeRepository;
+    private final UserRepository userRepository;
 
     public PostCommentService(PostRepository postRepository, PostCommentRepository postCommentRepository,
-            PostCommentLikeRepository postCommentLikeRepository) {
+            PostCommentLikeRepository postCommentLikeRepository,
+            UserRepository userRepository) {
         this.postRepository = postRepository;
         this.postCommentRepository = postCommentRepository;
         this.postCommentLikeRepository = postCommentLikeRepository;
+        this.userRepository = userRepository;
     }
 
     @Transactional
     public PostCommentResponseDto addComment(Long postId, PostCommentRequestDto postCommentRequestDto,
-            User user) {
+            Long userId) {
+        User user = userRepository.getReferenceById(userId);
         Post post = postRepository.findByIdForUpdate(postId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "해당 게시글이 없습니다."));
 
@@ -50,7 +55,8 @@ public class PostCommentService {
     }
 
     @Transactional
-    public void toggleCommentLike(Long commentId, User user) {
+    public void toggleCommentLike(Long commentId, Long userId) {
+        User user = userRepository.getReferenceById(userId);
         PostComment comment = postCommentRepository.findByIdForUpdate(commentId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "해당 댓글이 없습니다."));
 
@@ -75,12 +81,12 @@ public class PostCommentService {
 
     @Transactional
     public PostCommentResponseDto updateComment(Long postId, Long commentId, PostCommentRequestDto postCommentRequestDto,
-            User user) {
+            Long userId) {
         validatePostExists(postId);
         PostComment comment = postCommentRepository.findByIdAndDeletedAtIsNull(commentId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "해당 댓글이 없습니다."));
 
-        validateComment(postId, comment, user);
+        validateComment(postId, comment, userId);
 
         comment.update(postCommentRequestDto.getComment());
 
@@ -88,14 +94,14 @@ public class PostCommentService {
     }
 
     @Transactional
-    public void deleteComment(Long postId, Long commentId, User user) {
+    public void deleteComment(Long postId, Long commentId, Long userId) {
         // 게시글을 먼저 잠가 같은 댓글의 동시 삭제가 카운터를 두 번 차감하지 않게 한다.
         Post post = postRepository.findByIdForUpdate(postId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "해당 게시글이 없습니다."));
 
         PostComment comment = postCommentRepository.findByIdAndDeletedAtIsNull(commentId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "해당 댓글이 없습니다."));
-        validateComment(postId, comment, user);
+        validateComment(postId, comment, userId);
 
         post.decreaseCommentCount();
 
@@ -108,11 +114,11 @@ public class PostCommentService {
         }
     }
 
-    private void validateComment(Long postId, PostComment comment, User user) {
+    private void validateComment(Long postId, PostComment comment, Long userId) {
         if (!comment.getPost().getId().equals(postId)) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "해당 게시글의 댓글이 아닙니다.");
         }
-        if (!comment.isWrittenBy(user)) {
+        if (!comment.isWrittenBy(userId)) {
             throw new BusinessException(ErrorCode.FORBIDDEN, "댓글 작성자만 수정하거나 삭제할 수 있습니다.");
         }
     }

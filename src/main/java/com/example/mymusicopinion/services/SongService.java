@@ -13,6 +13,7 @@ import com.example.mymusicopinion.repositories.ReviewRepository;
 import com.example.mymusicopinion.repositories.ReviewStats;
 import com.example.mymusicopinion.repositories.SongLikeRepository;
 import com.example.mymusicopinion.repositories.SongRepository;
+import com.example.mymusicopinion.repositories.UserRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -31,18 +32,21 @@ public class SongService {
     private final FavoriteRepository favoriteRepository;
     private final ReviewRepository reviewRepository;
     private final MusicSearchService musicSearchService;
+    private final UserRepository userRepository;
 
     public SongService(
             SongRepository songRepository,
             SongLikeRepository songLikeRepository,
             FavoriteRepository favoriteRepository,
             ReviewRepository reviewRepository,
-            MusicSearchService musicSearchService) {
+            MusicSearchService musicSearchService,
+            UserRepository userRepository) {
         this.songRepository = songRepository;
         this.songLikeRepository = songLikeRepository;
         this.favoriteRepository = favoriteRepository;
         this.reviewRepository = reviewRepository;
         this.musicSearchService = musicSearchService;
+        this.userRepository = userRepository;
     }
 
     // 외부 조회와 곡 저장을 각각 짧은 트랜잭션으로 처리하려고 호출자의 트랜잭션 밖에서만 실행한다.
@@ -127,7 +131,8 @@ public class SongService {
     }
 
     @Transactional
-    public void toggleSongLike(Long songId, User user) {
+    public void toggleSongLike(Long songId, Long userId) {
+        User user = userRepository.getReferenceById(userId);
         Song song = songRepository.findByIdForUpdate(songId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "해당 노래가 없습니다"));
 
@@ -144,7 +149,8 @@ public class SongService {
     }
 
     @Transactional
-    public void toggleFavorite(Long songId, User user) {
+    public void toggleFavorite(Long songId, Long userId) {
+        User user = userRepository.getReferenceById(userId);
         Song song = songRepository.findByIdForUpdate(songId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "해당 노래가 없습니다"));
         Optional<Favorite> existingFav = favoriteRepository
@@ -157,12 +163,11 @@ public class SongService {
         }
     }
 
-    public SongStatusResponseDto getSongStatus(Long songId,
-            User user) {
-        Song song = getSongById(songId);
-        boolean liked = songLikeRepository.existsBySongAndUser(song, user);
-        boolean favorited = favoriteRepository.existsBySongAndUser(song, user);
-        boolean reviewed = reviewRepository.existsBySongIdAndUserIdAndDeletedAtIsNull(songId, user.getId());
+    public SongStatusResponseDto getSongStatus(Long songId, Long userId) {
+        getSongById(songId);
+        boolean liked = songLikeRepository.existsBySongIdAndUserId(songId, userId);
+        boolean favorited = favoriteRepository.existsBySongIdAndUserId(songId, userId);
+        boolean reviewed = reviewRepository.existsBySongIdAndUserIdAndDeletedAtIsNull(songId, userId);
         return new SongStatusResponseDto(liked, favorited, reviewed);
     }
 

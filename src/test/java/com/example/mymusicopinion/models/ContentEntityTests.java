@@ -39,10 +39,10 @@ class ContentEntityTests {
         Review review = new Review();
         review.setUser(author);
 
-        assertThat(review.isWrittenBy(user(1L))).isTrue();
-        assertThat(review.isWrittenBy(user(2L))).isFalse();
+        assertThat(review.isWrittenBy(1L)).isTrue();
+        assertThat(review.isWrittenBy(2L)).isFalse();
         assertThat(review.isWrittenBy(null)).isFalse();
-        assertThat(new Review().isWrittenBy(author)).isFalse();
+        assertThat(new Review().isWrittenBy(author.getId())).isFalse();
     }
 
     @Test

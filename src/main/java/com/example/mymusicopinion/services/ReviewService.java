@@ -11,6 +11,7 @@ import com.example.mymusicopinion.models.Song;
 import com.example.mymusicopinion.models.User;
 import com.example.mymusicopinion.repositories.ReviewLikeRepository;
 import com.example.mymusicopinion.repositories.ReviewRepository;
+import com.example.mymusicopinion.repositories.UserRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -33,26 +34,30 @@ public class ReviewService {
     private final SongService songService;
     private final ReviewLikeRepository reviewLikeRepository;
     private final TransactionTemplate transactionTemplate;
+    private final UserRepository userRepository;
 
     public ReviewService(ReviewRepository reviewRepository, SongService songService,
-            ReviewLikeRepository reviewLikeRepository, TransactionTemplate transactionTemplate) {
+            ReviewLikeRepository reviewLikeRepository, TransactionTemplate transactionTemplate,
+            UserRepository userRepository) {
         this.reviewRepository = reviewRepository;
         this.songService = songService;
         this.reviewLikeRepository = reviewLikeRepository;
         this.transactionTemplate = transactionTemplate;
+        this.userRepository = userRepository;
     }
 
     // 곡 조회·생성(외부 호출 포함)은 트랜잭션 밖에서 끝내고, 리뷰 저장만 하나의 트랜잭션으로 묶는다.
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public ReviewResponseDto addReview(ReviewRequestDto reviewRequestDto, User user) {
+    public ReviewResponseDto addReview(ReviewRequestDto reviewRequestDto, Long userId) {
         Long songId = songService.findOrCreate(reviewRequestDto.getItunesTrackId()).getId();
-        return transactionTemplate.execute(status -> saveReview(songId, reviewRequestDto, user));
+        return transactionTemplate.execute(status -> saveReview(songId, reviewRequestDto, userId));
     }
 
-    private ReviewResponseDto saveReview(Long songId, ReviewRequestDto reviewRequestDto, User user) {
+    private ReviewResponseDto saveReview(Long songId, ReviewRequestDto reviewRequestDto, Long userId) {
+        User user = userRepository.getReferenceById(userId);
         Song song = songService.lockSong(songId);
 
-        if (reviewRepository.existsBySongIdAndUserIdAndDeletedAtIsNull(song.getId(), user.getId())) {
+        if (reviewRepository.existsBySongIdAndUserIdAndDeletedAtIsNull(song.getId(), userId)) {
             throw new BusinessException(ErrorCode.CONFLICT, DUPLICATE_REVIEW_MESSAGE);
         }
 
@@ -87,10 +92,10 @@ public class ReviewService {
     }
 
     @Transactional
-    public ReviewResponseDto updateReview(Long id, ReviewUpdateRequestDto reviewRequestDto, User user) {
+    public ReviewResponseDto updateReview(Long id, ReviewUpdateRequestDto reviewRequestDto, Long userId) {
         Review updateReview = findActiveReviewLockingSong(id, "해당 리뷰가 없습니다");
 
-        validateWriter(updateReview, user);
+        validateWriter(updateReview, userId);
 
         updateReview.update((byte) reviewRequestDto.getRating(), reviewRequestDto.getComment());
 
@@ -99,9 +104,9 @@ public class ReviewService {
     }
 
     @Transactional
-    public void deleteReview(Long id, User user) {
+    public void deleteReview(Long id, Long userId) {
         Review review = findActiveReviewLockingSong(id, "해당 리뷰가 없습니다.");
-        validateWriter(review, user);
+        validateWriter(review, userId);
 
         review.markDeleted();
         songService.updateSongStats(review.getSong().getId());
@@ -112,7 +117,8 @@ public class ReviewService {
     }
 
     @Transactional
-    public void toggleReviewLike(Long reviewId, User user) {
+    public void toggleReviewLike(Long reviewId, Long userId) {
+        User user = userRepository.getReferenceById(userId);
         Review review = reviewRepository.findByIdForUpdate(reviewId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "해당 리뷰가 없습니다"));
 
@@ -141,8 +147,8 @@ public class ReviewService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, notFoundMessage));
     }
 
-    private void validateWriter(Review review, User user) {
-        if (!review.isWrittenBy(user)) {
+    private void validateWriter(Review review, Long userId) {
+        if (!review.isWrittenBy(userId)) {
             throw new BusinessException(ErrorCode.FORBIDDEN, "리뷰 작성자만 수정하거나 삭제할 수 있습니다.");
         }
     }

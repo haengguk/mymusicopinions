@@ -3,7 +3,7 @@ package com.example.mymusicopinion.controllers;
 import com.example.mymusicopinion.dto.ReviewResponseDto;
 import com.example.mymusicopinion.dto.SongResponseDto;
 import com.example.mymusicopinion.dto.SongStatusResponseDto;
-import com.example.mymusicopinion.security.UserDetailsImpl;
+import com.example.mymusicopinion.security.AuthUser;
 import com.example.mymusicopinion.services.ReviewService;
 import com.example.mymusicopinion.services.SongService;
 import org.springframework.data.domain.Page;
@@ -77,26 +77,26 @@ public class SongController {
     @PostMapping("/{id}/like")
     public ResponseEntity<Void> likeSong(
             @PathVariable("id") Long id,
-            @AuthenticationPrincipal UserDetailsImpl userDetails) {
-        songService.toggleSongLike(id, userDetails.getUser());
+            @AuthenticationPrincipal AuthUser authUser) {
+        songService.toggleSongLike(id, authUser.id());
         return ResponseEntity.ok().build();
     }
 
     @PostMapping("/{id}/favorite")
     public ResponseEntity<Void> favoriteSong(
             @PathVariable("id") Long id,
-            @AuthenticationPrincipal UserDetailsImpl userDetails) {
-        songService.toggleFavorite(id, userDetails.getUser());
+            @AuthenticationPrincipal AuthUser authUser) {
+        songService.toggleFavorite(id, authUser.id());
         return ResponseEntity.ok().build();
     }
 
     @GetMapping("/{id}/status")
     public ResponseEntity<SongStatusResponseDto> getSongStatus(
             @PathVariable("id") Long id,
-            @AuthenticationPrincipal UserDetailsImpl userDetails) {
-        if (userDetails == null) {
+            @AuthenticationPrincipal AuthUser authUser) {
+        if (authUser == null) {
             return ResponseEntity.ok(new SongStatusResponseDto(false, false, false));
         }
-        return ResponseEntity.ok(songService.getSongStatus(id, userDetails.getUser()));
+        return ResponseEntity.ok(songService.getSongStatus(id, authUser.id()));
     }
 }

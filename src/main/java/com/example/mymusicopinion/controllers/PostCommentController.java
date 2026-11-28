@@ -13,7 +13,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import com.example.mymusicopinion.dto.PostCommentResponseDto;
-import com.example.mymusicopinion.security.UserDetailsImpl;
+import com.example.mymusicopinion.security.AuthUser;
 
 @RestController
 @RequestMapping("/api/board/{postId}/comments")
@@ -29,8 +29,8 @@ public class PostCommentController {
     public ResponseEntity<PostCommentResponseDto> addComment(
             @PathVariable("postId") Long postId,
             @Valid @RequestBody PostCommentRequestDto postCommentRequestDto,
-            @AuthenticationPrincipal UserDetailsImpl userDetails) {
-        PostCommentResponseDto postComment = postCommentService.addComment(postId, postCommentRequestDto, userDetails.getUser());
+            @AuthenticationPrincipal AuthUser authUser) {
+        PostCommentResponseDto postComment = postCommentService.addComment(postId, postCommentRequestDto, authUser.id());
         return ResponseEntity.status(HttpStatus.CREATED).body(postComment);
     }
 
@@ -38,8 +38,8 @@ public class PostCommentController {
     public ResponseEntity<Void> likeComment(
             @PathVariable("postId") Long postId,
             @PathVariable("commentId") Long commentId,
-            @AuthenticationPrincipal UserDetailsImpl userDetails) {
-        postCommentService.toggleCommentLike(commentId, userDetails.getUser());
+            @AuthenticationPrincipal AuthUser authUser) {
+        postCommentService.toggleCommentLike(commentId, authUser.id());
         return ResponseEntity.ok().build();
     }
 
@@ -56,10 +56,10 @@ public class PostCommentController {
             @PathVariable("postId") Long postId,
             @PathVariable("commentId") Long commentId,
             @Valid @RequestBody PostCommentRequestDto postCommentRequestDto,
-            @AuthenticationPrincipal UserDetailsImpl userDetails) {
+            @AuthenticationPrincipal AuthUser authUser) {
 
         PostCommentResponseDto updatedComment = postCommentService
-                .updateComment(postId, commentId, postCommentRequestDto, userDetails.getUser());
+                .updateComment(postId, commentId, postCommentRequestDto, authUser.id());
         return ResponseEntity.ok(updatedComment);
     }
 
@@ -67,9 +67,9 @@ public class PostCommentController {
     public ResponseEntity<Void> deleteComment(
             @PathVariable("postId") Long postId,
             @PathVariable("commentId") Long commentId,
-            @AuthenticationPrincipal UserDetailsImpl userDetails) {
+            @AuthenticationPrincipal AuthUser authUser) {
 
-        postCommentService.deleteComment(postId, commentId, userDetails.getUser());
+        postCommentService.deleteComment(postId, commentId, authUser.id());
         return ResponseEntity.noContent().build();
     }
 

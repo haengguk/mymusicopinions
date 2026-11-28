@@ -21,6 +21,7 @@ import com.example.mymusicopinion.repositories.ReviewLikeRepository;
 import com.example.mymusicopinion.repositories.ReviewRepository;
 import com.example.mymusicopinion.repositories.SongLikeRepository;
 import com.example.mymusicopinion.repositories.SongRepository;
+import com.example.mymusicopinion.repositories.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -47,6 +48,8 @@ class OwnershipAuthorizationTests {
     @Mock
     private TransactionTemplate transactionTemplate;
     @Mock
+    private UserRepository userRepository;
+    @Mock
     private PostLikeRepository postLikeRepository;
     @Mock
     private ReviewRepository reviewRepository;
@@ -69,10 +72,11 @@ class OwnershipAuthorizationTests {
 
     @BeforeEach
     void setUp() {
-        postService = new PostService(postRepository, songService, postLikeRepository, transactionTemplate);
-        reviewService = new ReviewService(reviewRepository, songService, reviewLikeRepository, transactionTemplate);
-        postCommentService = new PostCommentService(
-                postRepository, postCommentRepository, postCommentLikeRepository);
+        postService = new PostService(postRepository, songService, postLikeRepository, userRepository, transactionTemplate);
+        reviewService = new ReviewService(reviewRepository, songService, reviewLikeRepository, transactionTemplate,
+                userRepository);
+        postCommentService = new PostCommentService(postRepository, postCommentRepository, postCommentLikeRepository,
+                userRepository);
     }
 
     @Test
@@ -84,7 +88,7 @@ class OwnershipAuthorizationTests {
 
         PostRequestDto request = new PostRequestDto();
         request.setTitle("바꾸려는 제목");
-        assertThatThrownBy(() -> postService.updatePostById(10L, request, other))
+        assertThatThrownBy(() -> postService.updatePostById(10L, request, other.getId()))
                 .isInstanceOf(BusinessException.class)
                 .hasFieldOrPropertyWithValue("errorCode", ErrorCode.FORBIDDEN);
 
@@ -97,7 +101,7 @@ class OwnershipAuthorizationTests {
         Post post = post(10L, owner);
         when(postRepository.findByIdAndDeletedAtIsNull(10L)).thenReturn(Optional.of(post));
 
-        postService.deletePostById(10L, owner);
+        postService.deletePostById(10L, owner.getId());
 
         assertThat(post.getDeletedAt()).isNotNull();
     }
@@ -110,7 +114,7 @@ class OwnershipAuthorizationTests {
         when(reviewRepository.findByIdAndDeletedAtIsNull(20L)).thenReturn(Optional.of(review));
         when(reviewRepository.findByIdForUpdate(20L)).thenReturn(Optional.of(review));
 
-        assertThatThrownBy(() -> reviewService.deleteReview(20L, other))
+        assertThatThrownBy(() -> reviewService.deleteReview(20L, other.getId()))
                 .isInstanceOf(BusinessException.class)
                 .hasFieldOrPropertyWithValue("errorCode", ErrorCode.FORBIDDEN);
 
@@ -127,7 +131,7 @@ class OwnershipAuthorizationTests {
         when(reviewRepository.findByIdAndDeletedAtIsNull(20L)).thenReturn(Optional.of(review));
         when(reviewRepository.findByIdForUpdate(20L)).thenReturn(Optional.of(review));
 
-        ReviewResponseDto result = reviewService.updateReview(20L, request, owner);
+        ReviewResponseDto result = reviewService.updateReview(20L, request, owner.getId());
 
         assertThat(result.getRating()).isEqualTo((byte) 4);
         assertThat(result.getComment()).isEqualTo("수정한 리뷰");
@@ -143,7 +147,7 @@ class OwnershipAuthorizationTests {
         when(postRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(post));
         when(postCommentRepository.findByIdAndDeletedAtIsNull(40L)).thenReturn(Optional.of(comment));
 
-        assertThatThrownBy(() -> postCommentService.deleteComment(10L, 40L, other))
+        assertThatThrownBy(() -> postCommentService.deleteComment(10L, 40L, other.getId()))
                 .isInstanceOf(BusinessException.class)
                 .hasFieldOrPropertyWithValue("errorCode", ErrorCode.FORBIDDEN);
 
@@ -160,7 +164,7 @@ class OwnershipAuthorizationTests {
         when(postRepository.existsByIdAndDeletedAtIsNull(10L)).thenReturn(true);
         when(postCommentRepository.findByIdAndDeletedAtIsNull(40L)).thenReturn(Optional.of(comment));
 
-        postCommentService.updateComment(10L, 40L, request, owner);
+        postCommentService.updateComment(10L, 40L, request, owner.getId());
 
         assertThat(comment.getComment()).isEqualTo("수정한 댓글");
     }
@@ -174,7 +178,7 @@ class OwnershipAuthorizationTests {
         request.setContent("수정한 내용");
         when(postRepository.findByIdAndDeletedAtIsNull(10L)).thenReturn(Optional.of(post));
 
-        PostResponseDto result = postService.updatePostById(10L, request, owner);
+        PostResponseDto result = postService.updatePostById(10L, request, owner.getId());
 
         assertThat(result.getTitle()).isEqualTo("수정한 제목");
         assertThat(result.getContent()).isEqualTo("수정한 내용");
@@ -187,7 +191,7 @@ class OwnershipAuthorizationTests {
         Post post = post(10L, owner);
         when(postRepository.findByIdAndDeletedAtIsNull(10L)).thenReturn(Optional.of(post));
 
-        assertThatThrownBy(() -> postService.deletePostById(10L, other))
+        assertThatThrownBy(() -> postService.deletePostById(10L, other.getId()))
                 .isInstanceOf(BusinessException.class)
                 .hasFieldOrPropertyWithValue("errorCode", ErrorCode.FORBIDDEN);
 
@@ -201,7 +205,7 @@ class OwnershipAuthorizationTests {
         when(reviewRepository.findByIdAndDeletedAtIsNull(20L)).thenReturn(Optional.of(review));
         when(reviewRepository.findByIdForUpdate(20L)).thenReturn(Optional.of(review));
 
-        reviewService.deleteReview(20L, owner);
+        reviewService.deleteReview(20L, owner.getId());
 
         assertThat(review.getDeletedAt()).isNotNull();
         verify(songService).updateSongStats(30L);
@@ -217,7 +221,7 @@ class OwnershipAuthorizationTests {
 
         ReviewUpdateRequestDto request = new ReviewUpdateRequestDto();
         request.setRating(1);
-        assertThatThrownBy(() -> reviewService.updateReview(20L, request, other))
+        assertThatThrownBy(() -> reviewService.updateReview(20L, request, other.getId()))
                 .isInstanceOf(BusinessException.class)
                 .hasFieldOrPropertyWithValue("errorCode", ErrorCode.FORBIDDEN);
 
@@ -235,7 +239,7 @@ class OwnershipAuthorizationTests {
         when(postRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(post));
         when(postCommentRepository.findByIdAndDeletedAtIsNull(40L)).thenReturn(Optional.of(comment));
 
-        postCommentService.deleteComment(10L, 40L, owner);
+        postCommentService.deleteComment(10L, 40L, owner.getId());
 
         assertThat(post.getCommentCount()).isEqualTo(1);
         assertThat(comment.getDeletedAt()).isNotNull();
@@ -251,7 +255,7 @@ class OwnershipAuthorizationTests {
         when(postRepository.existsByIdAndDeletedAtIsNull(99L)).thenReturn(true);
         when(postCommentRepository.findByIdAndDeletedAtIsNull(40L)).thenReturn(Optional.of(comment));
 
-        assertThatThrownBy(() -> postCommentService.updateComment(99L, 40L, request, owner))
+        assertThatThrownBy(() -> postCommentService.updateComment(99L, 40L, request, owner.getId()))
                 .isInstanceOf(BusinessException.class)
                 .hasFieldOrPropertyWithValue("errorCode", ErrorCode.BAD_REQUEST);
 

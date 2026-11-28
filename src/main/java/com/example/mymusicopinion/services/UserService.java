@@ -79,15 +79,13 @@ public class UserService {
         return jwtUtil.createJwtToken(user.getUsername());
     }
 
-    public UserResponseDto getMyInfo(User user) {
-        return UserResponseDto.from(user);
+    public UserResponseDto getMyInfo(Long userId) {
+        return UserResponseDto.from(findUser(userId));
     }
 
     @Transactional
-    public UserResponseDto updateUserInfo(User user, UserUpdateRequestDto requestDto) {
-        // 수정 전에 현재 사용자 정보를 다시 조회한다.
-        User persistentUser = userRepository.findById(user.getId()).orElseThrow(
-                () -> new BusinessException(ErrorCode.NOT_FOUND, "사용자를 찾을 수 없습니다."));
+    public UserResponseDto updateUserInfo(Long userId, UserUpdateRequestDto requestDto) {
+        User persistentUser = findUser(userId);
 
         if (requestDto.getPassword() != null && !requestDto.getPassword().isEmpty()) {
             // 토큰만 탈취된 경우 계정까지 넘어가지 않도록 현재 비밀번호를 다시 확인한다.
@@ -110,30 +108,35 @@ public class UserService {
         return UserResponseDto.from(persistentUser);
     }
 
+    private User findUser(Long userId) {
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "사용자를 찾을 수 없습니다."));
+    }
+
     @Transactional(readOnly = true)
-    public List<ReviewResponseDto> getMyReviews(User user) {
-        return reviewRepository.findByUserAndDeletedAtIsNullOrderByCreatedAtDesc(user).stream()
+    public List<ReviewResponseDto> getMyReviews(Long userId) {
+        return reviewRepository.findByUserIdAndDeletedAtIsNullOrderByCreatedAtDesc(userId).stream()
                 .map(ReviewResponseDto::from)
                 .collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
-    public List<SongResponseDto> getMyFavorites(User user) {
-        return favoriteRepository.findByUserOrderByIdDesc(user).stream()
+    public List<SongResponseDto> getMyFavorites(Long userId) {
+        return favoriteRepository.findByUserIdOrderByIdDesc(userId).stream()
                 .map(favorite -> SongResponseDto.from(favorite.getSong()))
                 .collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
-    public List<SongResponseDto> getMyLikedSongs(User user) {
-        return songLikeRepository.findByUserOrderByIdDesc(user).stream()
+    public List<SongResponseDto> getMyLikedSongs(Long userId) {
+        return songLikeRepository.findByUserIdOrderByIdDesc(userId).stream()
                 .map(songLike -> SongResponseDto.from(songLike.getSong()))
                 .collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
-    public List<BoardResponseDto> getMyPosts(User user) {
-        return postRepository.findByUserAndDeletedAtIsNullOrderByCreatedAtDesc(user).stream()
+    public List<BoardResponseDto> getMyPosts(Long userId) {
+        return postRepository.findByUserIdAndDeletedAtIsNullOrderByCreatedAtDesc(userId).stream()
                 .map(BoardResponseDto::from)
                 .collect(Collectors.toList());
     }

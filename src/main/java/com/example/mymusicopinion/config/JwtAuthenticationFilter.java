@@ -2,7 +2,7 @@ package com.example.mymusicopinion.config;
 
 import com.example.mymusicopinion.models.User;
 import com.example.mymusicopinion.repositories.UserRepository;
-import com.example.mymusicopinion.security.UserDetailsImpl;
+import com.example.mymusicopinion.security.AuthUser;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -13,10 +13,10 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.List;
 
 @Slf4j(topic = "JWT 검증 및 인가")
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
@@ -42,8 +42,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 User user = userRepository.findByUsername(username).orElseThrow(
                         () -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));
 
-                UserDetails userDetails = new UserDetailsImpl(user);
-                Authentication authentication = new UsernamePasswordAuthenticationToken(userDetails, null, null);
+                AuthUser authUser = new AuthUser(user.getId(), user.getUsername());
+                Authentication authentication = new UsernamePasswordAuthenticationToken(authUser, null, List.of());
 
                 SecurityContext context = SecurityContextHolder.createEmptyContext();
                 context.setAuthentication(authentication);

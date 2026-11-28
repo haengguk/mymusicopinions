@@ -11,12 +11,12 @@ import java.util.Optional;
 public interface SongLikeRepository extends JpaRepository<SongLike, Long> {
     Optional<SongLike> findBySongAndUser(Song song, User user);
 
-    boolean existsBySongAndUser(Song song, User user);
+    boolean existsBySongIdAndUserId(Long songId, Long userId);
 
     void deleteBySongAndUser(Song song, User user);
 
     @EntityGraph(attributePaths = {"song"})
-    List<SongLike> findByUserOrderByIdDesc(User user);
+    List<SongLike> findByUserIdOrderByIdDesc(Long userId);
 
     long countBySongId(Long songId);
 }

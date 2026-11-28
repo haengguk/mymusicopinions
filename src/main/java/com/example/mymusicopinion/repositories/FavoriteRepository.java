@@ -11,12 +11,12 @@ import java.util.List;
 public interface FavoriteRepository extends JpaRepository<Favorite, Long> {
     Optional<Favorite> findBySongAndUser(Song song, User user);
 
-    boolean existsBySongAndUser(Song song, User user);
+    boolean existsBySongIdAndUserId(Long songId, Long userId);
 
     void deleteBySongAndUser(Song song, User user);
 
     List<Favorite> findByUser(User user);
 
     @EntityGraph(attributePaths = {"song"})
-    List<Favorite> findByUserOrderByIdDesc(User user);
+    List<Favorite> findByUserIdOrderByIdDesc(Long userId);
 }

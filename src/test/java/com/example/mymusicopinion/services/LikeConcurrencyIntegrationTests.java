@@ -88,7 +88,7 @@ class LikeConcurrencyIntegrationTests {
         Song song = songRepository.save(song("동시성 테스트 곡"));
         List<User> users = createUsers(USER_COUNT);
 
-        runConcurrently(users, user -> songService.toggleSongLike(song.getId(), user));
+        runConcurrently(users, user -> songService.toggleSongLike(song.getId(), user.getId()));
 
         Song result = songRepository.findById(song.getId()).orElseThrow();
         assertThat(result.getLikeCount()).isEqualTo(USER_COUNT);
@@ -105,7 +105,7 @@ class LikeConcurrencyIntegrationTests {
         post = postRepository.save(post);
         Long postId = post.getId();
 
-        runConcurrently(users, user -> postService.togglePostLike(postId, user));
+        runConcurrently(users, user -> postService.togglePostLike(postId, user.getId()));
 
         Post result = postRepository.findById(postId).orElseThrow();
         assertThat(result.getLikeCount()).isEqualTo(USER_COUNT);
@@ -124,7 +124,7 @@ class LikeConcurrencyIntegrationTests {
         review = reviewRepository.save(review);
         Long reviewId = review.getId();
 
-        runConcurrently(users, user -> reviewService.toggleReviewLike(reviewId, user));
+        runConcurrently(users, user -> reviewService.toggleReviewLike(reviewId, user.getId()));
 
         Review result = reviewRepository.findById(reviewId).orElseThrow();
         assertThat(result.getLikeCount()).isEqualTo(USER_COUNT);
@@ -147,7 +147,7 @@ class LikeConcurrencyIntegrationTests {
         comment = postCommentRepository.save(comment);
         Long commentId = comment.getId();
 
-        runConcurrently(users, user -> postCommentService.toggleCommentLike(commentId, user));
+        runConcurrently(users, user -> postCommentService.toggleCommentLike(commentId, user.getId()));
 
         PostComment result = postCommentRepository.findById(commentId).orElseThrow();
         assertThat(result.getLikeCount()).isEqualTo(USER_COUNT);
@@ -159,7 +159,7 @@ class LikeConcurrencyIntegrationTests {
         Song song = songRepository.save(song("중복 요청 테스트 곡"));
         User user = createUsers(1).get(0);
 
-        runConcurrently(List.of(user, user), current -> songService.toggleSongLike(song.getId(), current));
+        runConcurrently(List.of(user, user), current -> songService.toggleSongLike(song.getId(), current.getId()));
 
         Song result = songRepository.findById(song.getId()).orElseThrow();
         assertThat(result.getLikeCount()).isZero();

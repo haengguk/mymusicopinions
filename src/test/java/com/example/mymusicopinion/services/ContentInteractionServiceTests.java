@@ -21,6 +21,7 @@ import com.example.mymusicopinion.repositories.ReviewRepository;
 import com.example.mymusicopinion.repositories.ReviewStats;
 import com.example.mymusicopinion.repositories.SongLikeRepository;
 import com.example.mymusicopinion.repositories.SongRepository;
+import com.example.mymusicopinion.repositories.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,6 +33,7 @@ import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -45,6 +47,8 @@ class ContentInteractionServiceTests {
     private MusicSearchService musicSearchService;
     @Mock
     private TransactionTemplate transactionTemplate;
+    @Mock
+    private UserRepository userRepository;
     @Mock
     private SongLikeRepository songLikeRepository;
     @Mock
@@ -72,13 +76,16 @@ class ContentInteractionServiceTests {
     @BeforeEach
     void setUp() {
         songService = new SongService(songRepository, songLikeRepository, favoriteRepository, reviewRepository,
-                musicSearchService);
-        reviewService = new ReviewService(reviewRepository, songService, reviewLikeRepository, transactionTemplate);
-        postService = new PostService(postRepository, songService, postLikeRepository, transactionTemplate);
-        postCommentService = new PostCommentService(postRepository, postCommentRepository, postCommentLikeRepository);
+                musicSearchService, userRepository);
+        reviewService = new ReviewService(reviewRepository, songService, reviewLikeRepository, transactionTemplate,
+                userRepository);
+        postService = new PostService(postRepository, songService, postLikeRepository, userRepository, transactionTemplate);
+        postCommentService = new PostCommentService(postRepository, postCommentRepository, postCommentLikeRepository,
+                userRepository);
 
         user = new User();
         user.setId(1L);
+        lenient().when(userRepository.getReferenceById(1L)).thenReturn(user);
         song = new Song();
         song.setId(10L);
     }
@@ -90,7 +97,7 @@ class ContentInteractionServiceTests {
         when(songRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(song));
         when(songLikeRepository.findBySongAndUser(song, user)).thenReturn(Optional.empty());
 
-        songService.toggleSongLike(10L, user);
+        songService.toggleSongLike(10L, user.getId());
 
         assertThat(song.getLikeCount()).isEqualTo(3);
         verify(songLikeRepository).save(any(SongLike.class));
@@ -102,7 +109,7 @@ class ContentInteractionServiceTests {
         when(songRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(song));
         when(songLikeRepository.findBySongAndUser(song, user)).thenReturn(Optional.of(existingLike));
 
-        songService.toggleSongLike(10L, user);
+        songService.toggleSongLike(10L, user.getId());
 
         assertThat(song.getLikeCount()).isZero();
         verify(songLikeRepository).delete(existingLike);
@@ -114,7 +121,7 @@ class ContentInteractionServiceTests {
         when(songRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(song));
         when(favoriteRepository.findBySongAndUser(song, user)).thenReturn(Optional.empty());
 
-        songService.toggleFavorite(10L, user);
+        songService.toggleFavorite(10L, user.getId());
 
         verify(favoriteRepository).save(any(Favorite.class));
     }
@@ -125,7 +132,7 @@ class ContentInteractionServiceTests {
         when(songRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(song));
         when(favoriteRepository.findBySongAndUser(song, user)).thenReturn(Optional.of(favorite));
 
-        songService.toggleFavorite(10L, user);
+        songService.toggleFavorite(10L, user.getId());
 
         verify(favoriteRepository).delete(favorite);
     }
@@ -133,11 +140,11 @@ class ContentInteractionServiceTests {
     @Test
     void 곡_상태는_좋아요_보관_리뷰_여부를_함께_반환한다() {
         when(songRepository.findById(10L)).thenReturn(Optional.of(song));
-        when(songLikeRepository.existsBySongAndUser(song, user)).thenReturn(true);
-        when(favoriteRepository.existsBySongAndUser(song, user)).thenReturn(false);
+        when(songLikeRepository.existsBySongIdAndUserId(10L, 1L)).thenReturn(true);
+        when(favoriteRepository.existsBySongIdAndUserId(10L, 1L)).thenReturn(false);
         when(reviewRepository.existsBySongIdAndUserIdAndDeletedAtIsNull(10L, 1L)).thenReturn(true);
 
-        SongStatusResponseDto result = songService.getSongStatus(10L, user);
+        SongStatusResponseDto result = songService.getSongStatus(10L, user.getId());
 
         assertThat(result.isLiked()).isTrue();
         assertThat(result.isFavorited()).isFalse();
@@ -175,7 +182,7 @@ class ContentInteractionServiceTests {
         when(postRepository.findByIdForUpdate(20L)).thenReturn(Optional.of(post));
         when(postLikeRepository.findByUserAndPost(user, post)).thenReturn(Optional.empty());
 
-        postService.togglePostLike(20L, user);
+        postService.togglePostLike(20L, user.getId());
 
         assertThat(post.getLikeCount()).isEqualTo(2);
         verify(postLikeRepository).save(any(PostLike.class));
@@ -192,7 +199,7 @@ class ContentInteractionServiceTests {
         when(reviewRepository.findByIdForUpdate(30L)).thenReturn(Optional.of(review));
         when(reviewLikeRepository.findByReviewAndUser(review, user)).thenReturn(Optional.of(existingLike));
 
-        reviewService.toggleReviewLike(30L, user);
+        reviewService.toggleReviewLike(30L, user.getId());
 
         assertThat(review.getLikeCount()).isEqualTo(2);
         verify(reviewLikeRepository).delete(existingLike);
@@ -205,7 +212,7 @@ class ContentInteractionServiceTests {
         when(postCommentRepository.findByIdForUpdate(40L)).thenReturn(Optional.of(comment));
         when(postCommentLikeRepository.findByUserAndPostComment(user, comment)).thenReturn(Optional.empty());
 
-        postCommentService.toggleCommentLike(40L, user);
+        postCommentService.toggleCommentLike(40L, user.getId());
 
         assertThat(comment.getLikeCount()).isEqualTo(1);
         verify(postCommentLikeRepository).save(any(PostCommentLike.class));

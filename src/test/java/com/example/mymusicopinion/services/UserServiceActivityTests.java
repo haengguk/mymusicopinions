@@ -81,9 +81,9 @@ class UserServiceActivityTests {
     @Test
     void 보관한_곡을_최신순으로_응답한다() {
         Favorite favorite = new Favorite(user, song);
-        when(favoriteRepository.findByUserOrderByIdDesc(user)).thenReturn(List.of(favorite));
+        when(favoriteRepository.findByUserIdOrderByIdDesc(user.getId())).thenReturn(List.of(favorite));
 
-        List<SongResponseDto> result = userService.getMyFavorites(user);
+        List<SongResponseDto> result = userService.getMyFavorites(user.getId());
 
         assertThat(result).hasSize(1);
         assertThat(result.get(0).getItunesTrackId()).isEqualTo(1234L);
@@ -93,9 +93,9 @@ class UserServiceActivityTests {
     @Test
     void 좋아요한_곡을_최신순으로_응답한다() {
         SongLike songLike = new SongLike(user, song);
-        when(songLikeRepository.findByUserOrderByIdDesc(user)).thenReturn(List.of(songLike));
+        when(songLikeRepository.findByUserIdOrderByIdDesc(user.getId())).thenReturn(List.of(songLike));
 
-        List<SongResponseDto> result = userService.getMyLikedSongs(user);
+        List<SongResponseDto> result = userService.getMyLikedSongs(user.getId());
 
         assertThat(result).hasSize(1);
         assertThat(result.get(0).getArtist()).isEqualTo("Test Artist");
@@ -109,7 +109,7 @@ class UserServiceActivityTests {
         request.setBio("새로운 소개");
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
-        UserResponseDto result = userService.updateUserInfo(user, request);
+        UserResponseDto result = userService.updateUserInfo(user.getId(), request);
 
         assertThat(result.getBio()).isEqualTo("새로운 소개");
         verify(passwordEncoder, never()).encode(anyString());
@@ -126,7 +126,7 @@ class UserServiceActivityTests {
         when(passwordEncoder.matches("old-password", "encoded-old")).thenReturn(true);
         when(passwordEncoder.encode("new-password")).thenReturn("encoded-password");
 
-        userService.updateUserInfo(user, request);
+        userService.updateUserInfo(user.getId(), request);
 
         assertThat(user.getPassword()).isEqualTo("encoded-password");
         verify(userRepository).save(user);
@@ -138,7 +138,7 @@ class UserServiceActivityTests {
         request.setPassword("new-password");
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
-        assertThatThrownBy(() -> userService.updateUserInfo(user, request))
+        assertThatThrownBy(() -> userService.updateUserInfo(user.getId(), request))
                 .isInstanceOf(BusinessException.class)
                 .hasFieldOrPropertyWithValue("errorCode", ErrorCode.BAD_REQUEST)
                 .hasMessageContaining("현재 비밀번호를 입력");
@@ -156,7 +156,7 @@ class UserServiceActivityTests {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("wrong-password", "encoded-old")).thenReturn(false);
 
-        assertThatThrownBy(() -> userService.updateUserInfo(user, request))
+        assertThatThrownBy(() -> userService.updateUserInfo(user.getId(), request))
                 .isInstanceOf(BusinessException.class)
                 .hasFieldOrPropertyWithValue("errorCode", ErrorCode.BAD_REQUEST)
                 .hasMessageContaining("현재 비밀번호가 일치하지 않습니다");
@@ -197,9 +197,9 @@ class UserServiceActivityTests {
         review.setSong(song);
         review.setRating((byte) 4);
         review.setComment("좋은 곡");
-        when(reviewRepository.findByUserAndDeletedAtIsNullOrderByCreatedAtDesc(user)).thenReturn(List.of(review));
+        when(reviewRepository.findByUserIdAndDeletedAtIsNullOrderByCreatedAtDesc(user.getId())).thenReturn(List.of(review));
 
-        List<ReviewResponseDto> result = userService.getMyReviews(user);
+        List<ReviewResponseDto> result = userService.getMyReviews(user.getId());
 
         assertThat(result).hasSize(1);
         assertThat(result.get(0).getSongTitle()).isEqualTo("Test Song");
@@ -212,11 +212,11 @@ class UserServiceActivityTests {
         post.setId(30L);
         post.setUser(user);
         post.setTitle("테스트 게시글");
-        when(postRepository.findByUserAndDeletedAtIsNullOrderByCreatedAtDesc(user)).thenReturn(List.of(post));
+        when(postRepository.findByUserIdAndDeletedAtIsNullOrderByCreatedAtDesc(user.getId())).thenReturn(List.of(post));
         post.increaseCommentCount();
         post.increaseCommentCount();
 
-        List<BoardResponseDto> result = userService.getMyPosts(user);
+        List<BoardResponseDto> result = userService.getMyPosts(user.getId());
 
         assertThat(result).hasSize(1);
         assertThat(result.get(0).getCommentCount()).isEqualTo(2);
@@ -242,7 +242,7 @@ class UserServiceActivityTests {
         UserUpdateRequestDto request = new UserUpdateRequestDto();
         when(userRepository.findById(1L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> userService.updateUserInfo(user, request))
+        assertThatThrownBy(() -> userService.updateUserInfo(user.getId(), request))
                 .isInstanceOf(BusinessException.class)
                 .hasFieldOrPropertyWithValue("errorCode", ErrorCode.NOT_FOUND)
                 .hasMessageContaining("사용자를 찾을 수 없습니다");

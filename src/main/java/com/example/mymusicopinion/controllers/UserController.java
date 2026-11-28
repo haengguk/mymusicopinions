@@ -5,7 +5,7 @@ import com.example.mymusicopinion.dto.ReviewResponseDto;
 import com.example.mymusicopinion.dto.UserResponseDto;
 import com.example.mymusicopinion.dto.UserUpdateRequestDto;
 import com.example.mymusicopinion.dto.SongResponseDto;
-import com.example.mymusicopinion.security.UserDetailsImpl;
+import com.example.mymusicopinion.security.AuthUser;
 import com.example.mymusicopinion.services.UserService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -24,38 +24,38 @@ public class UserController {
     }
 
     @GetMapping("/me")
-    public ResponseEntity<UserResponseDto> getMyInfo(@AuthenticationPrincipal UserDetailsImpl userDetails) {
-        return ResponseEntity.ok(userService.getMyInfo(userDetails.getUser()));
+    public ResponseEntity<UserResponseDto> getMyInfo(@AuthenticationPrincipal AuthUser authUser) {
+        return ResponseEntity.ok(userService.getMyInfo(authUser.id()));
     }
 
     @PutMapping("/me")
     public ResponseEntity<UserResponseDto> updateMyInfo(
-            @AuthenticationPrincipal UserDetailsImpl userDetails,
+            @AuthenticationPrincipal AuthUser authUser,
             @RequestBody UserUpdateRequestDto requestDto) {
-        return ResponseEntity.ok(userService.updateUserInfo(userDetails.getUser(), requestDto));
+        return ResponseEntity.ok(userService.updateUserInfo(authUser.id(), requestDto));
     }
 
     @GetMapping("/me/reviews")
     public ResponseEntity<List<ReviewResponseDto>> getMyReviews(
-            @AuthenticationPrincipal UserDetailsImpl userDetails) {
-        return ResponseEntity.ok(userService.getMyReviews(userDetails.getUser()));
+            @AuthenticationPrincipal AuthUser authUser) {
+        return ResponseEntity.ok(userService.getMyReviews(authUser.id()));
     }
 
     @GetMapping("/me/favorites")
     public ResponseEntity<List<SongResponseDto>> getMyFavorites(
-            @AuthenticationPrincipal UserDetailsImpl userDetails) {
-        return ResponseEntity.ok(userService.getMyFavorites(userDetails.getUser()));
+            @AuthenticationPrincipal AuthUser authUser) {
+        return ResponseEntity.ok(userService.getMyFavorites(authUser.id()));
     }
 
     @GetMapping("/me/liked-songs")
     public ResponseEntity<List<SongResponseDto>> getMyLikedSongs(
-            @AuthenticationPrincipal UserDetailsImpl userDetails) {
-        return ResponseEntity.ok(userService.getMyLikedSongs(userDetails.getUser()));
+            @AuthenticationPrincipal AuthUser authUser) {
+        return ResponseEntity.ok(userService.getMyLikedSongs(authUser.id()));
     }
 
     @GetMapping("/me/posts")
     public ResponseEntity<List<BoardResponseDto>> getMyPosts(
-            @AuthenticationPrincipal UserDetailsImpl userDetails) {
-        return ResponseEntity.ok(userService.getMyPosts(userDetails.getUser()));
+            @AuthenticationPrincipal AuthUser authUser) {
+        return ResponseEntity.ok(userService.getMyPosts(authUser.id()));
     }
 }

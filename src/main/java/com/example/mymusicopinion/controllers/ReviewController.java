@@ -4,7 +4,7 @@ import com.example.mymusicopinion.dto.ReviewRequestDto;
 import com.example.mymusicopinion.dto.ReviewResponseDto;
 import com.example.mymusicopinion.dto.ReviewUpdateRequestDto;
 import com.example.mymusicopinion.services.ReviewService;
-import com.example.mymusicopinion.security.UserDetailsImpl;
+import com.example.mymusicopinion.security.AuthUser;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.data.domain.Page;
@@ -29,9 +29,9 @@ public class ReviewController {
     @PostMapping
     public ResponseEntity<ReviewResponseDto> addReview(
             @Valid @RequestBody ReviewRequestDto reviewRequestDto,
-            @AuthenticationPrincipal UserDetailsImpl userDetails) {
+            @AuthenticationPrincipal AuthUser authUser) {
 
-        ReviewResponseDto savedReview = reviewService.addReview(reviewRequestDto, userDetails.getUser());
+        ReviewResponseDto savedReview = reviewService.addReview(reviewRequestDto, authUser.id());
         return ResponseEntity.status(HttpStatus.CREATED).body(savedReview);
     }
 
@@ -39,15 +39,15 @@ public class ReviewController {
     public ResponseEntity<ReviewResponseDto> updateReview(
             @PathVariable("id") Long id,
             @Valid @RequestBody ReviewUpdateRequestDto reviewRequestDto,
-            @AuthenticationPrincipal UserDetailsImpl userDetails) {
-        return ResponseEntity.ok(reviewService.updateReview(id, reviewRequestDto, userDetails.getUser()));
+            @AuthenticationPrincipal AuthUser authUser) {
+        return ResponseEntity.ok(reviewService.updateReview(id, reviewRequestDto, authUser.id()));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteReview(
             @PathVariable("id") Long id,
-            @AuthenticationPrincipal UserDetailsImpl userDetails) {
-        reviewService.deleteReview(id, userDetails.getUser());
+            @AuthenticationPrincipal AuthUser authUser) {
+        reviewService.deleteReview(id, authUser.id());
         return ResponseEntity.noContent().build();
     }
 
@@ -66,8 +66,8 @@ public class ReviewController {
     @PostMapping("/{id}/like")
     public ResponseEntity<Void> likeReview(
             @PathVariable("id") Long id,
-            @AuthenticationPrincipal UserDetailsImpl userDetails) {
-        reviewService.toggleReviewLike(id, userDetails.getUser());
+            @AuthenticationPrincipal AuthUser authUser) {
+        reviewService.toggleReviewLike(id, authUser.id());
         return ResponseEntity.ok().build();
     }
 }

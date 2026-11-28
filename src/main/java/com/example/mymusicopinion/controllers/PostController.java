@@ -3,7 +3,7 @@ package com.example.mymusicopinion.controllers;
 import com.example.mymusicopinion.models.PostCategory;
 import com.example.mymusicopinion.dto.PostRequestDto;
 import com.example.mymusicopinion.dto.PostResponseDto;
-import com.example.mymusicopinion.security.UserDetailsImpl;
+import com.example.mymusicopinion.security.AuthUser;
 import com.example.mymusicopinion.services.PostService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
@@ -27,8 +27,8 @@ public class PostController {
 
     @PostMapping
     public ResponseEntity<PostResponseDto> addPost(@Valid @RequestBody PostRequestDto postRequestDto,
-            @AuthenticationPrincipal UserDetailsImpl userDetails) {
-        PostResponseDto newPost = postService.addPost(postRequestDto, userDetails.getUser());
+            @AuthenticationPrincipal AuthUser authUser) {
+        PostResponseDto newPost = postService.addPost(postRequestDto, authUser.id());
         return ResponseEntity.status(HttpStatus.CREATED).body(newPost);
     }
 
@@ -51,8 +51,8 @@ public class PostController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deletePostById(
             @PathVariable("id") Long id,
-            @AuthenticationPrincipal UserDetailsImpl userDetails) {
-        postService.deletePostById(id, userDetails.getUser());
+            @AuthenticationPrincipal AuthUser authUser) {
+        postService.deletePostById(id, authUser.id());
         return ResponseEntity.noContent().build();
     }
 
@@ -60,15 +60,15 @@ public class PostController {
     public ResponseEntity<PostResponseDto> updatePostById(
             @PathVariable("id") Long id,
             @Valid @RequestBody PostRequestDto postRequestDto,
-            @AuthenticationPrincipal UserDetailsImpl userDetails) {
-        return ResponseEntity.ok(postService.updatePostById(id, postRequestDto, userDetails.getUser()));
+            @AuthenticationPrincipal AuthUser authUser) {
+        return ResponseEntity.ok(postService.updatePostById(id, postRequestDto, authUser.id()));
     }
 
     @PostMapping("/{id}/like")
     public ResponseEntity<Void> likePost(
             @PathVariable("id") Long id,
-            @AuthenticationPrincipal UserDetailsImpl userDetails) {
-        postService.togglePostLike(id, userDetails.getUser());
+            @AuthenticationPrincipal AuthUser authUser) {
+        postService.togglePostLike(id, authUser.id());
         return ResponseEntity.ok().build();
     }
 
