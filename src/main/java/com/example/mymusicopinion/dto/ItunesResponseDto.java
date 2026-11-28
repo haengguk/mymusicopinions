@@ -2,6 +2,7 @@ package com.example.mymusicopinion.dto;
 
 import com.example.mymusicopinion.models.Song;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import org.springframework.beans.BeanUtils;
 import lombok.Data;
 
 import java.util.List;
@@ -33,6 +34,13 @@ public class ItunesResponseDto {
         // 내부 DB에서 채우는 통계
         private int reviewCount;
         private double averageRating;
+
+        // 캐시된 검색 결과에 통계를 덮어쓰지 않도록 복사해서 쓴다.
+        public ItunesResultDto copy() {
+            ItunesResultDto copy = new ItunesResultDto();
+            BeanUtils.copyProperties(this, copy);
+            return copy;
+        }
 
         public Song toSong() {
             Song song = new Song();

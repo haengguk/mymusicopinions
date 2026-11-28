@@ -1,0 +1,110 @@
+package com.example.mymusicopinion.services;
+
+import com.example.mymusicopinion.config.CacheConfig;
+import com.example.mymusicopinion.dto.ItunesResponseDto;
+import com.example.mymusicopinion.dto.ItunesResponseDto.ItunesResultDto;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.http.MediaType;
+import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Supplier;
+
+// iTunes 호출만 담당한다. 반환값은 캐시에 보관되므로 호출자는 수정하지 않고 복사해서 써야 한다.
+@Component
+public class ItunesClient {
+
+    private static final String SERVICE_NAME = "iTunes";
+    private static final int SEARCH_LIMIT = 50;
+    private static final int ALBUM_LIMIT = 10;
+
+    private final RestClient restClient;
+
+    public ItunesClient(RestClient.Builder builder) {
+        MappingJackson2HttpMessageConverter converter = new MappingJackson2HttpMessageConverter();
+        converter.setSupportedMediaTypes(
+                Arrays.asList(MediaType.APPLICATION_JSON, MediaType.valueOf("text/javascript")));
+
+        this.restClient = builder
+                .baseUrl("https://itunes.apple.com")
+                .messageConverters(converters -> converters.add(converter))
+                .build();
+    }
+
+    @Cacheable(cacheNames = CacheConfig.ITUNES_SEARCH,
+            key = "#term.trim().toLowerCase() + '|' + (#type == null ? '' : #type.toLowerCase())")
+    public List<ItunesResultDto> search(String term, String type) {
+        ItunesResponseDto response = call(() -> restClient.get()
+                .uri(uriBuilder -> {
+                    uriBuilder
+                            .path("/search")
+                            .queryParam("term", term)
+                            .queryParam("media", "music")
+                            .queryParam("country", "KR")
+                            .queryParam("limit", SEARCH_LIMIT);
+
+                    if ("song".equalsIgnoreCase(type)) {
+                        uriBuilder.queryParam("attribute", "songTerm");
+                    } else if ("artist".equalsIgnoreCase(type)) {
+                        uriBuilder.queryParam("attribute", "artistTerm");
+                    }
+
+                    return uriBuilder.build();
+                })
+                .retrieve()
+                .body(ItunesResponseDto.class));
+
+        return resultsOf(response);
+    }
+
+    @Cacheable(cacheNames = CacheConfig.ITUNES_ALBUMS, key = "#artistName.trim().toLowerCase()")
+    public List<ItunesResultDto> searchAlbums(String artistName) {
+        ItunesResponseDto response = call(() -> restClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/search")
+                        .queryParam("term", artistName)
+                        .queryParam("entity", "album")
+                        .queryParam("limit", ALBUM_LIMIT)
+                        .build())
+                .retrieve()
+                .body(ItunesResponseDto.class));
+
+        return resultsOf(response);
+    }
+
+    // 곡 생성 때 한 번만 호출되므로 캐시하지 않는다.
+    public Optional<ItunesResultDto> lookup(Long trackId) {
+        ItunesResponseDto response = call(() -> restClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/lookup")
+                        .queryParam("id", trackId)
+                        .queryParam("country", "KR")
+                        .build())
+                .retrieve()
+                .body(ItunesResponseDto.class));
+
+        return resultsOf(response).stream()
+                .filter(result -> trackId.equals(result.getTrackId()))
+                .findFirst();
+    }
+
+    private List<ItunesResultDto> resultsOf(ItunesResponseDto response) {
+        if (response == null || response.getResults() == null) {
+            return List.of();
+        }
+        return List.copyOf(response.getResults());
+    }
+
+    private ItunesResponseDto call(Supplier<ItunesResponseDto> request) {
+        try {
+            return request.get();
+        } catch (RestClientException e) {
+            throw ExternalApiErrors.toBusinessException(SERVICE_NAME, e);
+        }
+    }
+}

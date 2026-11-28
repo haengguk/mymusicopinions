@@ -1,0 +1,215 @@
+package com.example.mymusicopinion.services;
+
+import com.example.mymusicopinion.config.CacheConfig;
+import com.example.mymusicopinion.dto.ItunesResponseDto.ItunesResultDto;
+import com.example.mymusicopinion.exceptions.BusinessException;
+import com.example.mymusicopinion.exceptions.ErrorCode;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.cache.CacheManager;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.RestClient;
+
+import java.io.IOException;
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.client.ExpectedCount.once;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.queryParam;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withException;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+
+@SpringJUnitConfig(ExternalApiClientTests.TestConfig.class)
+class ExternalApiClientTests {
+
+    private static final String API_KEY = "secret-youtube-key";
+    private static final String ITUNES_RESULT = """
+            {"resultCount":1,"results":[{"trackId":11,"trackName":"Song","artistName":"Artist"}]}
+            """;
+    private static final String YOUTUBE_RESULT = """
+            {"items":[{"id":{"videoId":"abc123"}}]}
+            """;
+
+    @Configuration
+    @Import(CacheConfig.class)
+    static class TestConfig {
+
+        @Bean("itunesBuilder")
+        RestClient.Builder itunesBuilder() {
+            return RestClient.builder();
+        }
+
+        @Bean("youtubeBuilder")
+        RestClient.Builder youtubeBuilder() {
+            return RestClient.builder();
+        }
+
+        @Bean
+        MockRestServiceServer itunesServer(@Qualifier("itunesBuilder") RestClient.Builder builder) {
+            return MockRestServiceServer.bindTo(builder).build();
+        }
+
+        @Bean
+        MockRestServiceServer youtubeServer(@Qualifier("youtubeBuilder") RestClient.Builder builder) {
+            return MockRestServiceServer.bindTo(builder).build();
+        }
+
+        @Bean
+        ItunesClient itunesClient(@Qualifier("itunesBuilder") RestClient.Builder builder,
+                @Qualifier("itunesServer") MockRestServiceServer server) {
+            return new ItunesClient(builder);
+        }
+
+        @Bean
+        YoutubeService youtubeService(@Qualifier("youtubeBuilder") RestClient.Builder builder,
+                @Qualifier("youtubeServer") MockRestServiceServer server) {
+            return new YoutubeService(builder, API_KEY);
+        }
+    }
+
+    @Autowired
+    private ItunesClient itunesClient;
+    @Autowired
+    private YoutubeService youtubeService;
+    @Autowired
+    @Qualifier("itunesServer")
+    private MockRestServiceServer itunesServer;
+    @Autowired
+    @Qualifier("youtubeServer")
+    private MockRestServiceServer youtubeServer;
+    @Autowired
+    private CacheManager cacheManager;
+
+    @BeforeEach
+    void reset() {
+        itunesServer.reset();
+        youtubeServer.reset();
+        cacheManager.getCacheNames().forEach(name -> cacheManager.getCache(name).clear());
+    }
+
+    @Test
+    void iTunes_검색은_최대_50건만_요청한다() {
+        itunesServer.expect(once(), requestTo(containsString("/search")))
+                .andExpect(queryParam("limit", "50"))
+                .andRespond(withSuccess(ITUNES_RESULT, MediaType.APPLICATION_JSON));
+
+        List<ItunesResultDto> results = itunesClient.search("artist", "song");
+
+        assertThat(results).hasSize(1);
+        itunesServer.verify();
+    }
+
+    @Test
+    void 같은_검색어는_대소문자와_공백이_달라도_한_번만_요청한다() {
+        itunesServer.expect(once(), method(HttpMethod.GET))
+                .andRespond(withSuccess(ITUNES_RESULT, MediaType.APPLICATION_JSON));
+
+        itunesClient.search("Oasis", "song");
+        List<ItunesResultDto> second = itunesClient.search("  oasis ", "SONG");
+
+        assertThat(second).hasSize(1);
+        itunesServer.verify();
+    }
+
+    @Test
+    void 실패한_iTunes_응답은_캐시하지_않는다() {
+        itunesServer.expect(once(), method(HttpMethod.GET)).andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR));
+        itunesServer.expect(once(), method(HttpMethod.GET))
+                .andRespond(withSuccess(ITUNES_RESULT, MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> itunesClient.search("oasis", null))
+                .isInstanceOf(BusinessException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.EXTERNAL_API_ERROR);
+        assertThat(itunesClient.search("oasis", null)).hasSize(1);
+        itunesServer.verify();
+    }
+
+    @Test
+    void 호출_제한과_일시_장애는_503으로_구분한다() {
+        for (HttpStatus status : List.of(HttpStatus.FORBIDDEN, HttpStatus.TOO_MANY_REQUESTS,
+                HttpStatus.SERVICE_UNAVAILABLE)) {
+            itunesServer.reset();
+            itunesServer.expect(once(), method(HttpMethod.GET)).andRespond(withStatus(status));
+
+            assertThatThrownBy(() -> itunesClient.search("limit-" + status.value(), null))
+                    .isInstanceOf(BusinessException.class)
+                    .hasFieldOrPropertyWithValue("errorCode", ErrorCode.EXTERNAL_API_UNAVAILABLE);
+        }
+    }
+
+    @Test
+    void 연결_실패는_503으로_구분한다() {
+        itunesServer.expect(once(), method(HttpMethod.GET)).andRespond(withException(new IOException("refused")));
+
+        assertThatThrownBy(() -> itunesClient.lookup(11L))
+                .isInstanceOf(BusinessException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.EXTERNAL_API_UNAVAILABLE);
+    }
+
+    @Test
+    void 조회_결과에_같은_ID의_곡이_없으면_비어_있다() {
+        itunesServer.expect(once(), method(HttpMethod.GET))
+                .andRespond(withSuccess(ITUNES_RESULT, MediaType.APPLICATION_JSON));
+
+        Optional<ItunesResultDto> result = itunesClient.lookup(999L);
+
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    void YouTube_영상을_찾으면_캐시해서_한_번만_요청한다() {
+        youtubeServer.expect(once(), requestTo(containsString("/search")))
+                .andRespond(withSuccess(YOUTUBE_RESULT, MediaType.APPLICATION_JSON));
+
+        String first = youtubeService.searchVideoId("Oasis Wonderwall");
+        String second = youtubeService.searchVideoId(" oasis wonderwall ");
+
+        assertThat(first).isEqualTo("abc123");
+        assertThat(second).isEqualTo("abc123");
+        youtubeServer.verify();
+    }
+
+    @Test
+    void YouTube_검색_결과가_없으면_캐시하지_않는다() {
+        youtubeServer.expect(once(), method(HttpMethod.GET))
+                .andRespond(withSuccess("{\"items\":[]}", MediaType.APPLICATION_JSON));
+        youtubeServer.expect(once(), method(HttpMethod.GET))
+                .andRespond(withSuccess(YOUTUBE_RESULT, MediaType.APPLICATION_JSON));
+
+        assertThat(youtubeService.searchVideoId("unknown")).isNull();
+        assertThat(youtubeService.searchVideoId("unknown")).isEqualTo("abc123");
+        youtubeServer.verify();
+    }
+
+    @Test
+    void YouTube_할당량_초과는_503이고_오류_메시지에_API_키가_없다() {
+        youtubeServer.expect(once(), method(HttpMethod.GET)).andRespond(withStatus(HttpStatus.FORBIDDEN));
+
+        assertThatThrownBy(() -> youtubeService.searchVideoId("quota"))
+                .isInstanceOf(BusinessException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.EXTERNAL_API_UNAVAILABLE)
+                .satisfies(exception -> assertThat(exception.getMessage()).doesNotContain(API_KEY));
+    }
+
+    @Test
+    void YouTube_API_키가_없으면_외부_호출_없이_결과가_없다() {
+        YoutubeService withoutKey = new YoutubeService(RestClient.builder(), "");
+
+        assertThat(withoutKey.searchVideoId("anything")).isNull();
+    }
+}

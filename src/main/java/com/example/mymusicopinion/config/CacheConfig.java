@@ -1,0 +1,39 @@
+package com.example.mymusicopinion.config;
+
+import com.github.benmanes.caffeine.cache.Caffeine;
+import org.springframework.cache.CacheManager;
+import org.springframework.cache.annotation.EnableCaching;
+import org.springframework.cache.caffeine.CaffeineCache;
+import org.springframework.cache.support.SimpleCacheManager;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+import java.time.Duration;
+import java.util.List;
+
+@Configuration
+@EnableCaching
+public class CacheConfig {
+
+    public static final String ITUNES_SEARCH = "itunesSearch";
+    public static final String ITUNES_ALBUMS = "itunesAlbums";
+    public static final String YOUTUBE_VIDEO = "youtubeVideo";
+
+    @Bean
+    public CacheManager cacheManager() {
+        SimpleCacheManager cacheManager = new SimpleCacheManager();
+        cacheManager.setCaches(List.of(
+                cache(ITUNES_SEARCH, Duration.ofMinutes(10), 1_000),
+                cache(ITUNES_ALBUMS, Duration.ofMinutes(30), 500),
+                // 검색 1회가 할당량 100유닛이라 오래 보관한다.
+                cache(YOUTUBE_VIDEO, Duration.ofHours(24), 5_000)));
+        return cacheManager;
+    }
+
+    private CaffeineCache cache(String name, Duration expireAfterWrite, long maximumSize) {
+        return new CaffeineCache(name, Caffeine.newBuilder()
+                .expireAfterWrite(expireAfterWrite)
+                .maximumSize(maximumSize)
+                .build());
+    }
+}
