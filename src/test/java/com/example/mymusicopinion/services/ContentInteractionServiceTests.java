@@ -140,7 +140,7 @@ class ContentInteractionServiceTests {
 
     @Test
     void 리뷰_통계는_개수와_소수점_첫째자리_평균을_저장한다() {
-        when(songRepository.findById(10L)).thenReturn(Optional.of(song));
+        when(songRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(song));
         when(reviewRepository.findStatsBySongId(10L)).thenReturn(new ReviewStats(3L, 14.0 / 3));
 
         songService.updateSongStats(10L);
@@ -153,7 +153,7 @@ class ContentInteractionServiceTests {
     void 리뷰가_모두_삭제되면_통계를_0으로_되돌린다() {
         song.setReviewCount(2);
         song.setAverageRating(3.5);
-        when(songRepository.findById(10L)).thenReturn(Optional.of(song));
+        when(songRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(song));
         when(reviewRepository.findStatsBySongId(10L)).thenReturn(new ReviewStats(0L, null));
 
         songService.updateSongStats(10L);

@@ -28,6 +28,7 @@ public class BoardResponseDto {
         dto.setTitle(post.getTitle());
         dto.setCategory(post.getCategory());
         dto.setLikeCount(post.getLikeCount());
+        dto.setCommentCount(post.getCommentCount());
         dto.setCreatedAt(post.getCreatedAt());
 
         if (post.getSong() != null) {
@@ -35,7 +36,6 @@ public class BoardResponseDto {
             dto.setSongImageUrl(post.getSong().getImageUrl());
         }
 
-        // 댓글 수는 조회 방식에 따라 별도로 채운다.
         return dto;
     }
 }

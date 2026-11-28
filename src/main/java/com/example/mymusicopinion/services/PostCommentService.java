@@ -37,7 +37,7 @@ public class PostCommentService {
     @Transactional
     public PostCommentResponseDto addComment(Long postId, PostCommentRequestDto postCommentRequestDto,
             User user) {
-        Post post = postRepository.findByIdAndDeletedAtIsNull(postId)
+        Post post = postRepository.findByIdForUpdate(postId)
                 .orElseThrow(() -> new ResourceNotFoundException("해당 게시글이 없습니다."));
 
         PostComment comment = new PostComment();
@@ -90,13 +90,14 @@ public class PostCommentService {
 
     @Transactional
     public void deleteComment(Long postId, Long commentId, User user) {
-        validatePostExists(postId);
+        // 게시글을 먼저 잠가 같은 댓글의 동시 삭제가 카운터를 두 번 차감하지 않게 한다.
+        Post post = postRepository.findByIdForUpdate(postId)
+                .orElseThrow(() -> new ResourceNotFoundException("해당 게시글이 없습니다."));
 
         PostComment comment = postCommentRepository.findByIdAndDeletedAtIsNull(commentId)
                 .orElseThrow(() -> new ResourceNotFoundException("해당 댓글이 없습니다."));
         validateComment(postId, comment, user);
 
-        Post post = comment.getPost();
         post.setCommentCount(Math.max(0, post.getCommentCount() - 1));
 
         comment.markDeleted();

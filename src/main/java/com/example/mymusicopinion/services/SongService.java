@@ -22,9 +22,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.event.EventListener;
-
 @Service
 @Transactional(readOnly = true)
 public class SongService {
@@ -174,18 +171,16 @@ public class SongService {
         return new SongStatusResponseDto(liked, favorited, reviewed);
     }
 
-    @EventListener(ApplicationReadyEvent.class)
+    // 리뷰 통계를 바꾸는 쓰기는 곡 행을 먼저 잠근 뒤 시작한다. 리뷰 INSERT가 곡 행에 거는 FK 락과 엇갈려 교착하는 것을 막는다.
     @Transactional
-    public void syncAllSongStats() {
-        List<Song> songs = songRepository.findAll();
-        for (Song song : songs) {
-            updateSongStats(song.getId());
-        }
+    public Song lockSong(Long songId) {
+        return songRepository.findByIdForUpdate(songId)
+                .orElseThrow(() -> new ResourceNotFoundException("해당 노래가 없습니다"));
     }
 
     @Transactional
     public void updateSongStats(Long songId) {
-        Song song = getSongById(songId);
+        Song song = lockSong(songId);
         ReviewStats stats = reviewRepository.findStatsBySongId(songId);
         double average = stats.averageRating() != null ? stats.averageRating() : 0.0;
 

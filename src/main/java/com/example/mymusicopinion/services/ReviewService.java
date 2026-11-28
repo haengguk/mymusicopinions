@@ -41,7 +41,7 @@ public class ReviewService {
 
     @Transactional
     public ReviewResponseDto addReview(ReviewRequestDto reviewRequestDto, User user) {
-        Song song = songService.getOrCreateSong(reviewRequestDto);
+        Song song = songService.lockSong(songService.getOrCreateSong(reviewRequestDto).getId());
 
         if (reviewRepository.existsBySongIdAndUserIdAndDeletedAtIsNull(song.getId(), user.getId())) {
             throw new ConflictException(DUPLICATE_REVIEW_MESSAGE);
@@ -79,8 +79,7 @@ public class ReviewService {
 
     @Transactional
     public ReviewResponseDto updateReview(Long id, ReviewUpdateRequestDto reviewRequestDto, User user) {
-        Review updateReview = reviewRepository.findByIdAndDeletedAtIsNull(id)
-                .orElseThrow(() -> new ResourceNotFoundException("해당 리뷰가 없습니다"));
+        Review updateReview = findActiveReviewLockingSong(id, "해당 리뷰가 없습니다");
 
         validateOwner(updateReview, user);
 
@@ -93,8 +92,7 @@ public class ReviewService {
 
     @Transactional
     public void deleteReview(Long id, User user) {
-        Review review = reviewRepository.findByIdAndDeletedAtIsNull(id)
-                .orElseThrow(() -> new ResourceNotFoundException("해당 리뷰가 없습니다."));
+        Review review = findActiveReviewLockingSong(id, "해당 리뷰가 없습니다.");
         validateOwner(review, user);
 
         review.markDeleted();
@@ -124,6 +122,15 @@ public class ReviewService {
 
     public Page<ReviewResponseDto> getAllReviews(Pageable pageable) {
         return reviewRepository.findByDeletedAtIsNull(pageable).map(ReviewResponseDto::from);
+    }
+
+    // 곡을 먼저 잠근 뒤 리뷰를 다시 읽어, 락을 기다리는 사이 삭제된 리뷰를 걸러낸다.
+    private Review findActiveReviewLockingSong(Long reviewId, String notFoundMessage) {
+        Review found = reviewRepository.findByIdAndDeletedAtIsNull(reviewId)
+                .orElseThrow(() -> new ResourceNotFoundException(notFoundMessage));
+        songService.lockSong(found.getSong().getId());
+        return reviewRepository.findByIdForUpdate(reviewId)
+                .orElseThrow(() -> new ResourceNotFoundException(notFoundMessage));
     }
 
     private void validateOwner(Review review, User user) {

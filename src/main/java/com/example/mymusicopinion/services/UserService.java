@@ -14,7 +14,6 @@ import com.example.mymusicopinion.exceptions.ConflictException;
 import com.example.mymusicopinion.exceptions.ResourceNotFoundException;
 import com.example.mymusicopinion.exceptions.UnauthorizedException;
 import com.example.mymusicopinion.models.User;
-import com.example.mymusicopinion.repositories.PostCommentRepository;
 import com.example.mymusicopinion.repositories.FavoriteRepository;
 import com.example.mymusicopinion.repositories.SongLikeRepository;
 import com.example.mymusicopinion.repositories.PostRepository;
@@ -38,7 +37,6 @@ public class UserService {
     private final JwtUtil jwtUtil;
     private final ReviewRepository reviewRepository;
     private final PostRepository postRepository;
-    private final PostCommentRepository postCommentRepository;
     private final FavoriteRepository favoriteRepository;
     private final SongLikeRepository songLikeRepository;
 
@@ -48,7 +46,6 @@ public class UserService {
             JwtUtil jwtUtil,
             ReviewRepository reviewRepository,
             PostRepository postRepository,
-            PostCommentRepository postCommentRepository,
             FavoriteRepository favoriteRepository,
             SongLikeRepository songLikeRepository) {
         this.userRepository = userRepository;
@@ -56,7 +53,6 @@ public class UserService {
         this.jwtUtil = jwtUtil;
         this.reviewRepository = reviewRepository;
         this.postRepository = postRepository;
-        this.postCommentRepository = postCommentRepository;
         this.favoriteRepository = favoriteRepository;
         this.songLikeRepository = songLikeRepository;
     }
@@ -140,12 +136,7 @@ public class UserService {
     @Transactional(readOnly = true)
     public List<BoardResponseDto> getMyPosts(User user) {
         return postRepository.findByUserAndDeletedAtIsNullOrderByCreatedAtDesc(user).stream()
-                .map(post -> {
-                    BoardResponseDto dto = BoardResponseDto
-                            .from(post);
-                    dto.setCommentCount(postCommentRepository.findByPostIdAndDeletedAtIsNull(post.getId()).size());
-                    return dto;
-                })
+                .map(BoardResponseDto::from)
                 .collect(Collectors.toList());
     }
 }

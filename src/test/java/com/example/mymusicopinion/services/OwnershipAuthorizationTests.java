@@ -104,6 +104,7 @@ class OwnershipAuthorizationTests {
         User other = user(2L);
         Review review = review(20L, owner);
         when(reviewRepository.findByIdAndDeletedAtIsNull(20L)).thenReturn(Optional.of(review));
+        when(reviewRepository.findByIdForUpdate(20L)).thenReturn(Optional.of(review));
 
         assertThatThrownBy(() -> reviewService.deleteReview(20L, other))
                 .isInstanceOf(ForbiddenException.class);
@@ -119,6 +120,7 @@ class OwnershipAuthorizationTests {
         request.setRating(4);
         request.setComment("수정한 리뷰");
         when(reviewRepository.findByIdAndDeletedAtIsNull(20L)).thenReturn(Optional.of(review));
+        when(reviewRepository.findByIdForUpdate(20L)).thenReturn(Optional.of(review));
 
         ReviewResponseDto result = reviewService.updateReview(20L, request, owner);
 
@@ -133,7 +135,7 @@ class OwnershipAuthorizationTests {
         User other = user(2L);
         Post post = post(10L, owner);
         PostComment comment = comment(40L, post, owner);
-        when(postRepository.existsByIdAndDeletedAtIsNull(10L)).thenReturn(true);
+        when(postRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(post));
         when(postCommentRepository.findByIdAndDeletedAtIsNull(40L)).thenReturn(Optional.of(comment));
 
         assertThatThrownBy(() -> postCommentService.deleteComment(10L, 40L, other))
@@ -190,6 +192,7 @@ class OwnershipAuthorizationTests {
         User owner = user(1L);
         Review review = review(20L, owner);
         when(reviewRepository.findByIdAndDeletedAtIsNull(20L)).thenReturn(Optional.of(review));
+        when(reviewRepository.findByIdForUpdate(20L)).thenReturn(Optional.of(review));
 
         reviewService.deleteReview(20L, owner);
 
@@ -203,6 +206,7 @@ class OwnershipAuthorizationTests {
         User other = user(2L);
         Review review = review(20L, owner);
         when(reviewRepository.findByIdAndDeletedAtIsNull(20L)).thenReturn(Optional.of(review));
+        when(reviewRepository.findByIdForUpdate(20L)).thenReturn(Optional.of(review));
 
         ReviewUpdateRequestDto request = new ReviewUpdateRequestDto();
         request.setRating(1);
@@ -219,7 +223,7 @@ class OwnershipAuthorizationTests {
         Post post = post(10L, owner);
         post.setCommentCount(2);
         PostComment comment = comment(40L, post, owner);
-        when(postRepository.existsByIdAndDeletedAtIsNull(10L)).thenReturn(true);
+        when(postRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(post));
         when(postCommentRepository.findByIdAndDeletedAtIsNull(40L)).thenReturn(Optional.of(comment));
 
         postCommentService.deleteComment(10L, 40L, owner);

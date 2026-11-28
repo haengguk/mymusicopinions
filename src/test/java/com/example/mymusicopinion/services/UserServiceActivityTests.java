@@ -14,13 +14,11 @@ import com.example.mymusicopinion.exceptions.ResourceNotFoundException;
 import com.example.mymusicopinion.exceptions.UnauthorizedException;
 import com.example.mymusicopinion.models.Favorite;
 import com.example.mymusicopinion.models.Post;
-import com.example.mymusicopinion.models.PostComment;
 import com.example.mymusicopinion.models.Review;
 import com.example.mymusicopinion.models.Song;
 import com.example.mymusicopinion.models.SongLike;
 import com.example.mymusicopinion.models.User;
 import com.example.mymusicopinion.repositories.FavoriteRepository;
-import com.example.mymusicopinion.repositories.PostCommentRepository;
 import com.example.mymusicopinion.repositories.PostRepository;
 import com.example.mymusicopinion.repositories.ReviewRepository;
 import com.example.mymusicopinion.repositories.SongLikeRepository;
@@ -57,8 +55,6 @@ class UserServiceActivityTests {
     private ReviewRepository reviewRepository;
     @Mock
     private PostRepository postRepository;
-    @Mock
-    private PostCommentRepository postCommentRepository;
     @Mock
     private FavoriteRepository favoriteRepository;
     @Mock
@@ -216,7 +212,7 @@ class UserServiceActivityTests {
         post.setUser(user);
         post.setTitle("테스트 게시글");
         when(postRepository.findByUserAndDeletedAtIsNullOrderByCreatedAtDesc(user)).thenReturn(List.of(post));
-        when(postCommentRepository.findByPostIdAndDeletedAtIsNull(30L)).thenReturn(List.of(new PostComment(), new PostComment()));
+        post.setCommentCount(2);
 
         List<BoardResponseDto> result = userService.getMyPosts(user);
 
