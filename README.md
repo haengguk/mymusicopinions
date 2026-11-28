@@ -60,7 +60,7 @@ iTunes 검색 결과에서 track ID 목록을 모은 뒤 내부 DB를 한 번에
 .
 ├── src/main/java/com/example/mymusicopinion
 │   ├── config          인증, CORS와 공통 설정
-│   ├── controllers     HTTP API와 레거시 화면 컨트롤러
+│   ├── controllers     HTTP API 컨트롤러
 │   ├── dto             API 요청·응답 모델
 │   ├── exceptions      공통 오류 응답
 │   ├── models          JPA 엔티티

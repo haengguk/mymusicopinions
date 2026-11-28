@@ -8,8 +8,7 @@
 - 백엔드는 Java 17, Spring Boot 3.4.3, Spring Data JPA, Spring Security, JWT를 사용한다.
 - 프론트엔드는 `frontend/`의 React 19, Vite 7 애플리케이션이다.
 - 운영 데이터베이스는 PostgreSQL이다.
-- React가 기본 사용자 화면이다. `src/main/resources/templates`의 레거시 Thymeleaf 화면은
-  명시적인 요청이나 해당 라우트 수정이 없으면 함께 손대지 않는다.
+- React가 유일한 사용자 화면이다. 서버 렌더링 화면은 제거됨. 백엔드는 JSON API만 제공한다.
 - 현재 배포 목표와 운영 절차는 `docs/deployment.md`를 기준으로 한다.
 
 ## 변경 전 확인

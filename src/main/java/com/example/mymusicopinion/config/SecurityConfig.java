@@ -4,7 +4,6 @@ import com.example.mymusicopinion.exceptions.ErrorCode;
 import com.example.mymusicopinion.repositories.UserRepository;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.security.servlet.PathRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
@@ -66,7 +65,6 @@ public class SecurityConfig {
                         "/actuator/health/liveness",
                         "/actuator/health/readiness")
                 .permitAll()
-                .requestMatchers(PathRequest.toStaticResources().atCommonLocations()).permitAll()
                 .requestMatchers("/api/auth/**").permitAll()
                 // 곡 데이터는 리뷰나 추천글을 작성할 때 내부에서만 생성한다.
                 .requestMatchers(HttpMethod.POST, "/api/songs").denyAll()
@@ -79,7 +77,7 @@ public class SecurityConfig {
                         "/api/artists/**",
                         "/api/reviews/**")
                 .permitAll()
-                .requestMatchers("/view/**", "/error", "/").permitAll()
+                .requestMatchers("/error").permitAll()
                 .anyRequest().authenticated());
 
         http.addFilterBefore(new JwtAuthenticationFilter(jwtUtil, userRepository),

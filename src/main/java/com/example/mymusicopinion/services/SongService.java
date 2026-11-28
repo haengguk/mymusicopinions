@@ -69,29 +69,6 @@ public class SongService {
         }
     }
 
-    public Song addSong(String title, String artist, String genre, int releaseYear) {
-        Optional<Song> existingSong = songRepository.findAll()
-                .stream()
-                .filter(song -> song.getTitle().equals(title) &&
-                        song.getTitle().equals(title))
-                .findFirst();
-        if (existingSong.isPresent()) {
-            throw new BusinessException(ErrorCode.BAD_REQUEST, "이미 등록된 노래입니다");
-        }
-
-        Song song = new Song();
-        song.setTitle(title);
-        song.setArtist(artist);
-        song.setGenre(genre);
-        song.setReleaseYear(releaseYear);
-
-        return songRepository.save(song);
-    }
-
-    public List<Song> getAllSongs() {
-        return songRepository.findAll();
-    }
-
     public Song getSongById(Long id) {
         return songRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "해당 노래가 없습니다"));

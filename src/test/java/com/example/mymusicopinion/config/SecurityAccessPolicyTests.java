@@ -24,6 +24,7 @@ import java.util.Collections;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -101,5 +102,26 @@ class SecurityAccessPolicyTests {
                         .content("{}"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+    }
+
+    @Test
+    @WithMockUser
+    void 제거된_폼_등록_경로로는_곡을_만들_수_없다() throws Exception {
+        mockMvc.perform(post("/songs/new")
+                        .param("title", "제목")
+                        .param("artist", "가수")
+                        .param("genre", "록")
+                        .param("releaseYear", "2000"))
+                .andExpect(status().isNotFound());
+
+        verifyNoInteractions(songService);
+    }
+
+    @Test
+    void 제거된_화면_경로는_비로그인_사용자에게_열려_있지_않다() throws Exception {
+        mockMvc.perform(get("/"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/view/auth/login"))
+                .andExpect(status().isUnauthorized());
     }
 }
