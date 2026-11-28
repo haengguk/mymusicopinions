@@ -40,6 +40,7 @@ export default function ProfilePage() {
 
     const [userInfo, setUserInfo] = useState({ username: '', bio: '' })
     const [savedBio, setSavedBio] = useState('')
+    const [currentPassword, setCurrentPassword] = useState('')
     const [password, setPassword] = useState('')
     const [passwordConfirm, setPasswordConfirm] = useState('')
     const [loading, setLoading] = useState(true)
@@ -98,6 +99,7 @@ export default function ProfilePage() {
 
     const closeProfileEditor = () => {
         setUserInfo((current) => ({ ...current, bio: savedBio }))
+        setCurrentPassword('')
         setPassword('')
         setPasswordConfirm('')
         setMessage({ type: '', text: '' })
@@ -113,15 +115,22 @@ export default function ProfilePage() {
             return
         }
 
+        if (password && !currentPassword) {
+            setMessage({ type: 'error', text: '현재 비밀번호를 입력해주세요.' })
+            return
+        }
+
         setSaving(true)
         try {
             const response = await api.put('/api/users/me', {
                 bio: userInfo.bio.trim(),
+                currentPassword: password ? currentPassword : undefined,
                 password: password || undefined,
             })
             const bio = response.data.bio || ''
             setUserInfo((current) => ({ ...current, bio }))
             setSavedBio(bio)
+            setCurrentPassword('')
             setPassword('')
             setPasswordConfirm('')
             setEditingProfile(false)
@@ -275,6 +284,14 @@ export default function ProfilePage() {
                                                     </div>
                                                 </div>
                                                 <div className="grid gap-4 sm:grid-cols-2">
+                                                    <input
+                                                        type="password"
+                                                        value={currentPassword}
+                                                        onChange={(event) => setCurrentPassword(event.target.value)}
+                                                        className="w-full border-b border-[color:var(--mmo-rule)] bg-transparent py-3 text-[1.05rem] outline-none placeholder:text-[#988d82] sm:col-span-2"
+                                                        placeholder="현재 비밀번호"
+                                                        autoComplete="current-password"
+                                                    />
                                                     <input
                                                         type="password"
                                                         value={password}
