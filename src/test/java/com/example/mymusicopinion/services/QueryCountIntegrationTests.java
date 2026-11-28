@@ -1,0 +1,206 @@
+package com.example.mymusicopinion.services;
+
+import com.example.mymusicopinion.models.Favorite;
+import com.example.mymusicopinion.models.Post;
+import com.example.mymusicopinion.models.PostComment;
+import com.example.mymusicopinion.models.Review;
+import com.example.mymusicopinion.models.Song;
+import com.example.mymusicopinion.models.SongLike;
+import com.example.mymusicopinion.models.User;
+import com.example.mymusicopinion.repositories.FavoriteRepository;
+import com.example.mymusicopinion.repositories.PostCommentLikeRepository;
+import com.example.mymusicopinion.repositories.PostCommentRepository;
+import com.example.mymusicopinion.repositories.PostLikeRepository;
+import com.example.mymusicopinion.repositories.PostRepository;
+import com.example.mymusicopinion.repositories.ReviewLikeRepository;
+import com.example.mymusicopinion.repositories.ReviewRepository;
+import com.example.mymusicopinion.repositories.SongLikeRepository;
+import com.example.mymusicopinion.repositories.SongRepository;
+import com.example.mymusicopinion.repositories.UserRepository;
+import com.example.mymusicopinion.support.PostgreSqlIntegrationTest;
+import jakarta.persistence.EntityManagerFactory;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicLong;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+// 목록 크기와 무관하게 쿼리 수가 일정해야 한다. 페이지 조회는 본문과 count 쿼리, 리스트 조회는 한 번이다.
+@PostgreSqlIntegrationTest
+class QueryCountIntegrationTests {
+
+    private static final int ITEM_COUNT = 5;
+    private static final AtomicLong SEQUENCE = new AtomicLong(System.nanoTime());
+    private static final Pageable PAGE = PageRequest.of(0, ITEM_COUNT);
+
+    @Autowired
+    private EntityManagerFactory entityManagerFactory;
+    @Autowired
+    private ReviewService reviewService;
+    @Autowired
+    private PostService postService;
+    @Autowired
+    private PostCommentService postCommentService;
+    @Autowired
+    private UserService userService;
+    @Autowired
+    private UserRepository userRepository;
+    @Autowired
+    private SongRepository songRepository;
+    @Autowired
+    private ReviewRepository reviewRepository;
+    @Autowired
+    private PostRepository postRepository;
+    @Autowired
+    private PostCommentRepository postCommentRepository;
+    @Autowired
+    private FavoriteRepository favoriteRepository;
+    @Autowired
+    private SongLikeRepository songLikeRepository;
+    @Autowired
+    private PostCommentLikeRepository postCommentLikeRepository;
+    @Autowired
+    private ReviewLikeRepository reviewLikeRepository;
+    @Autowired
+    private PostLikeRepository postLikeRepository;
+
+    private Statistics statistics;
+    private User viewer;
+    private Post post;
+    private Song firstSong;
+
+    @BeforeEach
+    void setUp() {
+        postCommentLikeRepository.deleteAllInBatch();
+        reviewLikeRepository.deleteAllInBatch();
+        postLikeRepository.deleteAllInBatch();
+        songLikeRepository.deleteAllInBatch();
+        favoriteRepository.deleteAllInBatch();
+        postCommentRepository.deleteAllInBatch();
+        reviewRepository.deleteAllInBatch();
+        postRepository.deleteAllInBatch();
+        songRepository.deleteAllInBatch();
+        userRepository.deleteAllInBatch();
+
+        viewer = userRepository.save(new User("query-viewer-" + SEQUENCE.incrementAndGet(), "password"));
+        List<User> authors = new ArrayList<>();
+        for (int index = 0; index < ITEM_COUNT; index++) {
+            authors.add(userRepository.save(new User("query-author-" + SEQUENCE.incrementAndGet(), "password")));
+        }
+
+        for (int index = 0; index < ITEM_COUNT; index++) {
+            User author = authors.get(index);
+            Song song = songRepository.save(song("쿼리 수 테스트 곡 " + index));
+            if (index == 0) {
+                firstSong = song;
+            }
+
+            Review review = new Review();
+            review.setSong(song);
+            review.setUser(index == 0 ? viewer : author);
+            review.setRating((byte) 4);
+            review.setComment("리뷰");
+            reviewRepository.save(review);
+
+            Post saved = new Post();
+            saved.setTitle("게시글 " + index);
+            saved.setContent("내용");
+            saved.setCategory("RECOMMEND");
+            saved.setUser(viewer);
+            saved.setSong(song);
+            saved = postRepository.save(saved);
+            if (index == 0) {
+                post = saved;
+            }
+
+            PostComment comment = new PostComment();
+            comment.setPost(post);
+            comment.setUser(author);
+            comment.setComment("댓글");
+            postCommentRepository.save(comment);
+
+            favoriteRepository.save(new Favorite(viewer, song));
+            songLikeRepository.save(new SongLike(viewer, song));
+        }
+
+        // 같은 곡에 다른 작성자의 리뷰를 더 달아 곡별 리뷰 목록에서 작성자가 서로 다르게 한다.
+        for (int index = 1; index < ITEM_COUNT; index++) {
+            Review review = new Review();
+            review.setSong(firstSong);
+            review.setUser(authors.get(index));
+            review.setRating((byte) 3);
+            review.setComment("같은 곡 리뷰");
+            reviewRepository.save(review);
+        }
+
+        statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        statistics.setStatisticsEnabled(true);
+    }
+
+    @AfterEach
+    void tearDown() {
+        statistics.setStatisticsEnabled(false);
+    }
+
+    @Test
+    void 전체_리뷰_목록은_작성자와_곡을_함께_조회한다() {
+        assertQueryCount(2, () -> reviewService.getAllReviews(PAGE));
+    }
+
+    @Test
+    void 곡별_리뷰_목록은_작성자와_곡을_함께_조회한다() {
+        assertQueryCount(2, () -> reviewService.getReviewBySongId(firstSong.getId(), PAGE));
+        assertQueryCount(1, () -> reviewService.getReviewBySong(firstSong.getId(), "likes"));
+    }
+
+    @Test
+    void 내_리뷰_목록은_작성자와_곡을_함께_조회한다() {
+        assertQueryCount(1, () -> userService.getMyReviews(viewer));
+    }
+
+    @Test
+    void 게시글_목록은_작성자와_곡을_함께_조회한다() {
+        assertQueryCount(2, () -> postService.getAllPosts(PAGE));
+        assertQueryCount(2, () -> postService.getPostsByCategory("RECOMMEND", PAGE));
+    }
+
+    @Test
+    void 내_게시글_목록은_곡을_함께_조회한다() {
+        assertQueryCount(1, () -> userService.getMyPosts(viewer));
+    }
+
+    @Test
+    void 댓글_목록은_작성자를_함께_조회한다() {
+        // 게시글 존재 확인 1회 + 댓글 본문 + count
+        assertQueryCount(3, () -> postCommentService.getCommentsByPostId(post.getId(), PAGE));
+    }
+
+    @Test
+    void 내_보관함과_좋아요_곡_목록은_곡을_함께_조회한다() {
+        assertQueryCount(1, () -> userService.getMyFavorites(viewer));
+        assertQueryCount(1, () -> userService.getMyLikedSongs(viewer));
+    }
+
+    private void assertQueryCount(long expected, Runnable action) {
+        statistics.clear();
+        action.run();
+        assertThat(statistics.getPrepareStatementCount()).isEqualTo(expected);
+    }
+
+    private Song song(String title) {
+        Song song = new Song();
+        song.setItunesTrackId(SEQUENCE.incrementAndGet());
+        song.setTitle(title);
+        song.setArtist("테스트 아티스트");
+        return song;
+    }
+}

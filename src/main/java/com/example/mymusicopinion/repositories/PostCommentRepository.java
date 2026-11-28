@@ -3,6 +3,7 @@ package com.example.mymusicopinion.repositories;
 import com.example.mymusicopinion.models.PostComment;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -23,5 +24,6 @@ public interface PostCommentRepository extends JpaRepository<PostComment, Long> 
 
     List<PostComment> findByPostIdAndDeletedAtIsNull(Long postId);
 
+    @EntityGraph(attributePaths = {"user"})
     Page<PostComment> findByPostIdAndDeletedAtIsNull(Long postId, Pageable pageable);
 }

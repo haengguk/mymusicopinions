@@ -5,6 +5,7 @@ import com.example.mymusicopinion.models.User;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -23,14 +24,18 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
 
     Optional<Review> findByIdAndDeletedAtIsNull(Long id);
 
+    @EntityGraph(attributePaths = {"user", "song"})
     Page<Review> findByDeletedAtIsNull(Pageable pageable);
 
+    @EntityGraph(attributePaths = {"user", "song"})
     Page<Review> findBySongIdAndDeletedAtIsNull(Long songId, Pageable pageable);
 
+    @EntityGraph(attributePaths = {"user", "song"})
     List<Review> findBySongIdAndDeletedAtIsNull(Long songId, Sort sort);
 
     boolean existsBySongIdAndUserIdAndDeletedAtIsNull(Long songId, Long userId);
 
+    @EntityGraph(attributePaths = {"user", "song"})
     List<Review> findByUserAndDeletedAtIsNullOrderByCreatedAtDesc(User user);
 
     @Query("""

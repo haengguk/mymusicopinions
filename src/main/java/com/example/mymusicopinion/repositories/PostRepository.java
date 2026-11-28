@@ -4,6 +4,7 @@ import com.example.mymusicopinion.models.Post;
 import com.example.mymusicopinion.models.User;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -24,9 +25,12 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 
     boolean existsByIdAndDeletedAtIsNull(Long id);
 
+    @EntityGraph(attributePaths = {"user", "song"})
     Page<Post> findByDeletedAtIsNull(Pageable pageable);
 
+    @EntityGraph(attributePaths = {"user", "song"})
     Page<Post> findByCategoryAndDeletedAtIsNull(String category, Pageable pageable);
 
+    @EntityGraph(attributePaths = {"song"})
     List<Post> findByUserAndDeletedAtIsNullOrderByCreatedAtDesc(User user);
 }
