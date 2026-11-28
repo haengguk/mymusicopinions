@@ -1,6 +1,5 @@
 package com.example.mymusicopinion.services;
 
-import com.example.mymusicopinion.dto.ReviewRequestDto;
 import com.example.mymusicopinion.dto.SongRequestDto;
 import com.example.mymusicopinion.dto.SongStatusResponseDto;
 import com.example.mymusicopinion.exceptions.BusinessException;
@@ -14,9 +13,11 @@ import com.example.mymusicopinion.repositories.ReviewRepository;
 import com.example.mymusicopinion.repositories.ReviewStats;
 import com.example.mymusicopinion.repositories.SongLikeRepository;
 import com.example.mymusicopinion.repositories.SongRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -29,31 +30,39 @@ public class SongService {
     private final SongLikeRepository songLikeRepository;
     private final FavoriteRepository favoriteRepository;
     private final ReviewRepository reviewRepository;
+    private final MusicSearchService musicSearchService;
 
     public SongService(
             SongRepository songRepository,
             SongLikeRepository songLikeRepository,
             FavoriteRepository favoriteRepository,
-            ReviewRepository reviewRepository) {
+            ReviewRepository reviewRepository,
+            MusicSearchService musicSearchService) {
         this.songRepository = songRepository;
         this.songLikeRepository = songLikeRepository;
         this.favoriteRepository = favoriteRepository;
         this.reviewRepository = reviewRepository;
+        this.musicSearchService = musicSearchService;
     }
 
-    public Song getOrCreateSong(ReviewRequestDto dto) {
-        return songRepository.findByItunesTrackId(dto.getItunesTrackId())
-                .orElseGet(() -> {
-                    Song newSong = new Song();
-                    newSong.setItunesTrackId(dto.getItunesTrackId());
-                    newSong.setTitle(dto.getTitle());
-                    newSong.setArtist(dto.getArtist());
-                    newSong.setAlbum(dto.getAlbum());
-                    newSong.setImageUrl(dto.getImageUrl());
-                    newSong.setGenre(dto.getGenre() != null ? dto.getGenre() : "Pop");
-                    newSong.setReleaseYear(dto.getReleaseYear());
-                    return songRepository.save(newSong);
-                });
+    // 외부 조회와 곡 저장을 각각 짧은 트랜잭션으로 처리하려고 호출자의 트랜잭션 밖에서만 실행한다.
+    @Transactional(propagation = Propagation.NEVER)
+    public Song findOrCreate(Long itunesTrackId) {
+        Optional<Song> existing = songRepository.findByItunesTrackId(itunesTrackId);
+        if (existing.isPresent()) {
+            return existing.get();
+        }
+
+        // 곡 정보는 클라이언트가 보낸 값을 믿지 않고 iTunes에서 직접 가져온다.
+        Song newSong = musicSearchService.lookupTrack(itunesTrackId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "존재하지 않는 곡입니다."))
+                .toSong();
+        try {
+            return songRepository.saveAndFlush(newSong);
+        } catch (DataIntegrityViolationException e) {
+            // 동시에 같은 곡을 만든 요청이 먼저 저장했으면 그 곡을 사용한다.
+            return songRepository.findByItunesTrackId(itunesTrackId).orElseThrow(() -> e);
+        }
     }
 
     public Song addSong(String title, String artist, String genre, int releaseYear) {

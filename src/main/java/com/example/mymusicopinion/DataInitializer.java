@@ -88,24 +88,7 @@ public class DataInitializer implements CommandLineRunner {
                         if (songPool.stream().anyMatch(s -> s.getItunesTrackId().equals(dto.getTrackId())))
                             continue;
 
-                        Song song = new Song();
-                        song.setItunesTrackId(dto.getTrackId());
-                        song.setTitle(dto.getTrackName());
-                        song.setArtist(dto.getArtistName());
-                        song.setAlbum(dto.getCollectionName());
-                        song.setImageUrl(dto.getArtworkUrl100());
-                        song.setGenre(dto.getPrimaryGenreName() != null ? dto.getPrimaryGenreName() : "Pop");
-
-                        if (dto.getReleaseDate() != null && dto.getReleaseDate().length() >= 4) {
-                            try {
-                                song.setReleaseYear(Integer.parseInt(dto.getReleaseDate().substring(0, 4)));
-                            } catch (NumberFormatException e) {
-                                song.setReleaseYear(2000);
-                            }
-                        } else {
-                            song.setReleaseYear(2000);
-                        }
-
+                        Song song = dto.toSong();
                         songPool.add(song);
                         count++;
                     }

@@ -26,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.Optional;
 
@@ -40,6 +41,10 @@ class ContentInteractionServiceTests {
 
     @Mock
     private SongRepository songRepository;
+    @Mock
+    private MusicSearchService musicSearchService;
+    @Mock
+    private TransactionTemplate transactionTemplate;
     @Mock
     private SongLikeRepository songLikeRepository;
     @Mock
@@ -66,9 +71,10 @@ class ContentInteractionServiceTests {
 
     @BeforeEach
     void setUp() {
-        songService = new SongService(songRepository, songLikeRepository, favoriteRepository, reviewRepository);
-        reviewService = new ReviewService(reviewRepository, songService, reviewLikeRepository);
-        postService = new PostService(postRepository, songRepository, postLikeRepository);
+        songService = new SongService(songRepository, songLikeRepository, favoriteRepository, reviewRepository,
+                musicSearchService);
+        reviewService = new ReviewService(reviewRepository, songService, reviewLikeRepository, transactionTemplate);
+        postService = new PostService(postRepository, songService, postLikeRepository, transactionTemplate);
         postCommentService = new PostCommentService(postRepository, postCommentRepository, postCommentLikeRepository);
 
         user = new User();

@@ -11,10 +11,13 @@ import com.example.mymusicopinion.models.User;
 import com.example.mymusicopinion.repositories.ReviewRepository;
 import com.example.mymusicopinion.repositories.SongRepository;
 import com.example.mymusicopinion.repositories.UserRepository;
+import com.example.mymusicopinion.services.MusicSearchService;
+import com.example.mymusicopinion.support.ItunesLookupStub;
 import com.example.mymusicopinion.support.PostgreSqlIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import java.util.concurrent.atomic.AtomicLong;
@@ -38,8 +41,12 @@ class ReviewWriteIntegrationTests {
 
     private User author;
 
+    @MockitoBean
+    private MusicSearchService musicSearchService;
+
     @BeforeEach
     void setUp() {
+        ItunesLookupStub.stubAnyTrack(musicSearchService);
         author = userRepository.save(new User("review-writer-" + SEQUENCE.incrementAndGet(), "encoded"));
     }
 

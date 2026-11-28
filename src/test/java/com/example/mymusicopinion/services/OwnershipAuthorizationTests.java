@@ -26,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.Optional;
 
@@ -43,6 +44,8 @@ class OwnershipAuthorizationTests {
     private PostRepository postRepository;
     @Mock
     private SongRepository songRepository;
+    @Mock
+    private TransactionTemplate transactionTemplate;
     @Mock
     private PostLikeRepository postLikeRepository;
     @Mock
@@ -66,8 +69,8 @@ class OwnershipAuthorizationTests {
 
     @BeforeEach
     void setUp() {
-        postService = new PostService(postRepository, songRepository, postLikeRepository);
-        reviewService = new ReviewService(reviewRepository, songService, reviewLikeRepository);
+        postService = new PostService(postRepository, songService, postLikeRepository, transactionTemplate);
+        reviewService = new ReviewService(reviewRepository, songService, reviewLikeRepository, transactionTemplate);
         postCommentService = new PostCommentService(
                 postRepository, postCommentRepository, postCommentLikeRepository);
     }

@@ -16,7 +16,9 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
 import java.util.Optional;
@@ -30,17 +32,25 @@ public class ReviewService {
     private final ReviewRepository reviewRepository;
     private final SongService songService;
     private final ReviewLikeRepository reviewLikeRepository;
+    private final TransactionTemplate transactionTemplate;
 
     public ReviewService(ReviewRepository reviewRepository, SongService songService,
-            ReviewLikeRepository reviewLikeRepository) {
+            ReviewLikeRepository reviewLikeRepository, TransactionTemplate transactionTemplate) {
         this.reviewRepository = reviewRepository;
         this.songService = songService;
         this.reviewLikeRepository = reviewLikeRepository;
+        this.transactionTemplate = transactionTemplate;
     }
 
-    @Transactional
+    // 곡 조회·생성(외부 호출 포함)은 트랜잭션 밖에서 끝내고, 리뷰 저장만 하나의 트랜잭션으로 묶는다.
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public ReviewResponseDto addReview(ReviewRequestDto reviewRequestDto, User user) {
-        Song song = songService.lockSong(songService.getOrCreateSong(reviewRequestDto).getId());
+        Long songId = songService.findOrCreate(reviewRequestDto.getItunesTrackId()).getId();
+        return transactionTemplate.execute(status -> saveReview(songId, reviewRequestDto, user));
+    }
+
+    private ReviewResponseDto saveReview(Long songId, ReviewRequestDto reviewRequestDto, User user) {
+        Song song = songService.lockSong(songId);
 
         if (reviewRepository.existsBySongIdAndUserIdAndDeletedAtIsNull(song.getId(), user.getId())) {
             throw new BusinessException(ErrorCode.CONFLICT, DUPLICATE_REVIEW_MESSAGE);

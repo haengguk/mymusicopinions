@@ -5,12 +5,15 @@ import com.example.mymusicopinion.models.Post;
 import com.example.mymusicopinion.models.User;
 import com.example.mymusicopinion.repositories.PostRepository;
 import com.example.mymusicopinion.repositories.UserRepository;
+import com.example.mymusicopinion.services.MusicSearchService;
+import com.example.mymusicopinion.support.ItunesLookupStub;
 import com.example.mymusicopinion.support.PostgreSqlIntegrationTest;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -48,8 +51,12 @@ class ContentWriteApiIntegrationTests {
     private User author;
     private String token;
 
+    @MockitoBean
+    private MusicSearchService musicSearchService;
+
     @BeforeEach
     void setUp() {
+        ItunesLookupStub.stubAnyTrack(musicSearchService);
         author = userRepository.save(new User("api-writer-" + SEQUENCE.incrementAndGet(), "encoded"));
         token = jwtUtil.createJwtToken(author.getUsername());
     }

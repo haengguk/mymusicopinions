@@ -10,11 +10,12 @@ import com.example.mymusicopinion.models.Song;
 import com.example.mymusicopinion.models.User;
 import com.example.mymusicopinion.repositories.PostLikeRepository;
 import com.example.mymusicopinion.repositories.PostRepository;
-import com.example.mymusicopinion.repositories.SongRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -24,15 +25,18 @@ import java.util.Optional;
 public class PostService {
 
     private final PostRepository postRepository;
-    private final SongRepository songRepository;
+    private final SongService songService;
     private final PostLikeRepository postLikeRepository;
+    private final TransactionTemplate transactionTemplate;
 
     public PostService(PostRepository postRepository,
-            SongRepository songRepository,
-            PostLikeRepository postLikeRepository) {
+            SongService songService,
+            PostLikeRepository postLikeRepository,
+            TransactionTemplate transactionTemplate) {
         this.postRepository = postRepository;
-        this.songRepository = songRepository;
+        this.songService = songService;
         this.postLikeRepository = postLikeRepository;
+        this.transactionTemplate = transactionTemplate;
     }
 
     @Transactional
@@ -51,31 +55,26 @@ public class PostService {
         }
     }
 
-    @Transactional
+    // 곡 조회·생성(외부 호출 포함)은 트랜잭션 밖에서 끝내고, 게시글 저장만 하나의 트랜잭션으로 묶는다.
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public PostResponseDto addPost(PostRequestDto requestDto, User user) {
+        String category = requestDto.getCategory() != null ? requestDto.getCategory() : "FREE";
+
+        // 추천 게시글이면 선택한 곡을 게시글과 연결한다.
+        Song song = null;
+        if ("RECOMMEND".equals(category) && requestDto.getItunesTrackId() != null) {
+            song = songService.findOrCreate(requestDto.getItunesTrackId());
+        }
+
         Post post = new Post();
         post.setTitle(requestDto.getTitle());
         post.setContent(requestDto.getContent());
-        post.setCategory(requestDto.getCategory() != null ? requestDto.getCategory() : "FREE");
+        post.setCategory(category);
         post.setCreatedAt(LocalDateTime.now());
         post.setUser(user);
+        post.setSong(song);
 
-        // 추천 게시글이면 선택한 곡을 게시글과 연결한다.
-        if ("RECOMMEND".equals(post.getCategory()) && requestDto.getItunesTrackId() != null) {
-            Song song = songRepository
-                    .findByItunesTrackId(requestDto.getItunesTrackId())
-                    .orElseGet(() -> {
-                        Song newSong = new Song();
-                        newSong.setItunesTrackId(requestDto.getItunesTrackId());
-                        newSong.setTitle(requestDto.getSongTitle());
-                        newSong.setArtist(requestDto.getSongArtist());
-                        newSong.setImageUrl(requestDto.getSongImageUrl());
-                        return songRepository.save(newSong);
-                    });
-            post.setSong(song);
-        }
-
-        return PostResponseDto.from(postRepository.save(post));
+        return transactionTemplate.execute(status -> PostResponseDto.from(postRepository.save(post)));
     }
 
     public Page<PostResponseDto> getAllPosts(Pageable pageable) {
