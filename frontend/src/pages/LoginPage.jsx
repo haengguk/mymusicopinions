@@ -27,7 +27,7 @@ export default function LoginPage() {
         try {
             const response = await api.post('/api/auth/login', formData)
 
-            const token = response.headers['authorization']
+            const token = response.data?.accessToken
             if (token) {
                 login(token, formData.username)
 

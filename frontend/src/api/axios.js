@@ -24,7 +24,7 @@ api.interceptors.request.use(
         if (token && isTokenExpired(token)) {
             expireStoredSession()
         } else if (token) {
-            config.headers.Authorization = token
+            config.headers.Authorization = `Bearer ${token}`
         }
 
         return config

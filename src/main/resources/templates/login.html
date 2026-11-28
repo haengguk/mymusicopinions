@@ -61,14 +61,13 @@
         })
             .then(response => {
                 if (response.ok) {
-                    // ✨핵심✨: 응답 헤더에서 Authorization 토큰을 꺼내옴
-                    const token = response.headers.get('Authorization');
-                    if (token) {
-                        // 토큰을 localStorage에 저장 (또는 sessionStorage, 쿠키 등)
-                        localStorage.setItem('jwt-token', token);
-                        alert('로그인에 성공했습니다!');
-                        window.location.href = '/songs/view'; // 로그인 성공 후 이동할 페이지
-                    }
+                    response.json().then(body => {
+                        if (body.accessToken) {
+                            localStorage.setItem('jwt-token', body.accessToken);
+                            alert('로그인에 성공했습니다!');
+                            window.location.href = '/songs/view'; // 로그인 성공 후 이동할 페이지
+                        }
+                    });
                 } else {
                     response.json().then(error => alert('로그인 실패: ' + (error.message || '아이디 또는 비밀번호를 확인해주세요.')));
                 }

@@ -32,7 +32,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
-        String token = request.getHeader("Authorization");
+        String token = extractBearerToken(request);
 
         if (token != null) {
             try {
@@ -50,10 +50,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 SecurityContextHolder.setContext(context);
 
             } catch (Exception e) {
-                log.error("Token Error: " + e.getMessage());
+                // 만료되거나 잘못된 토큰은 평범한 요청이라 오류로 남기지 않는다. 보호된 API에서는 401이 된다.
+                log.debug("토큰 인증 실패: {}", e.getClass().getSimpleName());
             }
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    private String extractBearerToken(HttpServletRequest request) {
+        String header = request.getHeader(JwtUtil.AUTHORIZATION_HEADER);
+        if (header == null || !header.regionMatches(true, 0, JwtUtil.BEARER_PREFIX, 0, JwtUtil.BEARER_PREFIX.length())) {
+            return null;
+        }
+        return header.substring(JwtUtil.BEARER_PREFIX.length()).trim();
     }
 }

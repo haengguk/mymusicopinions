@@ -181,7 +181,7 @@ class ContentWriteApiIntegrationTests {
     }
 
     private ResultActions authorized(MockHttpServletRequestBuilder request, String body) throws Exception {
-        request.header("Authorization", token);
+        request.header("Authorization", "Bearer " + token);
         if (body != null) {
             request.contentType(MediaType.APPLICATION_JSON).content(body);
         }
