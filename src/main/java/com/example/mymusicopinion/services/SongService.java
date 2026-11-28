@@ -3,8 +3,8 @@ package com.example.mymusicopinion.services;
 import com.example.mymusicopinion.dto.ReviewRequestDto;
 import com.example.mymusicopinion.dto.SongRequestDto;
 import com.example.mymusicopinion.dto.SongStatusResponseDto;
-import com.example.mymusicopinion.exceptions.BadRequestException;
-import com.example.mymusicopinion.exceptions.ResourceNotFoundException;
+import com.example.mymusicopinion.exceptions.BusinessException;
+import com.example.mymusicopinion.exceptions.ErrorCode;
 import com.example.mymusicopinion.models.Favorite;
 import com.example.mymusicopinion.models.Song;
 import com.example.mymusicopinion.models.SongLike;
@@ -63,7 +63,7 @@ public class SongService {
                         song.getTitle().equals(title))
                 .findFirst();
         if (existingSong.isPresent()) {
-            throw new BadRequestException("이미 등록된 노래입니다");
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "이미 등록된 노래입니다");
         }
 
         Song song = new Song();
@@ -81,7 +81,7 @@ public class SongService {
 
     public Song getSongById(Long id) {
         return songRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("해당 노래가 없습니다"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "해당 노래가 없습니다"));
     }
 
     public Optional<Song> getSongByItunesId(Long itunesTrackId) {
@@ -90,7 +90,7 @@ public class SongService {
 
     public void deleteSongById(Long id) {
         if (!songRepository.existsById(id)) {
-            throw new ResourceNotFoundException("해당 노래가 없습니다.");
+            throw new BusinessException(ErrorCode.NOT_FOUND, "해당 노래가 없습니다.");
         }
 
         songRepository.deleteById(id);
@@ -98,7 +98,7 @@ public class SongService {
 
     public Song updateSongById(Long id, SongRequestDto songRequestDto) {
         Song existingSong = songRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("해당 노래가 없습니다"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "해당 노래가 없습니다"));
 
         existingSong.setTitle(songRequestDto.getTitle());
         existingSong.setArtist(songRequestDto.getArtist());
@@ -134,7 +134,7 @@ public class SongService {
     @Transactional
     public void toggleSongLike(Long songId, User user) {
         Song song = songRepository.findByIdForUpdate(songId)
-                .orElseThrow(() -> new ResourceNotFoundException("해당 노래가 없습니다"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "해당 노래가 없습니다"));
 
         Optional<SongLike> existingLike = songLikeRepository
                 .findBySongAndUser(song, user);
@@ -151,7 +151,7 @@ public class SongService {
     @Transactional
     public void toggleFavorite(Long songId, User user) {
         Song song = songRepository.findByIdForUpdate(songId)
-                .orElseThrow(() -> new ResourceNotFoundException("해당 노래가 없습니다"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "해당 노래가 없습니다"));
         Optional<Favorite> existingFav = favoriteRepository
                 .findBySongAndUser(song, user);
 
@@ -175,7 +175,7 @@ public class SongService {
     @Transactional
     public Song lockSong(Long songId) {
         return songRepository.findByIdForUpdate(songId)
-                .orElseThrow(() -> new ResourceNotFoundException("해당 노래가 없습니다"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "해당 노래가 없습니다"));
     }
 
     @Transactional

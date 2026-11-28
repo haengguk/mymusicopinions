@@ -8,10 +8,8 @@ import com.example.mymusicopinion.dto.SignupRequestDto;
 import com.example.mymusicopinion.dto.UserResponseDto;
 import com.example.mymusicopinion.dto.UserSongResponseDto;
 import com.example.mymusicopinion.dto.UserUpdateRequestDto;
-import com.example.mymusicopinion.exceptions.BadRequestException;
-import com.example.mymusicopinion.exceptions.ConflictException;
-import com.example.mymusicopinion.exceptions.ResourceNotFoundException;
-import com.example.mymusicopinion.exceptions.UnauthorizedException;
+import com.example.mymusicopinion.exceptions.BusinessException;
+import com.example.mymusicopinion.exceptions.ErrorCode;
 import com.example.mymusicopinion.models.Favorite;
 import com.example.mymusicopinion.models.Post;
 import com.example.mymusicopinion.models.Review;
@@ -142,7 +140,8 @@ class UserServiceActivityTests {
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
 
         assertThatThrownBy(() -> userService.updateUserInfo(user, request))
-                .isInstanceOf(BadRequestException.class)
+                .isInstanceOf(BusinessException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.BAD_REQUEST)
                 .hasMessageContaining("현재 비밀번호를 입력");
 
         verify(passwordEncoder, never()).encode(anyString());
@@ -159,7 +158,8 @@ class UserServiceActivityTests {
         when(passwordEncoder.matches("wrong-password", "encoded-old")).thenReturn(false);
 
         assertThatThrownBy(() -> userService.updateUserInfo(user, request))
-                .isInstanceOf(BadRequestException.class)
+                .isInstanceOf(BusinessException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.BAD_REQUEST)
                 .hasMessageContaining("현재 비밀번호가 일치하지 않습니다");
 
         assertThat(user.getPassword()).isEqualTo("encoded-old");
@@ -180,10 +180,12 @@ class UserServiceActivityTests {
         when(passwordEncoder.matches("wrong", "encoded")).thenReturn(false);
 
         assertThatThrownBy(() -> userService.login(unknownUser))
-                .isInstanceOf(UnauthorizedException.class)
+                .isInstanceOf(BusinessException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.UNAUTHORIZED)
                 .hasMessage("아이디 또는 비밀번호가 올바르지 않습니다.");
         assertThatThrownBy(() -> userService.login(wrongPassword))
-                .isInstanceOf(UnauthorizedException.class)
+                .isInstanceOf(BusinessException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.UNAUTHORIZED)
                 .hasMessage("아이디 또는 비밀번호가 올바르지 않습니다.");
         verify(jwtUtil, never()).createJwtToken(anyString());
     }
@@ -228,7 +230,8 @@ class UserServiceActivityTests {
         when(userRepository.findByUsername("musicfan")).thenReturn(Optional.of(user));
 
         assertThatThrownBy(() -> userService.signup(request))
-                .isInstanceOf(ConflictException.class)
+                .isInstanceOf(BusinessException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.CONFLICT)
                 .hasMessageContaining("이미 사용 중인 아이디");
 
         verify(userRepository, never()).saveAndFlush(any(User.class));
@@ -240,7 +243,8 @@ class UserServiceActivityTests {
         when(userRepository.findById(1L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> userService.updateUserInfo(user, request))
-                .isInstanceOf(ResourceNotFoundException.class)
+                .isInstanceOf(BusinessException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.NOT_FOUND)
                 .hasMessageContaining("사용자를 찾을 수 없습니다");
 
         verify(userRepository, never()).save(any(User.class));

@@ -3,9 +3,8 @@ package com.example.mymusicopinion.services;
 import com.example.mymusicopinion.dto.ReviewRequestDto;
 import com.example.mymusicopinion.dto.ReviewResponseDto;
 import com.example.mymusicopinion.dto.ReviewUpdateRequestDto;
-import com.example.mymusicopinion.exceptions.ConflictException;
-import com.example.mymusicopinion.exceptions.ForbiddenException;
-import com.example.mymusicopinion.exceptions.ResourceNotFoundException;
+import com.example.mymusicopinion.exceptions.BusinessException;
+import com.example.mymusicopinion.exceptions.ErrorCode;
 import com.example.mymusicopinion.models.Review;
 import com.example.mymusicopinion.models.ReviewLike;
 import com.example.mymusicopinion.models.Song;
@@ -44,7 +43,7 @@ public class ReviewService {
         Song song = songService.lockSong(songService.getOrCreateSong(reviewRequestDto).getId());
 
         if (reviewRepository.existsBySongIdAndUserIdAndDeletedAtIsNull(song.getId(), user.getId())) {
-            throw new ConflictException(DUPLICATE_REVIEW_MESSAGE);
+            throw new BusinessException(ErrorCode.CONFLICT, DUPLICATE_REVIEW_MESSAGE);
         }
 
         Review review = new Review();
@@ -58,7 +57,7 @@ public class ReviewService {
             savedReview = reviewRepository.saveAndFlush(review);
         } catch (DataIntegrityViolationException e) {
             // 동시에 들어온 중복 작성은 위 확인을 통과하므로 유니크 제약 위반으로 판별한다.
-            throw new ConflictException(DUPLICATE_REVIEW_MESSAGE);
+            throw new BusinessException(ErrorCode.CONFLICT, DUPLICATE_REVIEW_MESSAGE);
         }
         songService.updateSongStats(song.getId());
         return ReviewResponseDto.from(savedReview);
@@ -106,7 +105,7 @@ public class ReviewService {
     @Transactional
     public void toggleReviewLike(Long reviewId, User user) {
         Review review = reviewRepository.findByIdForUpdate(reviewId)
-                .orElseThrow(() -> new ResourceNotFoundException("해당 리뷰가 없습니다"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "해당 리뷰가 없습니다"));
 
         Optional<ReviewLike> existingLike = reviewLikeRepository
                 .findByReviewAndUser(review, user);
@@ -127,15 +126,15 @@ public class ReviewService {
     // 곡을 먼저 잠근 뒤 리뷰를 다시 읽어, 락을 기다리는 사이 삭제된 리뷰를 걸러낸다.
     private Review findActiveReviewLockingSong(Long reviewId, String notFoundMessage) {
         Review found = reviewRepository.findByIdAndDeletedAtIsNull(reviewId)
-                .orElseThrow(() -> new ResourceNotFoundException(notFoundMessage));
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, notFoundMessage));
         songService.lockSong(found.getSong().getId());
         return reviewRepository.findByIdForUpdate(reviewId)
-                .orElseThrow(() -> new ResourceNotFoundException(notFoundMessage));
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, notFoundMessage));
     }
 
     private void validateOwner(Review review, User user) {
         if (review.getUser() == null || user == null || !review.getUser().getId().equals(user.getId())) {
-            throw new ForbiddenException("리뷰 작성자만 수정하거나 삭제할 수 있습니다.");
+            throw new BusinessException(ErrorCode.FORBIDDEN, "리뷰 작성자만 수정하거나 삭제할 수 있습니다.");
         }
     }
 }

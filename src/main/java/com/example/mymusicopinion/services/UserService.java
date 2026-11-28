@@ -9,10 +9,8 @@ import com.example.mymusicopinion.dto.SignupRequestDto;
 import com.example.mymusicopinion.dto.UserResponseDto;
 import com.example.mymusicopinion.dto.UserUpdateRequestDto;
 import com.example.mymusicopinion.dto.UserSongResponseDto;
-import com.example.mymusicopinion.exceptions.BadRequestException;
-import com.example.mymusicopinion.exceptions.ConflictException;
-import com.example.mymusicopinion.exceptions.ResourceNotFoundException;
-import com.example.mymusicopinion.exceptions.UnauthorizedException;
+import com.example.mymusicopinion.exceptions.BusinessException;
+import com.example.mymusicopinion.exceptions.ErrorCode;
 import com.example.mymusicopinion.models.User;
 import com.example.mymusicopinion.repositories.FavoriteRepository;
 import com.example.mymusicopinion.repositories.SongLikeRepository;
@@ -61,14 +59,14 @@ public class UserService {
         String username = signupRequestDto.getUsername();
 
         if (userRepository.findByUsername(username).isPresent()) {
-            throw new ConflictException(DUPLICATE_USERNAME_MESSAGE);
+            throw new BusinessException(ErrorCode.CONFLICT, DUPLICATE_USERNAME_MESSAGE);
         }
 
         User user = new User(username, passwordEncoder.encode(signupRequestDto.getPassword()));
         try {
             userRepository.saveAndFlush(user);
         } catch (DataIntegrityViolationException e) {
-            throw new ConflictException(DUPLICATE_USERNAME_MESSAGE);
+            throw new BusinessException(ErrorCode.CONFLICT, DUPLICATE_USERNAME_MESSAGE);
         }
     }
 
@@ -76,7 +74,7 @@ public class UserService {
         // 아이디 존재 여부가 드러나지 않도록 실패 사유를 하나로 응답한다.
         User user = userRepository.findByUsername(loginRequestDto.getUsername())
                 .filter(found -> passwordEncoder.matches(loginRequestDto.getPassword(), found.getPassword()))
-                .orElseThrow(() -> new UnauthorizedException("아이디 또는 비밀번호가 올바르지 않습니다."));
+                .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHORIZED, "아이디 또는 비밀번호가 올바르지 않습니다."));
 
         return jwtUtil.createJwtToken(user.getUsername());
     }
@@ -89,16 +87,16 @@ public class UserService {
     public UserResponseDto updateUserInfo(User user, UserUpdateRequestDto requestDto) {
         // 수정 전에 현재 사용자 정보를 다시 조회한다.
         User persistentUser = userRepository.findById(user.getId()).orElseThrow(
-                () -> new ResourceNotFoundException("사용자를 찾을 수 없습니다."));
+                () -> new BusinessException(ErrorCode.NOT_FOUND, "사용자를 찾을 수 없습니다."));
 
         if (requestDto.getPassword() != null && !requestDto.getPassword().isEmpty()) {
             // 토큰만 탈취된 경우 계정까지 넘어가지 않도록 현재 비밀번호를 다시 확인한다.
             String currentPassword = requestDto.getCurrentPassword();
             if (currentPassword == null || currentPassword.isEmpty()) {
-                throw new BadRequestException("현재 비밀번호를 입력해주세요.");
+                throw new BusinessException(ErrorCode.BAD_REQUEST, "현재 비밀번호를 입력해주세요.");
             }
             if (!passwordEncoder.matches(currentPassword, persistentUser.getPassword())) {
-                throw new BadRequestException("현재 비밀번호가 일치하지 않습니다.");
+                throw new BusinessException(ErrorCode.BAD_REQUEST, "현재 비밀번호가 일치하지 않습니다.");
             }
             persistentUser.setPassword(passwordEncoder.encode(requestDto.getPassword()));
         }

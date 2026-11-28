@@ -1,5 +1,6 @@
 package com.example.mymusicopinion.config;
 
+import com.example.mymusicopinion.exceptions.ErrorCode;
 import com.example.mymusicopinion.repositories.UserRepository;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Value;
@@ -54,11 +55,9 @@ public class SecurityConfig {
 
         http.exceptionHandling(exceptions -> exceptions
                 .authenticationEntryPoint((request, response, exception) ->
-                        writeErrorResponse(response, HttpServletResponse.SC_UNAUTHORIZED,
-                                "UNAUTHORIZED", "로그인이 필요합니다."))
+                        writeErrorResponse(response, ErrorCode.UNAUTHORIZED, "로그인이 필요합니다."))
                 .accessDeniedHandler((request, response, exception) ->
-                        writeErrorResponse(response, HttpServletResponse.SC_FORBIDDEN,
-                                "FORBIDDEN", "접근 권한이 없습니다.")));
+                        writeErrorResponse(response, ErrorCode.FORBIDDEN, "접근 권한이 없습니다.")));
 
         http.authorizeHttpRequests(authz -> authz
                 .requestMatchers(
@@ -102,14 +101,14 @@ public class SecurityConfig {
         return source;
     }
 
-    private void writeErrorResponse(HttpServletResponse response, int status, String code, String message)
+    private void writeErrorResponse(HttpServletResponse response, ErrorCode errorCode, String message)
             throws IOException {
-        response.setStatus(status);
+        response.setStatus(errorCode.getStatus().value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
         String body = """
                 {"code":"%s","message":"%s"}
-                """.formatted(code, message).trim();
+                """.formatted(errorCode.name(), message).trim();
         response.getWriter().write(body);
     }
 }

@@ -3,7 +3,8 @@ package com.example.mymusicopinion.services;
 import com.example.mymusicopinion.dto.ReviewRequestDto;
 import com.example.mymusicopinion.dto.ReviewResponseDto;
 import com.example.mymusicopinion.dto.ReviewUpdateRequestDto;
-import com.example.mymusicopinion.exceptions.ConflictException;
+import com.example.mymusicopinion.exceptions.BusinessException;
+import com.example.mymusicopinion.exceptions.ErrorCode;
 import com.example.mymusicopinion.models.Review;
 import com.example.mymusicopinion.models.Song;
 import com.example.mymusicopinion.models.User;
@@ -94,7 +95,8 @@ class ReviewWriteIntegrationTests {
         reviewService.addReview(reviewRequest(trackId, 3), author);
 
         assertThatThrownBy(() -> reviewService.addReview(reviewRequest(trackId, 5), author))
-                .isInstanceOf(ConflictException.class);
+                .isInstanceOf(BusinessException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.CONFLICT);
         assertThat(reviewRepository.findByUserAndDeletedAtIsNullOrderByCreatedAtDesc(author)).hasSize(1);
     }
 

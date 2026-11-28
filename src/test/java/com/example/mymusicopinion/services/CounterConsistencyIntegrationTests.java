@@ -5,7 +5,8 @@ import com.example.mymusicopinion.dto.PostCommentResponseDto;
 import com.example.mymusicopinion.dto.ReviewRequestDto;
 import com.example.mymusicopinion.dto.ReviewResponseDto;
 import com.example.mymusicopinion.dto.ReviewUpdateRequestDto;
-import com.example.mymusicopinion.exceptions.ResourceNotFoundException;
+import com.example.mymusicopinion.exceptions.BusinessException;
+import com.example.mymusicopinion.exceptions.ErrorCode;
 import com.example.mymusicopinion.models.Post;
 import com.example.mymusicopinion.models.Song;
 import com.example.mymusicopinion.models.User;
@@ -117,7 +118,7 @@ class CounterConsistencyIntegrationTests {
         };
         List<Throwable> failures = runConcurrently(List.of(delete, delete));
 
-        assertThat(failures).hasSize(1).allMatch(ResourceNotFoundException.class::isInstance);
+        assertThat(failures).hasSize(1).allMatch(e -> e instanceof BusinessException business && business.getErrorCode() == ErrorCode.NOT_FOUND);
         assertThat(postRepository.findById(post.getId()).orElseThrow().getCommentCount()).isEqualTo(1);
     }
 

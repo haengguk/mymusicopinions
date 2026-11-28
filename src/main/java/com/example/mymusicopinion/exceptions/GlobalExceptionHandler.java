@@ -19,34 +19,11 @@ public class GlobalExceptionHandler {
 
     private static final String INVALID_INPUT_MESSAGE = "입력값을 확인해주세요.";
 
-    @ExceptionHandler(ResourceNotFoundException.class)
-    public ResponseEntity<ErrorResponse> handleNotFound(ResourceNotFoundException ex) {
-        ErrorResponse body = new ErrorResponse("NOT_FOUND", ex.getMessage());
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(body);
-    }
-
-    @ExceptionHandler(BadRequestException.class)
-    public ResponseEntity<ErrorResponse> handleBadRequest(BadRequestException ex) {
-        ErrorResponse body = new ErrorResponse("BAD_REQUEST", ex.getMessage());
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
-    }
-
-    @ExceptionHandler(UnauthorizedException.class)
-    public ResponseEntity<ErrorResponse> handleUnauthorized(UnauthorizedException ex) {
-        ErrorResponse body = new ErrorResponse("UNAUTHORIZED", ex.getMessage());
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(body);
-    }
-
-    @ExceptionHandler(ForbiddenException.class)
-    public ResponseEntity<ErrorResponse> handleForbidden(ForbiddenException ex) {
-        ErrorResponse body = new ErrorResponse("FORBIDDEN", ex.getMessage());
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
-    }
-
-    @ExceptionHandler(ConflictException.class)
-    public ResponseEntity<ErrorResponse> handleConflict(ConflictException ex) {
-        ErrorResponse body = new ErrorResponse("CONFLICT", ex.getMessage());
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
+    @ExceptionHandler(BusinessException.class)
+    public ResponseEntity<ErrorResponse> handleBusiness(BusinessException ex) {
+        ErrorCode errorCode = ex.getErrorCode();
+        ErrorResponse body = new ErrorResponse(errorCode, ex.getMessage());
+        return ResponseEntity.status(errorCode.getStatus()).body(body);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -55,7 +32,7 @@ public class GlobalExceptionHandler {
         String message = fieldError != null && fieldError.getDefaultMessage() != null
                 ? fieldError.getDefaultMessage()
                 : INVALID_INPUT_MESSAGE;
-        ErrorResponse body = new ErrorResponse("BAD_REQUEST", message);
+        ErrorResponse body = new ErrorResponse(ErrorCode.BAD_REQUEST, message);
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
     }
 
@@ -65,28 +42,28 @@ public class GlobalExceptionHandler {
             MissingServletRequestParameterException.class
     })
     public ResponseEntity<ErrorResponse> handleMalformedRequest(Exception ex) {
-        ErrorResponse body = new ErrorResponse("BAD_REQUEST", INVALID_INPUT_MESSAGE);
+        ErrorResponse body = new ErrorResponse(ErrorCode.BAD_REQUEST, INVALID_INPUT_MESSAGE);
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
     }
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<ErrorResponse> handleMethodNotSupported(
             HttpRequestMethodNotSupportedException ex) {
-        ErrorResponse body = new ErrorResponse("METHOD_NOT_ALLOWED", "지원하지 않는 HTTP 메서드입니다.");
+        ErrorResponse body = new ErrorResponse(ErrorCode.METHOD_NOT_ALLOWED, "지원하지 않는 HTTP 메서드입니다.");
         return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body(body);
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<ErrorResponse> handleNoResourceFound(
             NoResourceFoundException ex) {
-        ErrorResponse body = new ErrorResponse("NOT_FOUND", "요청한 리소스를 찾을 수 없습니다.");
+        ErrorResponse body = new ErrorResponse(ErrorCode.NOT_FOUND, "요청한 리소스를 찾을 수 없습니다.");
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(body);
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleAll(Exception ex) {
         log.error("처리되지 않은 예외", ex);
-        ErrorResponse body = new ErrorResponse("INTERNAL_ERROR", "서버에 문제가 발생했습니다.");
+        ErrorResponse body = new ErrorResponse(ErrorCode.INTERNAL_ERROR, "서버에 문제가 발생했습니다.");
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(body);
     }
 }

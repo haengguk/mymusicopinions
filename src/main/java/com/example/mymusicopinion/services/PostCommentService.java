@@ -2,9 +2,8 @@ package com.example.mymusicopinion.services;
 
 import com.example.mymusicopinion.dto.PostCommentRequestDto;
 import com.example.mymusicopinion.dto.PostCommentResponseDto;
-import com.example.mymusicopinion.exceptions.BadRequestException;
-import com.example.mymusicopinion.exceptions.ForbiddenException;
-import com.example.mymusicopinion.exceptions.ResourceNotFoundException;
+import com.example.mymusicopinion.exceptions.BusinessException;
+import com.example.mymusicopinion.exceptions.ErrorCode;
 import com.example.mymusicopinion.models.Post;
 import com.example.mymusicopinion.models.PostComment;
 import com.example.mymusicopinion.models.PostCommentLike;
@@ -38,7 +37,7 @@ public class PostCommentService {
     public PostCommentResponseDto addComment(Long postId, PostCommentRequestDto postCommentRequestDto,
             User user) {
         Post post = postRepository.findByIdForUpdate(postId)
-                .orElseThrow(() -> new ResourceNotFoundException("해당 게시글이 없습니다."));
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "해당 게시글이 없습니다."));
 
         PostComment comment = new PostComment();
         comment.setPost(post);
@@ -53,7 +52,7 @@ public class PostCommentService {
     @Transactional
     public void toggleCommentLike(Long commentId, User user) {
         PostComment comment = postCommentRepository.findByIdForUpdate(commentId)
-                .orElseThrow(() -> new ResourceNotFoundException("해당 댓글이 없습니다."));
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "해당 댓글이 없습니다."));
 
         Optional<PostCommentLike> existingLike = postCommentLikeRepository
                 .findByUserAndPostComment(user, comment);
@@ -79,7 +78,7 @@ public class PostCommentService {
             User user) {
         validatePostExists(postId);
         PostComment comment = postCommentRepository.findByIdAndDeletedAtIsNull(commentId)
-                .orElseThrow(() -> new ResourceNotFoundException("해당 댓글이 없습니다."));
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "해당 댓글이 없습니다."));
 
         validateComment(postId, comment, user);
 
@@ -92,10 +91,10 @@ public class PostCommentService {
     public void deleteComment(Long postId, Long commentId, User user) {
         // 게시글을 먼저 잠가 같은 댓글의 동시 삭제가 카운터를 두 번 차감하지 않게 한다.
         Post post = postRepository.findByIdForUpdate(postId)
-                .orElseThrow(() -> new ResourceNotFoundException("해당 게시글이 없습니다."));
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "해당 게시글이 없습니다."));
 
         PostComment comment = postCommentRepository.findByIdAndDeletedAtIsNull(commentId)
-                .orElseThrow(() -> new ResourceNotFoundException("해당 댓글이 없습니다."));
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "해당 댓글이 없습니다."));
         validateComment(postId, comment, user);
 
         post.setCommentCount(Math.max(0, post.getCommentCount() - 1));
@@ -105,16 +104,16 @@ public class PostCommentService {
 
     private void validatePostExists(Long postId) {
         if (!postRepository.existsByIdAndDeletedAtIsNull(postId)) {
-            throw new ResourceNotFoundException("해당 게시글이 없습니다.");
+            throw new BusinessException(ErrorCode.NOT_FOUND, "해당 게시글이 없습니다.");
         }
     }
 
     private void validateComment(Long postId, PostComment comment, User user) {
         if (!comment.getPost().getId().equals(postId)) {
-            throw new BadRequestException("해당 게시글의 댓글이 아닙니다.");
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "해당 게시글의 댓글이 아닙니다.");
         }
         if (comment.getUser() == null || user == null || !comment.getUser().getId().equals(user.getId())) {
-            throw new ForbiddenException("댓글 작성자만 수정하거나 삭제할 수 있습니다.");
+            throw new BusinessException(ErrorCode.FORBIDDEN, "댓글 작성자만 수정하거나 삭제할 수 있습니다.");
         }
     }
 }

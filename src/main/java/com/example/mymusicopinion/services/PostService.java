@@ -2,8 +2,8 @@ package com.example.mymusicopinion.services;
 
 import com.example.mymusicopinion.dto.PostRequestDto;
 import com.example.mymusicopinion.dto.PostResponseDto;
-import com.example.mymusicopinion.exceptions.ForbiddenException;
-import com.example.mymusicopinion.exceptions.ResourceNotFoundException;
+import com.example.mymusicopinion.exceptions.BusinessException;
+import com.example.mymusicopinion.exceptions.ErrorCode;
 import com.example.mymusicopinion.models.Post;
 import com.example.mymusicopinion.models.PostLike;
 import com.example.mymusicopinion.models.Song;
@@ -38,7 +38,7 @@ public class PostService {
     @Transactional
     public void togglePostLike(Long postId, User user) {
         Post post = postRepository.findByIdForUpdate(postId)
-                .orElseThrow(() -> new ResourceNotFoundException("해당 게시글이 없습니다"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "해당 게시글이 없습니다"));
         Optional<PostLike> existingLike = postLikeRepository
                 .findByUserAndPost(user, post);
 
@@ -89,7 +89,7 @@ public class PostService {
 
     private Post getPostById(Long id) {
         return postRepository.findByIdAndDeletedAtIsNull(id)
-                .orElseThrow(() -> new ResourceNotFoundException("해당 게시글이 없습니다"));
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "해당 게시글이 없습니다"));
     }
 
     @Transactional(readOnly = true)
@@ -108,7 +108,7 @@ public class PostService {
     @Transactional
     public PostResponseDto updatePostById(Long id, PostRequestDto postRequestDto, User user) {
         Post existingPost = postRepository.findByIdAndDeletedAtIsNull(id)
-                .orElseThrow(() -> new ResourceNotFoundException("해당 게시글이 없습니다."));
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "해당 게시글이 없습니다."));
 
         validateOwner(existingPost, user);
 
@@ -119,7 +119,7 @@ public class PostService {
 
     private void validateOwner(Post post, User user) {
         if (post.getUser() == null || user == null || !post.getUser().getId().equals(user.getId())) {
-            throw new ForbiddenException("게시글 작성자만 수정하거나 삭제할 수 있습니다.");
+            throw new BusinessException(ErrorCode.FORBIDDEN, "게시글 작성자만 수정하거나 삭제할 수 있습니다.");
         }
     }
 }

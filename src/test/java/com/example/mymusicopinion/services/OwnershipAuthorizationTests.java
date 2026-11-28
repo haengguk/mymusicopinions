@@ -5,8 +5,8 @@ import com.example.mymusicopinion.dto.PostRequestDto;
 import com.example.mymusicopinion.dto.PostResponseDto;
 import com.example.mymusicopinion.dto.ReviewResponseDto;
 import com.example.mymusicopinion.dto.ReviewUpdateRequestDto;
-import com.example.mymusicopinion.exceptions.BadRequestException;
-import com.example.mymusicopinion.exceptions.ForbiddenException;
+import com.example.mymusicopinion.exceptions.BusinessException;
+import com.example.mymusicopinion.exceptions.ErrorCode;
 import com.example.mymusicopinion.models.Post;
 import com.example.mymusicopinion.models.PostComment;
 import com.example.mymusicopinion.models.Review;
@@ -82,7 +82,8 @@ class OwnershipAuthorizationTests {
         PostRequestDto request = new PostRequestDto();
         request.setTitle("바꾸려는 제목");
         assertThatThrownBy(() -> postService.updatePostById(10L, request, other))
-                .isInstanceOf(ForbiddenException.class);
+                .isInstanceOf(BusinessException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.FORBIDDEN);
 
         assertThat(post.getTitle()).isNull();
     }
@@ -107,7 +108,8 @@ class OwnershipAuthorizationTests {
         when(reviewRepository.findByIdForUpdate(20L)).thenReturn(Optional.of(review));
 
         assertThatThrownBy(() -> reviewService.deleteReview(20L, other))
-                .isInstanceOf(ForbiddenException.class);
+                .isInstanceOf(BusinessException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.FORBIDDEN);
 
         assertThat(review.getDeletedAt()).isNull();
     }
@@ -139,7 +141,8 @@ class OwnershipAuthorizationTests {
         when(postCommentRepository.findByIdAndDeletedAtIsNull(40L)).thenReturn(Optional.of(comment));
 
         assertThatThrownBy(() -> postCommentService.deleteComment(10L, 40L, other))
-                .isInstanceOf(ForbiddenException.class);
+                .isInstanceOf(BusinessException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.FORBIDDEN);
 
         assertThat(comment.getDeletedAt()).isNull();
     }
@@ -182,7 +185,8 @@ class OwnershipAuthorizationTests {
         when(postRepository.findByIdAndDeletedAtIsNull(10L)).thenReturn(Optional.of(post));
 
         assertThatThrownBy(() -> postService.deletePostById(10L, other))
-                .isInstanceOf(ForbiddenException.class);
+                .isInstanceOf(BusinessException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.FORBIDDEN);
 
         assertThat(post.getDeletedAt()).isNull();
     }
@@ -211,7 +215,8 @@ class OwnershipAuthorizationTests {
         ReviewUpdateRequestDto request = new ReviewUpdateRequestDto();
         request.setRating(1);
         assertThatThrownBy(() -> reviewService.updateReview(20L, request, other))
-                .isInstanceOf(ForbiddenException.class);
+                .isInstanceOf(BusinessException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.FORBIDDEN);
 
         assertThat(review.getRating()).isZero();
         verify(songService, never()).updateSongStats(any(Long.class));
@@ -243,7 +248,8 @@ class OwnershipAuthorizationTests {
         when(postCommentRepository.findByIdAndDeletedAtIsNull(40L)).thenReturn(Optional.of(comment));
 
         assertThatThrownBy(() -> postCommentService.updateComment(99L, 40L, request, owner))
-                .isInstanceOf(BadRequestException.class);
+                .isInstanceOf(BusinessException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.BAD_REQUEST);
 
         assertThat(comment.getComment()).isNull();
     }
