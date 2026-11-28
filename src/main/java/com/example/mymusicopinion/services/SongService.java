@@ -136,10 +136,10 @@ public class SongService {
 
         if (existingLike.isPresent()) {
             songLikeRepository.delete(existingLike.get());
-            song.setLikeCount(Math.max(0, song.getLikeCount() - 1));
+            song.decreaseLikeCount();
         } else {
             songLikeRepository.save(new SongLike(user, song));
-            song.setLikeCount(song.getLikeCount() + 1);
+            song.increaseLikeCount();
         }
     }
 
@@ -177,10 +177,6 @@ public class SongService {
     public void updateSongStats(Long songId) {
         Song song = lockSong(songId);
         ReviewStats stats = reviewRepository.findStatsBySongId(songId);
-        double average = stats.averageRating() != null ? stats.averageRating() : 0.0;
-
-        // 평균 평점은 소수점 첫째 자리까지만 저장한다.
-        song.setReviewCount(stats.reviewCount().intValue());
-        song.setAverageRating(Math.round(average * 10.0) / 10.0);
+        song.applyReviewStats(stats.reviewCount(), stats.averageRating());
     }
 }

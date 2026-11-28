@@ -90,10 +90,9 @@ public class ReviewService {
     public ReviewResponseDto updateReview(Long id, ReviewUpdateRequestDto reviewRequestDto, User user) {
         Review updateReview = findActiveReviewLockingSong(id, "해당 리뷰가 없습니다");
 
-        validateOwner(updateReview, user);
+        validateWriter(updateReview, user);
 
-        updateReview.setComment(reviewRequestDto.getComment());
-        updateReview.setRating((byte) reviewRequestDto.getRating());
+        updateReview.update((byte) reviewRequestDto.getRating(), reviewRequestDto.getComment());
 
         songService.updateSongStats(updateReview.getSong().getId());
         return ReviewResponseDto.from(updateReview);
@@ -102,7 +101,7 @@ public class ReviewService {
     @Transactional
     public void deleteReview(Long id, User user) {
         Review review = findActiveReviewLockingSong(id, "해당 리뷰가 없습니다.");
-        validateOwner(review, user);
+        validateWriter(review, user);
 
         review.markDeleted();
         songService.updateSongStats(review.getSong().getId());
@@ -122,10 +121,10 @@ public class ReviewService {
 
         if (existingLike.isPresent()) {
             reviewLikeRepository.delete(existingLike.get());
-            review.setLikeCount(Math.max(0, review.getLikeCount() - 1));
+            review.decreaseLikeCount();
         } else {
             reviewLikeRepository.save(new ReviewLike(user, review));
-            review.setLikeCount(review.getLikeCount() + 1);
+            review.increaseLikeCount();
         }
     }
 
@@ -142,8 +141,8 @@ public class ReviewService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, notFoundMessage));
     }
 
-    private void validateOwner(Review review, User user) {
-        if (review.getUser() == null || user == null || !review.getUser().getId().equals(user.getId())) {
+    private void validateWriter(Review review, User user) {
+        if (!review.isWrittenBy(user)) {
             throw new BusinessException(ErrorCode.FORBIDDEN, "리뷰 작성자만 수정하거나 삭제할 수 있습니다.");
         }
     }

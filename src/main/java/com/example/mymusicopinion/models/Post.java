@@ -1,6 +1,7 @@
 package com.example.mymusicopinion.models;
 
 import jakarta.persistence.*;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -35,14 +36,41 @@ public class Post {
     private Song song;
 
     @Column(nullable = false)
+    @Setter(AccessLevel.NONE)
     private int likeCount = 0;
 
     @Column(nullable = false)
+    @Setter(AccessLevel.NONE)
     private int commentCount = 0;
 
     private LocalDateTime deletedAt;
 
     public void markDeleted() {
         this.deletedAt = LocalDateTime.now();
+    }
+
+    public boolean isWrittenBy(User author) {
+        return user != null && author != null && user.getId().equals(author.getId());
+    }
+
+    public void update(String title, String content) {
+        this.title = title;
+        this.content = content;
+    }
+
+    public void increaseLikeCount() {
+        likeCount++;
+    }
+
+    public void decreaseLikeCount() {
+        likeCount = Math.max(0, likeCount - 1);
+    }
+
+    public void increaseCommentCount() {
+        commentCount++;
+    }
+
+    public void decreaseCommentCount() {
+        commentCount = Math.max(0, commentCount - 1);
     }
 }

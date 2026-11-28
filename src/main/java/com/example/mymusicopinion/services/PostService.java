@@ -49,10 +49,10 @@ public class PostService {
 
         if (existingLike.isPresent()) {
             postLikeRepository.delete(existingLike.get());
-            post.setLikeCount(Math.max(0, post.getLikeCount() - 1));
+            post.decreaseLikeCount();
         } else {
             postLikeRepository.save(new PostLike(user, post));
-            post.setLikeCount(post.getLikeCount() + 1);
+            post.increaseLikeCount();
         }
     }
 
@@ -101,7 +101,7 @@ public class PostService {
     @Transactional
     public void deletePostById(Long id, User user) {
         Post post = getPostById(id);
-        validateOwner(post, user);
+        validateWriter(post, user);
         post.markDeleted();
     }
 
@@ -110,15 +110,14 @@ public class PostService {
         Post existingPost = postRepository.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "해당 게시글이 없습니다."));
 
-        validateOwner(existingPost, user);
+        validateWriter(existingPost, user);
 
-        existingPost.setTitle(postRequestDto.getTitle());
-        existingPost.setContent(postRequestDto.getContent());
+        existingPost.update(postRequestDto.getTitle(), postRequestDto.getContent());
         return PostResponseDto.from(existingPost);
     }
 
-    private void validateOwner(Post post, User user) {
-        if (post.getUser() == null || user == null || !post.getUser().getId().equals(user.getId())) {
+    private void validateWriter(Post post, User user) {
+        if (!post.isWrittenBy(user)) {
             throw new BusinessException(ErrorCode.FORBIDDEN, "게시글 작성자만 수정하거나 삭제할 수 있습니다.");
         }
     }

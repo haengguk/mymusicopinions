@@ -1,6 +1,7 @@
 package com.example.mymusicopinion.models;
 
 import jakarta.persistence.*;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -24,11 +25,28 @@ public class Song {
     private String genre;
     private int releaseYear;
     @Column(nullable = false)
+    @Setter(AccessLevel.NONE)
     private int likeCount = 0;
 
     @Column(nullable = false)
+    @Setter(AccessLevel.NONE)
     private double averageRating = 0.0;
 
     @Column(nullable = false)
+    @Setter(AccessLevel.NONE)
     private int reviewCount = 0;
+
+    public void increaseLikeCount() {
+        likeCount++;
+    }
+
+    public void decreaseLikeCount() {
+        likeCount = Math.max(0, likeCount - 1);
+    }
+
+    // 평균 평점은 소수점 첫째 자리까지만 저장한다.
+    public void applyReviewStats(long reviewCount, Double averageRating) {
+        this.reviewCount = (int) reviewCount;
+        this.averageRating = averageRating != null ? Math.round(averageRating * 10.0) / 10.0 : 0.0;
+    }
 }

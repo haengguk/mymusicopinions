@@ -229,7 +229,8 @@ class OwnershipAuthorizationTests {
     void 작성자는_댓글을_삭제하면_게시글_댓글수를_감소시킨다() {
         User owner = user(1L);
         Post post = post(10L, owner);
-        post.setCommentCount(2);
+        post.increaseCommentCount();
+        post.increaseCommentCount();
         PostComment comment = comment(40L, post, owner);
         when(postRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(post));
         when(postCommentRepository.findByIdAndDeletedAtIsNull(40L)).thenReturn(Optional.of(comment));

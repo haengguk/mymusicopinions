@@ -75,8 +75,7 @@ class UserServiceActivityTests {
         song.setItunesTrackId(1234L);
         song.setTitle("Test Song");
         song.setArtist("Test Artist");
-        song.setAverageRating(4.5);
-        song.setReviewCount(8);
+        song.applyReviewStats(8, 4.5);
     }
 
     @Test
@@ -214,7 +213,8 @@ class UserServiceActivityTests {
         post.setUser(user);
         post.setTitle("테스트 게시글");
         when(postRepository.findByUserAndDeletedAtIsNullOrderByCreatedAtDesc(user)).thenReturn(List.of(post));
-        post.setCommentCount(2);
+        post.increaseCommentCount();
+        post.increaseCommentCount();
 
         List<BoardResponseDto> result = userService.getMyPosts(user);
 

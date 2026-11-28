@@ -44,7 +44,7 @@ public class PostCommentService {
         comment.setComment(postCommentRequestDto.getComment());
         comment.setUser(user);
 
-        post.setCommentCount(post.getCommentCount() + 1);
+        post.increaseCommentCount();
 
         return PostCommentResponseDto.from(postCommentRepository.save(comment));
     }
@@ -59,10 +59,10 @@ public class PostCommentService {
 
         if (existingLike.isPresent()) {
             postCommentLikeRepository.delete(existingLike.get());
-            comment.setLikeCount(Math.max(0, comment.getLikeCount() - 1));
+            comment.decreaseLikeCount();
         } else {
             postCommentLikeRepository.save(new PostCommentLike(user, comment));
-            comment.setLikeCount(comment.getLikeCount() + 1);
+            comment.increaseLikeCount();
         }
     }
 
@@ -82,7 +82,7 @@ public class PostCommentService {
 
         validateComment(postId, comment, user);
 
-        comment.setComment(postCommentRequestDto.getComment());
+        comment.update(postCommentRequestDto.getComment());
 
         return PostCommentResponseDto.from(comment);
     }
@@ -97,7 +97,7 @@ public class PostCommentService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "해당 댓글이 없습니다."));
         validateComment(postId, comment, user);
 
-        post.setCommentCount(Math.max(0, post.getCommentCount() - 1));
+        post.decreaseCommentCount();
 
         comment.markDeleted();
     }
@@ -112,7 +112,7 @@ public class PostCommentService {
         if (!comment.getPost().getId().equals(postId)) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "해당 게시글의 댓글이 아닙니다.");
         }
-        if (comment.getUser() == null || user == null || !comment.getUser().getId().equals(user.getId())) {
+        if (!comment.isWrittenBy(user)) {
             throw new BusinessException(ErrorCode.FORBIDDEN, "댓글 작성자만 수정하거나 삭제할 수 있습니다.");
         }
     }

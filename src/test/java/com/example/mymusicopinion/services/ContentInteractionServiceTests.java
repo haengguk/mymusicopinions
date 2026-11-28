@@ -85,7 +85,8 @@ class ContentInteractionServiceTests {
 
     @Test
     void 곡_좋아요가_없으면_추가하고_개수를_증가시킨다() {
-        song.setLikeCount(2);
+        song.increaseLikeCount();
+        song.increaseLikeCount();
         when(songRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(song));
         when(songLikeRepository.findBySongAndUser(song, user)).thenReturn(Optional.empty());
 
@@ -98,7 +99,6 @@ class ContentInteractionServiceTests {
     @Test
     void 곡_좋아요를_취소해도_개수는_음수가_되지_않는다() {
         SongLike existingLike = new SongLike(user, song);
-        song.setLikeCount(0);
         when(songRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(song));
         when(songLikeRepository.findBySongAndUser(song, user)).thenReturn(Optional.of(existingLike));
 
@@ -157,8 +157,7 @@ class ContentInteractionServiceTests {
 
     @Test
     void 리뷰가_모두_삭제되면_통계를_0으로_되돌린다() {
-        song.setReviewCount(2);
-        song.setAverageRating(3.5);
+        song.applyReviewStats(2, 3.5);
         when(songRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(song));
         when(reviewRepository.findStatsBySongId(10L)).thenReturn(new ReviewStats(0L, null));
 
@@ -172,7 +171,7 @@ class ContentInteractionServiceTests {
     void 게시글_좋아요는_추가와_개수_증가를_같이_처리한다() {
         Post post = new Post();
         post.setId(20L);
-        post.setLikeCount(1);
+        post.increaseLikeCount();
         when(postRepository.findByIdForUpdate(20L)).thenReturn(Optional.of(post));
         when(postLikeRepository.findByUserAndPost(user, post)).thenReturn(Optional.empty());
 
@@ -186,7 +185,9 @@ class ContentInteractionServiceTests {
     void 리뷰_좋아요를_취소하면_개수를_감소시킨다() {
         Review review = review((byte) 5);
         review.setId(30L);
-        review.setLikeCount(3);
+        review.increaseLikeCount();
+        review.increaseLikeCount();
+        review.increaseLikeCount();
         ReviewLike existingLike = new ReviewLike(user, review);
         when(reviewRepository.findByIdForUpdate(30L)).thenReturn(Optional.of(review));
         when(reviewLikeRepository.findByReviewAndUser(review, user)).thenReturn(Optional.of(existingLike));
@@ -201,7 +202,6 @@ class ContentInteractionServiceTests {
     void 댓글_좋아요가_없으면_추가하고_개수를_증가시킨다() {
         PostComment comment = new PostComment();
         comment.setId(40L);
-        comment.setLikeCount(0);
         when(postCommentRepository.findByIdForUpdate(40L)).thenReturn(Optional.of(comment));
         when(postCommentLikeRepository.findByUserAndPostComment(user, comment)).thenReturn(Optional.empty());
 

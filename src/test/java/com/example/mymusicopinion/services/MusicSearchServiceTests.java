@@ -29,8 +29,7 @@ class MusicSearchServiceTests {
         ItunesResultDto cached = result(11L, "2020-01-01");
         Song stored = new Song();
         stored.setItunesTrackId(11L);
-        stored.setReviewCount(3);
-        stored.setAverageRating(4.5);
+        stored.applyReviewStats(3, 4.5);
         when(itunesClient.search("oasis", "song")).thenReturn(List.of(cached));
         when(songRepository.findByItunesTrackIdIn(List.of(11L))).thenReturn(List.of(stored));
 
