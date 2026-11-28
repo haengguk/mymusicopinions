@@ -4,7 +4,7 @@ import com.example.mymusicopinion.controllers.ArtistController;
 import com.example.mymusicopinion.controllers.MusicController;
 import com.example.mymusicopinion.controllers.ReviewController;
 import com.example.mymusicopinion.controllers.UserController;
-import com.example.mymusicopinion.repositories.SongRepository;
+import com.example.mymusicopinion.services.SongService;
 import com.example.mymusicopinion.repositories.UserRepository;
 import com.example.mymusicopinion.services.MusicSearchService;
 import com.example.mymusicopinion.services.ReviewService;
@@ -50,7 +50,7 @@ class SecurityAccessPolicyTests {
     @MockitoBean
     private YoutubeService youtubeService;
     @MockitoBean
-    private SongRepository songRepository;
+    private SongService songService;
     @MockitoBean
     private ReviewService reviewService;
     @MockitoBean

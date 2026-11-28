@@ -1,6 +1,7 @@
 package com.example.mymusicopinion;
 
 import com.example.mymusicopinion.dto.ItunesResponseDto;
+import com.example.mymusicopinion.models.PostCategory;
 import com.example.mymusicopinion.models.*;
 import com.example.mymusicopinion.repositories.*;
 import com.example.mymusicopinion.services.MusicSearchService;
@@ -163,10 +164,10 @@ public class DataInitializer implements CommandLineRunner {
 
                 boolean isRecommend = random.nextBoolean();
                 if (isRecommend) {
-                    post.setCategory("RECOMMEND");
+                    post.setCategory(PostCategory.RECOMMEND);
                     post.setSong(songPool.get(random.nextInt(songPool.size())));
                 } else {
-                    post.setCategory("FREE");
+                    post.setCategory(PostCategory.FREE);
                 }
 
                 posts.add(post);

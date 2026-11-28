@@ -1,5 +1,6 @@
 package com.example.mymusicopinion.repositories;
 
+import com.example.mymusicopinion.models.PostCategory;
 import com.example.mymusicopinion.models.Post;
 import com.example.mymusicopinion.models.User;
 import org.springframework.data.domain.Page;
@@ -29,7 +30,7 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     Page<Post> findByDeletedAtIsNull(Pageable pageable);
 
     @EntityGraph(attributePaths = {"user", "song"})
-    Page<Post> findByCategoryAndDeletedAtIsNull(String category, Pageable pageable);
+    Page<Post> findByCategoryAndDeletedAtIsNull(PostCategory category, Pageable pageable);
 
     @EntityGraph(attributePaths = {"song"})
     List<Post> findByUserAndDeletedAtIsNullOrderByCreatedAtDesc(User user);

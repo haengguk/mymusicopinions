@@ -1,11 +1,14 @@
 package com.example.mymusicopinion.controllers;
 
 import com.example.mymusicopinion.dto.ItunesResponseDto;
-import com.example.mymusicopinion.models.Song;
-import com.example.mymusicopinion.repositories.SongRepository;
+import com.example.mymusicopinion.dto.SongResponseDto;
 import com.example.mymusicopinion.services.MusicSearchService;
+import com.example.mymusicopinion.services.SongService;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
@@ -14,11 +17,11 @@ import java.util.List;
 public class ArtistController {
 
     private final MusicSearchService musicSearchService;
-    private final SongRepository songRepository;
+    private final SongService songService;
 
-    public ArtistController(MusicSearchService musicSearchService, SongRepository songRepository) {
+    public ArtistController(MusicSearchService musicSearchService, SongService songService) {
         this.musicSearchService = musicSearchService;
-        this.songRepository = songRepository;
+        this.songService = songService;
     }
 
     @GetMapping("/{artistName}/albums")
@@ -29,8 +32,7 @@ public class ArtistController {
     }
 
     @GetMapping("/{artistName}/top-tracks")
-    public ResponseEntity<List<Song>> getArtistTopTracks(@PathVariable("artistName") String artistName) {
-        List<Song> topSongs = songRepository.findTop10ByArtistContainingIgnoreCaseOrderByAverageRatingDesc(artistName);
-        return ResponseEntity.ok(topSongs);
+    public ResponseEntity<List<SongResponseDto>> getArtistTopTracks(@PathVariable("artistName") String artistName) {
+        return ResponseEntity.ok(songService.getTopTracksByArtist(artistName));
     }
 }

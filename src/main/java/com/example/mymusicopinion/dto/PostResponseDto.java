@@ -32,7 +32,7 @@ public class PostResponseDto {
         dto.setId(post.getId());
         dto.setTitle(post.getTitle());
         dto.setContent(post.getContent());
-        dto.setCategory(post.getCategory());
+        dto.setCategory(post.getCategory().name());
         dto.setCreatedAt(post.getCreatedAt());
         dto.setLikeCount(post.getLikeCount());
         dto.setCommentCount(post.getCommentCount());

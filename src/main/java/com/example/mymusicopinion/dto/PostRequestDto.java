@@ -1,5 +1,6 @@
 package com.example.mymusicopinion.dto;
 
+import com.example.mymusicopinion.models.PostCategory;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Getter;
 import lombok.Setter;
@@ -14,7 +15,7 @@ public class PostRequestDto {
     @NotBlank(message = "내용을 입력해주세요.")
     private String content;
 
-    private String category; // 비어 있으면 FREE로 저장
+    private PostCategory category; // 비어 있으면 FREE로 저장
 
     // 추천 게시글에 첨부할 곡 정보
     private Long songId; // 이미 저장된 곡이면 사용하는 내부 ID

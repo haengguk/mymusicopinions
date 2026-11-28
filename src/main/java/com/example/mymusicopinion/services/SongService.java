@@ -1,6 +1,6 @@
 package com.example.mymusicopinion.services;
 
-import com.example.mymusicopinion.dto.SongRequestDto;
+import com.example.mymusicopinion.dto.SongResponseDto;
 import com.example.mymusicopinion.dto.SongStatusResponseDto;
 import com.example.mymusicopinion.exceptions.BusinessException;
 import com.example.mymusicopinion.exceptions.ErrorCode;
@@ -93,51 +93,37 @@ public class SongService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "해당 노래가 없습니다"));
     }
 
-    public Optional<Song> getSongByItunesId(Long itunesTrackId) {
-        return songRepository.findByItunesTrackId(itunesTrackId);
+    public SongResponseDto getSongResponseById(Long id) {
+        return SongResponseDto.from(getSongById(id));
     }
 
-    public void deleteSongById(Long id) {
-        if (!songRepository.existsById(id)) {
-            throw new BusinessException(ErrorCode.NOT_FOUND, "해당 노래가 없습니다.");
-        }
-
-        songRepository.deleteById(id);
+    public Optional<SongResponseDto> getSongResponseByItunesId(Long itunesTrackId) {
+        return songRepository.findByItunesTrackId(itunesTrackId).map(SongResponseDto::from);
     }
 
-    public Song updateSongById(Long id, SongRequestDto songRequestDto) {
-        Song existingSong = songRepository.findById(id)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "해당 노래가 없습니다"));
-
-        existingSong.setTitle(songRequestDto.getTitle());
-        existingSong.setArtist(songRequestDto.getArtist());
-        existingSong.setGenre(songRequestDto.getGenre());
-        existingSong.setReleaseYear(songRequestDto.getReleaseYear());
-
-        return songRepository.save(existingSong);
-    }
-
-    public Page<Song> getSongs(Pageable pageable) {
-        return songRepository.findAll(pageable);
-    }
-
-    public Page<Song> getSongs(Pageable pageable, boolean onlyReviewed) {
+    public Page<SongResponseDto> getSongs(Pageable pageable, boolean onlyReviewed) {
         if (onlyReviewed) {
-            return songRepository.findByReviewCountGreaterThan(0, pageable);
+            return songRepository.findByReviewCountGreaterThan(0, pageable).map(SongResponseDto::from);
         }
-        return songRepository.findAll(pageable);
+        return songRepository.findAll(pageable).map(SongResponseDto::from);
     }
 
-    public Page<Song> searchByTitle(String title, Pageable pageable) {
-        return songRepository.findByTitleContainingIgnoreCase(title, pageable);
+    public Page<SongResponseDto> searchByTitle(String title, Pageable pageable) {
+        return songRepository.findByTitleContainingIgnoreCase(title, pageable).map(SongResponseDto::from);
     }
 
-    public Page<Song> searchByArtist(String artist, Pageable pageable) {
-        return songRepository.findByArtistContainingIgnoreCase(artist, pageable);
+    public Page<SongResponseDto> searchByArtist(String artist, Pageable pageable) {
+        return songRepository.findByArtistContainingIgnoreCase(artist, pageable).map(SongResponseDto::from);
     }
 
-    public Page<Song> searchByGenre(String genre, Pageable pageable) {
-        return songRepository.findByGenreIgnoreCase(genre, pageable);
+    public Page<SongResponseDto> searchByGenre(String genre, Pageable pageable) {
+        return songRepository.findByGenreIgnoreCase(genre, pageable).map(SongResponseDto::from);
+    }
+
+    public List<SongResponseDto> getTopTracksByArtist(String artistName) {
+        return songRepository.findTop10ByArtistContainingIgnoreCaseOrderByAverageRatingDesc(artistName).stream()
+                .map(SongResponseDto::from)
+                .toList();
     }
 
     @Transactional

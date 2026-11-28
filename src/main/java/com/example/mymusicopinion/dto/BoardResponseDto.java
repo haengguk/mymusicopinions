@@ -26,7 +26,7 @@ public class BoardResponseDto {
         BoardResponseDto dto = new BoardResponseDto();
         dto.setId(post.getId());
         dto.setTitle(post.getTitle());
-        dto.setCategory(post.getCategory());
+        dto.setCategory(post.getCategory().name());
         dto.setLikeCount(post.getLikeCount());
         dto.setCommentCount(post.getCommentCount());
         dto.setCreatedAt(post.getCreatedAt());

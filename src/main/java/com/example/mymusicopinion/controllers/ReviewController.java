@@ -14,6 +14,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/reviews")
 public class ReviewController {
@@ -49,20 +51,16 @@ public class ReviewController {
         return ResponseEntity.noContent().build();
     }
 
+    @GetMapping(params = "songId")
+    public ResponseEntity<List<ReviewResponseDto>> getReviewsBySong(
+            @RequestParam("songId") Long songId,
+            @RequestParam(value = "sort", required = false, defaultValue = "latest") String sort) {
+        return ResponseEntity.ok(reviewService.getReviewBySong(songId, sort));
+    }
+
     @GetMapping
-    public ResponseEntity<Object> getReviews(
-            @RequestParam(value = "songId", required = false) Long songId,
-            @RequestParam(value = "sort", required = false, defaultValue = "latest") String sort,
-            @PageableDefault(size = 10) Pageable pageable) {
-
-        if (songId != null) {
-            return ResponseEntity.ok(reviewService.getReviewBySong(songId, sort));
-        }
-
-        Page<ReviewResponseDto> dtoPage = reviewService
-                .getAllReviews(pageable);
-
-        return ResponseEntity.ok(dtoPage);
+    public ResponseEntity<Page<ReviewResponseDto>> getReviews(@PageableDefault(size = 10) Pageable pageable) {
+        return ResponseEntity.ok(reviewService.getAllReviews(pageable));
     }
 
     @PostMapping("/{id}/like")

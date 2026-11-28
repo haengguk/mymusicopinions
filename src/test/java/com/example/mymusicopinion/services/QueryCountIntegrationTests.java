@@ -1,5 +1,6 @@
 package com.example.mymusicopinion.services;
 
+import com.example.mymusicopinion.models.PostCategory;
 import com.example.mymusicopinion.models.Favorite;
 import com.example.mymusicopinion.models.Post;
 import com.example.mymusicopinion.models.PostComment;
@@ -114,7 +115,7 @@ class QueryCountIntegrationTests {
             Post saved = new Post();
             saved.setTitle("게시글 " + index);
             saved.setContent("내용");
-            saved.setCategory("RECOMMEND");
+            saved.setCategory(PostCategory.RECOMMEND);
             saved.setUser(viewer);
             saved.setSong(song);
             saved = postRepository.save(saved);
@@ -170,7 +171,7 @@ class QueryCountIntegrationTests {
     @Test
     void 게시글_목록은_작성자와_곡을_함께_조회한다() {
         assertQueryCount(2, () -> postService.getAllPosts(PAGE));
-        assertQueryCount(2, () -> postService.getPostsByCategory("RECOMMEND", PAGE));
+        assertQueryCount(2, () -> postService.getPostsByCategory(PostCategory.RECOMMEND, PAGE));
     }
 
     @Test

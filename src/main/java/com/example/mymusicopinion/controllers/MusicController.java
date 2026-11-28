@@ -1,6 +1,7 @@
 package com.example.mymusicopinion.controllers;
 
 import com.example.mymusicopinion.dto.ItunesResponseDto;
+import com.example.mymusicopinion.dto.YoutubeVideoResponse;
 import com.example.mymusicopinion.services.MusicSearchService;
 import com.example.mymusicopinion.services.YoutubeService;
 import org.springframework.http.ResponseEntity;
@@ -30,13 +31,11 @@ public class MusicController {
     }
 
     @GetMapping("/youtube-video")
-    public ResponseEntity<String> getYoutubeVideoId(@RequestParam("term") String term) {
+    public ResponseEntity<YoutubeVideoResponse> getYoutubeVideoId(@RequestParam("term") String term) {
         String videoId = youtubeService.searchVideoId(term);
-        // 프론트에서 필요한 videoId만 내려준다.
-        if (videoId != null) {
-            return ResponseEntity.ok("{\"videoId\": \"" + videoId + "\"}");
-        } else {
+        if (videoId == null) {
             return ResponseEntity.notFound().build();
         }
+        return ResponseEntity.ok(new YoutubeVideoResponse(videoId));
     }
 }

@@ -1,5 +1,6 @@
 package com.example.mymusicopinion.controllers;
 
+import com.example.mymusicopinion.models.PostCategory;
 import com.example.mymusicopinion.dto.PostRequestDto;
 import com.example.mymusicopinion.dto.PostResponseDto;
 import com.example.mymusicopinion.security.UserDetailsImpl;
@@ -33,10 +34,10 @@ public class PostController {
 
     @GetMapping
     public Page<PostResponseDto> getPagedPosts(
-            @RequestParam(required = false) String category,
+            @RequestParam(required = false) PostCategory category,
             @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
 
-        if (category != null && !category.isEmpty()) {
+        if (category != null) {
             return postService.getPostsByCategory(category, pageable);
         }
         return postService.getAllPosts(pageable);

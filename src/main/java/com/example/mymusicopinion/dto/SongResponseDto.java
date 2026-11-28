@@ -8,7 +8,7 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
-public class UserSongResponseDto {
+public class SongResponseDto {
     private Long id;
     private Long itunesTrackId;
     private String title;
@@ -21,8 +21,8 @@ public class UserSongResponseDto {
     private double averageRating;
     private int reviewCount;
 
-    public static UserSongResponseDto from(Song song) {
-        UserSongResponseDto dto = new UserSongResponseDto();
+    public static SongResponseDto from(Song song) {
+        SongResponseDto dto = new SongResponseDto();
         dto.setId(song.getId());
         dto.setItunesTrackId(song.getItunesTrackId());
         dto.setTitle(song.getTitle());

@@ -8,7 +8,7 @@ import com.example.mymusicopinion.dto.ReviewResponseDto;
 import com.example.mymusicopinion.dto.SignupRequestDto;
 import com.example.mymusicopinion.dto.UserResponseDto;
 import com.example.mymusicopinion.dto.UserUpdateRequestDto;
-import com.example.mymusicopinion.dto.UserSongResponseDto;
+import com.example.mymusicopinion.dto.SongResponseDto;
 import com.example.mymusicopinion.exceptions.BusinessException;
 import com.example.mymusicopinion.exceptions.ErrorCode;
 import com.example.mymusicopinion.models.User;
@@ -118,16 +118,16 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
-    public List<UserSongResponseDto> getMyFavorites(User user) {
+    public List<SongResponseDto> getMyFavorites(User user) {
         return favoriteRepository.findByUserOrderByIdDesc(user).stream()
-                .map(favorite -> UserSongResponseDto.from(favorite.getSong()))
+                .map(favorite -> SongResponseDto.from(favorite.getSong()))
                 .collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
-    public List<UserSongResponseDto> getMyLikedSongs(User user) {
+    public List<SongResponseDto> getMyLikedSongs(User user) {
         return songLikeRepository.findByUserOrderByIdDesc(user).stream()
-                .map(songLike -> UserSongResponseDto.from(songLike.getSong()))
+                .map(songLike -> SongResponseDto.from(songLike.getSong()))
                 .collect(Collectors.toList());
     }
 

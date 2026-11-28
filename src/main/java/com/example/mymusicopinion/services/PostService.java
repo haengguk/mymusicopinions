@@ -4,6 +4,7 @@ import com.example.mymusicopinion.dto.PostRequestDto;
 import com.example.mymusicopinion.dto.PostResponseDto;
 import com.example.mymusicopinion.exceptions.BusinessException;
 import com.example.mymusicopinion.exceptions.ErrorCode;
+import com.example.mymusicopinion.models.PostCategory;
 import com.example.mymusicopinion.models.Post;
 import com.example.mymusicopinion.models.PostLike;
 import com.example.mymusicopinion.models.Song;
@@ -58,11 +59,11 @@ public class PostService {
     // 곡 조회·생성(외부 호출 포함)은 트랜잭션 밖에서 끝내고, 게시글 저장만 하나의 트랜잭션으로 묶는다.
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public PostResponseDto addPost(PostRequestDto requestDto, User user) {
-        String category = requestDto.getCategory() != null ? requestDto.getCategory() : "FREE";
+        PostCategory category = requestDto.getCategory() != null ? requestDto.getCategory() : PostCategory.FREE;
 
         // 추천 게시글이면 선택한 곡을 게시글과 연결한다.
         Song song = null;
-        if ("RECOMMEND".equals(category) && requestDto.getItunesTrackId() != null) {
+        if (category == PostCategory.RECOMMEND && requestDto.getItunesTrackId() != null) {
             song = songService.findOrCreate(requestDto.getItunesTrackId());
         }
 
@@ -81,7 +82,7 @@ public class PostService {
         return postRepository.findByDeletedAtIsNull(pageable).map(PostResponseDto::from);
     }
 
-    public Page<PostResponseDto> getPostsByCategory(String category, Pageable pageable) {
+    public Page<PostResponseDto> getPostsByCategory(PostCategory category, Pageable pageable) {
         return postRepository.findByCategoryAndDeletedAtIsNull(category, pageable)
                 .map(PostResponseDto::from);
     }

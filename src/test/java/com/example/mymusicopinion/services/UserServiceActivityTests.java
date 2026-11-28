@@ -6,7 +6,7 @@ import com.example.mymusicopinion.dto.LoginRequestDto;
 import com.example.mymusicopinion.dto.ReviewResponseDto;
 import com.example.mymusicopinion.dto.SignupRequestDto;
 import com.example.mymusicopinion.dto.UserResponseDto;
-import com.example.mymusicopinion.dto.UserSongResponseDto;
+import com.example.mymusicopinion.dto.SongResponseDto;
 import com.example.mymusicopinion.dto.UserUpdateRequestDto;
 import com.example.mymusicopinion.exceptions.BusinessException;
 import com.example.mymusicopinion.exceptions.ErrorCode;
@@ -84,7 +84,7 @@ class UserServiceActivityTests {
         Favorite favorite = new Favorite(user, song);
         when(favoriteRepository.findByUserOrderByIdDesc(user)).thenReturn(List.of(favorite));
 
-        List<UserSongResponseDto> result = userService.getMyFavorites(user);
+        List<SongResponseDto> result = userService.getMyFavorites(user);
 
         assertThat(result).hasSize(1);
         assertThat(result.get(0).getItunesTrackId()).isEqualTo(1234L);
@@ -96,7 +96,7 @@ class UserServiceActivityTests {
         SongLike songLike = new SongLike(user, song);
         when(songLikeRepository.findByUserOrderByIdDesc(user)).thenReturn(List.of(songLike));
 
-        List<UserSongResponseDto> result = userService.getMyLikedSongs(user);
+        List<SongResponseDto> result = userService.getMyLikedSongs(user);
 
         assertThat(result).hasSize(1);
         assertThat(result.get(0).getArtist()).isEqualTo("Test Artist");

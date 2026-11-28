@@ -5,6 +5,7 @@ import com.example.mymusicopinion.dto.PostRequestDto;
 import com.example.mymusicopinion.dto.ReviewRequestDto;
 import com.example.mymusicopinion.exceptions.BusinessException;
 import com.example.mymusicopinion.exceptions.ErrorCode;
+import com.example.mymusicopinion.models.PostCategory;
 import com.example.mymusicopinion.models.Song;
 import com.example.mymusicopinion.models.User;
 import com.example.mymusicopinion.repositories.FavoriteRepository;
@@ -188,7 +189,7 @@ class SongCreationIntegrationTests {
     void 자유글은_곡이_있어도_iTunes를_조회하지_않는다() {
         User user = createUsers(1).get(0);
         PostRequestDto request = recommendPost(SEQUENCE.incrementAndGet());
-        request.setCategory("FREE");
+        request.setCategory(PostCategory.FREE);
 
         postService.addPost(request, user);
 
@@ -226,7 +227,7 @@ class SongCreationIntegrationTests {
         PostRequestDto request = new PostRequestDto();
         request.setTitle("추천합니다");
         request.setContent("내용");
-        request.setCategory("RECOMMEND");
+        request.setCategory(PostCategory.RECOMMEND);
         request.setItunesTrackId(trackId);
         return request;
     }
