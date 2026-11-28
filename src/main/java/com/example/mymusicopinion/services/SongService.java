@@ -6,17 +6,16 @@ import com.example.mymusicopinion.dto.SongStatusResponseDto;
 import com.example.mymusicopinion.exceptions.BadRequestException;
 import com.example.mymusicopinion.exceptions.ResourceNotFoundException;
 import com.example.mymusicopinion.models.Favorite;
-import com.example.mymusicopinion.models.Review;
 import com.example.mymusicopinion.models.Song;
 import com.example.mymusicopinion.models.SongLike;
 import com.example.mymusicopinion.models.User;
 import com.example.mymusicopinion.repositories.FavoriteRepository;
 import com.example.mymusicopinion.repositories.ReviewRepository;
+import com.example.mymusicopinion.repositories.ReviewStats;
 import com.example.mymusicopinion.repositories.SongLikeRepository;
 import com.example.mymusicopinion.repositories.SongRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -171,7 +170,7 @@ public class SongService {
         Song song = getSongById(songId);
         boolean liked = songLikeRepository.existsBySongAndUser(song, user);
         boolean favorited = favoriteRepository.existsBySongAndUser(song, user);
-        boolean reviewed = reviewRepository.existsBySongIdAndUserId(songId, user.getId());
+        boolean reviewed = reviewRepository.existsBySongIdAndUserIdAndDeletedAtIsNull(songId, user.getId());
         return new SongStatusResponseDto(liked, favorited, reviewed);
     }
 
@@ -187,17 +186,11 @@ public class SongService {
     @Transactional
     public void updateSongStats(Long songId) {
         Song song = getSongById(songId);
-        List<Review> reviews = reviewRepository.findBySongId(songId, Sort.unsorted());
-
-        int count = reviews.size();
-        double avg = reviews.stream().mapToInt(Review::getRating).average()
-                .orElse(0.0);
+        ReviewStats stats = reviewRepository.findStatsBySongId(songId);
+        double average = stats.averageRating() != null ? stats.averageRating() : 0.0;
 
         // 평균 평점은 소수점 첫째 자리까지만 저장한다.
-        avg = Math.round(avg * 10.0) / 10.0;
-
-        song.setReviewCount(count);
-        song.setAverageRating(avg);
-        songRepository.save(song);
+        song.setReviewCount(stats.reviewCount().intValue());
+        song.setAverageRating(Math.round(average * 10.0) / 10.0);
     }
 }

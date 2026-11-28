@@ -38,4 +38,10 @@ public class Post {
 
     @Column(nullable = false)
     private int commentCount = 0;
+
+    private LocalDateTime deletedAt;
+
+    public void markDeleted() {
+        this.deletedAt = LocalDateTime.now();
+    }
 }

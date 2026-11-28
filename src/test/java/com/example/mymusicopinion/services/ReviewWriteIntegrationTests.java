@@ -1,6 +1,7 @@
 package com.example.mymusicopinion.services;
 
 import com.example.mymusicopinion.dto.ReviewRequestDto;
+import com.example.mymusicopinion.dto.ReviewResponseDto;
 import com.example.mymusicopinion.dto.ReviewUpdateRequestDto;
 import com.example.mymusicopinion.exceptions.ConflictException;
 import com.example.mymusicopinion.models.Review;
@@ -43,7 +44,7 @@ class ReviewWriteIntegrationTests {
 
     @Test
     void 리뷰_수정이_DB와_곡_통계에_반영된다() {
-        Review review = reviewService.addReview(reviewRequest(SEQUENCE.incrementAndGet(), 2), author);
+        ReviewResponseDto review = reviewService.addReview(reviewRequest(SEQUENCE.incrementAndGet(), 2), author);
 
         ReviewUpdateRequestDto update = new ReviewUpdateRequestDto();
         update.setRating(5);
@@ -54,22 +55,37 @@ class ReviewWriteIntegrationTests {
         assertThat(reloaded.getRating()).isEqualTo((byte) 5);
         assertThat(reloaded.getComment()).isEqualTo("다시 들으니 더 좋다");
 
-        Song song = songRepository.findById(reloaded.getSong().getId()).orElseThrow();
+        Song song = songRepository.findById(review.getSongId()).orElseThrow();
         assertThat(song.getAverageRating()).isEqualTo(5.0);
         assertThat(song.getReviewCount()).isEqualTo(1);
     }
 
     @Test
-    void 리뷰_삭제가_DB와_곡_통계에_반영된다() {
-        Review review = reviewService.addReview(reviewRequest(SEQUENCE.incrementAndGet(), 4), author);
-        Long songId = review.getSong().getId();
+    void 리뷰를_삭제하면_삭제_표시만_남기고_곡_통계에서_빠진다() {
+        ReviewResponseDto review = reviewService.addReview(reviewRequest(SEQUENCE.incrementAndGet(), 4), author);
 
         reviewService.deleteReview(review.getId(), author);
 
-        assertThat(reviewRepository.existsById(review.getId())).isFalse();
-        Song song = songRepository.findById(songId).orElseThrow();
+        Review stored = reviewRepository.findById(review.getId()).orElseThrow();
+        assertThat(stored.getDeletedAt()).isNotNull();
+        assertThat(reviewRepository.findByIdAndDeletedAtIsNull(review.getId())).isEmpty();
+        Song song = songRepository.findById(review.getSongId()).orElseThrow();
         assertThat(song.getReviewCount()).isZero();
         assertThat(song.getAverageRating()).isZero();
+    }
+
+    @Test
+    void 삭제한_리뷰가_있어도_같은_곡에_다시_리뷰를_쓸_수_있다() {
+        long trackId = SEQUENCE.incrementAndGet();
+        ReviewResponseDto first = reviewService.addReview(reviewRequest(trackId, 2), author);
+        reviewService.deleteReview(first.getId(), author);
+
+        ReviewResponseDto second = reviewService.addReview(reviewRequest(trackId, 5), author);
+
+        assertThat(second.getId()).isNotEqualTo(first.getId());
+        Song song = songRepository.findById(second.getSongId()).orElseThrow();
+        assertThat(song.getReviewCount()).isEqualTo(1);
+        assertThat(song.getAverageRating()).isEqualTo(5.0);
     }
 
     @Test
@@ -79,15 +95,15 @@ class ReviewWriteIntegrationTests {
 
         assertThatThrownBy(() -> reviewService.addReview(reviewRequest(trackId, 5), author))
                 .isInstanceOf(ConflictException.class);
-        assertThat(reviewRepository.findByUserOrderByCreatedAtDesc(author)).hasSize(1);
+        assertThat(reviewRepository.findByUserAndDeletedAtIsNullOrderByCreatedAtDesc(author)).hasSize(1);
     }
 
     @Test
-    void DB_유니크_제약이_같은_사용자의_중복_리뷰를_막는다() {
-        Review first = reviewService.addReview(reviewRequest(SEQUENCE.incrementAndGet(), 3), author);
+    void DB_유니크_인덱스가_살아_있는_중복_리뷰를_막는다() {
+        ReviewResponseDto first = reviewService.addReview(reviewRequest(SEQUENCE.incrementAndGet(), 3), author);
 
         Review duplicate = new Review();
-        duplicate.setSong(first.getSong());
+        duplicate.setSong(songRepository.findById(first.getSongId()).orElseThrow());
         duplicate.setUser(author);
         duplicate.setRating((byte) 1);
 

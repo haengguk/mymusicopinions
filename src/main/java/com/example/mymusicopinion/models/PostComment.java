@@ -29,4 +29,10 @@ public class PostComment {
 
     @Column(nullable = false)
     private int likeCount = 0;
+
+    private LocalDateTime deletedAt;
+
+    public void markDeleted() {
+        this.deletedAt = LocalDateTime.now();
+    }
 }

@@ -17,7 +17,6 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -36,9 +35,9 @@ public class PostCommentService {
     }
 
     @Transactional
-    public PostComment addComment(Long postId, PostCommentRequestDto postCommentRequestDto,
+    public PostCommentResponseDto addComment(Long postId, PostCommentRequestDto postCommentRequestDto,
             User user) {
-        Post post = postRepository.findById(postId)
+        Post post = postRepository.findByIdAndDeletedAtIsNull(postId)
                 .orElseThrow(() -> new ResourceNotFoundException("해당 게시글이 없습니다."));
 
         PostComment comment = new PostComment();
@@ -48,7 +47,7 @@ public class PostCommentService {
 
         post.setCommentCount(post.getCommentCount() + 1);
 
-        return postCommentRepository.save(comment);
+        return PostCommentResponseDto.from(postCommentRepository.save(comment));
     }
 
     @Transactional
@@ -68,45 +67,45 @@ public class PostCommentService {
         }
     }
 
-    public List<PostComment> getCommentsByPostId(Long postId) {
-        return postCommentRepository.findByPostId(postId);
-    }
-
     public Page<PostCommentResponseDto> getCommentsByPostId(Long postId,
             Pageable pageable) {
-        postRepository.findById(postId)
-                .orElseThrow(() -> new ResourceNotFoundException("해당 게시물이 없습니다."));
-        return postCommentRepository.findByPostId(postId, pageable)
+        validatePostExists(postId);
+        return postCommentRepository.findByPostIdAndDeletedAtIsNull(postId, pageable)
                 .map(PostCommentResponseDto::from);
     }
 
     @Transactional
-    public PostComment updateComment(Long postId, Long commentId, PostCommentRequestDto postCommentRequestDto,
+    public PostCommentResponseDto updateComment(Long postId, Long commentId, PostCommentRequestDto postCommentRequestDto,
             User user) {
-        PostComment comment = postCommentRepository.findById(commentId)
+        validatePostExists(postId);
+        PostComment comment = postCommentRepository.findByIdAndDeletedAtIsNull(commentId)
                 .orElseThrow(() -> new ResourceNotFoundException("해당 댓글이 없습니다."));
 
         validateComment(postId, comment, user);
 
         comment.setComment(postCommentRequestDto.getComment());
 
-        return postCommentRepository.save(comment);
+        return PostCommentResponseDto.from(comment);
     }
 
     @Transactional
     public void deleteComment(Long postId, Long commentId, User user) {
-        if (!postRepository.existsById(postId)) {
-            throw new ResourceNotFoundException("해당 게시글이 없습니다.");
-        }
+        validatePostExists(postId);
 
-        PostComment comment = postCommentRepository.findById(commentId)
+        PostComment comment = postCommentRepository.findByIdAndDeletedAtIsNull(commentId)
                 .orElseThrow(() -> new ResourceNotFoundException("해당 댓글이 없습니다."));
         validateComment(postId, comment, user);
 
         Post post = comment.getPost();
         post.setCommentCount(Math.max(0, post.getCommentCount() - 1));
 
-        postCommentRepository.deleteById(commentId);
+        comment.markDeleted();
+    }
+
+    private void validatePostExists(Long postId) {
+        if (!postRepository.existsByIdAndDeletedAtIsNull(postId)) {
+            throw new ResourceNotFoundException("해당 게시글이 없습니다.");
+        }
     }
 
     private void validateComment(Long postId, PostComment comment, User user) {

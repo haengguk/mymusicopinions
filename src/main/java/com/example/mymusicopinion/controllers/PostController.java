@@ -2,8 +2,6 @@ package com.example.mymusicopinion.controllers;
 
 import com.example.mymusicopinion.dto.PostRequestDto;
 import com.example.mymusicopinion.dto.PostResponseDto;
-import com.example.mymusicopinion.models.Post;
-import com.example.mymusicopinion.models.User;
 import com.example.mymusicopinion.security.UserDetailsImpl;
 import com.example.mymusicopinion.services.PostService;
 import jakarta.validation.Valid;
@@ -27,14 +25,10 @@ public class PostController {
     }
 
     @PostMapping
-    public ResponseEntity addPost(@Valid @RequestBody PostRequestDto postRequestDto,
+    public ResponseEntity<PostResponseDto> addPost(@Valid @RequestBody PostRequestDto postRequestDto,
             @AuthenticationPrincipal UserDetailsImpl userDetails) {
-        User user = userDetails.getUser();
-
-        Post newPost = postService.addPost(postRequestDto, user);
-
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(PostResponseDto.from(newPost));
+        PostResponseDto newPost = postService.addPost(postRequestDto, userDetails.getUser());
+        return ResponseEntity.status(HttpStatus.CREATED).body(newPost);
     }
 
     @GetMapping
@@ -66,8 +60,7 @@ public class PostController {
             @PathVariable("id") Long id,
             @Valid @RequestBody PostRequestDto postRequestDto,
             @AuthenticationPrincipal UserDetailsImpl userDetails) {
-        Post updatedPost = postService.updatePostById(id, postRequestDto, userDetails.getUser());
-        return ResponseEntity.ok(PostResponseDto.from(updatedPost));
+        return ResponseEntity.ok(postService.updatePostById(id, postRequestDto, userDetails.getUser()));
     }
 
     @PostMapping("/{id}/like")

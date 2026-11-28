@@ -52,7 +52,7 @@ public class PostService {
     }
 
     @Transactional
-    public Post addPost(PostRequestDto requestDto, User user) {
+    public PostResponseDto addPost(PostRequestDto requestDto, User user) {
         Post post = new Post();
         post.setTitle(requestDto.getTitle());
         post.setContent(requestDto.getContent());
@@ -75,20 +75,20 @@ public class PostService {
             post.setSong(song);
         }
 
-        return postRepository.save(post);
+        return PostResponseDto.from(postRepository.save(post));
     }
 
     public Page<PostResponseDto> getAllPosts(Pageable pageable) {
-        return postRepository.findAll(pageable).map(PostResponseDto::from);
+        return postRepository.findByDeletedAtIsNull(pageable).map(PostResponseDto::from);
     }
 
     public Page<PostResponseDto> getPostsByCategory(String category, Pageable pageable) {
-        return postRepository.findByCategory(category, pageable)
+        return postRepository.findByCategoryAndDeletedAtIsNull(category, pageable)
                 .map(PostResponseDto::from);
     }
 
-    public Post getPostById(Long id) {
-        return postRepository.findById(id)
+    private Post getPostById(Long id) {
+        return postRepository.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("해당 게시글이 없습니다"));
     }
 
@@ -102,19 +102,19 @@ public class PostService {
     public void deletePostById(Long id, User user) {
         Post post = getPostById(id);
         validateOwner(post, user);
-        postRepository.delete(post);
+        post.markDeleted();
     }
 
     @Transactional
-    public Post updatePostById(Long id, PostRequestDto postRequestDto, User user) {
-        Post existingPost = postRepository.findById(id)
+    public PostResponseDto updatePostById(Long id, PostRequestDto postRequestDto, User user) {
+        Post existingPost = postRepository.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("해당 게시글이 없습니다."));
 
         validateOwner(existingPost, user);
 
         existingPost.setTitle(postRequestDto.getTitle());
         existingPost.setContent(postRequestDto.getContent());
-        return postRepository.save(existingPost);
+        return PostResponseDto.from(existingPost);
     }
 
     private void validateOwner(Post post, User user) {

@@ -18,6 +18,7 @@ import com.example.mymusicopinion.repositories.PostLikeRepository;
 import com.example.mymusicopinion.repositories.PostRepository;
 import com.example.mymusicopinion.repositories.ReviewLikeRepository;
 import com.example.mymusicopinion.repositories.ReviewRepository;
+import com.example.mymusicopinion.repositories.ReviewStats;
 import com.example.mymusicopinion.repositories.SongLikeRepository;
 import com.example.mymusicopinion.repositories.SongRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,7 +27,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -129,7 +129,7 @@ class ContentInteractionServiceTests {
         when(songRepository.findById(10L)).thenReturn(Optional.of(song));
         when(songLikeRepository.existsBySongAndUser(song, user)).thenReturn(true);
         when(favoriteRepository.existsBySongAndUser(song, user)).thenReturn(false);
-        when(reviewRepository.existsBySongIdAndUserId(10L, 1L)).thenReturn(true);
+        when(reviewRepository.existsBySongIdAndUserIdAndDeletedAtIsNull(10L, 1L)).thenReturn(true);
 
         SongStatusResponseDto result = songService.getSongStatus(10L, user);
 
@@ -140,18 +140,26 @@ class ContentInteractionServiceTests {
 
     @Test
     void 리뷰_통계는_개수와_소수점_첫째자리_평균을_저장한다() {
-        Review first = review((byte) 4);
-        Review second = review((byte) 5);
-        Review third = review((byte) 5);
         when(songRepository.findById(10L)).thenReturn(Optional.of(song));
-        when(reviewRepository.findBySongId(10L, org.springframework.data.domain.Sort.unsorted()))
-                .thenReturn(List.of(first, second, third));
+        when(reviewRepository.findStatsBySongId(10L)).thenReturn(new ReviewStats(3L, 14.0 / 3));
 
         songService.updateSongStats(10L);
 
         assertThat(song.getReviewCount()).isEqualTo(3);
         assertThat(song.getAverageRating()).isEqualTo(4.7);
-        verify(songRepository).save(song);
+    }
+
+    @Test
+    void 리뷰가_모두_삭제되면_통계를_0으로_되돌린다() {
+        song.setReviewCount(2);
+        song.setAverageRating(3.5);
+        when(songRepository.findById(10L)).thenReturn(Optional.of(song));
+        when(reviewRepository.findStatsBySongId(10L)).thenReturn(new ReviewStats(0L, null));
+
+        songService.updateSongStats(10L);
+
+        assertThat(song.getReviewCount()).isZero();
+        assertThat(song.getAverageRating()).isZero();
     }
 
     @Test

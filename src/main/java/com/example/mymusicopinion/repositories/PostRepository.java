@@ -2,6 +2,8 @@ package com.example.mymusicopinion.repositories;
 
 import com.example.mymusicopinion.models.Post;
 import com.example.mymusicopinion.models.User;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -12,15 +14,19 @@ import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
 
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-
+// 삭제 표시된 게시글은 조회 메서드마다 deletedAt 조건으로 제외한다.
 public interface PostRepository extends JpaRepository<Post, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select post from Post post where post.id = :id")
+    @Query("select post from Post post where post.id = :id and post.deletedAt is null")
     Optional<Post> findByIdForUpdate(@Param("id") Long id);
 
-    Page<Post> findByCategory(String category, Pageable pageable);
+    Optional<Post> findByIdAndDeletedAtIsNull(Long id);
 
-    List<Post> findByUserOrderByCreatedAtDesc(User user);
+    boolean existsByIdAndDeletedAtIsNull(Long id);
+
+    Page<Post> findByDeletedAtIsNull(Pageable pageable);
+
+    Page<Post> findByCategoryAndDeletedAtIsNull(String category, Pageable pageable);
+
+    List<Post> findByUserAndDeletedAtIsNullOrderByCreatedAtDesc(User user);
 }

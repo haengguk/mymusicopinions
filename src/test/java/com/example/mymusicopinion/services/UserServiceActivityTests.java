@@ -200,7 +200,7 @@ class UserServiceActivityTests {
         review.setSong(song);
         review.setRating((byte) 4);
         review.setComment("좋은 곡");
-        when(reviewRepository.findByUserOrderByCreatedAtDesc(user)).thenReturn(List.of(review));
+        when(reviewRepository.findByUserAndDeletedAtIsNullOrderByCreatedAtDesc(user)).thenReturn(List.of(review));
 
         List<ReviewResponseDto> result = userService.getMyReviews(user);
 
@@ -215,8 +215,8 @@ class UserServiceActivityTests {
         post.setId(30L);
         post.setUser(user);
         post.setTitle("테스트 게시글");
-        when(postRepository.findByUserOrderByCreatedAtDesc(user)).thenReturn(List.of(post));
-        when(postCommentRepository.findByPostId(30L)).thenReturn(List.of(new PostComment(), new PostComment()));
+        when(postRepository.findByUserAndDeletedAtIsNullOrderByCreatedAtDesc(user)).thenReturn(List.of(post));
+        when(postCommentRepository.findByPostIdAndDeletedAtIsNull(30L)).thenReturn(List.of(new PostComment(), new PostComment()));
 
         List<BoardResponseDto> result = userService.getMyPosts(user);
 

@@ -2,6 +2,8 @@ package com.example.mymusicopinion.services;
 
 import com.example.mymusicopinion.dto.PostCommentRequestDto;
 import com.example.mymusicopinion.dto.PostRequestDto;
+import com.example.mymusicopinion.dto.PostResponseDto;
+import com.example.mymusicopinion.dto.ReviewResponseDto;
 import com.example.mymusicopinion.dto.ReviewUpdateRequestDto;
 import com.example.mymusicopinion.exceptions.BadRequestException;
 import com.example.mymusicopinion.exceptions.ForbiddenException;
@@ -75,23 +77,25 @@ class OwnershipAuthorizationTests {
         User owner = user(1L);
         User other = user(2L);
         Post post = post(10L, owner);
-        when(postRepository.findById(10L)).thenReturn(Optional.of(post));
+        when(postRepository.findByIdAndDeletedAtIsNull(10L)).thenReturn(Optional.of(post));
 
-        assertThatThrownBy(() -> postService.updatePostById(10L, new PostRequestDto(), other))
+        PostRequestDto request = new PostRequestDto();
+        request.setTitle("바꾸려는 제목");
+        assertThatThrownBy(() -> postService.updatePostById(10L, request, other))
                 .isInstanceOf(ForbiddenException.class);
 
-        verify(postRepository, never()).save(any(Post.class));
+        assertThat(post.getTitle()).isNull();
     }
 
     @Test
     void 작성자는_게시글을_삭제할_수_있다() {
         User owner = user(1L);
         Post post = post(10L, owner);
-        when(postRepository.findById(10L)).thenReturn(Optional.of(post));
+        when(postRepository.findByIdAndDeletedAtIsNull(10L)).thenReturn(Optional.of(post));
 
         postService.deletePostById(10L, owner);
 
-        verify(postRepository).delete(post);
+        assertThat(post.getDeletedAt()).isNotNull();
     }
 
     @Test
@@ -99,12 +103,12 @@ class OwnershipAuthorizationTests {
         User owner = user(1L);
         User other = user(2L);
         Review review = review(20L, owner);
-        when(reviewRepository.findById(20L)).thenReturn(Optional.of(review));
+        when(reviewRepository.findByIdAndDeletedAtIsNull(20L)).thenReturn(Optional.of(review));
 
         assertThatThrownBy(() -> reviewService.deleteReview(20L, other))
                 .isInstanceOf(ForbiddenException.class);
 
-        verify(reviewRepository, never()).delete(any(Review.class));
+        assertThat(review.getDeletedAt()).isNull();
     }
 
     @Test
@@ -114,12 +118,12 @@ class OwnershipAuthorizationTests {
         ReviewUpdateRequestDto request = new ReviewUpdateRequestDto();
         request.setRating(4);
         request.setComment("수정한 리뷰");
-        when(reviewRepository.findById(20L)).thenReturn(Optional.of(review));
-        when(reviewRepository.save(review)).thenReturn(review);
+        when(reviewRepository.findByIdAndDeletedAtIsNull(20L)).thenReturn(Optional.of(review));
 
-        reviewService.updateReview(20L, request, owner);
+        ReviewResponseDto result = reviewService.updateReview(20L, request, owner);
 
-        verify(reviewRepository).save(review);
+        assertThat(result.getRating()).isEqualTo((byte) 4);
+        assertThat(result.getComment()).isEqualTo("수정한 리뷰");
         verify(songService).updateSongStats(30L);
     }
 
@@ -129,13 +133,13 @@ class OwnershipAuthorizationTests {
         User other = user(2L);
         Post post = post(10L, owner);
         PostComment comment = comment(40L, post, owner);
-        when(postRepository.existsById(10L)).thenReturn(true);
-        when(postCommentRepository.findById(40L)).thenReturn(Optional.of(comment));
+        when(postRepository.existsByIdAndDeletedAtIsNull(10L)).thenReturn(true);
+        when(postCommentRepository.findByIdAndDeletedAtIsNull(40L)).thenReturn(Optional.of(comment));
 
         assertThatThrownBy(() -> postCommentService.deleteComment(10L, 40L, other))
                 .isInstanceOf(ForbiddenException.class);
 
-        verify(postCommentRepository, never()).deleteById(40L);
+        assertThat(comment.getDeletedAt()).isNull();
     }
 
     @Test
@@ -145,12 +149,12 @@ class OwnershipAuthorizationTests {
         PostComment comment = comment(40L, post, owner);
         PostCommentRequestDto request = new PostCommentRequestDto();
         request.setComment("수정한 댓글");
-        when(postCommentRepository.findById(40L)).thenReturn(Optional.of(comment));
-        when(postCommentRepository.save(comment)).thenReturn(comment);
+        when(postRepository.existsByIdAndDeletedAtIsNull(10L)).thenReturn(true);
+        when(postCommentRepository.findByIdAndDeletedAtIsNull(40L)).thenReturn(Optional.of(comment));
 
         postCommentService.updateComment(10L, 40L, request, owner);
 
-        verify(postCommentRepository).save(comment);
+        assertThat(comment.getComment()).isEqualTo("수정한 댓글");
     }
 
     @Test
@@ -160,14 +164,12 @@ class OwnershipAuthorizationTests {
         PostRequestDto request = new PostRequestDto();
         request.setTitle("수정한 제목");
         request.setContent("수정한 내용");
-        when(postRepository.findById(10L)).thenReturn(Optional.of(post));
-        when(postRepository.save(post)).thenReturn(post);
+        when(postRepository.findByIdAndDeletedAtIsNull(10L)).thenReturn(Optional.of(post));
 
-        Post result = postService.updatePostById(10L, request, owner);
+        PostResponseDto result = postService.updatePostById(10L, request, owner);
 
         assertThat(result.getTitle()).isEqualTo("수정한 제목");
         assertThat(result.getContent()).isEqualTo("수정한 내용");
-        verify(postRepository).save(post);
     }
 
     @Test
@@ -175,23 +177,23 @@ class OwnershipAuthorizationTests {
         User owner = user(1L);
         User other = user(2L);
         Post post = post(10L, owner);
-        when(postRepository.findById(10L)).thenReturn(Optional.of(post));
+        when(postRepository.findByIdAndDeletedAtIsNull(10L)).thenReturn(Optional.of(post));
 
         assertThatThrownBy(() -> postService.deletePostById(10L, other))
                 .isInstanceOf(ForbiddenException.class);
 
-        verify(postRepository, never()).delete(any(Post.class));
+        assertThat(post.getDeletedAt()).isNull();
     }
 
     @Test
     void 작성자는_리뷰를_삭제하고_곡_통계를_갱신한다() {
         User owner = user(1L);
         Review review = review(20L, owner);
-        when(reviewRepository.findById(20L)).thenReturn(Optional.of(review));
+        when(reviewRepository.findByIdAndDeletedAtIsNull(20L)).thenReturn(Optional.of(review));
 
         reviewService.deleteReview(20L, owner);
 
-        verify(reviewRepository).delete(review);
+        assertThat(review.getDeletedAt()).isNotNull();
         verify(songService).updateSongStats(30L);
     }
 
@@ -200,12 +202,14 @@ class OwnershipAuthorizationTests {
         User owner = user(1L);
         User other = user(2L);
         Review review = review(20L, owner);
-        when(reviewRepository.findById(20L)).thenReturn(Optional.of(review));
+        when(reviewRepository.findByIdAndDeletedAtIsNull(20L)).thenReturn(Optional.of(review));
 
-        assertThatThrownBy(() -> reviewService.updateReview(20L, new ReviewUpdateRequestDto(), other))
+        ReviewUpdateRequestDto request = new ReviewUpdateRequestDto();
+        request.setRating(1);
+        assertThatThrownBy(() -> reviewService.updateReview(20L, request, other))
                 .isInstanceOf(ForbiddenException.class);
 
-        verify(reviewRepository, never()).save(any(Review.class));
+        assertThat(review.getRating()).isZero();
         verify(songService, never()).updateSongStats(any(Long.class));
     }
 
@@ -215,13 +219,13 @@ class OwnershipAuthorizationTests {
         Post post = post(10L, owner);
         post.setCommentCount(2);
         PostComment comment = comment(40L, post, owner);
-        when(postRepository.existsById(10L)).thenReturn(true);
-        when(postCommentRepository.findById(40L)).thenReturn(Optional.of(comment));
+        when(postRepository.existsByIdAndDeletedAtIsNull(10L)).thenReturn(true);
+        when(postCommentRepository.findByIdAndDeletedAtIsNull(40L)).thenReturn(Optional.of(comment));
 
         postCommentService.deleteComment(10L, 40L, owner);
 
         assertThat(post.getCommentCount()).isEqualTo(1);
-        verify(postCommentRepository).deleteById(40L);
+        assertThat(comment.getDeletedAt()).isNotNull();
     }
 
     @Test
@@ -229,13 +233,15 @@ class OwnershipAuthorizationTests {
         User owner = user(1L);
         Post post = post(10L, owner);
         PostComment comment = comment(40L, post, owner);
-        when(postCommentRepository.findById(40L)).thenReturn(Optional.of(comment));
+        PostCommentRequestDto request = new PostCommentRequestDto();
+        request.setComment("다른 글에서 고친 댓글");
+        when(postRepository.existsByIdAndDeletedAtIsNull(99L)).thenReturn(true);
+        when(postCommentRepository.findByIdAndDeletedAtIsNull(40L)).thenReturn(Optional.of(comment));
 
-        assertThatThrownBy(() -> postCommentService.updateComment(
-                99L, 40L, new PostCommentRequestDto(), owner))
+        assertThatThrownBy(() -> postCommentService.updateComment(99L, 40L, request, owner))
                 .isInstanceOf(BadRequestException.class);
 
-        verify(postCommentRepository, never()).save(any(PostComment.class));
+        assertThat(comment.getComment()).isNull();
     }
 
     private User user(Long id) {

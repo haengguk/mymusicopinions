@@ -40,10 +40,10 @@ public class ReviewService {
     }
 
     @Transactional
-    public Review addReview(ReviewRequestDto reviewRequestDto, User user) {
+    public ReviewResponseDto addReview(ReviewRequestDto reviewRequestDto, User user) {
         Song song = songService.getOrCreateSong(reviewRequestDto);
 
-        if (reviewRepository.existsBySongIdAndUserId(song.getId(), user.getId())) {
+        if (reviewRepository.existsBySongIdAndUserIdAndDeletedAtIsNull(song.getId(), user.getId())) {
             throw new ConflictException(DUPLICATE_REVIEW_MESSAGE);
         }
 
@@ -61,7 +61,7 @@ public class ReviewService {
             throw new ConflictException(DUPLICATE_REVIEW_MESSAGE);
         }
         songService.updateSongStats(song.getId());
-        return savedReview;
+        return ReviewResponseDto.from(savedReview);
     }
 
     public List<ReviewResponseDto> getReviewBySong(Long songId, String sort) {
@@ -71,15 +71,15 @@ public class ReviewService {
             sortObj = Sort.by(Sort.Direction.DESC, "likeCount");
         }
 
-        return reviewRepository.findBySongId(songId, sortObj)
+        return reviewRepository.findBySongIdAndDeletedAtIsNull(songId, sortObj)
                 .stream()
                 .map(ReviewResponseDto::from)
                 .toList();
     }
 
     @Transactional
-    public Review updateReview(Long id, ReviewUpdateRequestDto reviewRequestDto, User user) {
-        Review updateReview = reviewRepository.findById(id)
+    public ReviewResponseDto updateReview(Long id, ReviewUpdateRequestDto reviewRequestDto, User user) {
+        Review updateReview = reviewRepository.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("해당 리뷰가 없습니다"));
 
         validateOwner(updateReview, user);
@@ -87,24 +87,22 @@ public class ReviewService {
         updateReview.setComment(reviewRequestDto.getComment());
         updateReview.setRating((byte) reviewRequestDto.getRating());
 
-        Review savedReview = reviewRepository.save(updateReview);
         songService.updateSongStats(updateReview.getSong().getId());
-        return savedReview;
+        return ReviewResponseDto.from(updateReview);
     }
 
     @Transactional
     public void deleteReview(Long id, User user) {
-        Review review = reviewRepository.findById(id)
+        Review review = reviewRepository.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("해당 리뷰가 없습니다."));
         validateOwner(review, user);
-        Long songId = review.getSong().getId();
 
-        reviewRepository.delete(review);
-        songService.updateSongStats(songId);
+        review.markDeleted();
+        songService.updateSongStats(review.getSong().getId());
     }
 
     public Page<ReviewResponseDto> getReviewBySongId(Long songId, Pageable pageable) {
-        return reviewRepository.findBySongId(songId, pageable).map(ReviewResponseDto::from);
+        return reviewRepository.findBySongIdAndDeletedAtIsNull(songId, pageable).map(ReviewResponseDto::from);
     }
 
     @Transactional
@@ -125,7 +123,7 @@ public class ReviewService {
     }
 
     public Page<ReviewResponseDto> getAllReviews(Pageable pageable) {
-        return reviewRepository.findAll(pageable).map(ReviewResponseDto::from);
+        return reviewRepository.findByDeletedAtIsNull(pageable).map(ReviewResponseDto::from);
     }
 
     private void validateOwner(Review review, User user) {

@@ -118,7 +118,7 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public List<ReviewResponseDto> getMyReviews(User user) {
-        return reviewRepository.findByUserOrderByCreatedAtDesc(user).stream()
+        return reviewRepository.findByUserAndDeletedAtIsNullOrderByCreatedAtDesc(user).stream()
                 .map(ReviewResponseDto::from)
                 .collect(Collectors.toList());
     }
@@ -139,11 +139,11 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public List<BoardResponseDto> getMyPosts(User user) {
-        return postRepository.findByUserOrderByCreatedAtDesc(user).stream()
+        return postRepository.findByUserAndDeletedAtIsNullOrderByCreatedAtDesc(user).stream()
                 .map(post -> {
                     BoardResponseDto dto = BoardResponseDto
                             .from(post);
-                    dto.setCommentCount(postCommentRepository.findByPostId(post.getId()).size());
+                    dto.setCommentCount(postCommentRepository.findByPostIdAndDeletedAtIsNull(post.getId()).size());
                     return dto;
                 })
                 .collect(Collectors.toList());

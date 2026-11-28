@@ -1,7 +1,6 @@
 package com.example.mymusicopinion.controllers;
 
 import com.example.mymusicopinion.dto.PostCommentRequestDto;
-import com.example.mymusicopinion.models.PostComment;
 import com.example.mymusicopinion.services.PostCommentService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
@@ -31,9 +30,8 @@ public class PostCommentController {
             @PathVariable("postId") Long postId,
             @Valid @RequestBody PostCommentRequestDto postCommentRequestDto,
             @AuthenticationPrincipal UserDetailsImpl userDetails) {
-        PostComment postComment = postCommentService.addComment(postId, postCommentRequestDto, userDetails.getUser());
-
-        return ResponseEntity.status(HttpStatus.CREATED).body(PostCommentResponseDto.from(postComment));
+        PostCommentResponseDto postComment = postCommentService.addComment(postId, postCommentRequestDto, userDetails.getUser());
+        return ResponseEntity.status(HttpStatus.CREATED).body(postComment);
     }
 
     @PostMapping("/{commentId}/like")
@@ -60,10 +58,9 @@ public class PostCommentController {
             @Valid @RequestBody PostCommentRequestDto postCommentRequestDto,
             @AuthenticationPrincipal UserDetailsImpl userDetails) {
 
-        PostComment updatedComment = postCommentService
+        PostCommentResponseDto updatedComment = postCommentService
                 .updateComment(postId, commentId, postCommentRequestDto, userDetails.getUser());
-
-        return ResponseEntity.ok(PostCommentResponseDto.from(updatedComment));
+        return ResponseEntity.ok(updatedComment);
     }
 
     @DeleteMapping("/{commentId}")

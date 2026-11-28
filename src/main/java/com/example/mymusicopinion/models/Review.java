@@ -9,9 +9,7 @@ import java.time.LocalDateTime;
 @Entity
 @Getter
 @Setter
-@Table(name = "reviews", uniqueConstraints = {
-        @UniqueConstraint(columnNames = { "user_id", "song_id" })
-})
+@Table(name = "reviews")
 public class Review {
 
     @Id
@@ -33,4 +31,10 @@ public class Review {
 
     @Column(nullable = false)
     private int likeCount = 0;
+
+    private LocalDateTime deletedAt;
+
+    public void markDeleted() {
+        this.deletedAt = LocalDateTime.now();
+    }
 }

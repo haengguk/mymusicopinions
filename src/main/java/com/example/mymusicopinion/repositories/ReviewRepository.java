@@ -15,18 +15,28 @@ import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
 
+// 삭제 표시된 리뷰는 조회 메서드마다 deletedAt 조건으로 제외한다.
 public interface ReviewRepository extends JpaRepository<Review, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select review from Review review where review.id = :id")
+    @Query("select review from Review review where review.id = :id and review.deletedAt is null")
     Optional<Review> findByIdForUpdate(@Param("id") Long id);
 
-    Page<Review> findBySongId(Long songId, Pageable pageable);
+    Optional<Review> findByIdAndDeletedAtIsNull(Long id);
 
-    @Query("SELECT r FROM Review r WHERE r.song.id = :songId")
-    List<Review> findBySongId(@Param("songId") Long songId,
-            Sort sort);
+    Page<Review> findByDeletedAtIsNull(Pageable pageable);
 
-    boolean existsBySongIdAndUserId(Long songId, Long userId);
+    Page<Review> findBySongIdAndDeletedAtIsNull(Long songId, Pageable pageable);
 
-    List<Review> findByUserOrderByCreatedAtDesc(User user);
+    List<Review> findBySongIdAndDeletedAtIsNull(Long songId, Sort sort);
+
+    boolean existsBySongIdAndUserIdAndDeletedAtIsNull(Long songId, Long userId);
+
+    List<Review> findByUserAndDeletedAtIsNullOrderByCreatedAtDesc(User user);
+
+    @Query("""
+            select new com.example.mymusicopinion.repositories.ReviewStats(count(review), avg(review.rating))
+            from Review review
+            where review.song.id = :songId and review.deletedAt is null
+            """)
+    ReviewStats findStatsBySongId(@Param("songId") Long songId);
 }

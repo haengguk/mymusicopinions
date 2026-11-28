@@ -40,12 +40,12 @@ class FlywayPostgreSqlIntegrationTests {
         Integer success = jdbcTemplate.queryForObject("""
                 SELECT COUNT(*)
                 FROM flyway_schema_history
-                WHERE version IN ('1', '2') AND success = TRUE
+                WHERE version IN ('1', '2', '3') AND success = TRUE
                 """, Integer.class);
 
-        assertThat(success).isEqualTo(2);
+        assertThat(success).isEqualTo(3);
         assertThat(flyway.info().current()).isNotNull();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("2");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("3");
     }
 
     @Test
@@ -88,12 +88,26 @@ class FlywayPostgreSqlIntegrationTests {
         assertThat(uniqueConstraints).contains(
                 "users:username",
                 "songs:itunes_track_id",
-                "reviews:user_id,song_id",
                 "favorites:user_id,song_id",
                 "song_likes:user_id,song_id",
                 "review_likes:user_id,review_id",
                 "post_likes:user_id,post_id",
                 "post_comment_likes:user_id,comment_id");
+    }
+
+    @Test
+    void 삭제되지_않은_리뷰에만_사용자별_곡_유니크_인덱스가_걸린다() {
+        String indexDefinition = jdbcTemplate.queryForObject("""
+                SELECT indexdef
+                FROM pg_indexes
+                WHERE schemaname = current_schema()
+                  AND indexname = 'uk_reviews_user_song_active'
+                """, String.class);
+
+        assertThat(indexDefinition)
+                .contains("UNIQUE")
+                .contains("(user_id, song_id)")
+                .contains("WHERE (deleted_at IS NULL)");
     }
 
     private MigrationInfo findVersionOne() {

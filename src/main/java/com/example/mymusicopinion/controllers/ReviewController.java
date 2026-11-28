@@ -3,7 +3,6 @@ package com.example.mymusicopinion.controllers;
 import com.example.mymusicopinion.dto.ReviewRequestDto;
 import com.example.mymusicopinion.dto.ReviewResponseDto;
 import com.example.mymusicopinion.dto.ReviewUpdateRequestDto;
-import com.example.mymusicopinion.models.Review;
 import com.example.mymusicopinion.services.ReviewService;
 import com.example.mymusicopinion.security.UserDetailsImpl;
 import jakarta.validation.Valid;
@@ -26,12 +25,11 @@ public class ReviewController {
     }
 
     @PostMapping
-    public ResponseEntity<Review> addReview(
+    public ResponseEntity<ReviewResponseDto> addReview(
             @Valid @RequestBody ReviewRequestDto reviewRequestDto,
             @AuthenticationPrincipal UserDetailsImpl userDetails) {
 
-        Review savedReview = reviewService.addReview(reviewRequestDto, userDetails.getUser());
-
+        ReviewResponseDto savedReview = reviewService.addReview(reviewRequestDto, userDetails.getUser());
         return ResponseEntity.status(HttpStatus.CREATED).body(savedReview);
     }
 
@@ -40,8 +38,7 @@ public class ReviewController {
             @PathVariable("id") Long id,
             @Valid @RequestBody ReviewUpdateRequestDto reviewRequestDto,
             @AuthenticationPrincipal UserDetailsImpl userDetails) {
-        Review updateReview = reviewService.updateReview(id, reviewRequestDto, userDetails.getUser());
-        return ResponseEntity.ok(ReviewResponseDto.from(updateReview));
+        return ResponseEntity.ok(reviewService.updateReview(id, reviewRequestDto, userDetails.getUser()));
     }
 
     @DeleteMapping("/{id}")
