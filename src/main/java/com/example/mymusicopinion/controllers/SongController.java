@@ -1,5 +1,6 @@
 package com.example.mymusicopinion.controllers;
 
+import com.example.mymusicopinion.dto.RatingSummaryResponseDto;
 import com.example.mymusicopinion.dto.ReviewResponseDto;
 import com.example.mymusicopinion.dto.SongResponseDto;
 import com.example.mymusicopinion.dto.SongStatusResponseDto;
@@ -90,12 +91,17 @@ public class SongController {
         return ResponseEntity.ok().build();
     }
 
+    @GetMapping("/{id}/ratings")
+    public ResponseEntity<RatingSummaryResponseDto> getRatingSummary(@PathVariable("id") Long id) {
+        return ResponseEntity.ok(songService.getRatingSummary(id));
+    }
+
     @GetMapping("/{id}/status")
     public ResponseEntity<SongStatusResponseDto> getSongStatus(
             @PathVariable("id") Long id,
             @AuthenticationPrincipal AuthUser authUser) {
         if (authUser == null) {
-            return ResponseEntity.ok(new SongStatusResponseDto(false, false, false));
+            return ResponseEntity.ok(SongStatusResponseDto.anonymous());
         }
         return ResponseEntity.ok(songService.getSongStatus(id, authUser.id()));
     }

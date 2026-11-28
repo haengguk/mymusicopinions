@@ -142,13 +142,15 @@ class ContentInteractionServiceTests {
         when(songRepository.findById(10L)).thenReturn(Optional.of(song));
         when(songLikeRepository.existsBySongIdAndUserId(10L, 1L)).thenReturn(true);
         when(favoriteRepository.existsBySongIdAndUserId(10L, 1L)).thenReturn(false);
-        when(reviewRepository.existsBySongIdAndUserIdAndDeletedAtIsNull(10L, 1L)).thenReturn(true);
+        when(reviewRepository.findBySongIdAndUserIdAndDeletedAtIsNull(10L, 1L))
+                .thenReturn(Optional.of(review((byte) 4)));
 
         SongStatusResponseDto result = songService.getSongStatus(10L, user.getId());
 
         assertThat(result.isLiked()).isTrue();
         assertThat(result.isFavorited()).isFalse();
         assertThat(result.isReviewed()).isTrue();
+        assertThat(result.getMyReview().getRating()).isEqualTo((byte) 4);
     }
 
     @Test

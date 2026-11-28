@@ -1,0 +1,193 @@
+package com.example.mymusicopinion.controllers;
+
+import com.example.mymusicopinion.config.JwtUtil;
+import com.example.mymusicopinion.models.User;
+import com.example.mymusicopinion.repositories.UserRepository;
+import com.example.mymusicopinion.services.MusicSearchService;
+import com.example.mymusicopinion.support.ItunesLookupStub;
+import com.example.mymusicopinion.support.PostgreSqlIntegrationTest;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+import java.util.concurrent.atomic.AtomicLong;
+
+import static org.hamcrest.Matchers.nullValue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@PostgreSqlIntegrationTest
+class SongDetailApiIntegrationTests {
+
+    private static final AtomicLong SEQUENCE = new AtomicLong(System.nanoTime());
+
+    @Autowired
+    private MockMvc mockMvc;
+    @Autowired
+    private ObjectMapper objectMapper;
+    @Autowired
+    private JwtUtil jwtUtil;
+    @Autowired
+    private UserRepository userRepository;
+
+    @MockitoBean
+    private MusicSearchService musicSearchService;
+
+    private String firstToken;
+    private String secondToken;
+    private String thirdToken;
+
+    @BeforeEach
+    void setUp() {
+        ItunesLookupStub.stubAnyTrack(musicSearchService);
+        firstToken = newUserToken();
+        secondToken = newUserToken();
+        thirdToken = newUserToken();
+    }
+
+    @Test
+    void 리뷰가_없는_곡은_모든_평점이_0이다() throws Exception {
+        long reviewId = createReview(firstToken, SEQUENCE.incrementAndGet(), 4);
+        long songId = songIdOf(firstToken, reviewId);
+        authorized(delete("/api/reviews/" + reviewId), firstToken, null)
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/songs/" + songId + "/ratings"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.reviewCount").value(0))
+                .andExpect(jsonPath("$.averageRating").value(0.0))
+                .andExpect(jsonPath("$.counts.1").value(0))
+                .andExpect(jsonPath("$.counts.2").value(0))
+                .andExpect(jsonPath("$.counts.3").value(0))
+                .andExpect(jsonPath("$.counts.4").value(0))
+                .andExpect(jsonPath("$.counts.5").value(0));
+    }
+
+    @Test
+    void 평점_분포와_평균을_계산한다() throws Exception {
+        long trackId = SEQUENCE.incrementAndGet();
+        long firstReviewId = createReview(firstToken, trackId, 3);
+        createReview(secondToken, trackId, 5);
+        createReview(thirdToken, trackId, 5);
+        long songId = songIdOf(firstToken, firstReviewId);
+
+        mockMvc.perform(get("/api/songs/" + songId + "/ratings"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.songId").value(songId))
+                .andExpect(jsonPath("$.reviewCount").value(3))
+                .andExpect(jsonPath("$.averageRating").value(4.3))
+                .andExpect(jsonPath("$.counts.1").value(0))
+                .andExpect(jsonPath("$.counts.2").value(0))
+                .andExpect(jsonPath("$.counts.3").value(1))
+                .andExpect(jsonPath("$.counts.4").value(0))
+                .andExpect(jsonPath("$.counts.5").value(2));
+    }
+
+    @Test
+    void 삭제한_리뷰는_분포와_평균에서_빠진다() throws Exception {
+        long trackId = SEQUENCE.incrementAndGet();
+        long firstReviewId = createReview(firstToken, trackId, 3);
+        createReview(secondToken, trackId, 5);
+        long songId = songIdOf(firstToken, firstReviewId);
+
+        authorized(delete("/api/reviews/" + firstReviewId), firstToken, null)
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/songs/" + songId + "/ratings"))
+                .andExpect(jsonPath("$.reviewCount").value(1))
+                .andExpect(jsonPath("$.averageRating").value(5.0))
+                .andExpect(jsonPath("$.counts.3").value(0))
+                .andExpect(jsonPath("$.counts.5").value(1));
+    }
+
+    @Test
+    void 없는_곡의_평점_분포는_404이다() throws Exception {
+        mockMvc.perform(get("/api/songs/" + Long.MAX_VALUE + "/ratings"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+    }
+
+    @Test
+    void 곡_상태에_내_리뷰가_포함된다() throws Exception {
+        long reviewId = createReview(firstToken, SEQUENCE.incrementAndGet(), 4);
+        long songId = songIdOf(firstToken, reviewId);
+
+        authorized(get("/api/songs/" + songId + "/status"), firstToken, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.reviewed").value(true))
+                .andExpect(jsonPath("$.myReview.id").value(reviewId))
+                .andExpect(jsonPath("$.myReview.rating").value(4));
+
+        authorized(delete("/api/reviews/" + reviewId), firstToken, null)
+                .andExpect(status().isNoContent());
+
+        authorized(get("/api/songs/" + songId + "/status"), firstToken, null)
+                .andExpect(jsonPath("$.reviewed").value(false))
+                .andExpect(jsonPath("$.myReview").value(nullValue()));
+    }
+
+    @Test
+    void 비로그인_곡_상태에는_내_리뷰가_없다() throws Exception {
+        long songId = songIdOf(firstToken, createReview(firstToken, SEQUENCE.incrementAndGet(), 4));
+
+        mockMvc.perform(get("/api/songs/" + songId + "/status"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.reviewed").value(false))
+                .andExpect(jsonPath("$.myReview").value(nullValue()));
+    }
+
+    @Test
+    void 다른_사용자의_리뷰는_내_리뷰로_나오지_않는다() throws Exception {
+        long songId = songIdOf(firstToken, createReview(firstToken, SEQUENCE.incrementAndGet(), 4));
+
+        authorized(get("/api/songs/" + songId + "/status"), secondToken, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.reviewed").value(false))
+                .andExpect(jsonPath("$.myReview").value(nullValue()));
+    }
+
+    private String newUserToken() {
+        User user = userRepository.save(new User("song-detail-" + SEQUENCE.incrementAndGet(), "encoded"));
+        return jwtUtil.createJwtToken(user.getId());
+    }
+
+    private long createReview(String token, long itunesTrackId, int rating) throws Exception {
+        JsonNode body = json(authorized(post("/api/reviews"), token, """
+                {"itunesTrackId":%d,"title":"Test Song","artist":"Test Artist","rating":%d,"comment":"감상"}
+                """.formatted(itunesTrackId, rating))
+                .andExpect(status().isCreated()));
+        return body.get("id").asLong();
+    }
+
+    private long songIdOf(String token, long reviewId) throws Exception {
+        JsonNode reviews = json(authorized(get("/api/users/me/reviews"), token, null));
+        for (JsonNode review : reviews) {
+            if (review.get("id").asLong() == reviewId) {
+                return review.get("songId").asLong();
+            }
+        }
+        throw new IllegalStateException("작성한 리뷰를 찾지 못했습니다.");
+    }
+
+    private ResultActions authorized(MockHttpServletRequestBuilder request, String token, String body) throws Exception {
+        request.header("Authorization", "Bearer " + token);
+        if (body != null) {
+            request.contentType(MediaType.APPLICATION_JSON).content(body);
+        }
+        return mockMvc.perform(request);
+    }
+
+    private JsonNode json(ResultActions result) throws Exception {
+        return objectMapper.readTree(result.andReturn().getResponse().getContentAsString());
+    }
+}

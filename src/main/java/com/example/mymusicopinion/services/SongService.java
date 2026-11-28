@@ -1,5 +1,7 @@
 package com.example.mymusicopinion.services;
 
+import com.example.mymusicopinion.dto.RatingSummaryResponseDto;
+import com.example.mymusicopinion.dto.ReviewResponseDto;
 import com.example.mymusicopinion.dto.SongResponseDto;
 import com.example.mymusicopinion.dto.SongStatusResponseDto;
 import com.example.mymusicopinion.exceptions.BusinessException;
@@ -21,7 +23,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -144,8 +148,25 @@ public class SongService {
         getSongById(songId);
         boolean liked = songLikeRepository.existsBySongIdAndUserId(songId, userId);
         boolean favorited = favoriteRepository.existsBySongIdAndUserId(songId, userId);
-        boolean reviewed = reviewRepository.existsBySongIdAndUserIdAndDeletedAtIsNull(songId, userId);
-        return new SongStatusResponseDto(liked, favorited, reviewed);
+        ReviewResponseDto myReview = reviewRepository.findBySongIdAndUserIdAndDeletedAtIsNull(songId, userId)
+                .map(ReviewResponseDto::from)
+                .orElse(null);
+        return new SongStatusResponseDto(liked, favorited, myReview != null, myReview);
+    }
+
+    public RatingSummaryResponseDto getRatingSummary(Long songId) {
+        getSongById(songId);
+        Map<Integer, Long> counts = new LinkedHashMap<>();
+        for (int rating = 1; rating <= 5; rating++) {
+            counts.put(rating, 0L);
+        }
+        reviewRepository.countRatingsBySongId(songId)
+                .forEach(row -> counts.put((int) row.rating(), row.count()));
+
+        long reviewCount = counts.values().stream().mapToLong(Long::longValue).sum();
+        long ratingSum = counts.entrySet().stream().mapToLong(entry -> entry.getKey() * entry.getValue()).sum();
+        double average = reviewCount == 0 ? 0.0 : Math.round((double) ratingSum / reviewCount * 10.0) / 10.0;
+        return new RatingSummaryResponseDto(songId, reviewCount, average, counts);
     }
 
     // 리뷰 통계를 바꾸는 쓰기는 곡 행을 먼저 잠근 뒤 시작한다. 리뷰 INSERT가 곡 행에 거는 FK 락과 엇갈려 교착하는 것을 막는다.

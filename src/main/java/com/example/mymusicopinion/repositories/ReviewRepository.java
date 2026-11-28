@@ -35,6 +35,9 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     boolean existsBySongIdAndUserIdAndDeletedAtIsNull(Long songId, Long userId);
 
     @EntityGraph(attributePaths = {"user", "song"})
+    Optional<Review> findBySongIdAndUserIdAndDeletedAtIsNull(Long songId, Long userId);
+
+    @EntityGraph(attributePaths = {"user", "song"})
     List<Review> findByUserIdAndDeletedAtIsNullOrderByCreatedAtDesc(Long userId);
 
     @Query("""
@@ -43,4 +46,12 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
             where review.song.id = :songId and review.deletedAt is null
             """)
     ReviewStats findStatsBySongId(@Param("songId") Long songId);
+
+    @Query("""
+            select new com.example.mymusicopinion.repositories.RatingCount(review.rating, count(review))
+            from Review review
+            where review.song.id = :songId and review.deletedAt is null
+            group by review.rating
+            """)
+    List<RatingCount> countRatingsBySongId(@Param("songId") Long songId);
 }
