@@ -47,8 +47,9 @@ public class SongController {
     @GetMapping("/{id}/reviews")
     public Page<ReviewResponseDto> getReviewBySongPaged(
             @PathVariable("id") Long songId,
-            @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        return reviewService.getReviewBySongId(songId, pageable);
+            @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
+            @AuthenticationPrincipal AuthUser authUser) {
+        return reviewService.getReviewBySongId(songId, pageable, authUser == null ? null : authUser.id());
     }
 
     @GetMapping("/search")

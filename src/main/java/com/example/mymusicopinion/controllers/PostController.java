@@ -35,17 +35,21 @@ public class PostController {
     @GetMapping
     public Page<PostResponseDto> getPagedPosts(
             @RequestParam(required = false) PostCategory category,
-            @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+            @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
+            @AuthenticationPrincipal AuthUser authUser) {
 
+        Long viewerId = viewerId(authUser);
         if (category != null) {
-            return postService.getPostsByCategory(category, pageable);
+            return postService.getPostsByCategory(category, pageable, viewerId);
         }
-        return postService.getAllPosts(pageable);
+        return postService.getAllPosts(pageable, viewerId);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<PostResponseDto> getPostById(@PathVariable("id") Long id) {
-        return ResponseEntity.ok(postService.getPostResponseDtoById(id));
+    public ResponseEntity<PostResponseDto> getPostById(
+            @PathVariable("id") Long id,
+            @AuthenticationPrincipal AuthUser authUser) {
+        return ResponseEntity.ok(postService.getPostResponseDtoById(id, viewerId(authUser)));
     }
 
     @DeleteMapping("/{id}")
@@ -72,4 +76,7 @@ public class PostController {
         return ResponseEntity.ok().build();
     }
 
+    private Long viewerId(AuthUser authUser) {
+        return authUser == null ? null : authUser.id();
+    }
 }

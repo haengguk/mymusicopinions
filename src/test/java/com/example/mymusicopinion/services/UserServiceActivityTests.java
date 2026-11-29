@@ -18,6 +18,7 @@ import com.example.mymusicopinion.models.SongLike;
 import com.example.mymusicopinion.models.User;
 import com.example.mymusicopinion.repositories.FavoriteRepository;
 import com.example.mymusicopinion.repositories.PostRepository;
+import com.example.mymusicopinion.repositories.ReviewLikeRepository;
 import com.example.mymusicopinion.repositories.ReviewRepository;
 import com.example.mymusicopinion.repositories.SongLikeRepository;
 import com.example.mymusicopinion.repositories.UserRepository;
@@ -52,6 +53,8 @@ class UserServiceActivityTests {
     private JwtUtil jwtUtil;
     @Mock
     private ReviewRepository reviewRepository;
+    @Mock
+    private ReviewLikeRepository reviewLikeRepository;
     @Mock
     private PostRepository postRepository;
     @Mock

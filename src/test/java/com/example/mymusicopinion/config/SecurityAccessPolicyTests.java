@@ -81,7 +81,7 @@ class SecurityAccessPolicyTests {
 
     @Test
     void 비로그인_사용자도_리뷰를_조회할_수_있다() throws Exception {
-        when(reviewService.getAllReviews(any())).thenReturn(Page.empty());
+        when(reviewService.getAllReviews(any(), any())).thenReturn(Page.empty());
 
         mockMvc.perform(get("/api/reviews"))
                 .andExpect(status().isOk());

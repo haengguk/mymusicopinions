@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,6 +23,9 @@ public interface ReviewLikeRepository extends JpaRepository<ReviewLike, Long> {
 
     @Query("select l.review.id from ReviewLike l where l.user.id = :userId order by l.review.id")
     List<Long> findReviewIdsByUserId(@Param("userId") Long userId);
+
+    @Query("select l.review.id from ReviewLike l where l.user.id = :userId and l.review.id in :reviewIds")
+    List<Long> findLikedReviewIds(@Param("userId") Long userId, @Param("reviewIds") Collection<Long> reviewIds);
 
     @Modifying(flushAutomatically = true)
     @Query("delete from ReviewLike l where l.user.id = :userId")

@@ -154,24 +154,30 @@ class QueryCountIntegrationTests {
 
     @Test
     void 전체_리뷰_목록은_작성자와_곡을_함께_조회한다() {
-        assertQueryCount(2, () -> reviewService.getAllReviews(PAGE));
+        // 목록 쿼리 2회 + 로그인 사용자의 좋아요 여부 1회, 비로그인은 추가 쿼리 없음
+        assertQueryCount(3, () -> reviewService.getAllReviews(PAGE, viewer.getId()));
+        assertQueryCount(2, () -> reviewService.getAllReviews(PAGE, null));
     }
 
     @Test
     void 곡별_리뷰_목록은_작성자와_곡을_함께_조회한다() {
-        assertQueryCount(2, () -> reviewService.getReviewBySongId(firstSong.getId(), PAGE));
-        assertQueryCount(1, () -> reviewService.getReviewBySong(firstSong.getId(), "likes"));
+        assertQueryCount(3, () -> reviewService.getReviewBySongId(firstSong.getId(), PAGE, viewer.getId()));
+        assertQueryCount(2, () -> reviewService.getReviewBySongId(firstSong.getId(), PAGE, null));
+        assertQueryCount(2, () -> reviewService.getReviewBySong(firstSong.getId(), "likes", viewer.getId()));
+        assertQueryCount(1, () -> reviewService.getReviewBySong(firstSong.getId(), "likes", null));
     }
 
     @Test
     void 내_리뷰_목록은_작성자와_곡을_함께_조회한다() {
-        assertQueryCount(1, () -> userService.getMyReviews(viewer.getId()));
+        // 리뷰 목록 1회 + 좋아요 여부 1회
+        assertQueryCount(2, () -> userService.getMyReviews(viewer.getId()));
     }
 
     @Test
     void 게시글_목록은_작성자와_곡을_함께_조회한다() {
-        assertQueryCount(2, () -> postService.getAllPosts(PAGE));
-        assertQueryCount(2, () -> postService.getPostsByCategory(PostCategory.RECOMMEND, PAGE));
+        assertQueryCount(3, () -> postService.getAllPosts(PAGE, viewer.getId()));
+        assertQueryCount(2, () -> postService.getAllPosts(PAGE, null));
+        assertQueryCount(3, () -> postService.getPostsByCategory(PostCategory.RECOMMEND, PAGE, viewer.getId()));
     }
 
     @Test
@@ -181,8 +187,9 @@ class QueryCountIntegrationTests {
 
     @Test
     void 댓글_목록은_작성자를_함께_조회한다() {
-        // 게시글 존재 확인 1회 + 댓글 본문 + count
-        assertQueryCount(3, () -> postCommentService.getCommentsByPostId(post.getId(), PAGE));
+        // 게시글 존재 확인 1회 + 댓글 본문 + count, 로그인 사용자는 좋아요 여부 1회 추가
+        assertQueryCount(4, () -> postCommentService.getCommentsByPostId(post.getId(), PAGE, viewer.getId()));
+        assertQueryCount(3, () -> postCommentService.getCommentsByPostId(post.getId(), PAGE, null));
     }
 
     @Test

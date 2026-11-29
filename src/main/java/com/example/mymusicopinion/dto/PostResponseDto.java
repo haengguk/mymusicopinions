@@ -20,12 +20,19 @@ public class PostResponseDto {
     private String username;
     private int commentCount;
     private int likeCount;
+    private boolean liked;
 
     // 연결된 곡 정보
     private Long songId;
     private String songTitle;
     private String songArtist;
     private String songImageUrl;
+
+    public static PostResponseDto from(Post post, boolean liked) {
+        PostResponseDto dto = from(post);
+        dto.setLiked(liked);
+        return dto;
+    }
 
     public static PostResponseDto from(Post post) {
         PostResponseDto dto = new PostResponseDto();

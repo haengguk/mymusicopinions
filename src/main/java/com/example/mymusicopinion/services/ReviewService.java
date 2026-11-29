@@ -21,8 +21,11 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional(readOnly = true)
@@ -78,16 +81,17 @@ public class ReviewService {
         return ReviewResponseDto.from(savedReview);
     }
 
-    public List<ReviewResponseDto> getReviewBySong(Long songId, String sort) {
+    public List<ReviewResponseDto> getReviewBySong(Long songId, String sort, Long viewerId) {
         Sort sortObj = Sort.by(Sort.Direction.DESC, "createdAt");
 
         if ("likes".equals(sort)) {
             sortObj = Sort.by(Sort.Direction.DESC, "likeCount");
         }
 
-        return reviewRepository.findBySongIdAndDeletedAtIsNull(songId, sortObj)
-                .stream()
-                .map(ReviewResponseDto::from)
+        List<Review> reviews = reviewRepository.findBySongIdAndDeletedAtIsNull(songId, sortObj);
+        Set<Long> likedIds = findLikedReviewIds(viewerId, reviews);
+        return reviews.stream()
+                .map(review -> ReviewResponseDto.from(review, likedIds.contains(review.getId())))
                 .toList();
     }
 
@@ -100,7 +104,7 @@ public class ReviewService {
         updateReview.update((byte) reviewRequestDto.getRating(), reviewRequestDto.getComment());
 
         songService.updateSongStats(updateReview.getSong().getId());
-        return ReviewResponseDto.from(updateReview);
+        return ReviewResponseDto.from(updateReview, findLikedReviewIds(userId, List.of(updateReview)).contains(id));
     }
 
     @Transactional
@@ -112,8 +116,8 @@ public class ReviewService {
         songService.updateSongStats(review.getSong().getId());
     }
 
-    public Page<ReviewResponseDto> getReviewBySongId(Long songId, Pageable pageable) {
-        return reviewRepository.findBySongIdAndDeletedAtIsNull(songId, pageable).map(ReviewResponseDto::from);
+    public Page<ReviewResponseDto> getReviewBySongId(Long songId, Pageable pageable, Long viewerId) {
+        return withLiked(reviewRepository.findBySongIdAndDeletedAtIsNull(songId, pageable), viewerId);
     }
 
     @Transactional
@@ -134,8 +138,22 @@ public class ReviewService {
         }
     }
 
-    public Page<ReviewResponseDto> getAllReviews(Pageable pageable) {
-        return reviewRepository.findByDeletedAtIsNull(pageable).map(ReviewResponseDto::from);
+    public Page<ReviewResponseDto> getAllReviews(Pageable pageable, Long viewerId) {
+        return withLiked(reviewRepository.findByDeletedAtIsNull(pageable), viewerId);
+    }
+
+    private Page<ReviewResponseDto> withLiked(Page<Review> page, Long viewerId) {
+        Set<Long> likedIds = findLikedReviewIds(viewerId, page.getContent());
+        return page.map(review -> ReviewResponseDto.from(review, likedIds.contains(review.getId())));
+    }
+
+    // 비로그인이거나 목록이 비면 조회하지 않고, 그 외에는 목록 전체를 한 번의 쿼리로 확인한다.
+    private Set<Long> findLikedReviewIds(Long viewerId, Collection<Review> reviews) {
+        if (viewerId == null || reviews.isEmpty()) {
+            return Set.of();
+        }
+        List<Long> reviewIds = reviews.stream().map(Review::getId).toList();
+        return reviewLikeRepository.findLikedReviewIds(viewerId, reviewIds).stream().collect(Collectors.toSet());
     }
 
     // 곡을 먼저 잠근 뒤 리뷰를 다시 읽어, 락을 기다리는 사이 삭제된 리뷰를 걸러낸다.

@@ -46,8 +46,10 @@ public class PostCommentController {
     @GetMapping
     public ResponseEntity<Page<PostCommentResponseDto>> getPagedPostComments(
             @PathVariable("postId") Long postId,
-            @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.ASC) Pageable pageable) {
-        Page<PostCommentResponseDto> page = postCommentService.getCommentsByPostId(postId, pageable);
+            @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.ASC) Pageable pageable,
+            @AuthenticationPrincipal AuthUser authUser) {
+        Long viewerId = authUser == null ? null : authUser.id();
+        Page<PostCommentResponseDto> page = postCommentService.getCommentsByPostId(postId, pageable, viewerId);
         return ResponseEntity.ok(page);
     }
 

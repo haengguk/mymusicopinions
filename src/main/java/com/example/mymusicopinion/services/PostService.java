@@ -20,7 +20,11 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional(readOnly = true)
@@ -89,13 +93,26 @@ public class PostService {
         return PostResponseDto.from(postRepository.save(post));
     }
 
-    public Page<PostResponseDto> getAllPosts(Pageable pageable) {
-        return postRepository.findByDeletedAtIsNull(pageable).map(PostResponseDto::from);
+    public Page<PostResponseDto> getAllPosts(Pageable pageable, Long viewerId) {
+        return withLiked(postRepository.findByDeletedAtIsNull(pageable), viewerId);
     }
 
-    public Page<PostResponseDto> getPostsByCategory(PostCategory category, Pageable pageable) {
-        return postRepository.findByCategoryAndDeletedAtIsNull(category, pageable)
-                .map(PostResponseDto::from);
+    public Page<PostResponseDto> getPostsByCategory(PostCategory category, Pageable pageable, Long viewerId) {
+        return withLiked(postRepository.findByCategoryAndDeletedAtIsNull(category, pageable), viewerId);
+    }
+
+    private Page<PostResponseDto> withLiked(Page<Post> page, Long viewerId) {
+        Set<Long> likedIds = findLikedPostIds(viewerId, page.getContent());
+        return page.map(post -> PostResponseDto.from(post, likedIds.contains(post.getId())));
+    }
+
+    // 비로그인이거나 목록이 비면 조회하지 않고, 그 외에는 목록 전체를 한 번의 쿼리로 확인한다.
+    private Set<Long> findLikedPostIds(Long viewerId, Collection<Post> posts) {
+        if (viewerId == null || posts.isEmpty()) {
+            return Set.of();
+        }
+        List<Long> postIds = posts.stream().map(Post::getId).toList();
+        return postLikeRepository.findLikedPostIds(viewerId, postIds).stream().collect(Collectors.toSet());
     }
 
     private Post getPostById(Long id) {
@@ -104,9 +121,9 @@ public class PostService {
     }
 
     @Transactional(readOnly = true)
-    public PostResponseDto getPostResponseDtoById(Long id) {
+    public PostResponseDto getPostResponseDtoById(Long id, Long viewerId) {
         Post post = getPostById(id);
-        return PostResponseDto.from(post);
+        return PostResponseDto.from(post, findLikedPostIds(viewerId, List.of(post)).contains(id));
     }
 
     @Transactional
@@ -124,7 +141,7 @@ public class PostService {
         validateWriter(existingPost, userId);
 
         existingPost.update(postRequestDto.getTitle(), postRequestDto.getContent());
-        return PostResponseDto.from(existingPost);
+        return PostResponseDto.from(existingPost, findLikedPostIds(userId, List.of(existingPost)).contains(id));
     }
 
     private void validateWriter(Post post, Long userId) {

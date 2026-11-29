@@ -54,13 +54,16 @@ public class ReviewController {
     @GetMapping(params = "songId")
     public ResponseEntity<List<ReviewResponseDto>> getReviewsBySong(
             @RequestParam("songId") Long songId,
-            @RequestParam(value = "sort", required = false, defaultValue = "latest") String sort) {
-        return ResponseEntity.ok(reviewService.getReviewBySong(songId, sort));
+            @RequestParam(value = "sort", required = false, defaultValue = "latest") String sort,
+            @AuthenticationPrincipal AuthUser authUser) {
+        return ResponseEntity.ok(reviewService.getReviewBySong(songId, sort, viewerId(authUser)));
     }
 
     @GetMapping
-    public ResponseEntity<Page<ReviewResponseDto>> getReviews(@PageableDefault(size = 10) Pageable pageable) {
-        return ResponseEntity.ok(reviewService.getAllReviews(pageable));
+    public ResponseEntity<Page<ReviewResponseDto>> getReviews(
+            @PageableDefault(size = 10) Pageable pageable,
+            @AuthenticationPrincipal AuthUser authUser) {
+        return ResponseEntity.ok(reviewService.getAllReviews(pageable, viewerId(authUser)));
     }
 
     @PostMapping("/{id}/like")
@@ -69,5 +72,9 @@ public class ReviewController {
             @AuthenticationPrincipal AuthUser authUser) {
         reviewService.toggleReviewLike(id, authUser.id());
         return ResponseEntity.ok().build();
+    }
+
+    private Long viewerId(AuthUser authUser) {
+        return authUser == null ? null : authUser.id();
     }
 }

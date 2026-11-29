@@ -15,8 +15,15 @@ public class PostCommentResponseDto {
     private String content;
     private LocalDateTime createdAt;
     private int likeCount;
+    private boolean liked;
     private Long userId;
     private String username;
+
+    public static PostCommentResponseDto from(PostComment comment, boolean liked) {
+        PostCommentResponseDto dto = from(comment);
+        dto.setLiked(liked);
+        return dto;
+    }
 
     public static PostCommentResponseDto from(PostComment comment) {
         PostCommentResponseDto dto = new PostCommentResponseDto();

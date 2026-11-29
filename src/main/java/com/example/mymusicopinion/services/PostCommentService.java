@@ -17,7 +17,11 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional(readOnly = true)
@@ -73,10 +77,21 @@ public class PostCommentService {
     }
 
     public Page<PostCommentResponseDto> getCommentsByPostId(Long postId,
-            Pageable pageable) {
+            Pageable pageable, Long viewerId) {
         validatePostExists(postId);
-        return postCommentRepository.findByPostIdAndDeletedAtIsNull(postId, pageable)
-                .map(PostCommentResponseDto::from);
+        Page<PostComment> page = postCommentRepository.findByPostIdAndDeletedAtIsNull(postId, pageable);
+        Set<Long> likedIds = findLikedCommentIds(viewerId, page.getContent());
+        return page.map(comment -> PostCommentResponseDto.from(comment, likedIds.contains(comment.getId())));
+    }
+
+    // 비로그인이거나 목록이 비면 조회하지 않고, 그 외에는 목록 전체를 한 번의 쿼리로 확인한다.
+    private Set<Long> findLikedCommentIds(Long viewerId, Collection<PostComment> comments) {
+        if (viewerId == null || comments.isEmpty()) {
+            return Set.of();
+        }
+        List<Long> commentIds = comments.stream().map(PostComment::getId).toList();
+        return postCommentLikeRepository.findLikedCommentIds(viewerId, commentIds).stream()
+                .collect(Collectors.toSet());
     }
 
     @Transactional
@@ -90,7 +105,7 @@ public class PostCommentService {
 
         comment.update(postCommentRequestDto.getComment());
 
-        return PostCommentResponseDto.from(comment);
+        return PostCommentResponseDto.from(comment, findLikedCommentIds(userId, List.of(comment)).contains(commentId));
     }
 
     @Transactional

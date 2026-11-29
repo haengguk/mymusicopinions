@@ -15,6 +15,8 @@ import com.example.mymusicopinion.models.User;
 import com.example.mymusicopinion.repositories.FavoriteRepository;
 import com.example.mymusicopinion.repositories.SongLikeRepository;
 import com.example.mymusicopinion.repositories.PostRepository;
+import com.example.mymusicopinion.models.Review;
+import com.example.mymusicopinion.repositories.ReviewLikeRepository;
 import com.example.mymusicopinion.repositories.ReviewRepository;
 import com.example.mymusicopinion.repositories.UserRepository;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -23,6 +25,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -34,6 +37,7 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
     private final ReviewRepository reviewRepository;
+    private final ReviewLikeRepository reviewLikeRepository;
     private final PostRepository postRepository;
     private final FavoriteRepository favoriteRepository;
     private final SongLikeRepository songLikeRepository;
@@ -43,6 +47,7 @@ public class UserService {
             PasswordEncoder passwordEncoder,
             JwtUtil jwtUtil,
             ReviewRepository reviewRepository,
+            ReviewLikeRepository reviewLikeRepository,
             PostRepository postRepository,
             FavoriteRepository favoriteRepository,
             SongLikeRepository songLikeRepository) {
@@ -50,6 +55,7 @@ public class UserService {
         this.passwordEncoder = passwordEncoder;
         this.jwtUtil = jwtUtil;
         this.reviewRepository = reviewRepository;
+        this.reviewLikeRepository = reviewLikeRepository;
         this.postRepository = postRepository;
         this.favoriteRepository = favoriteRepository;
         this.songLikeRepository = songLikeRepository;
@@ -116,8 +122,11 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public List<ReviewResponseDto> getMyReviews(Long userId) {
-        return reviewRepository.findByUserIdAndDeletedAtIsNullOrderByCreatedAtDesc(userId).stream()
-                .map(ReviewResponseDto::from)
+        List<Review> reviews = reviewRepository.findByUserIdAndDeletedAtIsNullOrderByCreatedAtDesc(userId);
+        Set<Long> likedIds = reviews.isEmpty() ? Set.of()
+                : Set.copyOf(reviewLikeRepository.findLikedReviewIds(userId, reviews.stream().map(Review::getId).toList()));
+        return reviews.stream()
+                .map(review -> ReviewResponseDto.from(review, likedIds.contains(review.getId())))
                 .collect(Collectors.toList());
     }
 

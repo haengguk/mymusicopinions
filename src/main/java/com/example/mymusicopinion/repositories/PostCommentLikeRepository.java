@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -20,6 +21,9 @@ public interface PostCommentLikeRepository extends JpaRepository<PostCommentLike
 
     @Query("select l.postComment.id from PostCommentLike l where l.user.id = :userId order by l.postComment.id")
     List<Long> findCommentIdsByUserId(@Param("userId") Long userId);
+
+    @Query("select l.postComment.id from PostCommentLike l where l.user.id = :userId and l.postComment.id in :commentIds")
+    List<Long> findLikedCommentIds(@Param("userId") Long userId, @Param("commentIds") Collection<Long> commentIds);
 
     @Modifying(flushAutomatically = true)
     @Query("delete from PostCommentLike l where l.user.id = :userId")

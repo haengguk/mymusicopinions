@@ -18,12 +18,19 @@ public class ReviewResponseDto {
     private Long userId;
     private String username;
     private int likeCount;
+    private boolean liked;
 
     // 곡 정보
     private Long songId;
     private String songTitle;
     private String songArtist;
     private String songImageUrl;
+
+    public static ReviewResponseDto from(Review review, boolean liked) {
+        ReviewResponseDto dto = from(review);
+        dto.setLiked(liked);
+        return dto;
+    }
 
     public static ReviewResponseDto from(Review review) {
         ReviewResponseDto dto = new ReviewResponseDto();
