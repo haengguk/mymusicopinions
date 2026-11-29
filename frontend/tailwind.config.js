@@ -22,9 +22,6 @@ export default {
           star: "var(--mb-star)",
           danger: "var(--mb-danger)",
         },
-        primary: "#6366F1", // Indigo-500
-        secondary: "#A855F7", // Purple-500
-        dark: "#0F172A", // Slate-900
       }
     },
   },

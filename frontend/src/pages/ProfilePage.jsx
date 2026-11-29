@@ -167,7 +167,7 @@ export default function ProfilePage() {
     }
 
     const known = !activityLoading && !activityError
-    const count = (items) => (known ? items.length : '–')
+    const count = (items) => (known ? items.length : null)
     const stats = [
         { label: '리뷰', value: count(myReviews) },
         { label: '좋아요한 곡', value: count(likedSongs) },

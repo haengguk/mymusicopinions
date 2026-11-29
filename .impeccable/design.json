@@ -4,33 +4,33 @@
   "title": "Design System: My Music Opinion (MMO)",
   "extensions": {
     "colorMeta": {
-      "accent": { "role": "primary", "displayName": "리뷰 그린", "canonical": "#007a4d", "tonalRamp": ["#00281a", "#004029", "#006640", "#007a4d", "#2f9a6f", "#72bf9b", "#b6e0cb", "#eaf6f0"] },
-      "accent-strong": { "role": "primary", "displayName": "딥 그린", "canonical": "#006640", "tonalRamp": ["#00281a", "#004029", "#006640", "#007a4d", "#2f9a6f", "#72bf9b", "#b6e0cb", "#eaf6f0"] },
-      "accent-tint": { "role": "primary", "displayName": "그린 틴트", "canonical": "#eaf6f0", "tonalRamp": ["#00281a", "#004029", "#006640", "#007a4d", "#2f9a6f", "#72bf9b", "#b6e0cb", "#eaf6f0"] },
-      "ink": { "role": "neutral", "displayName": "잉크", "canonical": "#14181c", "tonalRamp": ["#14181c", "#2a3038", "#3f4751", "#5b6470", "#8a929c", "#d1d5db", "#e5e7eb", "#f3f4f6"] },
-      "muted": { "role": "neutral", "displayName": "슬레이트 그레이", "canonical": "#5b6470", "tonalRamp": ["#14181c", "#2a3038", "#3f4751", "#5b6470", "#8a929c", "#d1d5db", "#e5e7eb", "#f3f4f6"] },
-      "border": { "role": "neutral", "displayName": "테두리 그레이", "canonical": "#d1d5db", "tonalRamp": ["#14181c", "#2a3038", "#3f4751", "#5b6470", "#8a929c", "#d1d5db", "#e5e7eb", "#f3f4f6"] },
-      "line": { "role": "neutral", "displayName": "구분선 그레이", "canonical": "#e5e7eb", "tonalRamp": ["#14181c", "#2a3038", "#3f4751", "#5b6470", "#8a929c", "#d1d5db", "#e5e7eb", "#f3f4f6"] },
-      "fill": { "role": "neutral", "displayName": "필 그레이", "canonical": "#f3f4f6", "tonalRamp": ["#14181c", "#2a3038", "#3f4751", "#5b6470", "#8a929c", "#d1d5db", "#e5e7eb", "#f3f4f6"] },
-      "ground": { "role": "neutral", "displayName": "흰 바탕", "canonical": "#ffffff", "tonalRamp": ["#14181c", "#2a3038", "#3f4751", "#5b6470", "#8a929c", "#d1d5db", "#e5e7eb", "#ffffff"] },
-      "danger": { "role": "semantic", "displayName": "오류 레드", "canonical": "#b42318", "tonalRamp": ["#3d0c08", "#66140e", "#912018", "#b42318", "#d9503f", "#f0907f", "#f9c9c0", "#fdecea"] }
+      "page-gray": { "role": "neutral", "displayName": "페이지 회색", "canonical": "#f2f3f5", "tonalRamp": ["#16181b", "#2d3135", "#444a50", "#5e6369", "#8a9097", "#c4c7cb", "#e3e5e8", "#f2f3f5"] },
+      "surface": { "role": "neutral", "displayName": "서피스", "canonical": "#ffffff", "tonalRamp": ["#16181b", "#2d3135", "#5e6369", "#8a9097", "#c4c7cb", "#e3e5e8", "#f2f3f5", "#ffffff"] },
+      "surface-sunken": { "role": "neutral", "displayName": "서피스 2", "canonical": "#f7f8fa", "tonalRamp": ["#16181b", "#2d3135", "#5e6369", "#8a9097", "#c4c7cb", "#e3e5e8", "#f2f3f5", "#f7f8fa"] },
+      "hairline": { "role": "neutral", "displayName": "헤어라인", "canonical": "#e3e5e8", "tonalRamp": ["#16181b", "#2d3135", "#5e6369", "#8a9097", "#b3b7bc", "#c9ccd0", "#e3e5e8", "#f2f3f5"] },
+      "field-border": { "role": "neutral", "displayName": "필드 보더", "canonical": "#8a9097", "tonalRamp": ["#16181b", "#2d3135", "#444a50", "#5e6369", "#8a9097", "#b3b7bc", "#e3e5e8", "#f2f3f5"] },
+      "ink": { "role": "neutral", "displayName": "잉크", "canonical": "#16181b", "tonalRamp": ["#16181b", "#2d3135", "#444a50", "#5e6369", "#8a9097", "#b3b7bc", "#e3e5e8", "#f2f3f5"] },
+      "ink-muted": { "role": "neutral", "displayName": "잉크 뮤트", "canonical": "#5e6369", "tonalRamp": ["#16181b", "#2d3135", "#444a50", "#5e6369", "#8a9097", "#b3b7bc", "#e3e5e8", "#f2f3f5"] },
+      "cobalt": { "role": "primary", "displayName": "코발트", "canonical": "#0077cc", "tonalRamp": ["#002a49", "#00406f", "#005a9e", "#0077cc", "#3d95d9", "#7db6e6", "#bcd9f1", "#e6f2fb"] },
+      "cobalt-deep": { "role": "primary", "displayName": "딥 코발트", "canonical": "#0066b0", "tonalRamp": ["#002a49", "#00406f", "#0066b0", "#0077cc", "#3d95d9", "#7db6e6", "#bcd9f1", "#e6f2fb"] },
+      "cobalt-link": { "role": "primary", "displayName": "코발트 링크", "canonical": "#0066b0", "tonalRamp": ["#002a49", "#00406f", "#0066b0", "#0077cc", "#3d95d9", "#7db6e6", "#bcd9f1", "#e6f2fb"] },
+      "cobalt-wash": { "role": "primary", "displayName": "코발트 워시", "canonical": "#e6f2fb", "tonalRamp": ["#002a49", "#00406f", "#005a9e", "#0077cc", "#3d95d9", "#7db6e6", "#bcd9f1", "#e6f2fb"] },
+      "star-amber": { "role": "secondary", "displayName": "별 앰버", "canonical": "#f5a800", "tonalRamp": ["#5c3f00", "#8a5e00", "#b87f00", "#f5a800", "#f8bd3d", "#fbd075", "#fde6b0", "#fef5dc"] },
+      "alert-red": { "role": "semantic", "displayName": "경고 레드", "canonical": "#c62828", "tonalRamp": ["#3d0a0a", "#6a1414", "#962020", "#c62828", "#d95f5f", "#e89494", "#f3c6c6", "#fbeaea"] }
     },
     "typographyMeta": {
-      "display": { "displayName": "Display", "purpose": "곡명. 모바일 1.75rem, sm 2.5rem, md 이상 3rem. keep-all, text-wrap balance." },
-      "headline": { "displayName": "Headline", "purpose": "섹션 제목과 아티스트 링크(400, 강조색)." },
-      "stat": { "displayName": "Stat", "purpose": "평가 수, 평균, 내 평점. 고정폭 숫자." },
-      "title": { "displayName": "Title", "purpose": "패널 소제목, 폼 라벨, 버튼·탭 텍스트." },
-      "body": { "displayName": "Body", "purpose": "리뷰 본문. 최대 68ch, keep-all." },
-      "meta": { "displayName": "Meta", "purpose": "작성자·날짜 줄, 앨범·연도·장르 줄, 보조 액션, 상태 문구." },
-      "label": { "displayName": "Label", "purpose": "통계 숫자 아래 라벨." },
-      "caption": { "displayName": "Caption", "purpose": "분포 막대 개수와 점수 축. 고정폭 숫자." }
+      "display": { "displayName": "Display", "purpose": "화면 h1(곡명, 화면 제목, 아티스트명). 28px, sm 이상 40px, 700." },
+      "headline": { "displayName": "Headline", "purpose": "게시글 상세·프로필·글쓰기의 h1처럼 28px로 고정되는 제목." },
+      "section": { "displayName": "Section", "purpose": "섹션 h2와 대화상자 제목. 20px/600." },
+      "stat": { "displayName": "Stat", "purpose": "StatTriplet 값. 22px/700, 고정폭 숫자." },
+      "body": { "displayName": "Body", "purpose": "기본 본문과 입력칸. 15px/1.6, 리뷰·게시글 본문은 최대 68ch." },
+      "title": { "displayName": "Title", "purpose": "카드 제목, 폼 라벨, 탭·버튼 글자. 15px/600." },
+      "meta": { "displayName": "Meta", "purpose": "날짜, 아티스트, 통계 줄, 카운터, 보조 안내. 14px 뮤트." }
     },
-    "shadows": [
-      { "name": "cover-lift", "value": "0 2px 10px rgba(20, 24, 28, 0.12)", "purpose": "커버 아트 이미지에만 쓴다." }
-    ],
+    "shadows": [],
     "motion": [
-      { "name": "histogram-grow", "value": "scaleY 0 -> 1, 0.5s, cubic-bezier(0.16, 1, 0.3, 1), 막대마다 40ms 지연", "purpose": "분포 막대 진입. prefers-reduced-motion에서는 생략." },
-      { "name": "color-transition", "value": "color, background-color, border-color 150ms cubic-bezier(0.4, 0, 0.2, 1)", "purpose": "버튼·탭·텍스트 액션 hover." }
+      { "name": "mb-grow", "value": "400ms cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "평점 분포 막대가 아래에서 자라며 나타나는 유일한 애니메이션(.mb-bar, scaleY 0 → 1). prefers-reduced-motion이면 생략." },
+      { "name": "color-transition", "value": "transition-colors (150ms, Tailwind 기본)", "purpose": "버튼·탭·행의 hover 색 전환." }
     ],
     "breakpoints": [
       { "name": "sm", "value": "640px" },
@@ -43,106 +43,113 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "영역당 하나뿐인 주 행동. 리뷰 쓰기, 등록, 저장.",
+      "description": "영역마다 하나뿐인 주 행동 버튼. 코발트 배경, 44px 높이.",
       "html": "<button class=\"ds-btn-primary\">리뷰 쓰기</button>",
-      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 16px; border: 1px solid #007a4d; border-radius: 6px; background: #007a4d; color: #fff; font: 500 15px/1 'Manrope', 'Noto Sans KR', sans-serif; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-primary:hover { background: #006640; border-color: #006640; } .ds-btn-primary:focus-visible { outline: 2px solid #007a4d; outline-offset: 2px; } .ds-btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }"
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 16px; border: none; border-radius: 8px; background: var(--mb-accent, #0077cc); color: #fff; font: 600 15px/1.4 inherit; cursor: pointer; transition: background-color 150ms; } .ds-btn-primary:hover { background: var(--mb-accent-hover, #0066b0); } .ds-btn-primary:focus-visible { outline: 2px solid var(--mb-accent, #0077cc); outline-offset: 2px; } .ds-btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }"
     },
     {
       "name": "Secondary Button",
       "kind": "button",
       "refersTo": "button-secondary",
-      "description": "보조 행동. 미리듣기, 취소.",
-      "html": "<button class=\"ds-btn-secondary\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><polygon points=\"6 3 20 12 6 21 6 3\"/></svg>미리듣기</button>",
-      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 16px; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; color: #14181c; font: 500 15px/1 'Manrope', 'Noto Sans KR', sans-serif; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-secondary:hover { background: #f3f4f6; } .ds-btn-secondary:focus-visible { outline: 2px solid #007a4d; outline-offset: 2px; } .ds-btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }"
+      "description": "취소·로그인·곡 둘러보기 같은 보조 행동. 흰 배경에 헤어라인 테두리.",
+      "html": "<button class=\"ds-btn-secondary\">취소</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 16px; border: 1px solid var(--mb-border, #e3e5e8); border-radius: 8px; background: var(--mb-surface, #fff); color: var(--mb-text, #16181b); font: 600 15px/1.4 inherit; cursor: pointer; transition: background-color 150ms; } .ds-btn-secondary:hover { background: var(--mb-surface-2, #f7f8fa); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--mb-accent, #0077cc); outline-offset: 2px; }"
     },
     {
-      "name": "Toggled Button",
-      "kind": "button",
-      "refersTo": "button-toggled",
-      "description": "켜진 토글(좋아요·보관함). aria-pressed=true, 아이콘 채움.",
-      "html": "<button class=\"ds-btn-toggled\" aria-pressed=\"true\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z\"/></svg>좋아요 <span class=\"ds-num\">12</span></button>",
-      "css": ".ds-btn-toggled { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 16px; border: 1px solid #007a4d; border-radius: 6px; background: #eaf6f0; color: #007a4d; font: 500 15px/1 'Manrope', 'Noto Sans KR', sans-serif; cursor: pointer; } .ds-btn-toggled:focus-visible { outline: 2px solid #007a4d; outline-offset: 2px; } .ds-btn-toggled .ds-num { font-variant-numeric: tabular-nums; }"
-    },
-    {
-      "name": "Text Action",
-      "kind": "button",
-      "description": "리뷰 행의 도움돼요·수정·삭제, 목록으로. 테두리 없는 회색 텍스트.",
-      "html": "<button class=\"ds-text-action\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7 10v12\"/><path d=\"M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z\"/></svg>도움돼요 <span class=\"ds-num\">3</span></button>",
-      "css": ".ds-text-action { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; border-radius: 4px; background: none; color: #5b6470; font: 400 14px/1.43 'Manrope', 'Noto Sans KR', sans-serif; cursor: pointer; transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-text-action:hover { color: #14181c; } .ds-text-action:focus-visible { outline: 2px solid #007a4d; outline-offset: 2px; } .ds-text-action .ds-num { font-variant-numeric: tabular-nums; }"
-    },
-    {
-      "name": "Review Textarea",
+      "name": "Text Field",
       "kind": "input",
-      "refersTo": "textarea",
-      "description": "리뷰 작성·수정 입력.",
-      "html": "<textarea class=\"ds-textarea\" placeholder=\"이 곡에 대한 생각을 남겨 주세요.\"></textarea>",
-      "css": ".ds-textarea { width: 100%; height: 128px; padding: 12px 16px; border: 1px solid #d1d5db; border-radius: 6px; background: #fff; color: #14181c; font: 400 16px/1.75 'Manrope', 'Noto Sans KR', sans-serif; resize: vertical; } .ds-textarea::placeholder { color: #5b6470; } .ds-textarea:focus-visible { outline: 2px solid #007a4d; outline-offset: 2px; }"
+      "refersTo": "input-field",
+      "description": "로그인·글쓰기 폼의 입력칸. 3:1 대비를 위해 어두운 input-border를 쓴다.",
+      "html": "<label class=\"ds-field-label\" for=\"ds-user\">아이디</label><input class=\"ds-field\" id=\"ds-user\" type=\"text\" placeholder=\"아이디\">",
+      "css": ".ds-field-label { display: block; font: 600 15px/1.4 inherit; color: var(--mb-text, #16181b); } .ds-field { box-sizing: border-box; display: block; width: 100%; height: 44px; margin-top: 8px; padding: 0 12px; border: 1px solid var(--mb-input-border, #8a9097); border-radius: 8px; background: var(--mb-surface, #fff); color: var(--mb-text, #16181b); font: 400 15px/1.6 inherit; } .ds-field::placeholder { color: var(--mb-text-2, #5e6369); } .ds-field:focus-visible { outline: 2px solid var(--mb-accent, #0077cc); outline-offset: 2px; }"
     },
     {
-      "name": "Sort Tabs",
+      "name": "Navbar",
       "kind": "nav",
-      "description": "섹션 제목 행의 밑줄 정렬 탭.",
-      "html": "<div class=\"ds-tabs\"><h2 class=\"ds-tabs-title\">리뷰 <span class=\"ds-num\">3</span></h2><div class=\"ds-tab-group\"><button class=\"ds-tab\" aria-pressed=\"true\">최신순</button><button class=\"ds-tab\" aria-pressed=\"false\">추천순</button></div></div>",
-      "css": ".ds-tabs { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; border-bottom: 1px solid #d1d5db; font-family: 'Manrope', 'Noto Sans KR', sans-serif; } .ds-tabs-title { margin: 0; padding-bottom: 12px; font-size: 20px; font-weight: 700; color: #14181c; } .ds-num { font-variant-numeric: tabular-nums; } .ds-tab-group { display: flex; gap: 20px; } .ds-tab { margin-bottom: -1px; padding: 0 0 12px; border: 0; border-bottom: 2px solid transparent; background: none; color: #5b6470; font-family: inherit; font-size: 15px; line-height: 1.5; cursor: pointer; transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-tab:hover { color: #14181c; } .ds-tab[aria-pressed=\"true\"] { border-bottom-color: #14181c; color: #14181c; font-weight: 600; } .ds-tab:focus-visible { outline: 2px solid #007a4d; outline-offset: 2px; }"
+      "refersTo": "input-search",
+      "description": "상단 고정 64px 흰 바. 로고, 검색칸, 메뉴 링크, 로그인 버튼.",
+      "html": "<header class=\"ds-nav\"><span class=\"ds-nav-logo\">MMO</span><label class=\"ds-nav-search\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg><input type=\"search\" placeholder=\"곡, 아티스트 검색\"></label><nav class=\"ds-nav-links\"><a class=\"ds-nav-active\" href=\"#\">음악</a><a href=\"#\">커뮤니티</a></nav><span class=\"ds-nav-actions\"><button class=\"ds-nav-btn\">로그인</button><button class=\"ds-nav-btn ds-nav-btn-primary\">회원가입</button></span></header>",
+      "css": ".ds-nav { display: flex; align-items: center; gap: 16px; height: 64px; padding: 0 24px; background: var(--mb-surface, #fff); border-bottom: 1px solid var(--mb-border, #e3e5e8); } .ds-nav-logo { font: 800 20px/1 inherit; color: var(--mb-text, #16181b); } .ds-nav-search { position: relative; width: 280px; color: var(--mb-text-2, #5e6369); } .ds-nav-search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); } .ds-nav-search input { box-sizing: border-box; width: 100%; height: 40px; padding: 0 12px 0 36px; border: none; border-radius: 8px; background: var(--mb-bg, #f2f3f5); color: var(--mb-text, #16181b); font: 400 15px/1.4 inherit; } .ds-nav-links { display: flex; gap: 24px; } .ds-nav-links a { font: 500 15px/1.4 inherit; color: var(--mb-text-2, #5e6369); text-decoration: none; } .ds-nav-links a:hover { color: var(--mb-text, #16181b); } .ds-nav-links a.ds-nav-active { font-weight: 700; color: var(--mb-text, #16181b); } .ds-nav-actions { margin-left: auto; display: flex; gap: 8px; } .ds-nav-btn { height: 40px; padding: 0 16px; border: 1px solid var(--mb-border, #e3e5e8); border-radius: 8px; background: var(--mb-surface, #fff); color: var(--mb-text, #16181b); font: 600 15px/1 inherit; cursor: pointer; } .ds-nav-btn:hover { background: var(--mb-surface-2, #f7f8fa); } .ds-nav-btn-primary { border-color: transparent; background: var(--mb-accent, #0077cc); color: #fff; } .ds-nav-btn-primary:hover { background: var(--mb-accent-hover, #0066b0); } .ds-nav a:focus-visible, .ds-nav button:focus-visible { outline: 2px solid var(--mb-accent, #0077cc); outline-offset: 2px; }"
     },
     {
-      "name": "Stat Panel",
+      "name": "Card",
       "kind": "card",
-      "refersTo": "stat-panel",
-      "description": "평가 수·평균·내 평점 3칸. 값이 없으면 —.",
-      "html": "<div class=\"ds-stat-panel\"><dl class=\"ds-stats\"><div><dd>3</dd><dt>평가</dt></div><div><dd>4.3</dd><dt>평균</dt></div><div><dd>—</dd><dt>내 평점</dt></div></dl></div>",
-      "css": ".ds-stat-panel { width: 300px; padding: 20px; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; font-family: 'Manrope', 'Noto Sans KR', sans-serif; } .ds-stats { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; text-align: center; } .ds-stats > div + div { border-left: 1px solid #d1d5db; } .ds-stats dd { margin: 0; font-size: 30px; font-weight: 700; line-height: 1.2; color: #14181c; font-variant-numeric: tabular-nums; } .ds-stats dt { margin-top: 2px; font-size: 13px; color: #5b6470; }"
+      "refersTo": "card",
+      "description": "회색 바탕 위의 흰 카드. 12px 라운드, 테두리·그림자 없음.",
+      "html": "<div class=\"ds-card\"><p class=\"ds-card-title\">아직 평가된 곡이 없습니다</p><p class=\"ds-card-desc\">곡을 검색해 첫 리뷰를 남겨 보세요.</p></div>",
+      "css": ".ds-card { padding: 16px; border-radius: 12px; background: var(--mb-surface, #fff); } .ds-card-title { margin: 0; font: 600 15px/1.6 inherit; color: var(--mb-text, #16181b); } .ds-card-desc { margin: 4px 0 0; font: 400 14px/1.43 inherit; color: var(--mb-text-2, #5e6369); }"
+    },
+    {
+      "name": "Underline Tabs",
+      "kind": "custom",
+      "refersTo": "tab-active",
+      "description": "상세·목록 화면의 탭. 활성은 3px 코발트 밑줄과 링크 코발트 글자.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\"><button class=\"ds-tab ds-tab-active\" role=\"tab\" aria-selected=\"true\">홈</button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\">리뷰 12</button></div>",
+      "css": ".ds-tabs { display: flex; border-bottom: 1px solid var(--mb-border, #e3e5e8); } .ds-tab { margin-bottom: -1px; padding: 12px 16px; border: none; border-bottom: 3px solid transparent; background: none; color: var(--mb-text-2, #5e6369); font: 600 15px/1.4 inherit; cursor: pointer; transition: color 150ms; } .ds-tab:hover { color: var(--mb-text, #16181b); } .ds-tab-active, .ds-tab-active:hover { border-bottom-color: var(--mb-accent, #0077cc); color: var(--mb-accent-text, #0066b0); } .ds-tab:focus-visible { outline: 2px solid var(--mb-accent, #0077cc); outline-offset: -2px; }"
+    },
+    {
+      "name": "Stat Triplet",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "세로선으로 나뉜 통계 3칸. 큰 값 아래 작은 라벨.",
+      "html": "<dl class=\"ds-stats\"><div><dt>평가</dt><dd>128</dd></div><div><dt>평균</dt><dd>4.3<span> 점</span></dd></div><div><dt>내 평점</dt><dd>—</dd></div></dl>",
+      "css": ".ds-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; font-variant-numeric: tabular-nums; } .ds-stats > div { display: flex; flex-direction: column-reverse; padding: 0 12px; text-align: center; border-left: 1px solid var(--mb-border, #e3e5e8); } .ds-stats > div:first-child { padding-left: 0; border-left: none; } .ds-stats > div:last-child { padding-right: 0; } .ds-stats dt { margin-top: 2px; font: 400 14px/1.43 inherit; color: var(--mb-text-2, #5e6369); } .ds-stats dd { margin: 0; font: 700 22px/1.25 inherit; color: var(--mb-text, #16181b); } .ds-stats dd span { font-weight: 400; color: var(--mb-text-2, #5e6369); }"
     },
     {
       "name": "Rating Histogram",
       "kind": "custom",
-      "description": "5단계 평점 분포. 값 0은 3px 회색 막대.",
-      "html": "<div class=\"ds-histo\" role=\"img\" aria-label=\"평점 분포: 1점 0명, 2점 0명, 3점 1명, 4점 0명, 5점 2명\"><div class=\"ds-histo-bars\"><div><span>0</span><i class=\"ds-zero\"></i></div><div><span>0</span><i class=\"ds-zero\"></i></div><div><span>1</span><i style=\"height:28px\"></i></div><div><span>0</span><i class=\"ds-zero\"></i></div><div><span>2</span><i style=\"height:56px\"></i></div></div><div class=\"ds-histo-axis\"><span>1점</span><span>2점</span><span>3점</span><span>4점</span><span>5점</span></div></div>",
-      "css": ".ds-histo { width: 258px; font-family: 'Manrope', 'Noto Sans KR', sans-serif; font-size: 12px; color: #5b6470; font-variant-numeric: tabular-nums; } .ds-histo-bars { display: flex; align-items: flex-end; gap: 8px; height: 96px; border-bottom: 1px solid #d1d5db; } .ds-histo-bars > div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; } .ds-histo-bars i { display: block; width: 100%; border-radius: 2px 2px 0 0; background: #007a4d; } .ds-histo-bars i.ds-zero { height: 3px; background: #d1d5db; } .ds-histo-axis { display: flex; gap: 8px; margin-top: 6px; } .ds-histo-axis span { flex: 1; text-align: center; }"
+      "refersTo": "card",
+      "description": "1~5점 분포 막대. 앰버, 아래에서 자라며 등장하고 동작 줄이기 설정에서는 정지한다.",
+      "html": "<div class=\"ds-hist\" role=\"img\" aria-label=\"평점 분포\"><i style=\"height:20%\"></i><i style=\"height:10%\"></i><i style=\"height:35%\"></i><i style=\"height:100%\"></i><i style=\"height:70%\"></i></div><div class=\"ds-hist-axis\"><span>1★</span><span>5★</span></div>",
+      "css": ".ds-hist { display: flex; align-items: flex-end; gap: 8px; height: 96px; } .ds-hist i { flex: 1; border-radius: 4px 4px 0 0; background: var(--mb-star, #f5a800); transform-origin: bottom; animation: ds-grow 400ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-hist-axis { display: flex; justify-content: space-between; margin-top: 4px; font: 400 14px/1.43 inherit; color: var(--mb-text-2, #5e6369); } @keyframes ds-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } } @media (prefers-reduced-motion: reduce) { .ds-hist i { animation: none; } }"
     },
     {
-      "name": "Review Row",
-      "kind": "custom",
-      "description": "작성자·별점·날짜 메타, 본문. 행 사이 가장 옅은 구분선.",
-      "html": "<article class=\"ds-review\"><div class=\"ds-review-meta\"><b>listener</b><span class=\"ds-stars\" role=\"img\" aria-label=\"5점 만점에 4점\"><svg viewBox=\"0 0 24 24\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z\"/></svg><svg viewBox=\"0 0 24 24\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z\"/></svg><svg viewBox=\"0 0 24 24\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z\"/></svg><svg viewBox=\"0 0 24 24\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z\"/></svg><svg class=\"ds-off\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z\"/></svg></span><span class=\"ds-num\">2026. 11. 29.</span></div><p class=\"ds-review-body\">후렴으로 넘어가는 순간의 베이스가 좋다.</p></article>",
-      "css": ".ds-review { padding: 20px 0; border-bottom: 1px solid #e5e7eb; font-family: 'Manrope', 'Noto Sans KR', sans-serif; } .ds-review-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 14px; color: #5b6470; } .ds-review-meta b { font-weight: 600; color: #14181c; } .ds-stars { display: inline-flex; gap: 2px; color: #007a4d; } .ds-stars svg { width: 16px; height: 16px; } .ds-stars .ds-off { opacity: 0.3; } .ds-num { font-variant-numeric: tabular-nums; } .ds-review-body { max-width: 68ch; margin: 12px 0 0; font-size: 16px; line-height: 1.75; color: #14181c; word-break: keep-all; overflow-wrap: break-word; white-space: pre-wrap; }"
+      "name": "Cover Card",
+      "kind": "card",
+      "refersTo": "cover-placeholder",
+      "description": "커버 그리드의 항목. 정사각 커버, 곡명, 아티스트, 앰버 별 평균과 리뷰 수.",
+      "html": "<a class=\"ds-cover\" href=\"#\"><div class=\"ds-cover-art\"><svg width=\"32\" height=\"32\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 18V5l12-2v13\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><circle cx=\"18\" cy=\"16\" r=\"3\"/></svg></div><p class=\"ds-cover-title\">곡 제목</p><p class=\"ds-cover-artist\">아티스트</p><p class=\"ds-cover-stat\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"#f5a800\" stroke=\"#f5a800\" stroke-width=\"2\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z\"/></svg>4.3 · 리뷰 12</p></a>",
+      "css": ".ds-cover { display: block; width: 160px; color: inherit; text-decoration: none; } .ds-cover-art { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; border-radius: 4px; background: var(--mb-surface-2, #f7f8fa); color: var(--mb-text-2, #5e6369); } .ds-cover-title { margin: 8px 0 0; font: 600 15px/1.35 inherit; color: var(--mb-text, #16181b); } .ds-cover-artist { margin: 0; font: 400 14px/1.43 inherit; color: var(--mb-text-2, #5e6369); } .ds-cover-stat { display: flex; align-items: center; gap: 4px; margin: 4px 0 0; font: 400 14px/1.43 inherit; color: var(--mb-text-2, #5e6369); } .ds-cover:focus-visible { outline: 2px solid var(--mb-accent, #0077cc); outline-offset: 2px; border-radius: 4px; }"
     }
   ],
   "narrative": {
-    "northStar": "정석의 리뷰 로그",
-    "overview": "MMO의 화면은 카테고리 표준을 높은 완성도로 따른다. 흰 바탕 위에 짙은 잉크 텍스트, 회색 보조 텍스트, 얇은 회색 구분선이 정보를 나누고, 색은 단 하나의 강조색(평점 별, 주 행동 버튼, 분포 막대, 아티스트 링크)과 커버 아트가 맡는다. 콘셉트 세계, 편집지 흉내, 장식 라벨은 두지 않는다. 사용자가 남긴 평점과 리뷰가 화면의 주인공이고, 나머지 요소는 그것을 읽기 쉽게 정렬하는 역할만 한다.\n\n밀도는 중간이다. 통계 → 분포 → 리뷰가 위에서 아래로, 왼쪽에서 오른쪽으로 곧바로 읽히고, 숫자는 크고 굵게, 설명은 작고 회색으로 둔다. 리뷰가 0~3개뿐인 상태가 가장 흔하므로 빈 상태와 적은 데이터 상태도 같은 완성도로 다룬다(빈 분포는 3px 회색 막대, 비어 있는 값은 \"—\"). 완성도 기준은 Letterboxd·Musicboard이며 외형을 복제하지 않는다.\n\n이 체계는 곡 상세 화면에서 처음 구현되었고, PRODUCT.md의 결정에 따라 전체 화면의 기본값이다. 이전의 크림 바탕·테라코타 편집지 외형을 대체한다.",
+    "northStar": "밝은 음반 진열대",
+    "overview": "연한 회색 바탕(page-gray) 위에 흰 카드가 놓이고, 그 위에 커버 아트와 평점이 올라간다. 화면의 색은 거의 커버 아트와 별점(amber)이 가져오고, UI 자체는 코발트 블루 하나로만 말한다. 사용자가 남긴 평점과 리뷰, 곡 커버가 주인공이며 나머지 요소는 그것을 찾고 읽기 쉽게 정렬하는 역할만 한다. 카테고리 표준(Musicboard, Letterboxd)의 완성도를 따르되 외형을 복제하지 않는다.\n\n밀도는 중간이고 면 구분은 테두리가 아니라 바탕색 차이(회색 바탕 / 흰 카드)로 한다. 그림자와 장식 라벨은 없다. 리뷰·게시글이 0~3개뿐인 상태가 흔하므로 빈 상태, 로딩 스켈레톤, 인라인 오류를 모든 화면이 같은 부품으로 갖춘다.\n\n본문은 시스템 sans-serif 한 가지, 15px이다. 웹폰트(Noto Sans KR)는 한글 폴백일 뿐이며 서체로 개성을 만들지 않는다. 위계는 크기와 굵기(400/600/700)만으로 만든다.",
     "keyCharacteristics": [
-      "흰 바탕, 잉크 텍스트, 회색 보조 텍스트, 얇은 회색 구분선",
-      "강조색은 녹색 하나, 나머지 색은 커버 아트가 담당",
-      "숫자는 고정폭(tabular-nums)으로 정렬",
-      "표준 높이 44px 버튼, 6px 라운드의 차분한 표준 컨트롤",
-      "그림자 없이 테두리로 영역을 나누는 평면 구조",
-      "빈 상태와 적은 데이터를 기본 상태로 설계"
+      "회색 바탕 #f2f3f5 위의 흰 카드(12px 라운드, 테두리·그림자 없음)",
+      "강조색은 코발트 블루 하나, 별점은 앰버, 오류만 빨강",
+      "단일 시스템 sans-serif, 본문 15px / 1.6, 모든 숫자 tabular-nums",
+      "표준 높이 44px, 8px 라운드의 버튼과 입력",
+      "콘텐츠 폭은 화면별로 1200 / 960 / 760px 세 단계",
+      "아이콘은 lucide-react만 사용, 애니메이션은 히스토그램 막대 등장 하나뿐"
     ],
     "rules": [
-      { "name": "The One Accent Rule", "body": "강조색은 녹색 하나뿐이다. 평점·주 행동·분포·링크·포커스 외에 녹색을 쓰지 않고, 두 번째 강조색을 추가하지 않는다. 화면의 나머지 색은 커버 아트가 가져온다.", "section": "colors" },
-      { "name": "The Cover Carries Color Rule", "body": "배경, 그라데이션, 장식 면에 색을 깔지 않는다. 바탕은 흰색이다.", "section": "colors" },
-      { "name": "The Tabular Numbers Rule", "body": "개수·평점·날짜·좋아요 수 등 모든 숫자는 `font-variant-numeric: tabular-nums`로 쓴다.", "section": "typography" },
-      { "name": "The Sentence-Case Label Rule", "body": "라벨과 탭은 보통의 한국어 문장 표기로 쓴다. 대문자 변환이나 넓은 자간을 라벨에 쓰지 않는다.", "section": "typography" },
-      { "name": "The Border-Not-Shadow Rule", "body": "영역 구분은 테두리와 구분선이 맡는다. 카드·패널·버튼에 그림자를 쓰지 않는다.", "section": "elevation" }
+      { "name": "The One Blue Rule", "body": "UI의 강조색은 코발트 하나다. 두 번째 강조색이나 색 배경 면을 추가하지 않는다. 별점의 앰버는 데이터 표현이지 UI 강조색이 아니다.", "section": "colors" },
+      { "name": "The Link-Text Rule", "body": "흰 면 위의 글자 강조는 accent-text를, 면(버튼 배경·밑줄)에는 accent를 쓴다. 두 값을 바꿔 쓰지 않는다.", "section": "colors" },
+      { "name": "The Field Border Rule", "body": "입력칸 테두리만 input-border다. 카드·목록의 구분은 border가 맡는다.", "section": "colors" },
+      { "name": "The Plain Label Rule", "body": "라벨·탭·상태 글자는 보통의 한국어 문장 표기로 쓴다. 대문자 eyebrow, 넓은 자간, 장식 라벨을 쓰지 않는다. (자간 조정은 로고 'MMO'의 tracking-tight 한 곳뿐이다.)", "section": "typography" },
+      { "name": "The Tabular Numbers Rule", "body": "개수·평점·날짜·시간 등 모든 숫자는 전역 설정의 tabular-nums로 정렬한다. 숫자 열을 만들 때 다른 서체를 쓰지 않는다.", "section": "typography" },
+      { "name": "The Tone-Not-Shadow Rule", "body": "면의 구분은 바탕색 차이가 맡는다. 카드·버튼·커버에 box-shadow를 쓰지 않는다.", "section": "elevation" }
     ],
     "dos": [
-      "**Do** 바탕은 흰색으로 두고 색은 커버 아트와 녹색 강조색 하나에만 맡긴다.",
-      "**Do** 숫자는 모두 고정폭으로 쓰고, 통계는 크고 굵은 숫자 + 작은 회색 라벨로 구성한다.",
-      "**Do** 영역은 1px 테두리(테두리 그레이)와 구분선(구분선 그레이)으로 나눈다.",
-      "**Do** 버튼은 44px 높이, 6px 라운드의 Primary / Secondary / Toggled / Text action 네 종류만 쓴다.",
-      "**Do** 빈 상태·로딩·오류 상태를 실제 문구와 함께 설계하고, 비어 있는 값은 \"—\"로 표시한다.",
-      "**Do** 모든 상호작용 요소에 강조색 2px 포커스 외곽선을 준다.",
-      "**Do** 한국어 제목과 본문에 `word-break: keep-all`을 적용한다.",
-      "**Do** 다음 화면을 만들 때 `.song-page`에 묶인 토큰을 전역(`:root`) 토큰으로 승격해 공용으로 쓴다."
+      "Do 바탕은 mb-bg, 카드는 mb-surface로 두고 구분은 바탕색 차이로 한다.",
+      "Do 글자 강조에는 mb-accent-text, 면에는 mb-accent, 입력칸 테두리에는 mb-input-border를 쓴다.",
+      "Do 버튼은 44px 높이, 8px 라운드의 Primary / Secondary / Danger / Ghost 네 종류만 쓴다. 영역마다 Primary는 하나.",
+      "Do 오류는 ErrorNotice(인라인, role=\"alert\")로 보이고, 빈 상태는 EmptyState, 로딩은 Skeleton으로 각각 실제 문구와 함께 설계한다.",
+      "Do 로그인이 필요한 동작은 /login으로 보내되 state: { from: location }을 넘겨 로그인 후 원래 위치로 돌려보낸다.",
+      "Do 아이콘은 lucide-react만 쓰고 장식 아이콘에는 aria-hidden=\"true\"를 준다.",
+      "Do 한국어 문장 표기의 라벨과 word-break: keep-all을 유지하고, 긴 본문은 68ch로 제한한다.",
+      "Do 새 화면 폭은 1200 / 960 / 760 중에서 고른다."
     ],
     "donts": [
-      "**Don't** 대문자 + 넓은 자간의 작은 장식 라벨(eyebrow)을 쓰지 않는다.",
-      "**Don't** \"Issue 01\" 같은 잡지 흉내 콘셉트나 편집지 장식을 쓰지 않는다.",
-      "**Don't** 보라 그라데이션, 글로우, 이모지 라벨, 템플릿성 스톡 히어로를 쓰지 않는다.",
-      "**Don't** 두 번째 강조색이나 색 배경 면을 추가하지 않는다.",
-      "**Don't** 카드·패널·버튼에 그림자를 쓰지 않는다. 그림자는 커버 아트에만 쓴다.",
-      "**Don't** 이전 크림 바탕·테라코타(`--mmo-*`) 토큰을 새 화면에 쓰지 않는다."
+      "Don't alert()를 쓰지 않는다. 확인·오류는 모두 화면 안에 인라인으로 둔다.",
+      "Don't 이모지나 글리프 문자를 아이콘 대신 쓰지 않는다.",
+      "Don't 대문자 eyebrow, 넓은 자간, 장식 라벨을 쓰지 않는다.",
+      "Don't 카드·버튼·커버에 그림자를 쓰지 않는다.",
+      "Don't 두 번째 강조색이나 그라데이션, 색 배경 면을 추가하지 않는다.",
+      "Don't 새 애니메이션을 더하지 않는다. 히스토그램 막대 등장 외의 움직임은 없고, 그것도 동작 줄이기 설정에서는 끈다. framer-motion 의존성은 남아 있으나 현재 사용처가 없으니 쓰지 않는다.",
+      "Don't 백엔드가 liked를 주지 않는 리뷰·게시글 좋아요의 눌림 상태를 추측해 표시하지 않는다.",
+      "Don't 이전 --mmo-* 토큰, 크림·테라코타·초록 팔레트, Manrope, .song-page 범위 토큰을 쓰지 않는다."
     ]
   }
 }

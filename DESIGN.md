@@ -1,267 +1,335 @@
 ---
 name: My Music Opinion (MMO)
-description: 곡을 찾고 평점과 리뷰로 의견을 나누는 한국어 음악 리뷰 커뮤니티
+description: 곡을 찾고 평점과 리뷰로 의견을 나누는 한국어 음악 리뷰 커뮤니티의 Musicboard 라이트 테마
 colors:
-  ink: "#14181c"
-  muted: "#5b6470"
-  border: "#d1d5db"
-  line: "#e5e7eb"
-  fill: "#f3f4f6"
-  ground: "#ffffff"
-  accent: "#007a4d"
-  accent-strong: "#006640"
-  accent-tint: "#eaf6f0"
-  danger: "#b42318"
+  page-gray: "#f2f3f5"
+  surface: "#ffffff"
+  surface-sunken: "#f7f8fa"
+  hairline: "#e3e5e8"
+  field-border: "#8a9097"
+  ink: "#16181b"
+  ink-muted: "#5e6369"
+  cobalt: "#0077cc"
+  cobalt-deep: "#0066b0"
+  cobalt-link: "#0066b0"
+  cobalt-wash: "#e6f2fb"
+  star-amber: "#f5a800"
+  alert-red: "#c62828"
 typography:
   display:
-    fontFamily: "Manrope, Noto Sans KR, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
-    fontSize: "3rem"
+    fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, sans-serif"
+    fontSize: "2.5rem"
     fontWeight: 700
-    lineHeight: 1.15
-    letterSpacing: "-0.03em"
+    lineHeight: 1.25
   headline:
-    fontFamily: "Manrope, Noto Sans KR, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
-    fontSize: "1.25rem"
+    fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, sans-serif"
+    fontSize: "1.75rem"
     fontWeight: 700
+    lineHeight: 1.25
+  section:
+    fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, sans-serif"
+    fontSize: "1.25rem"
+    fontWeight: 600
     lineHeight: 1.4
   stat:
-    fontFamily: "Manrope, Noto Sans KR, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
-    fontSize: "1.875rem"
+    fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, sans-serif"
+    fontSize: "22px"
     fontWeight: 700
-    lineHeight: 1.2
+    lineHeight: 1.25
+    fontFeature: "tnum"
+  body:
+    fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, sans-serif"
+    fontSize: "15px"
+    fontWeight: 400
+    lineHeight: 1.6
     fontFeature: "tnum"
   title:
-    fontFamily: "Manrope, Noto Sans KR, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
+    fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, sans-serif"
     fontSize: "15px"
     fontWeight: 600
-    lineHeight: 1.5
-  body:
-    fontFamily: "Manrope, Noto Sans KR, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
-    fontSize: "1rem"
-    fontWeight: 400
-    lineHeight: 1.75
+    lineHeight: 1.4
   meta:
-    fontFamily: "Manrope, Noto Sans KR, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
+    fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: 1.43
-  label:
-    fontFamily: "Manrope, Noto Sans KR, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
-    fontSize: "13px"
-    fontWeight: 400
-    lineHeight: 1.4
-  caption:
-    fontFamily: "Manrope, Noto Sans KR, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
-    fontSize: "0.75rem"
-    fontWeight: 400
-    lineHeight: 1.33
-    fontFeature: "tnum"
 rounded:
-  xs: "2px"
-  sm: "4px"
-  md: "6px"
-  lg: "8px"
+  cover: "4px"
+  segment: "6px"
+  control: "8px"
+  card: "12px"
+  round: "9999px"
 spacing:
   xs: "8px"
   sm: "12px"
-  md: "20px"
+  md: "16px"
   lg: "24px"
   xl: "48px"
 components:
   button-primary:
-    backgroundColor: "{colors.accent}"
-    textColor: "{colors.ground}"
+    backgroundColor: "{colors.cobalt}"
+    textColor: "{colors.surface}"
     typography: "{typography.title}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.control}"
     padding: "0 16px"
     height: "44px"
   button-primary-hover:
-    backgroundColor: "{colors.accent-strong}"
+    backgroundColor: "{colors.cobalt-deep}"
   button-secondary:
-    backgroundColor: "{colors.ground}"
+    backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
     typography: "{typography.title}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.control}"
     padding: "0 16px"
     height: "44px"
   button-secondary-hover:
-    backgroundColor: "{colors.fill}"
-  button-toggled:
-    backgroundColor: "{colors.accent-tint}"
-    textColor: "{colors.accent}"
-    rounded: "{rounded.md}"
+    backgroundColor: "{colors.surface-sunken}"
+  button-ghost:
+    textColor: "{colors.ink-muted}"
+    typography: "{typography.title}"
+    rounded: "{rounded.control}"
     padding: "0 16px"
     height: "44px"
-  textarea:
-    backgroundColor: "{colors.ground}"
+  button-danger:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.alert-red}"
+    rounded: "{rounded.control}"
+    height: "44px"
+  input-field:
+    backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
     typography: "{typography.body}"
-    rounded: "{rounded.md}"
-    padding: "12px 16px"
-  stat-panel:
-    backgroundColor: "{colors.ground}"
+    rounded: "{rounded.control}"
+    padding: "0 12px"
+    height: "44px"
+  input-search:
+    backgroundColor: "{colors.page-gray}"
     textColor: "{colors.ink}"
-    rounded: "{rounded.lg}"
-    padding: "20px"
+    rounded: "{rounded.control}"
+    height: "40px"
+  card:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.card}"
+    padding: "16px"
   tab-active:
-    textColor: "{colors.ink}"
+    textColor: "{colors.cobalt-link}"
     typography: "{typography.title}"
+    padding: "12px 16px"
   tab-inactive:
-    textColor: "{colors.muted}"
-  cover:
-    backgroundColor: "{colors.fill}"
-    rounded: "{rounded.lg}"
-    width: "280px"
+    textColor: "{colors.ink-muted}"
+    typography: "{typography.title}"
+    padding: "12px 16px"
+  segment-active:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.segment}"
+    padding: "6px 16px"
+  track-row-current:
+    backgroundColor: "{colors.cobalt-wash}"
+    height: "48px"
+    padding: "8px 16px"
+  cover-placeholder:
+    backgroundColor: "{colors.surface-sunken}"
+    textColor: "{colors.ink-muted}"
+    rounded: "{rounded.cover}"
 ---
 
 # Design System: My Music Opinion (MMO)
 
-> 교체 예정(2026-11-29): 이 문서는 초록 강조색의 첫 곡 상세 구현을 기록한 것이다. 시각 방향이 Musicboard 라이트 번역으로 바뀌었으므로 `docs/design/musicboard-redesign.md`가 우선하며, 개편 마지막 단계에서 이 문서를 다시 작성한다.
+> 이 문서는 출하된 `frontend/` 코드(`src/index.css`, `tailwind.config.js`, `src/components/ui/*`, `src/pages/*`)에서 도출했다. 설계 문서(`docs/design/musicboard-redesign.md`)와 다르면 코드가 우선한다. 이전의 크림·Manrope·`--mmo-*`·초록 강조색 체계와 곡 상세 전용 `.song-page` 토큰은 모두 폐기되었다.
 
 ## Overview
 
-**Creative North Star: "정석의 리뷰 로그"**
+**Creative North Star: "밝은 음반 진열대"**
 
-MMO의 화면은 카테고리 표준을 높은 완성도로 따른다. 흰 바탕 위에 짙은 잉크 텍스트, 회색 보조 텍스트, 얇은 회색 구분선이 정보를 나누고, 색은 단 하나의 강조색(평점 별, 주 행동 버튼, 분포 막대, 아티스트 링크)과 커버 아트가 맡는다. 콘셉트 세계, 편집지 흉내, 장식 라벨은 두지 않는다. 사용자가 남긴 평점과 리뷰가 화면의 주인공이고, 나머지 요소는 그것을 읽기 쉽게 정렬하는 역할만 한다.
+연한 회색 바탕(page-gray) 위에 흰 카드가 놓이고, 그 위에 커버 아트와 평점이 올라간다. 화면의 색은 거의 커버 아트와 별점(amber)이 가져오고, UI 자체는 코발트 블루 하나로만 말한다. 사용자가 남긴 평점과 리뷰, 곡 커버가 주인공이며 나머지 요소는 그것을 찾고 읽기 쉽게 정렬하는 역할만 한다. 카테고리 표준(Musicboard, Letterboxd)의 완성도를 따르되 외형을 복제하지 않는다.
 
-밀도는 중간이다. 통계 → 분포 → 리뷰가 위에서 아래로, 왼쪽에서 오른쪽으로 곧바로 읽히고, 숫자는 크고 굵게, 설명은 작고 회색으로 둔다. 리뷰가 0~3개뿐인 상태가 가장 흔하므로 빈 상태와 적은 데이터 상태도 같은 완성도로 다룬다(빈 분포는 3px 회색 막대, 비어 있는 값은 "—"). 완성도 기준은 Letterboxd·Musicboard이며 외형을 복제하지 않는다.
+밀도는 중간이고 면 구분은 테두리가 아니라 바탕색 차이(회색 바탕 / 흰 카드)로 한다. 그림자와 장식 라벨은 없다. 리뷰·게시글이 0~3개뿐인 상태가 흔하므로 빈 상태, 로딩 스켈레톤, 인라인 오류를 모든 화면이 같은 부품으로 갖춘다.
 
-이 체계는 곡 상세 화면에서 처음 구현되었고, PRODUCT.md의 결정에 따라 전체 화면의 기본값이다. 이전의 크림 바탕·테라코타 편집지 외형을 대체한다.
+본문은 시스템 sans-serif 한 가지, 15px이다. 웹폰트(Noto Sans KR)는 한글 폴백일 뿐이며 서체로 개성을 만들지 않는다. 위계는 크기와 굵기(400/600/700)만으로 만든다.
 
 **Key Characteristics:**
-- 흰 바탕, 잉크 텍스트, 회색 보조 텍스트, 얇은 회색 구분선
-- 강조색은 녹색 하나, 나머지 색은 커버 아트가 담당
-- 숫자는 고정폭(tabular-nums)으로 정렬
-- 표준 높이 44px 버튼, 6px 라운드의 차분한 표준 컨트롤
-- 그림자 없이 테두리로 영역을 나누는 평면 구조
-- 빈 상태와 적은 데이터를 기본 상태로 설계
+- 회색 바탕 #f2f3f5 위의 흰 카드(12px 라운드, 테두리·그림자 없음)
+- 강조색은 코발트 블루 하나, 별점은 앰버, 오류만 빨강
+- 단일 시스템 sans-serif, 본문 15px / 1.6, 모든 숫자 tabular-nums
+- 표준 높이 44px, 8px 라운드의 버튼과 입력
+- 콘텐츠 폭은 화면별로 1200 / 960 / 760px 세 단계
+- 아이콘은 lucide-react만 사용, 애니메이션은 히스토그램 막대 등장 하나뿐
 
 ## Colors
 
-흰 바탕과 차가운 회색 중성색 위에 녹색 강조색 하나만 쓰는 절제된 팔레트다.
+차가운 회색 중성색과 흰 면, 코발트 블루 하나, 앰버 별점으로 이루어진 절제된 라이트 팔레트다. 토큰은 `src/index.css`의 `--mb-*` 변수이며 Tailwind에서는 `mb.*`(예: `bg-mb-surface`, `text-mb-text-2`)로 노출된다.
 
 ### Primary
-- **리뷰 그린** (accent): 평점 별, 주 행동 버튼('리뷰 쓰기'·'저장'·'등록') 배경, 분포 막대, 아티스트 링크, 포커스 링. 흰 바탕 위 텍스트로도 대비를 충족한다.
-- **딥 그린** (accent-strong): 주 버튼의 hover 배경에만 쓴다.
-- **그린 틴트** (accent-tint): 켜진 토글(좋아요·보관함) 배경과 텍스트 선택 영역.
+- **코발트** (cobalt, `--mb-accent`): 주 버튼 배경('리뷰 쓰기'·'등록'·'저장'·'무료로 시작하기'), 포커스 링, 활성 탭 밑줄.
+- **딥 코발트** (cobalt-deep, `--mb-accent-hover`): 주 버튼 hover 배경.
+- **코발트 링크** (cobalt-link, `--mb-accent-text`): 텍스트로 쓰는 강조. 활성 탭 글자, 켜진 액션·좋아요 글자, 링크, '더 보기'. 흰 면 위 텍스트 대비를 충족하도록 코발트보다 어두운 값을 따로 둔다.
+- **코발트 워시** (cobalt-wash, `--mb-accent-soft`): 현재 재생·현재 선택 행 배경(TrackRow current)과 텍스트 선택 영역.
+
+### Secondary
+- **별 앰버** (star-amber, `--mb-star`): 별점 채움, 평점 분포 막대, 커버 카드의 작은 별. 별과 분포 외에는 쓰지 않는다.
 
 ### Neutral
-- **잉크** (ink): 곡명, 본문, 통계 숫자, 활성 탭 밑줄. 순검정 대신 약간 푸른 기가 도는 짙은 회색.
-- **슬레이트 그레이** (muted): 앨범·연도·장르 메타, 날짜, 통계 라벨, 비활성 탭, 보조 액션, 빈 상태 설명.
-- **테두리 그레이** (border): 버튼·입력·패널 테두리, 탭 행 하단선, 통계 3칸 사이 세로선, 분포 기준선, 값이 0인 분포 막대.
-- **구분선 그레이** (line): 리뷰 행 사이의 가장 옅은 가로 구분선.
-- **필 그레이** (fill): 보조 버튼 hover, 커버 이미지 자리, 로딩·오류 자리 배경.
-- **흰 바탕** (ground): 페이지 바탕과 패널·버튼·입력의 바탕.
+- **페이지 회색** (page-gray, `--mb-bg`): 페이지 바탕, 상단 검색 입력 바탕, 스크롤바 트랙.
+- **서피스** (surface, `--mb-surface`): 카드, 상단 내비, 대화상자, 입력칸 바탕.
+- **서피스 2** (surface-sunken, `--mb-surface-2`): 행·버튼 hover, 커버 이미지 자리, 세그먼트 탭 트랙.
+- **헤어라인** (hairline, `--mb-border`): 내비 하단선, 탭 행 하단선, 목록·정보 행 구분선, 빈 별, 아바타 바탕.
+- **필드 보더** (field-border, `--mb-input-border`): 입력칸·텍스트 영역 테두리 전용. 흰 면과 3:1 이상의 대비를 내기 위해 헤어라인보다 어둡게 둔다.
+- **잉크** (ink, `--mb-text`): 제목과 본문. 순검정 대신 푸른 기가 도는 짙은 회색.
+- **잉크 뮤트** (ink-muted, `--mb-text-2`): 메타, 날짜, 통계 라벨, 비활성 탭, 자리표시자, 아이콘.
 
 ### Semantic
-- **오류 레드** (danger): 오류 문구, 삭제 확인 버튼, 삭제 액션 hover. 오류와 파괴적 행동 외에는 쓰지 않는다.
+- **경고 레드** (alert-red, `--mb-danger`): 오류 문구, 삭제·탈퇴 액션. 오류와 파괴적 행동 외에는 쓰지 않는다.
 
 ### Named Rules
-**The One Accent Rule.** 강조색은 녹색 하나뿐이다. 평점·주 행동·분포·링크·포커스 외에 녹색을 쓰지 않고, 두 번째 강조색을 추가하지 않는다. 화면의 나머지 색은 커버 아트가 가져온다.
+**The One Blue Rule.** UI의 강조색은 코발트 하나다. 두 번째 강조색이나 색 배경 면을 추가하지 않는다. 별점의 앰버는 데이터 표현이지 UI 강조색이 아니다.
 
-**The Cover Carries Color Rule.** 배경, 그라데이션, 장식 면에 색을 깔지 않는다. 바탕은 흰색이다.
+**The Link-Text Rule.** 흰 면 위의 글자 강조는 `accent-text`를, 면(버튼 배경·밑줄)에는 `accent`를 쓴다. 두 값을 바꿔 쓰지 않는다.
+
+**The Field Border Rule.** 입력칸 테두리만 `input-border`다. 카드·목록의 구분은 `border`가 맡는다.
 
 ## Typography
 
-**Display Font:** Manrope (with Noto Sans KR, Apple SD Gothic Neo, Malgun Gothic, sans-serif)
-**Body Font:** 같은 스택. 라틴 문자는 Manrope, 한글은 Noto Sans KR이 맡는다.
+**Display / Body Font:** 시스템 sans-serif 스택 하나 (`-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif`). Noto Sans KR 400–700은 Google Fonts로 불러와 한글 폴백 끝에 둔다.
 
-**Character:** 기하학적인 라틴 산세리프와 중립적인 한글 고딕의 단일 스택. 굵기와 크기만으로 위계를 만들고, 장식적 서체나 대문자 라벨에 기대지 않는다.
+**Character:** 중립적인 운영체제 기본 고딕. 서체 대비가 아니라 굵기(400/600/700)와 크기로 위계를 만든다. 전역에 `word-break: keep-all`, `font-variant-numeric: tabular-nums`, `antialiased`가 걸려 있다.
 
 ### Hierarchy
-- **Display** (700, 1.75rem → 2.5rem(sm) → 3rem(md), 1.15, -0.03em): 곡명 한 곳. `word-break: keep-all`과 `text-wrap: balance`로 한국어 줄바꿈을 정돈한다.
-- **Headline** (700, 1.25rem): '리뷰' 같은 섹션 제목. 아티스트 링크도 같은 크기(400, 강조색)를 쓴다.
-- **Stat** (700, 1.875rem, 고정폭 숫자): 평가 수·평균·내 평점.
-- **Title** (600, 15px): 패널 소제목, 폼 라벨, 버튼·탭 텍스트(버튼은 500).
-- **Body** (400, 1rem, 1.75): 리뷰 본문. 최대 68ch, `keep-all` 줄바꿈, 줄바꿈 보존.
-- **Meta** (400, 0.875rem): 작성자·날짜 줄, 앨범·연도·장르 줄, 보조 액션, 상태 문구.
-- **Label** (400, 13px): 통계 숫자 아래 라벨.
-- **Caption** (400, 0.75rem, 고정폭 숫자): 분포 막대의 개수와 점수 축.
+- **Display** (700, 28px → 40px(sm), 1.25): 곡명·'음악 찾기'·'커뮤니티'·아티스트명 같은 화면의 h1. 랜딩 히어로는 28 → 32(360px 이상) → 44px(sm). 게시글 상세·프로필·글쓰기는 28px 고정.
+- **Section** (600, 20px): 섹션 제목 h2('인기 리뷰', '정보', '댓글'). `SectionHeader`가 쓴다.
+- **Stat** (700, 22px, 고정폭 숫자): `StatTriplet`의 값. 라벨은 14px 뮤트.
+- **Body** (400, 15px, 1.6): 기본 본문과 폼 입력. 리뷰·게시글 본문은 최대 68ch, 줄바꿈 보존(`whitespace-pre-wrap`), 줄 간격 relaxed.
+- **Title** (600, 15px): 카드 제목, 폼 라벨, 탭·버튼 글자(버튼 600), 곡명·작성자명.
+- **Meta** (400, 14px): 날짜, 아티스트, 통계 줄, 카운터, 보조 안내.
 
 ### Named Rules
-**The Tabular Numbers Rule.** 개수·평점·날짜·좋아요 수 등 모든 숫자는 `font-variant-numeric: tabular-nums`로 쓴다.
+**The Plain Label Rule.** 라벨·탭·상태 글자는 보통의 한국어 문장 표기로 쓴다. 대문자 eyebrow, 넓은 자간, 장식 라벨을 쓰지 않는다. (자간 조정은 로고 'MMO'의 `tracking-tight` 한 곳뿐이다.)
 
-**The Sentence-Case Label Rule.** 라벨과 탭은 보통의 한국어 문장 표기로 쓴다. 대문자 변환이나 넓은 자간을 라벨에 쓰지 않는다.
+**The Tabular Numbers Rule.** 개수·평점·날짜·시간 등 모든 숫자는 전역 설정의 tabular-nums로 정렬한다. 숫자 열을 만들 때 다른 서체를 쓰지 않는다.
 
 ## Layout
 
-최대 폭 1280px(max-w-7xl) 컨테이너, 좌우 거터 24px. 곡 상세는 반응형 3열 그리드다.
+바탕은 페이지 회색, 콘텐츠는 가운데 정렬 컨테이너(`mx-auto`)에 좌우 거터 16px(md 이상 24px), 하단 여백 64px(`pb-16`), 상단 여백 24~40px이다. 폭은 화면 성격에 따라 세 단계다.
 
-- **lg(1024px 이상):** 커버 280px | 본문 유동 | 패널 300px, 열 간격 48px, 행 간격 32px. 오른쪽 패널은 상단 96px 아래에 sticky로 고정된다.
-- **sm(640px 이상):** 커버 160px | 본문, 열 간격 32px. 패널과 리뷰 목록은 두 열을 가로지른다.
-- **기본(모바일):** 커버 96px | 곡명 블록, 열 간격 20px, 행 간격 24px. 패널이 곡명 아래, 리뷰 목록 위에 온다.
+- **1200px:** 곡 상세, 곡 찾기, 아티스트, 홈(대시보드·랜딩), 상단 내비. 커버 그리드를 쓰는 탐색형 화면.
+- **960px:** 프로필(헤더 + 통계 + 탭 5개).
+- **760px:** 커뮤니티 목록·글 상세·글쓰기, 곡 상세의 리뷰 탭. 글을 읽는 단일 열.
+- **432px:** 로그인·회원가입 `AuthCard`(안쪽 폭 약 384px, 패딩 24px).
 
-간격 리듬은 8 / 12 / 20 / 24 / 48px이다. 버튼 묶음 간격 8px, 소제목과 내용 사이 12px, 패널 안쪽 여백과 리뷰 행 상하 여백 20px, 패널 내부 블록 사이 24px, 큰 열 사이 48px. 빈 상태와 로딩 문구는 상하 56px로 가운데 정렬한다.
+커버 그리드는 `grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-6`(프로필은 2 → sm 3 → md 4열). 인기 리뷰·랜딩 기능 소개는 `md:grid-cols-3`. 곡 상세 '홈' 탭은 `lg`에서 본문 유동 | 320px 사이드(액션 목록)의 2열이며 모바일에서는 사이드가 먼저 온다(`lg:order`). 곡 상세 헤더는 커버 120px(sm 200px) + 제목 블록, `lg`에서 오른쪽에 320px 통계·'리뷰 쓰기' 블록이 붙는다.
+
+간격 리듬은 8 / 12 / 16 / 24 / 48px이다. 카드 안쪽 16px, 카드 사이 12~16px, 섹션 제목과 내용 사이 12px, 섹션 사이 48px(`space-y-12`), 탭과 본문 사이 24px. 내비는 높이 64px로 상단 고정(sticky)이고, 768px 미만에서는 검색 아이콘과 메뉴 시트로 접힌다.
 
 ## Elevation & Depth
 
-평면 체계다. 패널, 버튼, 입력, 영상 틀은 그림자 없이 1px 테두리로 구분한다. 유일한 그림자는 커버 아트 아래의 옅은 그림자로, 이미지가 흰 바탕에서 떠 보이게 하는 역할만 한다.
-
-### Shadow Vocabulary
-- **커버 리프트** (`box-shadow: 0 2px 10px rgba(20, 24, 28, 0.12)`): 커버 아트 이미지에만 쓴다.
+평면 체계다. 그림자는 어디에도 없다. 깊이는 바탕색 차이(페이지 회색 → 흰 카드 → 서피스 2 hover)로만 만든다. 테두리는 내비 하단선, 탭 행 하단선, 목록 구분선, 사용자 메뉴 팝오버, 입력칸에만 쓰고 카드에는 쓰지 않는다. 대화상자는 `backdrop:bg-black/40` 어둡힘으로 분리한다.
 
 ### Named Rules
-**The Border-Not-Shadow Rule.** 영역 구분은 테두리와 구분선이 맡는다. 카드·패널·버튼에 그림자를 쓰지 않는다.
+**The Tone-Not-Shadow Rule.** 면의 구분은 바탕색 차이가 맡는다. 카드·버튼·커버에 `box-shadow`를 쓰지 않는다.
 
 ## Shapes
 
-작은 라운드의 표준 형태다. 버튼·입력은 6px, 커버·패널·영상 틀은 8px, 텍스트형 버튼의 포커스 영역은 4px, 분포 막대 윗모서리는 2px. 원형 알약 모양이나 큰 라운드는 쓰지 않는다. 테두리는 항상 1px 실선, 활성 탭만 2px 밑줄을 쓴다.
+작고 일정한 라운드다. 카드·대화상자·목록 묶음은 12px(`rounded-xl`), 버튼·입력·검색칸은 8px(`rounded-lg`), 세그먼트 탭 버튼은 6px, 커버 이미지와 막대 윗모서리는 4px(`rounded`), 아바타와 미리듣기 버튼만 완전한 원이다. 곡 상세의 '뒤로' 버튼은 유일한 알약형이다. 활성 탭 밑줄은 3px 코발트이고 나머지 선은 1px 헤어라인이다. 커버 아트는 항상 정사각형(`aspect-square`)이며 이미지가 없거나 실패하면 서피스 2 면 가운데 음표 아이콘을 둔다.
 
 ## Components
 
+모두 `src/components/ui/`에 있고 `index.js`로 묶여 나온다.
+
 ### Buttons
-차분하고 표준적이다. 모든 버튼은 높이 44px, 좌우 16px, 6px 라운드, 15px/500, 아이콘과 텍스트 간격 8px.
-- **Primary:** 강조색 배경, 흰 텍스트, 같은 색 테두리. 화면 영역마다 하나만 둔다('리뷰 쓰기' 또는 '내 리뷰 수정', 폼의 '등록'·'저장').
-- **Secondary:** 흰 배경, 잉크 텍스트, 테두리 그레이. hover 시 필 그레이 배경. '미리듣기', '취소'.
-- **Toggled:** 켜진 토글(좋아요·보관함). 그린 틴트 배경, 강조색 텍스트와 테두리, 아이콘을 채운다. `aria-pressed`로 상태를 알린다.
-- **Text action:** 테두리 없는 회색 텍스트 + 16px 아이콘. hover 시 잉크로, 삭제는 오류 레드로 바뀐다. '도움돼요', '수정', '삭제', '목록으로'.
-- **Hover / Focus:** 색 전환(transition-colors). 포커스는 강조색 2px 외곽선, 2px 간격.
-- **Disabled / Loading:** 불투명도 50%, `not-allowed` 커서. 진행 중에는 회전 아이콘과 '저장 중'·'등록 중' 문구.
+차분하고 표준적이다. 높이 44px(`h-11`), 좌우 16px, 8px 라운드, 15px/600, 아이콘·텍스트 간격 8px.
+- **Primary:** 코발트 배경, 흰 글자. 영역마다 하나. hover는 딥 코발트.
+- **Secondary:** 서피스 배경 + 헤어라인 테두리, 잉크 글자. hover 서피스 2. '취소', '로그인', '곡 둘러보기'.
+- **Danger:** Secondary와 같되 글자가 경고 레드.
+- **Ghost:** 배경·테두리 없는 뮤트 글자. hover 서피스 2 + 잉크. '수정', '삭제', '다시 시도', 보관 해제. 보통 `h-9 px-3`로 줄여 쓴다.
+- **Loading / Disabled:** `loading`이면 회전 `LoaderCircle`과 함께 비활성, 비활성은 불투명도 50%와 `not-allowed` 커서. 진행 문구는 '저장 중'·'로그인 중' 형태.
+- `to`를 주면 `Link`로 렌더한다.
 
-### Tabs (정렬)
-섹션 제목과 같은 행 오른쪽에 놓이는 밑줄 탭. 활성은 잉크 텍스트 600 + 2px 잉크 밑줄, 비활성은 회색 텍스트 + 투명 밑줄, hover 시 잉크. 탭 행 아래 1px 테두리 그레이 선에 밑줄이 겹친다.
-
-### Cards / Containers (통계 패널)
-- **Corner Style:** 8px
-- **Background:** 흰 바탕
-- **Shadow Strategy:** 없음 (Elevation 참고)
-- **Border:** 1px 테두리 그레이
-- **Internal Padding:** 20px
-- 상단에 평가 수·평균·내 평점 3칸, 칸 사이 세로 구분선. 값이 없으면 "—".
+### Cards / Containers
+`Card`: 서피스 배경, 12px 라운드, 기본 패딩 16px, 테두리·그림자 없음. `padded={false}`로 목록을 `divide-y divide-mb-border overflow-hidden`과 함께 담는다. `ReviewCard`, `EmptyState`, 랜딩 기능 항목, 게시글 행이 같은 껍데기를 쓴다.
 
 ### Inputs / Fields
-- **Style:** 흰 배경, 1px 테두리 그레이, 6px 라운드, 좌우 16px·상하 12px, 본문 크기 16px/1.75. 자리표시자는 회색.
-- **Focus:** 강조색 2px 외곽선, 2px 간격.
-- **Error:** 필드 아래 14px 오류 레드 문구, `role="alert"`.
+- **Style:** 서피스 배경, 1px `input-border` 테두리, 8px 라운드, 좌우 12px, 높이 44px(텍스트 영역은 상하 8px), 15px, 자리표시자는 뮤트. 라벨은 위에 15px/600, 입력과 8px 간격.
+- **Search:** 곡 찾기 입력은 높이 48px 서피스 바탕·테두리 없음, 상단 내비 검색은 높이 40px 페이지 회색 바탕. 둘 다 왼쪽 돋보기 아이콘, `role="search"`. 두 입력은 3:1 테두리 규칙의 예외다. 돋보기 아이콘과 자리표시자로 식별하며, 새 입력칸은 이 예외를 따르지 않는다.
+- **Focus:** 전역 `:focus-visible` 코발트 2px 외곽선, 2px 간격. 탭·내비 항목처럼 가장자리에 붙은 요소는 오프셋 -2px.
+- **Error:** 필드 아래 14px 경고 레드 문구(`ErrorNotice`, `role="alert"`). `alert()`는 쓰지 않는다.
 
-### Rating Stars
-16px 별 다섯 개(표시)와 28px 별 다섯 개(입력, 라디오 그룹). 채운 별은 강조색, 빈 별은 같은 색 30~35% 불투명도. 스크린 리더용 "5점 만점에 N점" 라벨을 붙인다.
+### Navigation
+상단 고정 64px 흰 바, 하단 헤어라인. 왼쪽 'MMO' 로고(20px 800), 검색칸(280px), '음악'·'커뮤니티' 링크(15px, 현재 페이지 700 잉크, 나머지 500 뮤트), 오른쪽에 로그인 상태면 아바타+이름 사용자 메뉴(내 프로필·로그아웃, Esc·바깥 클릭으로 닫힘), 아니면 '로그인'(Secondary)·'회원가입'(Primary). 768px 미만은 검색 아이콘과 햄버거 시트로 바뀐다.
+### Tabs
+`Tabs`는 `role="tablist"`와 방향키·Home·End 이동을 지원한다.
+- **underline:** 탭 행 하단 헤어라인에 겹치는 3px 밑줄. 활성은 코발트 밑줄 + 링크 코발트 글자, 비활성은 뮤트, hover 잉크. 상세·목록·프로필·검색 대상 탭.
+- **segment:** 서피스 2 트랙(8px 라운드, 패딩 4px) 안의 6px 라운드 버튼. 활성은 서피스 배경 + 잉크. 정렬·글 분류처럼 값을 고르는 묶음.
 
-### Rating Histogram (Signature)
-5단계 세로 막대 분포. 높이 96px 영역, 막대 최대 56px·최소 8px, 값이 0이면 3px 테두리 그레이 막대. 막대 위에 개수, 아래 기준선과 '1점…5점' 축(12px, 회색, 고정폭). 진입 시 아래에서 자라는 애니메이션(0.5s, `cubic-bezier(0.16, 1, 0.3, 1)`, 막대마다 40ms 지연), 동작 줄이기 설정에서는 생략한다. 전체 분포를 하나의 `role="img"` 라벨로 읽어 준다.
+### Stat Triplet (Signature)
+`StatTriplet`: 세로 구분선(헤어라인)으로 나뉜 N칸 `dl`. 값 22px/700을 위에, 라벨 14px 뮤트를 아래에 두고(DOM은 `flex-col-reverse`) 접미사(예: '점')는 뮤트 400. 곡 상세 헤더와 프로필 요약에 쓴다. 값이 null·undefined면 컴포넌트가 '—'(em dash)를 그린다. 앱 셸(`App.jsx`)에는 본문으로 건너뛰기 링크가 있어 첫 포커스에 나타난다.
 
-### Review Row
-작성자(600, 잉크) · 별점 · 날짜(회색, 고정폭) 메타 줄, 그 아래 리뷰 본문, 그 아래 텍스트 액션 줄. 행 사이 구분선 그레이 1px, 상하 20px. 내 리뷰는 '내 리뷰' 소제목 아래 목록 맨 위에 따로 둔다. 삭제는 인라인 확인("리뷰를 삭제할까요?" + 삭제/취소)을 거친다.
+### Rating
+- **RatingStars:** 16px(sm)·20px(md) 별 다섯 개. 채움은 앰버, 빈 별은 헤어라인 색. 값은 반올림해 `role="img"`, `aria-label="5점 만점에 N점"`.
+- **RatingInput:** 32px 별 다섯 개의 `radiogroup`. 별마다 숨겨진 라디오(`aria-label="N점"`), 포커스는 라벨 외곽선. 빈 별은 투명 채움 + 뮤트 선.
+- **RatingHistogram:** 높이 96px에 5개 세로 막대. 앰버, 평가가 없으면 12% 높이의 헤어라인 회색. 값이 있으면 최대값 대비 비율(최소 6%, 0이면 2%). 아래에 '1★ … 5★' 축, 전체를 하나의 `role="img"` 요약 문구로 읽어 준다. 막대 등장은 `.mb-bar`(아래에서 자라는 scaleY, 400ms, `cubic-bezier(0.16, 1, 0.3, 1)`), `prefers-reduced-motion`이면 끈다. 이것이 사이트의 유일한 애니메이션이다.
 
-### Cover Art
-정사각형, 8px 라운드, 커버 리프트 그림자. 이미지가 없으면 필 그레이 면 가운데 음표 아이콘(25% 크기, 회색).
+### Cover Art / Cover Card
+`CoverArt`는 정사각형, 4px 라운드, `loading="lazy"`, 로드 실패 시 플레이스홀더로 대체. `CoverCard`는 커버 + 제목(600, 2줄 말줄임) + 아티스트(14px 뮤트) + 통계 줄(앰버 별 · 평균 · '리뷰 N' 또는 '리뷰 없음')을 세로로 쌓은 링크 카드로, 카드 면 없이 바탕 위에 놓인다.
+
+### Review Card
+서피스 카드(16px 패딩). 선택적으로 상단에 곡 링크(56px 커버 + 곡명 + 아티스트), 아바타 48px + '리뷰 · 작성자'와 '날짜 작성', 별점, 본문(6줄 말줄임 + '더 보기/접기'), 하단에 '도움돼요 N' 좋아요와 소유자 전용 '수정'·'삭제'. 삭제는 인라인 확인('리뷰를 삭제할까요?' + 삭제/취소)을 거친다. 오류는 카드 하단 `ErrorNotice`.
+
+### Review Dialog
+네이티브 `<dialog>`(`showModal`), 폭 min(520px, 100%-32px), 12px 라운드, 패딩 20px. 제목 20px/600, `RatingInput`, 255자 제한 텍스트 영역과 카운터, 인라인 오류, 오른쪽 정렬 '취소'·제출 버튼. 처리 중에는 배경 클릭·Esc로 닫히지 않는다.
+
+### Track Row / Info Grid / Action List
+- **TrackRow:** 최소 높이 48px, 번호 · 제목(링크 전체 영역 확장) · 아티스트 · 길이(sm 이상) · 미리듣기 원형 버튼(44px) · 앰버 별과 평균. 현재 곡은 코발트 워시 배경과 `aria-current`.
+- **InfoGrid:** 라벨(600) | 값(뮤트, 오른쪽 정렬) 행, 헤어라인 구분선, sm 이상 2열. 값이 비면 행을 그리지 않는다.
+- **ActionList:** 12px 라운드 서피스 묶음, 항목 높이 48px 가운데 정렬, 켜진 항목은 링크 코발트 + 체크 아이콘 + `aria-pressed`.
+
+### Avatar / Section Header / Empty State / Error Notice / Skeleton
+- **Avatar:** 원형, 헤어라인 바탕에 이름 첫 글자(600), 장식용이라 `aria-hidden`.
+- **SectionHeader:** 20px/600 제목, 링크·버튼이면 오른쪽에 `ChevronRight`가 붙고 `aria-label`은 '제목 더 보기'.
+- **EmptyState:** 서피스 카드, 세로 패딩 40px 가운데 정렬, 제목 600 + 설명 14px 뮤트 + 선택적 Primary 버튼.
+- **ErrorNotice:** 14px 경고 레드 `<p role="alert">`, 내용이 없으면 렌더하지 않는다.
+- **Skeleton:** `react-loading-skeleton`, 기본색 #e9ebee / 하이라이트 #f5f6f8(`App.jsx`의 `SkeletonTheme`). 카드 자리는 12px 라운드로 맞춘다.
+
+## Screens
+
+- **홈(로그인 전, 랜딩):** 서피스 히어로(가운데 정렬 h1 3줄 + 설명 + '무료로 시작하기'/'곡 둘러보기', md 이상에서 커버 흩뿌림 장식) → 최근 평가된 곡 6열 그리드 → 기능 소개 3칸 → 인기 리뷰 3열 → 푸터.
+- **홈(로그인 후, 대시보드):** 1200px, h1은 `sr-only`. 최근 평가된 곡 그리드 → 인기 리뷰 3열 → 커뮤니티 최근 글.
+- **곡 찾기:** h1 → 검색 입력 → 검색 대상 탭(곡/아티스트) → 검색어 없으면 '최근 평가된 곡', 있으면 결과 그리드(24곡씩 '더 보기') 또는 아티스트 목록 카드. 검색어는 URL에 연동된다.
+- **곡 상세:** '뒤로' 알약 → 헤더(커버, 곡명, 앨범, 아티스트 링크, 통계 3칸, '리뷰 쓰기') → 탭 '홈'/'리뷰 N'. 홈은 정보 카드(히스토그램 + InfoGrid), 인기 리뷰, 연결된 영상과 오른쪽 액션 목록. 리뷰 탭은 760px 열에 정렬 세그먼트 탭 + 내 리뷰 + 리뷰 카드 목록.
+- **아티스트:** 큰 아바타 + 이름 h1 → 인기 곡(TrackRow 목록 카드) → 앨범 커버 그리드.
+- **커뮤니티 목록:** 760px, h1 + '글쓰기' → 자유글/추천글 탭 → 게시글 행 카드(추천글은 64px 커버 + 곡명) 무한 스크롤. **글 상세·글쓰기:** 같은 760px 열, 글쓰기는 세그먼트 탭으로 분류 선택.
+- **프로필:** 960px, 아바타 96px + 이름·소개 + '프로필 수정' → 통계 카드 → 탭 리뷰 / 좋아요한 곡 / 보관함 / 게시글 / 설정. 설정은 `ProfileSettings`(프로필 수정, 위험 영역 '회원 탈퇴'는 제목이 경고 레드).
+- **로그인·회원가입:** `AuthCard` 432px 가운데, 로고 → 흰 카드(24px 패딩, h1 24px) → 필드 → 전폭 Primary → 카드 아래 안내 링크.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** 바탕은 흰색으로 두고 색은 커버 아트와 녹색 강조색 하나에만 맡긴다.
-- **Do** 숫자는 모두 고정폭으로 쓰고, 통계는 크고 굵은 숫자 + 작은 회색 라벨로 구성한다.
-- **Do** 영역은 1px 테두리(테두리 그레이)와 구분선(구분선 그레이)으로 나눈다.
-- **Do** 버튼은 44px 높이, 6px 라운드의 Primary / Secondary / Toggled / Text action 네 종류만 쓴다.
-- **Do** 빈 상태·로딩·오류 상태를 실제 문구와 함께 설계하고, 비어 있는 값은 "—"로 표시한다.
-- **Do** 모든 상호작용 요소에 강조색 2px 포커스 외곽선을 준다.
-- **Do** 한국어 제목과 본문에 `word-break: keep-all`을 적용한다.
-- **Do** 다음 화면을 만들 때 `.song-page`에 묶인 토큰을 전역(`:root`) 토큰으로 승격해 공용으로 쓴다.
+- **Do** 바탕은 `mb-bg`, 카드는 `mb-surface`로 두고 구분은 바탕색 차이로 한다.
+- **Do** 글자 강조에는 `mb-accent-text`, 면에는 `mb-accent`, 입력칸 테두리에는 `mb-input-border`를 쓴다.
+- **Do** 버튼은 44px 높이, 8px 라운드의 Primary / Secondary / Danger / Ghost 네 종류만 쓴다. 영역마다 Primary는 하나.
+- **Do** 오류는 `ErrorNotice`(인라인, `role="alert"`)로 보이고, 빈 상태는 `EmptyState`, 로딩은 `Skeleton`으로 각각 실제 문구와 함께 설계한다.
+- **Do** 로그인이 필요한 동작은 `/login`으로 보내되 `state: { from: location }`을 넘겨 로그인 후 원래 위치로 돌려보낸다.
+- **Do** 아이콘은 `lucide-react`만 쓰고 장식 아이콘에는 `aria-hidden="true"`를 준다.
+- **Do** 한국어 문장 표기의 라벨과 `word-break: keep-all`을 유지하고, 긴 본문은 68ch로 제한한다.
+- **Do** 새 화면 폭은 1200 / 960 / 760 중에서 고른다.
 
 ### Don't:
-- **Don't** 대문자 + 넓은 자간의 작은 장식 라벨(eyebrow)을 쓰지 않는다.
-- **Don't** "Issue 01" 같은 잡지 흉내 콘셉트나 편집지 장식을 쓰지 않는다.
-- **Don't** 보라 그라데이션, 글로우, 이모지 라벨, 템플릿성 스톡 히어로를 쓰지 않는다.
-- **Don't** 두 번째 강조색이나 색 배경 면을 추가하지 않는다.
-- **Don't** 카드·패널·버튼에 그림자를 쓰지 않는다. 그림자는 커버 아트에만 쓴다.
-- **Don't** 이전 크림 바탕·테라코타(`--mmo-*`) 토큰을 새 화면에 쓰지 않는다.
+- **Don't** `alert()`를 쓰지 않는다. 확인·오류는 모두 화면 안에 인라인으로 둔다.
+- **Don't** 이모지나 글리프 문자를 아이콘 대신 쓰지 않는다.
+- **Don't** 대문자 eyebrow, 넓은 자간, 장식 라벨을 쓰지 않는다.
+- **Don't** 카드·버튼·커버에 그림자를 쓰지 않는다.
+- **Don't** 두 번째 강조색이나 그라데이션, 색 배경 면을 추가하지 않는다.
+- **Don't** 새 애니메이션을 더하지 않는다. 히스토그램 막대 등장 외의 움직임은 없고, 그것도 동작 줄이기 설정에서는 끈다. `framer-motion` 의존성은 남아 있으나 현재 사용처가 없으니 쓰지 않는다.
+- **Don't** 백엔드가 `liked`를 주지 않는 리뷰·게시글 좋아요의 눌림 상태를 추측해 표시하지 않는다.
+- **Don't** 이전 `--mmo-*` 토큰, 크림·테라코타·초록 팔레트, Manrope, `.song-page` 범위 토큰을 쓰지 않는다.
+
+## Known Limits
+
+- 장르 탭이 없다. 곡 찾기의 탭은 곡/아티스트뿐이다.
+- 리뷰·게시글(댓글 포함) 좋아요의 눌림 상태를 표시할 수 없다. 백엔드가 `liked`를 주지 않아 `ReviewCard`의 `review.liked` 분기는 현재 활성화되지 않으며, 좋아요 수만 보인다.
+- `Tabs`는 `tablist`/`tab`만 제공하고 `aria-controls`·`id`로 이어지는 `tabpanel`이 없다. 곡 상세가 패널에 `role="tabpanel"`을 직접 붙이지만 탭과 연결되지는 않는다.
+- 다른 사용자의 프로필 화면이 없다. 프로필은 로그인한 본인 것뿐이다.
+- 곡 상세의 '뒤로' 버튼과 미리듣기 원형 버튼 등 일부는 Button 변형 밖의 개별 스타일이다(알약형 1곳).
+- 파비콘은 Vite 템플릿 로고(`/vite.svg`)가 남아 있다. MMO 전용 파비콘은 아직 없다.
+- 토큰 밖 예외 값: 스켈레톤 색(`App.jsx`의 `SkeletonTheme` #E9EBEE·#F5F6F8), 스크롤바 hover(#C9CCD0).
+- `framer-motion`은 `package.json`에 남아 있지만 코드에서 쓰지 않는다.

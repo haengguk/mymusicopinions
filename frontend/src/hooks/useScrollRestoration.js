@@ -46,7 +46,6 @@ export const useScrollRestoration = (key, dependency, ready) => {
 
             // 우선순위: 키 변경 또는 새로운 탐색 (PUSH/REPLACE) -> 최상단으로 초기화
             if (shouldReset) {
-                console.log(`📜 [Scroll] 최상단으로 초기화 (사유: ${keyChanged.current ? '탭 변경' : navType})`)
                 window.scrollTo(0, 0)
                 hasRestored.current = true
                 keyChanged.current = false
@@ -57,8 +56,6 @@ export const useScrollRestoration = (key, dependency, ready) => {
                 const savedPos = sessionStorage.getItem(key)
                 if (savedPos) {
                     const y = parseInt(savedPos, 10)
-                    console.log(`📜 [Scroll] ${y} 위치로 복원 (사유: POP)`)
-
                     // 레이아웃 준비를 위해 약간의 지연 후 복원 시도
                     setTimeout(() => {
                         window.scrollTo(0, y)
