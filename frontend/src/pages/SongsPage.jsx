@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Search } from 'lucide-react'
 import api from '../api/axios'
 import GenreBrowser from '../components/song/GenreBrowser'
-import { Avatar, Button, Card, CoverCard, EmptyState, ErrorNotice, Skeleton, Tabs } from '../components/ui'
+import { Avatar, Button, Card, CoverCard, EmptyState, ErrorNotice, Skeleton, Tabs, tabPanelProps } from '../components/ui'
 
 const TYPE_ITEMS = [
     { key: 'song', label: '곡' },
@@ -174,13 +174,13 @@ ${query.trim()}`
                 />
             </form>
 
-            <Tabs className="mt-4" label="검색 대상" value={type} onChange={handleTypeChange} items={TYPE_ITEMS} />
+            <Tabs className="mt-4" label="검색 대상" idBase="song-search" value={type} onChange={handleTypeChange} items={TYPE_ITEMS} />
 
             <p className="sr-only" role="status">
                 {loading ? '검색 중입니다' : hasQuery && !error ? `검색 결과 ${total}건` : ''}
             </p>
 
-            <div className="mt-6">
+            <div {...tabPanelProps('song-search', type)} className="mt-6">
                 {type === 'genre' ? (
                     <GenreBrowser selected={genre} onSelect={handleGenreSelect} />
                 ) : !hasQuery && type === 'artist' ? (

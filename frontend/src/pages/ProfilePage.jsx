@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import api from '../api/axios'
 import PostRows from '../components/profile/PostRows'
 import ProfileSettings from '../components/profile/ProfileSettings'
-import { Avatar, Button, CoverCard, EmptyState, ErrorNotice, ReviewCard, Skeleton, StatTriplet, Tabs } from '../components/ui'
+import { Avatar, Button, CoverCard, EmptyState, ErrorNotice, ReviewCard, Skeleton, StatTriplet, Tabs, tabPanelProps } from '../components/ui'
 
 const TAB_ITEMS = [
     { key: 'reviews', label: '리뷰' },
@@ -169,9 +169,9 @@ export default function ProfilePage() {
 
             <StatTriplet items={stats} className="mt-6 rounded-xl bg-mb-surface py-4" />
 
-            <Tabs className="mt-6" label="내 활동" value={activeTab} onChange={setActiveTab} items={TAB_ITEMS} />
+            <Tabs className="mt-6" label="내 활동" idBase="my-activity" value={activeTab} onChange={setActiveTab} items={TAB_ITEMS} />
 
-            <div ref={panelRef} tabIndex={-1} className="mt-6 outline-none">
+            <div {...tabPanelProps('my-activity', activeTab)} ref={panelRef} tabIndex={-1} className="mt-6 outline-none">
                 {activeTab !== 'settings' && activityError && (
                     <div className="mb-4 flex items-center gap-2">
                         <ErrorNotice>{activityError}</ErrorNotice>

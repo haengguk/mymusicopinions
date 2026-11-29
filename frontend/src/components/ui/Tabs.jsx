@@ -1,7 +1,8 @@
 import { useRef } from 'react'
+import { tabId } from './tabIds'
 
 // variant "underline": 상세 화면 탭, "segment": 정렬·카테고리 같은 묶음 선택
-export default function Tabs({ items, value, onChange, variant = 'underline', label, className = '' }) {
+export default function Tabs({ items, value, onChange, variant = 'underline', label, idBase, className = '' }) {
     const refs = useRef([])
 
     const handleKeyDown = (event, index) => {
@@ -32,6 +33,8 @@ export default function Tabs({ items, value, onChange, variant = 'underline', la
                         ref={(node) => { refs.current[index] = node }}
                         type="button"
                         role="tab"
+                        id={idBase ? tabId(idBase, item.key) : undefined}
+                        aria-controls={idBase ? `${idBase}-panel` : undefined}
                         aria-selected={active}
                         tabIndex={active ? 0 : -1}
                         onClick={() => onChange(item.key)}

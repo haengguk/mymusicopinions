@@ -3,7 +3,7 @@ import { Navigate, useParams } from 'react-router-dom'
 import api from '../api/axios'
 import { useAuth } from '../context/authState'
 import PostRows from '../components/profile/PostRows'
-import { Avatar, Button, EmptyState, ErrorNotice, ReviewCard, Skeleton, StatTriplet, Tabs } from '../components/ui'
+import { Avatar, Button, EmptyState, ErrorNotice, ReviewCard, Skeleton, StatTriplet, Tabs, tabPanelProps } from '../components/ui'
 
 const TAB_ITEMS = [
     { key: 'reviews', label: '리뷰' },
@@ -119,9 +119,9 @@ function UserProfileView({ userId }) {
 
             <StatTriplet items={stats} className="mt-6 rounded-xl bg-mb-surface py-4" />
 
-            <Tabs className="mt-6" label={`${profile.username}의 활동`} value={activeTab} onChange={setActiveTab} items={TAB_ITEMS} />
+            <Tabs className="mt-6" label={`${profile.username}의 활동`} idBase="user-activity" value={activeTab} onChange={setActiveTab} items={TAB_ITEMS} />
 
-            <div className="mt-6">
+            <div {...tabPanelProps('user-activity', activeTab)} className="mt-6">
                 {list.error && (
                     <div className="mb-4 flex items-center gap-2">
                         <ErrorNotice>목록을 불러오지 못했습니다.</ErrorNotice>

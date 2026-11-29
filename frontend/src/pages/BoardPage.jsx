@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Music } from 'lucide-react'
 import api from '../api/axios'
-import { Button, CoverArt, EmptyState, ErrorNotice, Skeleton, Tabs } from '../components/ui'
+import { Button, CoverArt, EmptyState, ErrorNotice, Skeleton, Tabs, tabPanelProps } from '../components/ui'
 import { useAuth } from '../context/authState'
 import { useScrollRestoration } from '../hooks/useScrollRestoration'
 import { formatDate } from '../utils/formatDate'
@@ -158,9 +158,9 @@ export default function BoardPage() {
                 <Button onClick={handleWrite}>글쓰기</Button>
             </div>
 
-            <Tabs className="mt-4" label="게시글 분류" value={activeTab} onChange={handleTabChange} items={TAB_ITEMS} />
+            <Tabs className="mt-4" label="게시글 분류" idBase="board-category" value={activeTab} onChange={handleTabChange} items={TAB_ITEMS} />
 
-            <div className="mt-6 space-y-3">
+            <div {...tabPanelProps('board-category', activeTab)} className="mt-6 space-y-3">
                 {posts.map((post) => <PostRow key={post.id} post={post} />)}
 
                 {loading && posts.length === 0 && (

@@ -21,6 +21,7 @@ import {
     Skeleton,
     StatTriplet,
     Tabs,
+    tabPanelProps,
 } from '../components/ui'
 
 const emptyStatus = { liked: false, favorited: false, reviewed: false, myReview: null }
@@ -663,6 +664,7 @@ export default function SongDetailPage() {
             <Tabs
                 className="mt-8"
                 label="곡 상세 탭"
+                idBase="song-detail"
                 value={tab}
                 onChange={changeTab}
                 items={[
@@ -672,7 +674,7 @@ export default function SongDetailPage() {
             />
 
             {tab === 'home' ? (
-                <div role="tabpanel" className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+                <div {...tabPanelProps('song-detail', tab)} className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
                     <aside className="lg:order-2">
                         <ActionList items={actionItems} />
                         <span className="sr-only" role="status">{copied ? '링크를 복사했습니다' : ''}</span>
@@ -736,7 +738,7 @@ export default function SongDetailPage() {
                     </div>
                 </div>
             ) : (
-                <div role="tabpanel" className="mt-6 max-w-[760px]">
+                <div {...tabPanelProps('song-detail', tab)} className="mt-6 max-w-[760px]">
                     <Tabs variant="segment" label="리뷰 정렬" value={reviewSort} onChange={setReviewSort} items={SORT_ITEMS} />
 
                     {myReview && (
