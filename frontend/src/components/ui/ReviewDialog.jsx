@@ -75,7 +75,7 @@ export default function ReviewDialog({ title, initialRating = 0, initialComment 
                 <h2 id="review-dialog-title" className="text-xl font-semibold">{title}</h2>
 
                 <div className="mt-4">
-                    <RatingInput value={rating} onChange={setRating} />
+                    <RatingInput value={rating} onChange={setRating} showScore />
                 </div>
 
                 <label htmlFor="review-comment" className="mt-4 block text-[15px] font-semibold">리뷰</label>
