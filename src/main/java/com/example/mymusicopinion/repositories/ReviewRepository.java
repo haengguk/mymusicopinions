@@ -32,6 +32,11 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     @EntityGraph(attributePaths = {"user", "song"})
     List<Review> findBySongIdAndDeletedAtIsNull(Long songId, Sort sort);
 
+    @EntityGraph(attributePaths = {"user", "song"})
+    Page<Review> findByUserIdAndDeletedAtIsNull(Long userId, Pageable pageable);
+
+    long countByUserIdAndDeletedAtIsNull(Long userId);
+
     boolean existsBySongIdAndUserIdAndDeletedAtIsNull(Long songId, Long userId);
 
     @EntityGraph(attributePaths = {"user", "song"})

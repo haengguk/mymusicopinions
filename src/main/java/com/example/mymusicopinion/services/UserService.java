@@ -4,6 +4,7 @@ import com.example.mymusicopinion.config.JwtUtil;
 import com.example.mymusicopinion.dto.BoardResponseDto;
 import com.example.mymusicopinion.dto.LoginRequestDto;
 import com.example.mymusicopinion.dto.PostResponseDto;
+import com.example.mymusicopinion.dto.PublicUserResponseDto;
 import com.example.mymusicopinion.dto.ReviewResponseDto;
 import com.example.mymusicopinion.dto.SignupRequestDto;
 import com.example.mymusicopinion.dto.UserResponseDto;
@@ -23,6 +24,9 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 import java.util.Set;
@@ -117,6 +121,36 @@ public class UserService {
 
     private User findUser(Long userId) {
         return userRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "사용자를 찾을 수 없습니다."));
+    }
+
+    @Transactional(readOnly = true)
+    public PublicUserResponseDto getPublicProfile(Long userId) {
+        User user = findActiveUser(userId);
+        return PublicUserResponseDto.of(user,
+                reviewRepository.countByUserIdAndDeletedAtIsNull(userId),
+                postRepository.countByUserIdAndDeletedAtIsNull(userId));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<ReviewResponseDto> getPublicReviews(Long userId, Pageable pageable, Long viewerId) {
+        findActiveUser(userId);
+        Page<Review> page = reviewRepository.findByUserIdAndDeletedAtIsNull(userId, pageable);
+        Set<Long> likedIds = viewerId == null || page.isEmpty() ? Set.of()
+                : Set.copyOf(reviewLikeRepository.findLikedReviewIds(viewerId, page.getContent().stream().map(Review::getId).toList()));
+        return page.map(review -> ReviewResponseDto.from(review, likedIds.contains(review.getId())));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<BoardResponseDto> getPublicPosts(Long userId, Pageable pageable) {
+        findActiveUser(userId);
+        return postRepository.findByUserIdAndDeletedAtIsNull(userId, pageable).map(BoardResponseDto::from);
+    }
+
+    // 탈퇴했거나 없는 사용자는 구분하지 않고 같은 404로 응답한다.
+    private User findActiveUser(Long userId) {
+        return userRepository.findById(userId)
+                .filter(user -> !user.isWithdrawn())
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "사용자를 찾을 수 없습니다."));
     }
 

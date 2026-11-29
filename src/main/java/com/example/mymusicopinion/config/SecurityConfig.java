@@ -77,6 +77,12 @@ public class SecurityConfig {
                         "/api/artists/**",
                         "/api/reviews/**")
                 .permitAll()
+                // 사용자 번호 경로만 공개하고 /api/users/me 계열은 로그인이 필요하다.
+                .requestMatchers(HttpMethod.GET,
+                        "/api/users/{userId:[0-9]+}",
+                        "/api/users/{userId:[0-9]+}/reviews",
+                        "/api/users/{userId:[0-9]+}/posts")
+                .permitAll()
                 .requestMatchers("/error").permitAll()
                 .anyRequest().authenticated());
 

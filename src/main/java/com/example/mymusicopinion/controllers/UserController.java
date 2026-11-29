@@ -1,6 +1,7 @@
 package com.example.mymusicopinion.controllers;
 
 import com.example.mymusicopinion.dto.BoardResponseDto;
+import com.example.mymusicopinion.dto.PublicUserResponseDto;
 import com.example.mymusicopinion.dto.ReviewResponseDto;
 import com.example.mymusicopinion.dto.UserResponseDto;
 import com.example.mymusicopinion.dto.UserUpdateRequestDto;
@@ -10,6 +11,10 @@ import com.example.mymusicopinion.security.AuthUser;
 import com.example.mymusicopinion.services.UserService;
 import com.example.mymusicopinion.services.WithdrawalService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -46,6 +51,26 @@ public class UserController {
             @Valid @RequestBody WithdrawRequestDto requestDto) {
         withdrawalService.withdraw(authUser.id(), requestDto.getCurrentPassword());
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{userId}")
+    public ResponseEntity<PublicUserResponseDto> getPublicProfile(@PathVariable("userId") Long userId) {
+        return ResponseEntity.ok(userService.getPublicProfile(userId));
+    }
+
+    @GetMapping("/{userId}/reviews")
+    public ResponseEntity<Page<ReviewResponseDto>> getPublicReviews(
+            @PathVariable("userId") Long userId,
+            @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
+            @AuthenticationPrincipal AuthUser authUser) {
+        return ResponseEntity.ok(userService.getPublicReviews(userId, pageable, authUser == null ? null : authUser.id()));
+    }
+
+    @GetMapping("/{userId}/posts")
+    public ResponseEntity<Page<BoardResponseDto>> getPublicPosts(
+            @PathVariable("userId") Long userId,
+            @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+        return ResponseEntity.ok(userService.getPublicPosts(userId, pageable));
     }
 
     @GetMapping("/me/reviews")

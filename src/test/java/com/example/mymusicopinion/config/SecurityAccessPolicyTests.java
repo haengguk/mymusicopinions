@@ -95,6 +95,23 @@ class SecurityAccessPolicyTests {
     }
 
     @Test
+    void 공개_프로필_조회는_로그인이_필요_없다() throws Exception {
+        when(userService.getPublicReviews(any(), any(), any())).thenReturn(Page.empty());
+        when(userService.getPublicPosts(any(), any())).thenReturn(Page.empty());
+
+        mockMvc.perform(get("/api/users/1/reviews")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/users/1/posts")).andExpect(status().isOk());
+    }
+
+    @Test
+    void 본인_전용_사용자_API는_계속_로그인이_필요하다() throws Exception {
+        mockMvc.perform(get("/api/users/me/reviews")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/users/me/favorites")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/users/me/liked-songs")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/users/me/posts")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     @WithMockUser
     void 로그인해도_곡을_직접_등록할_수_없다() throws Exception {
         mockMvc.perform(post("/api/songs")
