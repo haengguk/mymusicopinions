@@ -1,5 +1,6 @@
 package com.example.mymusicopinion.services;
 
+import com.example.mymusicopinion.dto.GenreCountResponseDto;
 import com.example.mymusicopinion.dto.RatingSummaryResponseDto;
 import com.example.mymusicopinion.dto.ReviewResponseDto;
 import com.example.mymusicopinion.dto.SongResponseDto;
@@ -18,6 +19,7 @@ import com.example.mymusicopinion.repositories.SongRepository;
 import com.example.mymusicopinion.repositories.UserRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -31,6 +33,8 @@ import java.util.Optional;
 @Service
 @Transactional(readOnly = true)
 public class SongService {
+    private static final int MAX_GENRES = 50;
+
     private final SongRepository songRepository;
     private final SongLikeRepository songLikeRepository;
     private final FavoriteRepository favoriteRepository;
@@ -104,6 +108,10 @@ public class SongService {
 
     public Page<SongResponseDto> searchByArtist(String artist, Pageable pageable) {
         return songRepository.findByArtistContainingIgnoreCase(artist, pageable).map(SongResponseDto::from);
+    }
+
+    public List<GenreCountResponseDto> getGenreCounts() {
+        return songRepository.findGenreCounts(PageRequest.of(0, MAX_GENRES));
     }
 
     public Page<SongResponseDto> searchByGenre(String genre, Pageable pageable) {

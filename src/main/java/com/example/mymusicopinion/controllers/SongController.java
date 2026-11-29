@@ -1,5 +1,6 @@
 package com.example.mymusicopinion.controllers;
 
+import com.example.mymusicopinion.dto.GenreCountResponseDto;
 import com.example.mymusicopinion.dto.RatingSummaryResponseDto;
 import com.example.mymusicopinion.dto.ReviewResponseDto;
 import com.example.mymusicopinion.dto.SongPostResponseDto;
@@ -65,6 +66,11 @@ public class SongController {
             @PathVariable("id") Long songId,
             @RequestParam(value = "size", defaultValue = "5") int size) {
         return postService.getRecommendPostsBySong(songId, Math.min(Math.max(size, 1), MAX_POST_SIZE));
+    }
+
+    @GetMapping("/genres")
+    public List<GenreCountResponseDto> getGenres() {
+        return songService.getGenreCounts();
     }
 
     @GetMapping("/search")
