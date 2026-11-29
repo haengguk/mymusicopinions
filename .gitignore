@@ -54,3 +54,5 @@ src/main/resources/application-*.local.properties
 ### Docs (local only) ###
 /docs/design/
 /docs/plan/
+/docs/qa/
+/docs/velog/
