@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Heart } from 'lucide-react'
 import api from '../api/axios'
@@ -7,12 +7,15 @@ import OwnerActions from '../components/content/OwnerActions'
 import { Avatar, Button, Card, CoverArt, EmptyState, ErrorNotice, Skeleton } from '../components/ui'
 import { formatDateTime } from '../utils/formatDate'
 
-const FIELD = 'w-full rounded-lg border border-mb-border bg-mb-surface px-3 py-2 text-[15px] text-mb-text placeholder:text-mb-text-2'
+const FIELD = 'w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 py-2 text-[15px] text-mb-text placeholder:text-mb-text-2'
 
-function LikeButton({ count, onClick }) {
+const COMMENT_PAGE_SIZE = 50
+
+function LikeButton({ count, onClick, label }) {
     return (
         <button
             type="button"
+            aria-label={`${label} ${count || 0}`}
             onClick={onClick}
             className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm text-mb-text-2 hover:bg-mb-surface-2"
         >
@@ -33,6 +36,10 @@ export default function PostDetailPage() {
     const [loadError, setLoadError] = useState('')
     const [comments, setComments] = useState([])
     const [commentsFailed, setCommentsFailed] = useState(false)
+    const [commentsLast, setCommentsLast] = useState(true)
+    const commentPageRef = useRef(0)
+    const hasPostRef = useRef(false)
+    const likePendingRef = useRef(false)
     const [newComment, setNewComment] = useState('')
     const [commentLoading, setCommentLoading] = useState(false)
     const [isEditingPost, setIsEditingPost] = useState(false)
@@ -53,25 +60,51 @@ export default function PostDetailPage() {
         try {
             const res = await api.get(`/api/board/${postId}`)
             setPost(res.data)
+            hasPostRef.current = true
             setLoadError('')
         } catch (err) {
             console.error(err)
-            setLoadError(err.response?.status === 404 ? 'notfound' : 'failed')
+            // 본문을 이미 보여 주는 중이면 갱신 실패로 화면을 바꾸지 않는다.
+            if (!hasPostRef.current) setLoadError(err.response?.status === 404 ? 'notfound' : 'failed')
         } finally {
             setLoading(false)
         }
     }, [postId])
 
+    // 더 보기로 늘린 범위를 유지하려고 지금까지 읽은 페이지 수만큼 다시 요청한다.
     const fetchComments = useCallback(async () => {
         try {
-            const res = await api.get(`/api/board/${postId}/comments`)
-            setComments(res.data.content || res.data)
+            const pages = commentPageRef.current + 1
+            let items = []
+            let last = true
+            for (let page = 0; page < pages; page += 1) {
+                const res = await api.get(`/api/board/${postId}/comments?size=${COMMENT_PAGE_SIZE}&page=${page}`)
+                items = items.concat(res.data.content || res.data)
+                last = res.data.last ?? true
+                if (last) break
+            }
+            setComments(items)
+            setCommentsLast(last)
             setCommentsFailed(false)
         } catch (err) {
             console.error('Failed to fetch comments', err)
             setCommentsFailed(true)
+            setComments((prev) => prev.filter((comment) => !comment.pending))
         }
     }, [postId])
+
+    const loadMoreComments = async () => {
+        try {
+            const nextPage = commentPageRef.current + 1
+            const res = await api.get(`/api/board/${postId}/comments?size=${COMMENT_PAGE_SIZE}&page=${nextPage}`)
+            commentPageRef.current = nextPage
+            setComments((prev) => prev.concat(res.data.content || []))
+            setCommentsLast(res.data.last ?? true)
+        } catch (err) {
+            console.error('Failed to load more comments', err)
+            setCommentError('댓글을 더 불러오지 못했습니다.')
+        }
+    }
 
     useEffect(() => {
         fetchPost()
@@ -83,6 +116,8 @@ export default function PostDetailPage() {
             goLogin()
             return
         }
+        if (likePendingRef.current) return
+        likePendingRef.current = true
 
         const previousPost = { ...post }
         setPostError('')
@@ -95,6 +130,8 @@ export default function PostDetailPage() {
             console.error(err)
             setPostError('좋아요 처리에 실패했습니다.')
             setPost(previousPost)
+        } finally {
+            likePendingRef.current = false
         }
     }
 
@@ -138,6 +175,7 @@ export default function PostDetailPage() {
             username: user.username || '나',
             createdAt: new Date().toISOString(),
             likeCount: 0,
+            pending: true,
         }
 
         setComments((prev) => [...prev, optimisticComment])
@@ -280,7 +318,11 @@ export default function PostDetailPage() {
 
     return (
         <div className="mx-auto max-w-[760px] px-4 pb-16 pt-6 md:px-6">
-            <Button to="/board" variant="ghost" className="-ml-3">
+            <Button
+                variant="ghost"
+                className="-ml-3"
+                onClick={() => (location.key !== 'default' ? navigate(-1) : navigate('/board'))}
+            >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 목록
             </Button>
@@ -301,6 +343,7 @@ export default function PostDetailPage() {
                         <label htmlFor="edit-title" className="block text-[15px] font-semibold">제목</label>
                         <input
                             id="edit-title"
+                            autoFocus
                             type="text"
                             value={editTitle}
                             onChange={(e) => setEditTitle(e.target.value)}
@@ -344,7 +387,7 @@ export default function PostDetailPage() {
                         )}
 
                         <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-                            <LikeButton count={post.likeCount} onClick={handlePostLike} />
+                            <LikeButton label="게시글 좋아요" count={post.likeCount} onClick={handlePostLike} />
                             {isPostOwner && (
                                 <OwnerActions
                                     itemLabel="게시글"
@@ -363,7 +406,7 @@ export default function PostDetailPage() {
             </article>
 
             <section className="mt-8" aria-labelledby="comments-title">
-                <h2 id="comments-title" className="mb-3 text-xl font-semibold">댓글 {comments.length}</h2>
+                <h2 id="comments-title" className="mb-3 text-xl font-semibold">댓글 {post.commentCount ?? comments.length}</h2>
 
                 <Card>
                     {user ? (
@@ -416,6 +459,7 @@ export default function PostDetailPage() {
                                         <label htmlFor={`edit-comment-${comment.id}`} className="sr-only">댓글 수정</label>
                                         <textarea
                                             id={`edit-comment-${comment.id}`}
+                                            autoFocus
                                             value={editingComment}
                                             onChange={(e) => setEditingComment(e.target.value)}
                                             className={`${FIELD} min-h-24 resize-y`}
@@ -437,8 +481,10 @@ export default function PostDetailPage() {
                                             {comment.content}
                                         </p>
                                         <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                                            <LikeButton count={comment.likeCount} onClick={() => handleCommentLike(comment.id)} />
-                                            {user?.username === comment.username && (
+                                            {comment.pending ? <span /> : (
+                                                <LikeButton label="댓글 좋아요" count={comment.likeCount} onClick={() => handleCommentLike(comment.id)} />
+                                            )}
+                                            {!comment.pending && user?.username === comment.username && (
                                                 <OwnerActions
                                                     itemLabel="댓글"
                                                     confirming={confirmCommentDeleteId === comment.id}
@@ -457,6 +503,11 @@ export default function PostDetailPage() {
                     </ul>
                 ) : (
                     !commentsFailed && <EmptyState className="mt-3" title="아직 댓글이 없습니다" description="첫 댓글을 남겨 보세요." />
+                )}
+                {!commentsLast && (
+                    <div className="mt-3 flex justify-center">
+                        <Button variant="secondary" onClick={loadMoreComments}>댓글 더 보기</Button>
+                    </div>
                 )}
             </section>
         </div>

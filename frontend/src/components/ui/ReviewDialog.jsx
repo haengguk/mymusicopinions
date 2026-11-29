@@ -66,7 +66,7 @@ export default function ReviewDialog({ title, initialRating = 0, initialComment 
                     onChange={(event) => setComment(event.target.value)}
                     maxLength={MAX_COMMENT}
                     placeholder="이 곡에 대한 생각을 남겨 주세요."
-                    className="mt-2 h-36 w-full rounded-lg border border-mb-border bg-mb-surface px-3 py-2 text-[15px] leading-relaxed placeholder:text-mb-text-2"
+                    className="mt-2 h-36 w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 py-2 text-[15px] leading-relaxed placeholder:text-mb-text-2"
                 />
 
                 <p className="mt-1 text-right text-sm text-mb-text-2">{comment.length} / {MAX_COMMENT}</p>

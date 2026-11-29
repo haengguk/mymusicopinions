@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { Music } from 'lucide-react'
 import api from '../api/axios'
 import { Button, CoverArt, EmptyState, ErrorNotice, Skeleton, Tabs } from '../components/ui'
 import { useAuth } from '../context/authState'
@@ -17,21 +18,24 @@ const readSavedTab = () => {
 }
 
 function PostRow({ post }) {
-    const isRecommend = post.category === 'RECOMMEND'
-    const preview = isRecommend && post.songTitle
-        ? `${post.songTitle} · ${post.songArtist || '아티스트 정보 없음'}`
-        : post.content
+    const hasSong = post.category === 'RECOMMEND' && Boolean(post.songTitle)
 
     return (
         <Link
             to={`/board/${post.id}`}
             className="flex gap-4 rounded-xl bg-mb-surface p-4 hover:bg-mb-surface-2"
         >
-            {isRecommend && post.songImageUrl && <CoverArt src={post.songImageUrl} alt="" size={64} />}
+            {hasSong && <CoverArt src={post.songImageUrl} alt="" size={64} />}
             <div className="min-w-0 flex-1">
                 <p className="truncate text-base font-semibold text-mb-text">{post.title}</p>
-                {preview && <p className="mt-0.5 truncate text-sm text-mb-text-2">{preview}</p>}
+                {post.content && <p className="mt-0.5 truncate text-sm text-mb-text-2">{post.content}</p>}
                 <p className="mt-2 flex flex-wrap gap-x-3 text-sm text-mb-text-2">
+                    {hasSong && (
+                        <span className="inline-flex max-w-[40%] items-center gap-1">
+                            <Music className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                            <span className="truncate">{post.songTitle}</span>
+                        </span>
+                    )}
                     <span>{post.username || '익명'}</span>
                     <span>{formatDate(post.createdAt)}</span>
                     <span>댓글 {post.commentCount || 0}</span>
@@ -56,7 +60,6 @@ export default function BoardPage() {
 
     const { user } = useAuth()
     const navigate = useNavigate()
-    const location = useLocation()
 
     useScrollRestoration(`board_scroll_${activeTab}`, posts, !loading)
 
@@ -125,6 +128,14 @@ export default function BoardPage() {
         return () => observer.disconnect()
     }, [activeTab, fetchPosts, hasMore, loading])
 
+    const handleTabChange = (next) => {
+        if (next === activeTab) return
+        setPosts([])
+        setError(false)
+        setLoading(true)
+        setActiveTab(next)
+    }
+
     const retry = () => {
         hasMoreRef.current = true
         setHasMore(true)
@@ -137,7 +148,7 @@ export default function BoardPage() {
             navigate('/login', { state: { from: { pathname: '/board/write' } } })
             return
         }
-        navigate('/board/write', { state: { category: activeTab, from: location.pathname } })
+        navigate('/board/write', { state: { category: activeTab } })
     }
 
     return (
@@ -147,7 +158,7 @@ export default function BoardPage() {
                 <Button onClick={handleWrite}>글쓰기</Button>
             </div>
 
-            <Tabs className="mt-4" label="게시글 분류" value={activeTab} onChange={setActiveTab} items={TAB_ITEMS} />
+            <Tabs className="mt-4" label="게시글 분류" value={activeTab} onChange={handleTabChange} items={TAB_ITEMS} />
 
             <div className="mt-6 space-y-3">
                 {posts.map((post) => <PostRow key={post.id} post={post} />)}

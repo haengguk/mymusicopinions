@@ -12,6 +12,7 @@ export default {
           surface: "var(--mb-surface)",
           "surface-2": "var(--mb-surface-2)",
           border: "var(--mb-border)",
+          "input-border": "var(--mb-input-border)",
           text: "var(--mb-text)",
           "text-2": "var(--mb-text-2)",
           accent: "var(--mb-accent)",

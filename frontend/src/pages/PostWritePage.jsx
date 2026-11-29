@@ -12,7 +12,7 @@ const PLACEHOLDERS = {
     FREE: '자유롭게 이야기를 나누어 보세요.',
     RECOMMEND: '이 곡을 추천하는 이유를 적어 주세요.',
 }
-const FIELD = 'w-full rounded-lg border border-mb-border bg-mb-surface px-3 py-2 text-[15px] text-mb-text placeholder:text-mb-text-2'
+const FIELD = 'w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 py-2 text-[15px] text-mb-text placeholder:text-mb-text-2'
 const MAX_RESULTS = 10
 
 export default function PostWritePage() {
@@ -96,8 +96,13 @@ export default function PostWritePage() {
                     }),
             }
 
-            await api.post('/api/board', payload)
-            navigate('/board')
+            const res = await api.post('/api/board', payload)
+            if (res.data?.id) {
+                navigate(`/board/${res.data.id}`, { replace: true })
+            } else {
+                sessionStorage.setItem('board_active_tab', category)
+                navigate('/board')
+            }
         } catch (err) {
             console.error(err)
             setSubmitError(err.response?.data?.message || '글 작성에 실패했습니다. 잠시 후 다시 시도해 주세요.')
@@ -140,7 +145,8 @@ export default function PostWritePage() {
                                             type="search"
                                             value={searchQuery}
                                             onChange={(e) => setSearchQuery(e.target.value)}
-                                            onKeyDown={(e) => { if (e.key === 'Enter') handleSearch(e) }}
+                                            onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) handleSearch(e) }}
+                                            autoFocus={searching}
                                             aria-label="연결할 곡 검색"
                                             placeholder="곡 제목 또는 아티스트"
                                             className={`${FIELD} h-11 pl-9`}
@@ -205,10 +211,10 @@ export default function PostWritePage() {
                 <ErrorNotice className="mt-3">{submitError}</ErrorNotice>
 
                 <div className="mt-5 flex flex-col items-end gap-2">
-                    <Button type="submit" loading={loading} disabled={Boolean(missing)}>
+                    <Button type="submit" loading={loading} disabled={Boolean(missing)} aria-describedby={missing ? 'post-missing' : undefined}>
                         {loading ? '등록 중' : '등록하기'}
                     </Button>
-                    {missing && <p className="text-sm text-mb-text-2">{missing}</p>}
+                    {missing && <p id="post-missing" className="text-sm text-mb-text-2">{missing}</p>}
                 </div>
             </form>
         </div>

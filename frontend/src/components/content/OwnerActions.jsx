@@ -16,7 +16,7 @@ export default function OwnerActions({
                 <Button variant="ghost" className="h-9 px-3 text-mb-danger hover:text-mb-danger" onClick={onConfirmDelete} loading={loading}>
                     삭제
                 </Button>
-                <Button variant="ghost" className="h-9 px-3" onClick={onCancelDelete} disabled={loading}>
+                <Button variant="ghost" className="h-9 px-3" onClick={onCancelDelete} disabled={loading} autoFocus>
                     취소
                 </Button>
             </span>
