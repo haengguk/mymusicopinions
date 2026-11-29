@@ -19,6 +19,17 @@
     --mb-accent-text: #0066b0;
     --mb-star: #f5a800;
     --mb-danger: #c62828;
+
+    /* 모션: 지속 시간과 이징(SEED Design 수치) */
+    --mb-dur-1: 100ms;
+    --mb-dur-2: 150ms;
+    --mb-dur-3: 200ms;
+    --mb-dur-4: 250ms;
+    --mb-dur-5: 300ms;
+    --mb-ease-standard: cubic-bezier(0.35, 0, 0.35, 1);
+    --mb-ease-enter: cubic-bezier(0, 0, 0.15, 1);
+    --mb-ease-exit: cubic-bezier(0.35, 0, 1, 1);
+    --mb-ease-expressive: cubic-bezier(0.03, 0.4, 0.1, 1);
   }
 }
 
@@ -52,11 +63,106 @@
 
 .mb-bar {
   transform-origin: bottom;
-  animation: mb-grow 400ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: mb-grow var(--mb-dur-5) var(--mb-ease-enter);
 }
 
+/* 눌림 축소 */
+.mb-press {
+  transition: transform var(--mb-dur-2) var(--mb-ease-standard), background-color var(--mb-dur-1), color var(--mb-dur-1);
+}
+.mb-press:active:not(:disabled) { transform: scale(0.94); }
+
+@keyframes mb-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+
+@keyframes mb-star-pop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+
+.mb-pop { animation: mb-pop var(--mb-dur-3) var(--mb-ease-expressive); }
+.mb-star-pop { animation: mb-star-pop var(--mb-dur-2) var(--mb-ease-standard); }
+
+/* 좋아요 버스트: 점 6개가 퍼지며 사라진다 */
+@keyframes mb-burst-out {
+  from { transform: rotate(var(--angle)) translateY(-7px) scale(1); opacity: 1; }
+  to { transform: rotate(var(--angle)) translateY(-15px) scale(0.4); opacity: 0; }
+}
+
+.mb-burst {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+}
+.mb-burst > i {
+  position: absolute;
+  left: calc(50% - 1.5px);
+  top: calc(50% - 1.5px);
+  width: 3px;
+  height: 3px;
+  border-radius: 9999px;
+  background: currentColor;
+  animation: mb-burst-out var(--mb-dur-5) var(--mb-ease-expressive) both;
+}
+
+/* 숫자 변화: 이전 값이 위로 빠지고 새 값이 아래에서 올라온다 */
+@keyframes mb-roll-in {
+  from { transform: translateY(60%); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes mb-roll-out {
+  from { transform: none; opacity: 1; }
+  to { transform: translateY(-60%); opacity: 0; }
+}
+.mb-roll { position: relative; display: inline-block; overflow: clip; vertical-align: bottom; }
+.mb-roll-in { display: inline-block; animation: mb-roll-in var(--mb-dur-3) var(--mb-ease-enter); }
+.mb-roll-out { position: absolute; inset: 0; animation: mb-roll-out var(--mb-dur-3) var(--mb-ease-exit) both; }
+
+/* 탭 밑줄 이동 */
+.mb-tab-indicator {
+  transition: transform var(--mb-dur-3) var(--mb-ease-standard), width var(--mb-dur-3) var(--mb-ease-standard);
+}
+
+/* 리뷰 대화상자: 열 때 250ms, 닫을 때 150ms */
+dialog.mb-dialog {
+  opacity: 0;
+  transform: translateY(8px) scale(0.98);
+  transition: opacity var(--mb-dur-4) var(--mb-ease-enter), transform var(--mb-dur-4) var(--mb-ease-enter);
+}
+dialog.mb-dialog[open] { opacity: 1; transform: none; }
+dialog.mb-dialog::backdrop {
+  opacity: 0;
+  transition: opacity var(--mb-dur-4) var(--mb-ease-enter);
+}
+dialog.mb-dialog[open]::backdrop { opacity: 1; }
+dialog.mb-dialog[open].mb-dialog-closing {
+  opacity: 0;
+  transform: translateY(8px) scale(0.98);
+  transition-duration: var(--mb-dur-2);
+  transition-timing-function: var(--mb-ease-exit);
+}
+dialog.mb-dialog[open].mb-dialog-closing::backdrop {
+  opacity: 0;
+  transition-duration: var(--mb-dur-2);
+  transition-timing-function: var(--mb-ease-exit);
+}
+@starting-style {
+  dialog.mb-dialog[open] { opacity: 0; transform: translateY(8px) scale(0.98); }
+  dialog.mb-dialog[open]::backdrop { opacity: 0; }
+}
+
+/* 이동·확대 모션은 끄고 색·불투명도 변화만 남긴다 */
 @media (prefers-reduced-motion: reduce) {
-  .mb-bar { animation: none; }
+  .mb-bar, .mb-pop, .mb-star-pop, .mb-roll-in, .mb-burst > i { animation: none; }
+  .mb-burst { display: none; }
+  .mb-roll-out { display: none; }
+  .mb-press:active:not(:disabled) { transform: none; }
+  .mb-tab-indicator { transition: none; }
+  dialog.mb-dialog, dialog.mb-dialog[open].mb-dialog-closing { transform: none; }
 }
 
 ::-webkit-scrollbar {

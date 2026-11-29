@@ -1,13 +1,28 @@
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { Star } from 'lucide-react'
 
 export default function RatingInput({ value = 0, onChange, className = '' }) {
     const name = useId()
+    const [hovered, setHovered] = useState(0)
+    const [popped, setPopped] = useState({ n: 0, tick: 0 })
+    const shown = hovered || value
+
+    const select = (n) => {
+        setPopped((prev) => ({ n, tick: prev.tick + 1 }))
+        onChange(n)
+    }
+
     return (
-        <div role="radiogroup" aria-label="평점" className={`inline-flex gap-1 ${className}`}>
+        <div
+            role="radiogroup"
+            aria-label="평점"
+            onPointerLeave={() => setHovered(0)}
+            className={`inline-flex gap-1 ${className}`}
+        >
             {[1, 2, 3, 4, 5].map((n) => (
                 <label
                     key={n}
+                    onPointerEnter={(event) => { if (event.pointerType === 'mouse') setHovered(n) }}
                     className="cursor-pointer rounded has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-mb-accent"
                 >
                     <input
@@ -15,13 +30,14 @@ export default function RatingInput({ value = 0, onChange, className = '' }) {
                         name={name}
                         value={n}
                         checked={value === n}
-                        onChange={() => onChange(n)}
+                        onChange={() => select(n)}
                         className="sr-only"
                         aria-label={`${n}점`}
                     />
                     <Star
+                        key={popped.n === n ? popped.tick : 'idle'}
                         aria-hidden="true"
-                        className={`h-8 w-8 ${n <= value ? 'fill-mb-star text-mb-star' : 'fill-transparent text-mb-text-2'}`}
+                        className={`h-8 w-8 transition-colors duration-100 ${popped.n === n && popped.tick > 0 ? 'mb-star-pop' : ''} ${n <= shown ? 'fill-mb-star text-mb-star' : 'fill-transparent text-mb-text-2'}`}
                     />
                 </label>
             ))}

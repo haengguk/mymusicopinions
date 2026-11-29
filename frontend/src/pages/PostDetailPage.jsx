@@ -4,7 +4,7 @@ import { ArrowLeft, Heart } from 'lucide-react'
 import api from '../api/axios'
 import { useAuth } from '../context/authState'
 import OwnerActions from '../components/content/OwnerActions'
-import { Avatar, Button, Card, CoverArt, EmptyState, ErrorNotice, Skeleton, UserLink } from '../components/ui'
+import { Avatar, Button, Card, CoverArt, EmptyState, ErrorNotice, LikeIcon, RollingNumber, Skeleton, UserLink } from '../components/ui'
 import { formatDateTime } from '../utils/formatDate'
 
 const FIELD = 'w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 py-2 text-[15px] text-mb-text placeholder:text-mb-text-2'
@@ -18,10 +18,10 @@ function LikeButton({ count, liked, onClick, label }) {
             aria-label={`${label} ${count || 0}`}
             aria-pressed={Boolean(liked)}
             onClick={onClick}
-            className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm hover:bg-mb-surface-2 ${liked ? 'font-semibold text-mb-accent-text' : 'text-mb-text-2'}`}
+            className={`mb-press inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm hover:bg-mb-surface-2 ${liked ? 'font-semibold text-mb-accent-text' : 'text-mb-text-2'}`}
         >
-            <Heart className={`h-4 w-4 ${liked ? 'fill-current' : ''}`} aria-hidden="true" />
-            좋아요 {count || 0}
+            <LikeIcon icon={Heart} liked={liked} className="h-4 w-4" />
+            좋아요 <RollingNumber value={count || 0} />
         </button>
     )
 }

@@ -21,6 +21,7 @@ import {
     Skeleton,
     StatTriplet,
     Tabs,
+    RollingNumber,
     tabPanelProps,
 } from '../components/ui'
 
@@ -569,7 +570,7 @@ export default function SongDetailPage() {
 
     const actionItems = [
         { key: 'write', label: writeLabel, onClick: openReviewDialog },
-        { key: 'like', label: `좋아요 ${likeCount}`, onClick: guarded(handleToggleLike), active: status.liked, disabled: isUnsavedSong || songLoadError },
+        { key: 'like', label: <>좋아요 <RollingNumber value={likeCount} /></>, onClick: guarded(handleToggleLike), active: status.liked, disabled: isUnsavedSong || songLoadError },
         { key: 'favorite', label: status.favorited ? '보관 중' : '보관함에 추가', onClick: guarded(handleToggleFavorite), active: status.favorited, disabled: isUnsavedSong || songLoadError },
         songInfo.previewUrl
             ? { key: 'preview', label: playing ? '미리듣기 중지' : '미리듣기', onClick: toggleAudio }

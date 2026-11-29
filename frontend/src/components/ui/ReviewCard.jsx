@@ -5,7 +5,9 @@ import Avatar from './Avatar'
 import Button from './Button'
 import CoverArt from './CoverArt'
 import ErrorNotice from './ErrorNotice'
+import LikeIcon from './LikeIcon'
 import RatingStars from './RatingStars'
+import RollingNumber from './RollingNumber'
 import UserLink from './UserLink'
 
 const formatDate = (value) => {
@@ -94,10 +96,10 @@ export default function ReviewCard({
                         type="button"
                         aria-pressed={Boolean(review.liked)}
                         onClick={onToggleLike}
-                        className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm hover:bg-mb-surface-2 ${review.liked ? 'font-semibold text-mb-accent-text' : 'text-mb-text-2'}`}
+                        className={`mb-press inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm hover:bg-mb-surface-2 ${review.liked ? 'font-semibold text-mb-accent-text' : 'text-mb-text-2'}`}
                     >
-                        <ThumbsUp className={`h-4 w-4 ${review.liked ? 'fill-current' : ''}`} aria-hidden="true" />
-                        도움돼요 {review.likeCount || 0}
+                        <LikeIcon icon={ThumbsUp} liked={review.liked} className="h-4 w-4" />
+                        도움돼요 <RollingNumber value={review.likeCount || 0} />
                     </button>
                 ) : (
                     <span className="inline-flex h-9 items-center gap-1.5 px-2 text-sm text-mb-text-2">

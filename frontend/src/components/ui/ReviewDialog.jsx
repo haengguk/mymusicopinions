@@ -4,11 +4,14 @@ import ErrorNotice from './ErrorNotice'
 import RatingInput from './RatingInput'
 
 const MAX_COMMENT = 255
+const CLOSE_MS = 150
 
 // 열 때마다 새로 마운트해 입력값을 initial 값으로 시작한다. onSubmit은 오류 문구(없으면 빈 값)를 돌려준다.
 export default function ReviewDialog({ title, initialRating = 0, initialComment = '', submitLabel = '등록', onSubmit, onClose }) {
     const dialogRef = useRef(null)
     const pressedBackdrop = useRef(false)
+    const closeTimerRef = useRef(null)
+    const [closing, setClosing] = useState(false)
     const [rating, setRating] = useState(initialRating)
     const [comment, setComment] = useState(initialComment)
     const [error, setError] = useState('')
@@ -17,7 +20,20 @@ export default function ReviewDialog({ title, initialRating = 0, initialComment 
     useEffect(() => {
         const dialog = dialogRef.current
         if (dialog && !dialog.open) dialog.showModal()
+        return () => clearTimeout(closeTimerRef.current)
     }, [])
+
+    // 닫힘 전환이 끝난 뒤 실제로 닫는다. 움직임을 줄이는 설정이면 바로 닫는다.
+    const requestClose = () => {
+        const dialog = dialogRef.current
+        if (!dialog || closeTimerRef.current) return
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            dialog.close()
+            return
+        }
+        setClosing(true)
+        closeTimerRef.current = setTimeout(() => dialog.close(), CLOSE_MS)
+    }
 
     const handleSubmit = async (event) => {
         event.preventDefault()
@@ -37,7 +53,7 @@ export default function ReviewDialog({ title, initialRating = 0, initialComment 
             setSubmitting(false)
             return
         }
-        dialogRef.current?.close()
+        requestClose()
     }
 
     return (
@@ -46,11 +62,14 @@ export default function ReviewDialog({ title, initialRating = 0, initialComment 
             onClose={onClose}
             onMouseDown={(event) => { pressedBackdrop.current = event.target === dialogRef.current }}
             onClick={(event) => {
-                if (event.target === dialogRef.current && pressedBackdrop.current && !submitting) dialogRef.current.close()
+                if (event.target === dialogRef.current && pressedBackdrop.current && !submitting) requestClose()
             }}
-            onCancel={(event) => { if (submitting) event.preventDefault() }}
+            onCancel={(event) => {
+                event.preventDefault()
+                if (!submitting) requestClose()
+            }}
             aria-labelledby="review-dialog-title"
-            className="w-[min(520px,calc(100%-32px))] rounded-xl bg-mb-surface p-0 text-mb-text backdrop:bg-black/40"
+            className={`mb-dialog ${closing ? 'mb-dialog-closing' : ''} w-[min(520px,calc(100%-32px))] rounded-xl bg-mb-surface p-0 text-mb-text backdrop:bg-black/40`}
         >
             <form onSubmit={handleSubmit} className="p-5">
                 <h2 id="review-dialog-title" className="text-xl font-semibold">{title}</h2>
@@ -73,7 +92,7 @@ export default function ReviewDialog({ title, initialRating = 0, initialComment 
                 <ErrorNotice className="mt-1">{error}</ErrorNotice>
 
                 <div className="mt-4 flex justify-end gap-2">
-                    <Button variant="secondary" disabled={submitting} onClick={() => dialogRef.current?.close()}>취소</Button>
+                    <Button variant="secondary" disabled={submitting} onClick={requestClose}>취소</Button>
                     <Button type="submit" loading={submitting}>{submitting ? '저장 중' : submitLabel}</Button>
                 </div>
             </form>
