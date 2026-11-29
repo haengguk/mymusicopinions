@@ -4,6 +4,7 @@ import { ArrowLeft } from 'lucide-react'
 import YouTube from 'react-youtube'
 import api from '../api/axios'
 import { useAuth } from '../context/authState'
+import RecommendPostsCard from '../components/song/RecommendPostsCard'
 import {
     ActionList,
     Avatar,
@@ -670,6 +671,7 @@ export default function SongDetailPage() {
                         <span className="sr-only" role="status">{copied ? '링크를 복사했습니다' : ''}</span>
                         {isUnsavedSong && <p className="mt-2 text-sm text-mb-text-2">리뷰를 남기면 좋아요와 보관함을 쓸 수 있습니다.</p>}
                         {actionError?.key === 'panel' && <ErrorNotice className="mt-2">{actionError.message}</ErrorNotice>}
+                        <RecommendPostsCard songId={resolvedSongId} song={songInfo} />
                     </aside>
 
                     <div className="min-w-0 lg:order-1">

@@ -24,7 +24,8 @@ export default function PostWritePage() {
     const [category, setCategory] = useState(location.state?.category === 'RECOMMEND' ? 'RECOMMEND' : 'FREE')
     const [loading, setLoading] = useState(false)
     const [submitError, setSubmitError] = useState('')
-    const [selectedSong, setSelectedSong] = useState(null)
+    // 곡 상세에서 넘어온 곡은 추천글에 미리 연결한다.
+    const [selectedSong, setSelectedSong] = useState(location.state?.song || null)
     const [searching, setSearching] = useState(false)
     const [searchQuery, setSearchQuery] = useState('')
     const [searchResults, setSearchResults] = useState(null)
