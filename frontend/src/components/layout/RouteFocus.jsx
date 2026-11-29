@@ -7,13 +7,12 @@ const WAIT_MS = 3000
 // 데이터를 받은 뒤에야 h1이 그려지는 화면이 있어, 나타날 때까지 잠시 기다린다. 온보딩은 자체적으로 포커스를 관리한다.
 export default function RouteFocus() {
     const { pathname } = useLocation()
-    const firstRender = useRef(true)
+    // 개발 모드의 효과 이중 실행에도 첫 화면을 이동으로 보지 않도록 경로로 비교한다.
+    const lastPathname = useRef(pathname)
 
     useEffect(() => {
-        if (firstRender.current) {
-            firstRender.current = false
-            return undefined
-        }
+        if (lastPathname.current === pathname) return undefined
+        lastPathname.current = pathname
         if (pathname.startsWith('/welcome')) return undefined
 
         const main = document.getElementById('main')
