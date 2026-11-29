@@ -12,17 +12,14 @@ import {
     Pencil,
     Trash2,
     LoaderCircle,
+    Music,
 } from 'lucide-react'
 import YouTube from 'react-youtube'
 import api from '../api/axios'
 import { useAuth } from '../context/authState'
 
-const defaultArtwork =
-    'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=2070&auto=format&fit=crop'
-
 const STARS = [1, 2, 3, 4, 5]
 const emptyStatus = { liked: false, favorited: false, reviewed: false, myReview: null }
-const emptySummary = { reviewCount: 0, averageRating: 0, counts: {} }
 
 const focusRing =
     'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--song-accent)]'
@@ -34,11 +31,11 @@ const textareaStyle = `w-full rounded-md border border-[var(--song-border)] bg-w
 
 const mapSongData = (rawSong = {}) => ({
     ...rawSong,
-    trackName: rawSong.trackName || rawSong.title || 'Unknown Title',
-    artistName: rawSong.artistName || rawSong.artist || 'Unknown Artist',
-    collectionName: rawSong.collectionName || rawSong.album || 'Unknown Album',
-    artworkUrl100: rawSong.artworkUrl100 || rawSong.imageUrl || defaultArtwork,
-    primaryGenreName: rawSong.primaryGenreName || rawSong.genre || 'Music',
+    trackName: rawSong.trackName || rawSong.title || '',
+    artistName: rawSong.artistName || rawSong.artist || '',
+    collectionName: rawSong.collectionName || rawSong.album || '',
+    artworkUrl100: rawSong.artworkUrl100 || rawSong.imageUrl || null,
+    primaryGenreName: rawSong.primaryGenreName || rawSong.genre || '',
     releaseDate: rawSong.releaseDate
         ? rawSong.releaseDate
         : rawSong.releaseYear
@@ -60,7 +57,7 @@ const formatDate = (dateString) => {
 }
 
 const formatYear = (dateString) => {
-    if (!dateString) return '연도 미상'
+    if (!dateString) return null
     return new Date(dateString).getFullYear()
 }
 
@@ -191,13 +188,16 @@ export default function SongDetailPage() {
     const [songError, setSongError] = useState('')
 
     const [reviews, setReviews] = useState([])
-    const [ratingSummary, setRatingSummary] = useState(emptySummary)
+    const [reviewsState, setReviewsState] = useState('loading')
+    const [ratingSummary, setRatingSummary] = useState(null)
+    const [summaryError, setSummaryError] = useState(false)
+    const [actionError, setActionError] = useState(null)
     const [status, setStatus] = useState(emptyStatus)
     const [likeCount, setLikeCount] = useState(location.state?.track?.likeCount || 0)
     const [videoId, setVideoId] = useState(null)
     const [reviewSort, setReviewSort] = useState('latest')
     const [showReviewForm, setShowReviewForm] = useState(false)
-    const [rating, setRating] = useState(5)
+    const [rating, setRating] = useState(0)
     const [comment, setComment] = useState('')
     const [isSubmitting, setIsSubmitting] = useState(false)
     const [submitError, setSubmitError] = useState('')
@@ -208,11 +208,16 @@ export default function SongDetailPage() {
     const [reviewActionLoadingId, setReviewActionLoadingId] = useState(null)
     const [confirmReviewDeleteId, setConfirmReviewDeleteId] = useState(null)
 
+    // 로그인 후 이 곡으로 돌아오도록 현재 위치를 넘긴다.
+    const requireLogin = () => navigate('/login', { state: { from: location } })
+
     const refreshSummary = async (songId) => {
         try {
             setRatingSummary(await fetchRatingSummary(songId))
+            setSummaryError(false)
         } catch (error) {
             console.error('Failed to fetch rating summary', error)
+            setSummaryError(true)
         }
     }
 
@@ -229,6 +234,7 @@ export default function SongDetailPage() {
     const refreshReviews = async (songId) => {
         const reviewResponse = await api.get(`/api/reviews?songId=${songId}&sort=${reviewSort}`)
         setReviews(reviewResponse.data.content || reviewResponse.data)
+        setReviewsState('ready')
     }
 
     const ensureSongId = async () => {
@@ -305,9 +311,12 @@ export default function SongDetailPage() {
         const loadSummary = async () => {
             try {
                 const summary = await fetchRatingSummary(resolvedSongId)
-                if (active) setRatingSummary(summary)
+                if (!active) return
+                setRatingSummary(summary)
+                setSummaryError(false)
             } catch (error) {
                 console.error('Failed to fetch rating summary', error)
+                if (active) setSummaryError(true)
             }
         }
 
@@ -324,12 +333,15 @@ export default function SongDetailPage() {
         let active = true
 
         const fetchReviews = async () => {
+            setReviewsState('loading')
             try {
                 const reviewResponse = await api.get(`/api/reviews?songId=${resolvedSongId}&sort=${reviewSort}`)
                 if (!active) return
                 setReviews(reviewResponse.data.content || reviewResponse.data)
+                setReviewsState('ready')
             } catch (error) {
                 console.error('Failed to fetch reviews', error)
+                if (active) setReviewsState('error')
             }
         }
 
@@ -368,45 +380,50 @@ export default function SongDetailPage() {
 
     const handleToggleLike = async () => {
         if (!user) {
-            alert('로그인이 필요합니다.')
+            requireLogin()
             return
         }
 
         const songId = await ensureSongId()
         if (!songId) return
 
+        setActionError(null)
         try {
             await api.post(`/api/songs/${songId}/like`)
             setLikeCount((prev) => (status.liked ? Math.max(prev - 1, 0) : prev + 1))
             setStatus((prev) => ({ ...prev, liked: !prev.liked }))
         } catch (error) {
             console.error('Like failed', error)
+            setActionError({ key: 'panel', message: '좋아요를 반영하지 못했습니다. 잠시 후 다시 시도해 주세요.' })
         }
     }
 
     const handleToggleFavorite = async () => {
         if (!user) {
-            alert('로그인이 필요합니다.')
+            requireLogin()
             return
         }
 
         const songId = await ensureSongId()
         if (!songId) return
 
+        setActionError(null)
         try {
             await api.post(`/api/songs/${songId}/favorite`)
             setStatus((prev) => ({ ...prev, favorited: !prev.favorited }))
         } catch (error) {
             console.error('Favorite failed', error)
+            setActionError({ key: 'panel', message: '보관함에 반영하지 못했습니다. 잠시 후 다시 시도해 주세요.' })
         }
     }
 
     const handleToggleReviewLike = async (reviewId) => {
         if (!user) {
-            alert('로그인이 필요합니다.')
+            requireLogin()
             return
         }
 
+        setActionError(null)
         try {
             await api.post(`/api/reviews/${reviewId}/like`)
             const songId = resolvedSongId || (await ensureSongId())
@@ -416,12 +433,13 @@ export default function SongDetailPage() {
             await refreshStatus(songId)
         } catch (error) {
             console.error('Review like failed', error)
+            setActionError({ key: reviewId, message: '도움돼요를 반영하지 못했습니다. 잠시 후 다시 시도해 주세요.' })
         }
     }
 
     const handleWriteReview = () => {
         if (!user) {
-            navigate('/login')
+            requireLogin()
             return
         }
 
@@ -438,12 +456,17 @@ export default function SongDetailPage() {
         e.preventDefault()
 
         if (!user) {
-            navigate('/login')
+            requireLogin()
             return
         }
 
         if (status.reviewed) {
             setSubmitError('이미 리뷰를 작성하셨습니다.')
+            return
+        }
+
+        if (rating < 1) {
+            setSubmitError('평점을 선택해 주세요.')
             return
         }
 
@@ -468,7 +491,7 @@ export default function SongDetailPage() {
             await api.post('/api/reviews', payload)
             setShowReviewForm(false)
             setComment('')
-            setRating(5)
+            setRating(0)
 
             const songId = resolvedSongId || (await ensureSongId())
             if (songId) {
@@ -501,6 +524,7 @@ export default function SongDetailPage() {
         if (!trimmedComment) return
 
         setReviewActionLoadingId(reviewId)
+        setActionError(null)
         try {
             const response = await api.put(`/api/reviews/${reviewId}`, {
                 rating: editingReviewRating,
@@ -514,7 +538,10 @@ export default function SongDetailPage() {
             }
         } catch (error) {
             console.error('Review update failed', error)
-            alert(error.response?.data?.message || '리뷰를 수정하지 못했습니다. 잠시 후 다시 시도해 주세요.')
+            setActionError({
+                key: reviewId,
+                message: error.response?.data?.message || '리뷰를 수정하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+            })
         } finally {
             setReviewActionLoadingId(null)
         }
@@ -522,6 +549,7 @@ export default function SongDetailPage() {
 
     const handleDeleteReview = async (reviewId) => {
         setReviewActionLoadingId(reviewId)
+        setActionError(null)
         try {
             await api.delete(`/api/reviews/${reviewId}`)
             setReviews((prev) => prev.filter((review) => review.id !== reviewId))
@@ -532,7 +560,10 @@ export default function SongDetailPage() {
             }
         } catch (error) {
             console.error('Review delete failed', error)
-            alert(error.response?.data?.message || '리뷰를 삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.')
+            setActionError({
+                key: reviewId,
+                message: error.response?.data?.message || '리뷰를 삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+            })
         } finally {
             setReviewActionLoadingId(null)
         }
@@ -563,18 +594,37 @@ export default function SongDetailPage() {
 
     const myReview = status.myReview
     const otherReviews = myReview ? reviews.filter((review) => review.id !== myReview.id) : reviews
-    const hasRatings = ratingSummary.reviewCount > 0
+    // 아직 리뷰가 없어 DB에 저장되지 않은 곡은 조회할 평점·리뷰가 없으므로 0건으로 확정한다.
+    const isUnsavedSong = !songLoading && !resolvedSongId
+    const summaryData = isUnsavedSong ? { reviewCount: 0, averageRating: 0, counts: {} } : ratingSummary
+    const listState = isUnsavedSong ? 'ready' : reviewsState
+    const hasRatings = Boolean(summaryData) && summaryData.reviewCount > 0
+    const summaryValue = (value) => (summaryData ? value : '—')
+    const metaLine = [songInfo.collectionName, formatYear(songInfo.releaseDate), songInfo.primaryGenreName]
+        .filter(Boolean)
+        .join(' · ')
+    const artworkUrl = songInfo.artworkUrl100 ? songInfo.artworkUrl100.replace('100x100', '800x800') : null
 
-    const renderReview = (review) => {
+    const goBack = () => {
+        // 외부에서 바로 들어온 경우에는 되돌아갈 기록이 없으므로 곡 목록으로 보낸다.
+        if (location.key === 'default') {
+            navigate('/songs')
+        } else {
+            navigate(-1)
+        }
+    }
+
+    const renderReview = (review, isMyBlock = false) => {
         const isOwner = Boolean(user) && user.username === review.username
         const isEditing = editingReviewId === review.id
         const isBusy = reviewActionLoadingId === review.id
+        const rowError = actionError?.key === review.id ? actionError.message : ''
 
         return (
             <li
                 key={review.id}
-                id={myReview && review.id === myReview.id ? 'my-review' : undefined}
-                className="border-b border-[var(--song-line)] py-5"
+                id={isMyBlock ? 'my-review' : undefined}
+                className={isMyBlock ? 'pb-5 pt-2' : 'border-b border-[var(--song-line)] py-5'}
             >
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[var(--song-muted)]">
                     <span className="font-semibold text-[var(--song-ink)]">{review.username || '익명'}</span>
@@ -612,7 +662,7 @@ export default function SongDetailPage() {
                     </div>
                 ) : (
                     <>
-                        <p className="mt-3 max-w-[68ch] whitespace-pre-wrap text-base leading-8 text-[var(--song-ink)] [overflow-wrap:break-word] [word-break:keep-all]">
+                        <p className="mt-3 max-w-[68ch] whitespace-pre-wrap text-base leading-7 text-[var(--song-ink)] [overflow-wrap:break-word] [word-break:keep-all]">
                             {review.comment}
                         </p>
                         <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
@@ -671,6 +721,12 @@ export default function SongDetailPage() {
                         </div>
                     </>
                 )}
+
+                {rowError && (
+                    <p role="alert" className="mt-2 text-sm text-[var(--song-danger)]">
+                        {rowError}
+                    </p>
+                )}
             </li>
         )
     }
@@ -685,57 +741,63 @@ export default function SongDetailPage() {
                 onPlay={() => setPlaying(true)}
             />
 
-            <div className="mx-auto max-w-6xl px-6">
+            <div className="mx-auto max-w-7xl px-6">
                 <button
                     type="button"
-                    onClick={() => navigate(-1)}
+                    onClick={goBack}
                     className={`mb-6 inline-flex items-center gap-1.5 rounded text-sm text-[var(--song-muted)] transition-colors hover:text-[var(--song-ink)] ${focusRing}`}
                 >
                     <ArrowLeft className="h-4 w-4" />
                     목록으로
                 </button>
 
-                <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[280px_minmax(0,1fr)_300px]">
+                <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-x-5 gap-y-6 sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-x-8 lg:grid-cols-[280px_minmax(0,1fr)_300px] lg:gap-x-12 lg:gap-y-8">
                     <div className="lg:col-start-1 lg:row-span-2 lg:row-start-1">
-                        <img
-                            src={
-                                songInfo.artworkUrl100
-                                    ? songInfo.artworkUrl100.replace('100x100', '800x800')
-                                    : defaultArtwork
-                            }
-                            alt={`${songInfo.trackName} 커버`}
-                            className="aspect-square w-44 rounded-lg bg-[var(--song-fill)] object-cover shadow-[0_2px_10px_rgba(20,24,28,0.12)] sm:w-60 lg:w-full"
-                        />
+                        {artworkUrl ? (
+                            <img
+                                src={artworkUrl}
+                                alt={`${songInfo.trackName || '곡'} 커버`}
+                                className="aspect-square w-full rounded-lg bg-[var(--song-fill)] object-cover shadow-[0_2px_10px_rgba(20,24,28,0.12)]"
+                            />
+                        ) : (
+                            <div
+                                role="img"
+                                aria-label="커버 이미지 없음"
+                                className="flex aspect-square w-full items-center justify-center rounded-lg bg-[var(--song-fill)] text-[var(--song-muted)]"
+                            >
+                                <Music className="h-1/4 w-1/4" aria-hidden="true" />
+                            </div>
+                        )}
                     </div>
 
-                    <header className="lg:col-start-2 lg:row-start-1">
-                        <h1 className="balance-keep text-[2.5rem] font-bold leading-[1.1] tracking-[-0.03em] text-[var(--song-ink)] md:text-5xl">
-                            {songInfo.trackName}
+                    <header className="self-center lg:col-start-2 lg:row-start-1 lg:self-start">
+                        <h1 className="balance-keep text-[1.75rem] font-bold leading-[1.15] tracking-[-0.03em] text-[var(--song-ink)] sm:text-[2.5rem] md:text-5xl">
+                            {songInfo.trackName || '제목 정보 없음'}
                         </h1>
-                        <button
-                            type="button"
-                            onClick={() => navigate(`/artists/${encodeURIComponent(songInfo.artistName)}`)}
-                            className={`mt-2 rounded text-xl text-[var(--song-accent)] underline-offset-4 hover:underline ${focusRing}`}
-                        >
-                            {songInfo.artistName}
-                        </button>
-                        <p className="mt-2 text-sm text-[var(--song-muted)]">
-                            {songInfo.collectionName} · {formatYear(songInfo.releaseDate)} · {songInfo.primaryGenreName}
-                        </p>
+                        {songInfo.artistName && (
+                            <button
+                                type="button"
+                                onClick={() => navigate(`/artists/${encodeURIComponent(songInfo.artistName)}`)}
+                                className={`mt-2 rounded text-xl text-[var(--song-accent)] underline-offset-4 hover:underline ${focusRing}`}
+                            >
+                                {songInfo.artistName}
+                            </button>
+                        )}
+                        {metaLine && <p className="mt-2 text-sm text-[var(--song-muted)]">{metaLine}</p>}
                     </header>
 
-                    <aside className="lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:sticky lg:top-24 lg:self-start">
+                    <aside className="col-span-2 lg:col-span-1 lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:sticky lg:top-24 lg:self-start">
                         <div className="rounded-lg border border-[var(--song-border)] p-5">
                             <dl className="grid grid-cols-3 divide-x divide-[var(--song-border)] text-center">
                                 <div>
                                     <dd className="text-3xl font-bold tabular-nums text-[var(--song-ink)]">
-                                        {ratingSummary.reviewCount}
+                                        {summaryValue(summaryData?.reviewCount)}
                                     </dd>
                                     <dt className="mt-0.5 text-[13px] text-[var(--song-muted)]">평가</dt>
                                 </div>
                                 <div>
                                     <dd className="text-3xl font-bold tabular-nums text-[var(--song-ink)]">
-                                        {hasRatings ? Number(ratingSummary.averageRating).toFixed(1) : '—'}
+                                        {hasRatings ? Number(summaryData.averageRating).toFixed(1) : '—'}
                                     </dd>
                                     <dt className="mt-0.5 text-[13px] text-[var(--song-muted)]">평균</dt>
                                 </div>
@@ -749,10 +811,14 @@ export default function SongDetailPage() {
 
                             <div className="mt-6">
                                 <h2 className="mb-3 text-[15px] font-semibold text-[var(--song-ink)]">평점 분포</h2>
-                                <RatingHistogram counts={ratingSummary.counts} total={ratingSummary.reviewCount} />
-                                {!hasRatings && (
-                                    <p className="mt-3 text-sm text-[var(--song-muted)]">
-                                        아직 평가가 없습니다. 첫 평가를 남겨 보세요.
+                                {summaryData ? (
+                                    <RatingHistogram counts={summaryData.counts} total={summaryData.reviewCount} />
+                                ) : (
+                                    <p
+                                        role={summaryError ? 'alert' : 'status'}
+                                        className="flex h-[118px] items-center justify-center rounded-md bg-[var(--song-fill)] px-4 text-center text-sm text-[var(--song-muted)]"
+                                    >
+                                        {summaryError ? '평점 정보를 불러오지 못했습니다.' : '평점 정보를 불러오는 중입니다.'}
                                     </p>
                                 )}
                             </div>
@@ -768,7 +834,10 @@ export default function SongDetailPage() {
                                         {playing ? '미리듣기 중지' : '미리듣기'}
                                     </button>
                                 ) : (
-                                    <p className="text-center text-sm text-[var(--song-muted)]">미리듣기를 제공하지 않는 곡입니다.</p>
+                                    <button type="button" disabled className={buttonSecondary}>
+                                        <Play className="h-4 w-4" />
+                                        미리듣기 없음
+                                    </button>
                                 )}
 
                                 <div className="grid grid-cols-2 gap-2">
@@ -791,14 +860,21 @@ export default function SongDetailPage() {
                                         {status.favorited ? '보관 중' : '보관함'}
                                     </button>
                                 </div>
+
+                                {actionError?.key === 'panel' && (
+                                    <p role="alert" className="text-sm text-[var(--song-danger)]">
+                                        {actionError.message}
+                                    </p>
+                                )}
                             </div>
                         </div>
                     </aside>
 
-                    <section className="lg:col-start-2 lg:row-start-2" aria-labelledby="reviews-heading">
+                    <section className="col-span-2 lg:col-span-1 lg:col-start-2 lg:row-start-2" aria-labelledby="reviews-heading">
                         <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--song-border)]">
                             <h2 id="reviews-heading" className="pb-3 text-xl font-bold text-[var(--song-ink)]">
-                                리뷰 <span className="tabular-nums">{ratingSummary.reviewCount}</span>
+                                리뷰{' '}
+                                {summaryData && <span className="tabular-nums">{summaryData.reviewCount}</span>}
                             </h2>
                             <div className="flex gap-5" role="group" aria-label="리뷰 정렬">
                                 {[
@@ -858,23 +934,38 @@ export default function SongDetailPage() {
                         )}
 
                         {myReview && (
-                            <div className="border-b border-[var(--song-line)] pb-1 pt-5">
+                            <div className="border-b border-[var(--song-line)] pt-5">
                                 <h3 className="text-[15px] font-semibold text-[var(--song-ink)]">내 리뷰</h3>
-                                <ul>{renderReview(myReview)}</ul>
+                                <ul>{renderReview(myReview, true)}</ul>
                             </div>
                         )}
 
-                        {otherReviews.length > 0 ? (
-                            <ul>{otherReviews.map(renderReview)}</ul>
-                        ) : (
-                            !myReview && (
-                                <div className="py-14 text-center">
-                                    <p className="text-base font-medium text-[var(--song-ink)]">아직 리뷰가 없습니다.</p>
-                                    <p className="mt-1 text-sm text-[var(--song-muted)]">
-                                        이 곡을 들었다면 첫 리뷰를 남겨 주세요.
-                                    </p>
-                                </div>
-                            )
+                        {listState === 'loading' && reviews.length === 0 && (
+                            <p role="status" className="py-14 text-center text-sm text-[var(--song-muted)]">
+                                리뷰를 불러오는 중입니다.
+                            </p>
+                        )}
+
+                        {listState === 'error' && (
+                            <p role="alert" className="py-14 text-center text-sm text-[var(--song-danger)]">
+                                리뷰를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.
+                            </p>
+                        )}
+
+                        {otherReviews.length > 0 && listState !== 'error' && (
+                            <ul>{otherReviews.map((review) => renderReview(review))}</ul>
+                        )}
+
+                        {listState === 'ready' && otherReviews.length === 0 && !myReview && !showReviewForm && (
+                            <div className="py-14 text-center">
+                                <p className="text-base font-medium text-[var(--song-ink)]">아직 리뷰가 없습니다.</p>
+                                <p className="mt-1 text-sm text-[var(--song-muted)]">
+                                    이 곡을 들었다면 첫 리뷰를 남겨 주세요.
+                                </p>
+                                <button type="button" onClick={handleWriteReview} className={`mt-5 ${buttonPrimary}`}>
+                                    리뷰 쓰기
+                                </button>
+                            </div>
                         )}
 
                         {videoId && (
