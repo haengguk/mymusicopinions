@@ -46,6 +46,25 @@
   color: var(--mmo-ink);
 }
 
+.song-page {
+  --song-ink: #14181c;
+  --song-muted: #5b6470;
+  --song-border: #d1d5db;
+  --song-line: #e5e7eb;
+  --song-fill: #f3f4f6;
+  --song-accent: #007a4d;
+  --song-accent-strong: #006640;
+  --song-accent-tint: #eaf6f0;
+  --song-danger: #b42318;
+  background: #fff;
+  color: var(--song-ink);
+}
+
+.song-page ::selection {
+  background: var(--song-accent-tint);
+  color: var(--song-ink);
+}
+
 ::-webkit-scrollbar {
   width: 8px;
 }
