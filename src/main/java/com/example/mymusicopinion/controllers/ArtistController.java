@@ -1,5 +1,6 @@
 package com.example.mymusicopinion.controllers;
 
+import com.example.mymusicopinion.dto.ArtistStatsResponseDto;
 import com.example.mymusicopinion.dto.ItunesResponseDto;
 import com.example.mymusicopinion.dto.SongResponseDto;
 import com.example.mymusicopinion.services.MusicSearchService;
@@ -34,5 +35,10 @@ public class ArtistController {
     @GetMapping("/{artistName}/top-tracks")
     public ResponseEntity<List<SongResponseDto>> getArtistTopTracks(@PathVariable("artistName") String artistName) {
         return ResponseEntity.ok(songService.getTopTracksByArtist(artistName));
+    }
+
+    @GetMapping("/{artistName}/stats")
+    public ResponseEntity<ArtistStatsResponseDto> getArtistStats(@PathVariable("artistName") String artistName) {
+        return ResponseEntity.ok(songService.getArtistStats(artistName));
     }
 }

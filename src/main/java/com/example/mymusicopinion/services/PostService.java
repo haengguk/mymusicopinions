@@ -2,6 +2,7 @@ package com.example.mymusicopinion.services;
 
 import com.example.mymusicopinion.dto.PostRequestDto;
 import com.example.mymusicopinion.dto.PostResponseDto;
+import com.example.mymusicopinion.dto.RecommendedSongResponseDto;
 import com.example.mymusicopinion.dto.SongPostResponseDto;
 import com.example.mymusicopinion.exceptions.BusinessException;
 import com.example.mymusicopinion.exceptions.ErrorCode;
@@ -102,6 +103,10 @@ public class PostService {
 
     public Page<PostResponseDto> getPostsByCategory(PostCategory category, Pageable pageable, Long viewerId) {
         return withLiked(postRepository.findByCategoryAndDeletedAtIsNull(category, pageable), viewerId);
+    }
+
+    public List<RecommendedSongResponseDto> getMostRecommendedSongs(int size) {
+        return postRepository.findMostRecommendedSongs(PostCategory.RECOMMEND, PageRequest.of(0, size));
     }
 
     public List<SongPostResponseDto> getRecommendPostsBySong(Long songId, int size) {

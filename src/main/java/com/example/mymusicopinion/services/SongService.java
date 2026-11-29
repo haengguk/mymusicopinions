@@ -1,5 +1,6 @@
 package com.example.mymusicopinion.services;
 
+import com.example.mymusicopinion.dto.ArtistStatsResponseDto;
 import com.example.mymusicopinion.dto.GenreCountResponseDto;
 import com.example.mymusicopinion.dto.RatingSummaryResponseDto;
 import com.example.mymusicopinion.dto.ReviewResponseDto;
@@ -38,6 +39,7 @@ import java.util.Optional;
 @Transactional(readOnly = true)
 public class SongService {
     private static final int MAX_GENRES = 50;
+    private static final int TOP_TRACK_LIMIT = 10;
 
     private final SongRepository songRepository;
     private final SongLikeRepository songLikeRepository;
@@ -156,10 +158,22 @@ public class SongService {
         return songRepository.findByGenreIgnoreCase(genre, pageable).map(SongResponseDto::from);
     }
 
+    // 같은 곡의 다른 판이 여러 번 나오지 않도록, 후보를 넉넉히 읽어 묶은 뒤 상위 곡만 돌려준다.
     public List<SongResponseDto> getTopTracksByArtist(String artistName) {
-        return songRepository.findTop10ByArtistContainingIgnoreCaseOrderByAverageRatingDesc(artistName).stream()
+        List<Song> candidates = songRepository
+                .findTop50ByArtistContainingIgnoreCaseOrderByAverageRatingDescReviewCountDescIdAsc(artistName);
+        return SongDuplicates.representatives(candidates).stream()
+                .limit(TOP_TRACK_LIMIT)
                 .map(SongResponseDto::from)
                 .toList();
+    }
+
+    public ArtistStatsResponseDto getArtistStats(String artistName) {
+        List<Song> songs = songRepository.findByArtistContainingIgnoreCaseAndReviewCountGreaterThan(artistName, 0);
+        long reviewCount = songs.stream().mapToLong(Song::getReviewCount).sum();
+        double ratingSum = songs.stream().mapToDouble(song -> song.getAverageRating() * song.getReviewCount()).sum();
+        double average = reviewCount == 0 ? 0.0 : Math.round(ratingSum / reviewCount * 10.0) / 10.0;
+        return new ArtistStatsResponseDto(reviewCount, average, SongDuplicates.representatives(songs).size());
     }
 
     @Transactional

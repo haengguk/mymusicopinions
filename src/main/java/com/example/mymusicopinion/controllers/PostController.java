@@ -3,6 +3,7 @@ package com.example.mymusicopinion.controllers;
 import com.example.mymusicopinion.models.PostCategory;
 import com.example.mymusicopinion.dto.PostRequestDto;
 import com.example.mymusicopinion.dto.PostResponseDto;
+import com.example.mymusicopinion.dto.RecommendedSongResponseDto;
 import com.example.mymusicopinion.security.AuthUser;
 import com.example.mymusicopinion.services.PostService;
 import jakarta.validation.Valid;
@@ -15,9 +16,13 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.data.domain.Pageable;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/board")
 public class PostController {
+
+    private static final int MAX_POPULAR_SONGS = 10;
 
     private final PostService postService;
 
@@ -43,6 +48,12 @@ public class PostController {
             return postService.getPostsByCategory(category, pageable, viewerId);
         }
         return postService.getAllPosts(pageable, viewerId);
+    }
+
+    @GetMapping("/popular-songs")
+    public List<RecommendedSongResponseDto> getMostRecommendedSongs(
+            @RequestParam(defaultValue = "5") int size) {
+        return postService.getMostRecommendedSongs(Math.max(1, Math.min(size, MAX_POPULAR_SONGS)));
     }
 
     @GetMapping("/{id}")

@@ -1,5 +1,6 @@
 package com.example.mymusicopinion.repositories;
 
+import com.example.mymusicopinion.dto.RecommendedSongResponseDto;
 import com.example.mymusicopinion.models.PostCategory;
 import com.example.mymusicopinion.models.Post;
 import org.springframework.data.domain.Page;
@@ -41,4 +42,14 @@ public interface PostRepository extends JpaRepository<Post, Long> {
 
     @EntityGraph(attributePaths = {"song"})
     List<Post> findByUserIdAndDeletedAtIsNullOrderByCreatedAtDesc(Long userId);
+
+    @Query("""
+            select new com.example.mymusicopinion.dto.RecommendedSongResponseDto(
+                song.id, song.itunesTrackId, song.title, song.artist, song.imageUrl, count(post))
+            from Post post join post.song song
+            where post.category = :category and post.deletedAt is null
+            group by song.id, song.itunesTrackId, song.title, song.artist, song.imageUrl
+            order by count(post) desc, max(post.createdAt) desc, song.id desc
+            """)
+    List<RecommendedSongResponseDto> findMostRecommendedSongs(@Param("category") PostCategory category, Pageable pageable);
 }

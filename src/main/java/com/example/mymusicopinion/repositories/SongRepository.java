@@ -63,5 +63,7 @@ public interface SongRepository extends JpaRepository<Song, Long> {
 
     Page<Song> findByReviewCountGreaterThan(int count, Pageable pageable);
 
-    List<Song> findTop10ByArtistContainingIgnoreCaseOrderByAverageRatingDesc(String artist);
+    List<Song> findTop50ByArtistContainingIgnoreCaseOrderByAverageRatingDescReviewCountDescIdAsc(String artist);
+
+    List<Song> findByArtistContainingIgnoreCaseAndReviewCountGreaterThan(String artist, int reviewCount);
 }
