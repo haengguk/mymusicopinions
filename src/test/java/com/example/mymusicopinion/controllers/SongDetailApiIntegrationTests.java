@@ -17,9 +17,15 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 
 import static org.hamcrest.Matchers.nullValue;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -115,6 +121,46 @@ class SongDetailApiIntegrationTests {
         mockMvc.perform(get("/api/songs/" + Long.MAX_VALUE + "/ratings"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"));
+    }
+
+    @Test
+    void 저장되지_않은_곡은_iTunes_조회_결과를_저장_없이_돌려준다() throws Exception {
+        long trackId = SEQUENCE.incrementAndGet();
+
+        mockMvc.perform(get("/api/songs/itunes/" + trackId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(nullValue()))
+                .andExpect(jsonPath("$.itunesTrackId").value(trackId))
+                .andExpect(jsonPath("$.title").value("Test Song " + trackId))
+                .andExpect(jsonPath("$.reviewCount").value(0));
+
+        // 조회만으로는 곡이 저장되지 않아 첫 리뷰가 곡을 만든다
+        long reviewId = createReview(firstToken, trackId, 4);
+        long songId = songIdOf(firstToken, reviewId);
+        mockMvc.perform(get("/api/songs/itunes/" + trackId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(songId))
+                .andExpect(jsonPath("$.reviewCount").value(1));
+    }
+
+    @Test
+    void 저장된_곡은_iTunes를_다시_조회하지_않는다() throws Exception {
+        long trackId = SEQUENCE.incrementAndGet();
+        createReview(firstToken, trackId, 4);
+        clearInvocations(musicSearchService);
+
+        mockMvc.perform(get("/api/songs/itunes/" + trackId))
+                .andExpect(status().isOk());
+
+        verify(musicSearchService, never()).lookupTrack(anyLong());
+    }
+
+    @Test
+    void iTunes에도_없는_곡은_404이다() throws Exception {
+        when(musicSearchService.lookupTrack(anyLong())).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/api/songs/itunes/" + SEQUENCE.incrementAndGet()))
+                .andExpect(status().isNotFound());
     }
 
     @Test

@@ -82,8 +82,13 @@ public class SongService {
         return SongResponseDto.from(getSongById(id));
     }
 
+    // 저장 전 곡은 iTunes 조회 결과를 저장 없이 id 없는 응답으로 반환, 외부 호출 중 DB 커넥션을 잡지 않도록 트랜잭션 밖에서 실행
+    @Transactional(propagation = Propagation.NEVER)
     public Optional<SongResponseDto> getSongResponseByItunesId(Long itunesTrackId) {
-        return songRepository.findByItunesTrackId(itunesTrackId).map(SongResponseDto::from);
+        return songRepository.findByItunesTrackId(itunesTrackId)
+                .map(SongResponseDto::from)
+                .or(() -> musicSearchService.lookupTrack(itunesTrackId)
+                        .map(result -> SongResponseDto.from(result.toSong())));
     }
 
     public Page<SongResponseDto> getSongs(Pageable pageable, boolean onlyReviewed) {
