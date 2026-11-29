@@ -6,6 +6,7 @@ import Button from './Button'
 import CoverArt from './CoverArt'
 import ErrorNotice from './ErrorNotice'
 import RatingStars from './RatingStars'
+import UserLink from './UserLink'
 
 const formatDate = (value) => {
     if (!value) return ''
@@ -55,10 +56,12 @@ export default function ReviewCard({
             )}
 
             <div className="flex items-center gap-3">
-                <Avatar name={review.username || '익명'} size={48} />
+                <UserLink userId={review.userId} username={review.username} className="shrink-0">
+                    <Avatar name={review.username || '익명'} size={48} />
+                </UserLink>
                 <div className="min-w-0">
                     <p className="text-mb-text-2">
-                        리뷰 · <span className="font-semibold text-mb-text">{review.username || '익명'}</span>
+                        리뷰 · <UserLink userId={review.userId} username={review.username} className="font-semibold text-mb-text hover:underline">{review.username || '익명'}</UserLink>
                     </p>
                     <p className="text-sm text-mb-text-2">{formatDate(review.createdAt)} 작성</p>
                 </div>

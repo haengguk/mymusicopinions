@@ -326,6 +326,5 @@ components:
 
 - 장르 탭이 없다. 곡 찾기의 탭은 곡/아티스트뿐이다.
 - `Tabs`는 `tablist`/`tab`만 제공하고 `aria-controls`·`id`로 이어지는 `tabpanel`이 없다. 곡 상세가 패널에 `role="tabpanel"`을 직접 붙이지만 탭과 연결되지는 않는다.
-- 다른 사용자의 프로필 화면이 없다. 프로필은 로그인한 본인 것뿐이다.
 - 곡 상세의 '뒤로' 버튼과 미리듣기 원형 버튼 등 일부는 Button 변형 밖의 개별 스타일이다(알약형 1곳).
 - 토큰 밖 예외 값: 스켈레톤 색(`App.jsx`의 `SkeletonTheme` #E9EBEE·#F5F6F8), 스크롤바 hover(#C9CCD0).

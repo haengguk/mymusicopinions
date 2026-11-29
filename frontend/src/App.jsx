@@ -11,6 +11,7 @@ import SignupPage from './pages/SignupPage'
 import Dashboard from './pages/Dashboard'
 
 import ProfilePage from './pages/ProfilePage'
+import UserProfilePage from './pages/UserProfilePage'
 import ArtistPage from './pages/ArtistPage'
 
 // 로그인 상태에 따라 첫 화면을 나눈다.
@@ -72,6 +73,7 @@ function App() {
                 </ProtectedRoute>
               )}
             />
+            <Route path="/users/:userId" element={<UserProfilePage />} />
             <Route path="/artists/:artistName" element={<ArtistPage />} />
           </Routes>
           </main>

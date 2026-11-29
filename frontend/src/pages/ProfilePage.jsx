@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
 import api from '../api/axios'
+import PostRows from '../components/profile/PostRows'
 import ProfileSettings from '../components/profile/ProfileSettings'
 import { Avatar, Button, CoverCard, EmptyState, ErrorNotice, ReviewCard, Skeleton, StatTriplet, Tabs } from '../components/ui'
-import { formatDate } from '../utils/formatDate'
 
 const TAB_ITEMS = [
     { key: 'reviews', label: '리뷰' },
@@ -40,29 +39,6 @@ function SongGrid({ items, emptyTitle, emptyDescription, actionLabel, removingId
                     >
                         {actionLabel}
                     </Button>
-                </li>
-            ))}
-        </ul>
-    )
-}
-
-function PostRows({ posts }) {
-    if (posts.length === 0) {
-        return <EmptyState title="작성한 게시글이 없습니다" description="커뮤니티에 첫 글을 남겨 보세요." actionLabel="글쓰기" actionTo="/board/write" />
-    }
-
-    return (
-        <ul className="space-y-3">
-            {posts.map((post) => (
-                <li key={post.id}>
-                    <Link to={`/board/${post.id}`} className="block rounded-xl bg-mb-surface p-4 hover:bg-mb-surface-2">
-                        <p className="truncate font-semibold text-mb-text">{post.title}</p>
-                        <p className="mt-1 flex flex-wrap gap-x-3 text-sm text-mb-text-2">
-                            <span>{post.category === 'RECOMMEND' ? '추천글' : '자유글'}</span>
-                            <span>{formatDate(post.createdAt)}</span>
-                            <span>댓글 {post.commentCount || 0}</span>
-                        </p>
-                    </Link>
                 </li>
             ))}
         </ul>
@@ -252,7 +228,12 @@ export default function ProfilePage() {
                     />
                 )}
 
-                {activeTab === 'posts' && !activityLoading && <PostRows posts={myPosts} />}
+                {activeTab === 'posts' && !activityLoading && (
+                    <PostRows
+                        posts={myPosts}
+                        empty={<EmptyState title="작성한 게시글이 없습니다" description="커뮤니티에 첫 글을 남겨 보세요." actionLabel="글쓰기" actionTo="/board/write" />}
+                    />
+                )}
 
                 {activeTab === 'settings' && (
                     <ProfileSettings

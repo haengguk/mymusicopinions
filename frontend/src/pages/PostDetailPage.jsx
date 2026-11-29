@@ -4,7 +4,7 @@ import { ArrowLeft, Heart } from 'lucide-react'
 import api from '../api/axios'
 import { useAuth } from '../context/authState'
 import OwnerActions from '../components/content/OwnerActions'
-import { Avatar, Button, Card, CoverArt, EmptyState, ErrorNotice, Skeleton } from '../components/ui'
+import { Avatar, Button, Card, CoverArt, EmptyState, ErrorNotice, Skeleton, UserLink } from '../components/ui'
 import { formatDateTime } from '../utils/formatDate'
 
 const FIELD = 'w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 py-2 text-[15px] text-mb-text placeholder:text-mb-text-2'
@@ -340,9 +340,13 @@ export default function PostDetailPage() {
 
             <article className="mt-2 rounded-xl bg-mb-surface p-5">
                 <div className="flex items-center gap-3">
-                    <Avatar name={post.username || '익명'} size={40} />
+                    <UserLink userId={post.userId} username={post.username} className="shrink-0">
+                        <Avatar name={post.username || '익명'} size={40} />
+                    </UserLink>
                     <div className="min-w-0">
-                        <p className="font-semibold text-mb-text">{post.username || '익명'}</p>
+                        <p className="font-semibold text-mb-text">
+                            <UserLink userId={post.userId} username={post.username} className="hover:underline">{post.username || '익명'}</UserLink>
+                        </p>
                         <p className="text-sm text-mb-text-2">
                             {post.category === 'RECOMMEND' ? '추천글' : '자유글'} · {formatDateTime(post.createdAt)}
                         </p>
@@ -458,9 +462,11 @@ export default function PostDetailPage() {
                         {comments.map((comment) => (
                             <li key={comment.id} className="rounded-xl bg-mb-surface p-4">
                                 <div className="flex items-center gap-2">
-                                    <Avatar name={comment.username || '익명'} size={32} />
+                                    <UserLink userId={comment.userId} username={comment.username} className="shrink-0">
+                                        <Avatar name={comment.username || '익명'} size={32} />
+                                    </UserLink>
                                     <p className="text-sm text-mb-text-2">
-                                        <span className="font-semibold text-mb-text">{comment.username || '익명'}</span>
+                                        <UserLink userId={comment.userId} username={comment.username} className="font-semibold text-mb-text hover:underline">{comment.username || '익명'}</UserLink>
                                         {' · '}{formatDateTime(comment.createdAt)}
                                     </p>
                                 </div>
