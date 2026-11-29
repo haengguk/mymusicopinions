@@ -5,6 +5,7 @@ import Avatar from './Avatar'
 import Button from './Button'
 import CoverArt from './CoverArt'
 import ErrorNotice from './ErrorNotice'
+import ExpandableComment from './ExpandableComment'
 import LikeIcon from './LikeIcon'
 import RatingStars from './RatingStars'
 import RollingNumber from './RollingNumber'
@@ -40,9 +41,7 @@ export default function ReviewCard({
     onDelete,
     id,
 }) {
-    const [expanded, setExpanded] = useState(false)
     const [confirming, setConfirming] = useState(false)
-    const [overflowing, setOverflowing] = useState(false)
     const comment = review.comment || ''
 
     return (
@@ -71,26 +70,7 @@ export default function ReviewCard({
 
             <RatingStars value={review.rating} className="mt-3" />
 
-            {comment.trim() !== '' && (
-                <p
-                    ref={(node) => {
-                        if (node && !expanded && overflowing !== node.scrollHeight > node.clientHeight + 1) {
-                            setOverflowing(!overflowing)
-                        }
-                    }}
-                    className={`mt-2 max-w-[68ch] whitespace-pre-wrap text-[15px] leading-relaxed text-mb-text [overflow-wrap:break-word] ${expanded ? '' : 'line-clamp-6'}`}>
-                    {comment}
-                </p>
-            )}
-            {comment.trim() !== '' && (expanded || overflowing) && (
-                <button
-                    type="button"
-                    onClick={() => setExpanded((prev) => !prev)}
-                    className="relative mt-1 rounded text-sm font-semibold text-mb-accent-text before:absolute before:-inset-y-3 before:inset-x-0 before:content-[''] hover:underline"
-                >
-                    {expanded ? '접기' : '더 보기'}
-                </button>
-            )}
+            {comment.trim() !== '' && <ExpandableComment text={comment} />}
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                 {onToggleLike ? (

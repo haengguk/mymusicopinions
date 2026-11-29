@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState, useEffect, useRef } from 'react'
 import { Link, useParams, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Check, Link2 } from 'lucide-react'
 import api from '../api/axios'
 import { useAuth } from '../context/authState'
 import RecommendPostsCard from '../components/song/RecommendPostsCard'
@@ -12,6 +12,7 @@ import {
     CoverArt,
     EmptyState,
     ErrorNotice,
+    IconSwap,
     InfoGrid,
     RatingHistogram,
     ReviewCard,
@@ -19,6 +20,7 @@ import {
     SectionHeader,
     Skeleton,
     StatTriplet,
+    SwapText,
     Tabs,
     RollingNumber,
     tabPanelProps,
@@ -131,6 +133,8 @@ export default function SongDetailPage() {
     const [copied, setCopied] = useState(false)
     const [reviewActionLoadingId, setReviewActionLoadingId] = useState(null)
     const audioRef = useRef(null)
+    const copiedTimerRef = useRef(null)
+    useEffect(() => () => window.clearTimeout(copiedTimerRef.current), [])
     const [searchParams, setSearchParams] = useSearchParams()
     const tab = searchParams.get('tab') === 'reviews' ? 'reviews' : 'home'
 
@@ -493,7 +497,8 @@ export default function SongDetailPage() {
         try {
             await navigator.clipboard.writeText(window.location.href)
             setCopied(true)
-            window.setTimeout(() => setCopied(false), 2000)
+            window.clearTimeout(copiedTimerRef.current)
+            copiedTimerRef.current = window.setTimeout(() => setCopied(false), 2000)
         } catch (error) {
             logError('Copy failed', error)
             setActionError({ key: 'panel', message: '링크를 복사하지 못했습니다.' })
@@ -579,7 +584,7 @@ export default function SongDetailPage() {
         songInfo.previewUrl
             ? { key: 'preview', label: playing ? '미리듣기 중지' : '미리듣기', onClick: toggleAudio }
             : { key: 'preview', label: '미리듣기 없음', disabled: true },
-        { key: 'copy', label: copied ? '복사됨' : '링크 복사', onClick: copyLink },
+        { key: 'copy', label: <SwapText>{copied ? '복사됨' : '링크 복사'}</SwapText>, leading: <IconSwap from={Link2} to={Check} done={copied} />, onClick: copyLink },
     ]
 
     const reviewsError = (

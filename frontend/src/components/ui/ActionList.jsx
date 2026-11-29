@@ -2,7 +2,8 @@ import { Link } from 'react-router-dom'
 import { Check } from 'lucide-react'
 import LikeIcon from './LikeIcon'
 
-// items: [{ key, label, onClick, to, disabled, active, danger }]
+// items: [{ key, label, onClick, to, disabled, active, danger, leading }]
+// leading: 활성 체크 대신 라벨 앞에 둘 노드
 export default function ActionList({ items, className = '' }) {
     return (
         <ul className={`divide-y divide-mb-border overflow-hidden rounded-lg bg-mb-surface ${className}`}>
@@ -21,9 +22,13 @@ export default function ActionList({ items, className = '' }) {
                                 aria-pressed={item.active}
                                 className={classes}
                             >
-                                <span className={item.active ? 'mr-1.5' : ''}>
-                                    <LikeIcon icon={Check} liked={item.active} hideWhenOff className="h-4 w-4" />
-                                </span>
+                                {item.leading ? (
+                                    <span className="mr-1.5">{item.leading}</span>
+                                ) : (
+                                    <span className={item.active ? 'mr-1.5' : ''}>
+                                        <LikeIcon icon={Check} liked={item.active} hideWhenOff className="h-4 w-4" />
+                                    </span>
+                                )}
                                 {item.label}
                             </button>
                         )}
