@@ -51,6 +51,9 @@ public class DataInitializer implements CommandLineRunner {
         // 초기 데이터 생성 때문에 서버 시작이 늦어지지 않도록 백그라운드에서 실행한다.
         CompletableFuture.runAsync(() -> {
             try {
+                if (userRepository.count() > 0) {
+                    return;
+                }
                 processInitialization();
             } catch (Exception e) {
                 System.err.println("❌ [DataInitializer] 데이터 초기화 중 오류 발생: " + e.getMessage());
@@ -61,10 +64,6 @@ public class DataInitializer implements CommandLineRunner {
 
     // 외부 API 호출이 포함돼 전체 초기화를 하나의 트랜잭션으로 묶지 않는다.
     public void processInitialization() {
-        if (userRepository.count() > 0) {
-            return;
-        }
-
         long startTime = System.currentTimeMillis();
 
         // iTunes에서 노래 가져오기
@@ -126,9 +125,14 @@ public class DataInitializer implements CommandLineRunner {
                     "무한 반복 중...", "목소리가 너무 좋아요.", "가사가 예술입니다.", "비트가 찢었다.", "쏘쏘."
             };
 
+            // 사용자·곡 유니크 제약 때문에 이미 쓴 조합은 건너뜀
+            Set<String> usedPairs = new HashSet<>();
             for (int i = 0; i < 3000; i++) {
                 User reviewer = userPool.get(random.nextInt(userPool.size()));
                 Song song = songPool.get(random.nextInt(songPool.size()));
+                if (!usedPairs.add(reviewer.getId() + ":" + song.getId())) {
+                    continue;
+                }
 
                 Review review = new Review();
                 review.setUser(reviewer);
