@@ -10,7 +10,7 @@ const NAV_LINKS = [
 ]
 
 const menuLinkClass = ({ isActive }) =>
-    `text-[15px] ${isActive ? 'font-bold text-mb-text' : 'font-medium text-mb-text-2 hover:text-mb-text'}`
+    `text-[15px] ${isActive ? 'font-semibold text-mb-text' : 'font-semibold text-mb-text-2 hover:text-mb-text'}`
 
 function SearchField({ query, onChange, onSubmit, inputRef, className = '' }) {
     return (
@@ -92,7 +92,7 @@ export default function Navbar() {
                             type="button"
                             onClick={() => setSearchOpen(false)}
                             aria-label="검색 닫기"
-                            className="flex h-10 w-10 items-center justify-center rounded-lg text-mb-text-2 hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px]"
+                            className="flex h-11 w-11 items-center justify-center rounded-lg text-mb-text-2 hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px]"
                         >
                             <X className="h-5 w-5" aria-hidden="true" />
                         </button>
@@ -131,7 +131,7 @@ export default function Navbar() {
                                 <span className="text-[15px] font-semibold text-mb-text">{user.username}</span>
                             </button>
                             {userMenuOpen && (
-                                <div id="user-menu" className="absolute right-0 top-full mt-2 w-44 overflow-hidden rounded-xl border border-mb-border bg-mb-surface py-1">
+                                <div id="user-menu" className="absolute right-0 top-full mt-2 w-44 overflow-hidden rounded-lg border border-mb-border bg-mb-surface py-1">
                                     <Link to="/profile" className="flex h-11 items-center gap-2 px-4 text-[15px] text-mb-text hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px]">
                                         <User className="h-4 w-4" aria-hidden="true" /> 내 프로필
                                     </Link>
@@ -143,8 +143,8 @@ export default function Navbar() {
                         </div>
                     ) : (
                         <>
-                            <Button variant="secondary" to="/login" className="h-10">로그인</Button>
-                            <Button to="/signup" className="h-10">회원가입</Button>
+                            <Button variant="secondary" to="/login">로그인</Button>
+                            <Button to="/signup">회원가입</Button>
                         </>
                     )}
                 </div>
@@ -155,7 +155,7 @@ export default function Navbar() {
                             type="button"
                             onClick={() => setSearchOpen(true)}
                             aria-label="검색"
-                            className="flex h-10 w-10 items-center justify-center rounded-lg text-mb-text hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px]"
+                            className="flex h-11 w-11 items-center justify-center rounded-lg text-mb-text hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px]"
                         >
                             <Search className="h-5 w-5" aria-hidden="true" />
                         </button>
@@ -164,7 +164,7 @@ export default function Navbar() {
                             onClick={() => setSheetOpen((open) => !open)}
                             aria-label={sheetOpen ? '메뉴 닫기' : '메뉴 열기'}
                             aria-expanded={sheetOpen}
-                            className="flex h-10 w-10 items-center justify-center rounded-lg text-mb-text hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px]"
+                            className="flex h-11 w-11 items-center justify-center rounded-lg text-mb-text hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px]"
                         >
                             {sheetOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
                         </button>

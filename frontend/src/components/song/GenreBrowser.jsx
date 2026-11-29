@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import api from '../../api/axios'
 import { CoverCard, EmptyState, ErrorNotice, Skeleton } from '../ui'
+import { logError } from '../../utils/logError'
 
 const GRID = 'grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-6'
 const SONG_LIMIT = 24
@@ -39,7 +40,7 @@ function GenreSongs({ genre }) {
                 if (active) setState({ status: 'ready', songs: response.data.content || [] })
             })
             .catch((error) => {
-                console.error('Failed to fetch genre songs', error)
+                logError('Failed to fetch genre songs', error)
                 if (active) setState({ status: 'error', songs: [] })
             })
         return () => { active = false }
@@ -68,7 +69,7 @@ export default function GenreBrowser({ selected, onSelect }) {
                 if (active) setState({ status: 'ready', genres: response.data })
             })
             .catch((error) => {
-                console.error('Failed to fetch genres', error)
+                logError('Failed to fetch genres', error)
                 if (active) setState({ status: 'error', genres: [] })
             })
         return () => { active = false }
@@ -92,7 +93,7 @@ export default function GenreBrowser({ selected, onSelect }) {
                                 type="button"
                                 aria-pressed={active}
                                 onClick={() => onSelect(active ? '' : genre)}
-                                className={`min-h-10 rounded-full border px-4 text-sm font-medium transition-colors ${
+                                className={`min-h-11 rounded-full border px-4 text-sm font-medium transition-colors ${
                                     active
                                         ? 'border-mb-accent bg-mb-accent text-white'
                                         : 'border-mb-border bg-mb-surface text-mb-text hover:bg-mb-surface-2'

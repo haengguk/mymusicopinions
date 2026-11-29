@@ -6,6 +6,8 @@ import { useAuth } from '../context/authState'
 import OwnerActions from '../components/content/OwnerActions'
 import { Avatar, Button, Card, CoverArt, EmptyState, ErrorNotice, LikeIcon, RollingNumber, Skeleton, UserLink } from '../components/ui'
 import { formatDateTime } from '../utils/formatDate'
+import { logError } from '../utils/logError'
+import useDocumentTitle from '../hooks/useDocumentTitle'
 
 const FIELD = 'w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 py-2 text-[15px] text-mb-text placeholder:text-mb-text-2'
 
@@ -18,7 +20,7 @@ function LikeButton({ count, liked, onClick, label }) {
             aria-label={`${label} ${count || 0}`}
             aria-pressed={Boolean(liked)}
             onClick={onClick}
-            className={`mb-press inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm hover:bg-mb-surface-2 ${liked ? 'font-semibold text-mb-accent-text' : 'text-mb-text-2'}`}
+            className={`mb-press relative inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] hover:bg-mb-surface-2 ${liked ? 'font-semibold text-mb-accent-text' : 'text-mb-text-2'}`}
         >
             <LikeIcon icon={Heart} liked={liked} className="h-4 w-4" />
             좋아요 <RollingNumber value={count || 0} />
@@ -33,6 +35,7 @@ export default function PostDetailPage() {
     const { user } = useAuth()
 
     const [post, setPost] = useState(null)
+    useDocumentTitle(post?.title || '게시글')
     const [loading, setLoading] = useState(true)
     const [loadError, setLoadError] = useState('')
     const [comments, setComments] = useState([])
@@ -64,7 +67,7 @@ export default function PostDetailPage() {
             hasPostRef.current = true
             setLoadError('')
         } catch (err) {
-            console.error(err)
+            logError(err)
             // 본문을 이미 보여 주는 중이면 갱신 실패로 화면을 바꾸지 않는다.
             if (!hasPostRef.current) setLoadError(err.response?.status === 404 ? 'notfound' : 'failed')
         } finally {
@@ -88,7 +91,7 @@ export default function PostDetailPage() {
             setCommentsLast(last)
             setCommentsFailed(false)
         } catch (err) {
-            console.error('Failed to fetch comments', err)
+            logError('Failed to fetch comments', err)
             setCommentsFailed(true)
             setComments((prev) => prev.filter((comment) => !comment.pending))
         }
@@ -102,7 +105,7 @@ export default function PostDetailPage() {
             setComments((prev) => prev.concat(res.data.content || []))
             setCommentsLast(res.data.last ?? true)
         } catch (err) {
-            console.error('Failed to load more comments', err)
+            logError('Failed to load more comments', err)
             setCommentError('댓글을 더 불러오지 못했습니다.')
         }
     }
@@ -132,7 +135,7 @@ export default function PostDetailPage() {
             await api.post(`/api/board/${postId}/like`)
             fetchPost()
         } catch (err) {
-            console.error(err)
+            logError(err)
             setPostError('좋아요 처리에 실패했습니다.')
             setPost(previousPost)
         } finally {
@@ -164,7 +167,7 @@ export default function PostDetailPage() {
             await api.post(`/api/board/${postId}/comments/${commentId}/like`)
             fetchComments()
         } catch (err) {
-            console.error(err)
+            logError(err)
             setCommentError('댓글 좋아요 처리에 실패했습니다.')
             setComments(previousComments)
         }
@@ -199,7 +202,7 @@ export default function PostDetailPage() {
             await api.post(`/api/board/${postId}/comments`, { comment: commentToSubmit })
             fetchComments()
         } catch (err) {
-            console.error(err)
+            logError(err)
             setCommentError('댓글 작성에 실패했습니다.')
             setComments((prev) => prev.filter((comment) => comment.id !== tempId))
             setNewComment(commentToSubmit)
@@ -237,7 +240,7 @@ export default function PostDetailPage() {
             setPost(res.data)
             setIsEditingPost(false)
         } catch (err) {
-            console.error(err)
+            logError(err)
             setPostError(err.response?.data?.message || '게시글 수정에 실패했습니다.')
         } finally {
             setPostActionLoading(false)
@@ -251,7 +254,7 @@ export default function PostDetailPage() {
             await api.delete(`/api/board/${postId}`)
             navigate('/board', { replace: true })
         } catch (err) {
-            console.error(err)
+            logError(err)
             setPostError(err.response?.data?.message || '게시글 삭제에 실패했습니다.')
             setPostActionLoading(false)
             setConfirmPostDelete(false)
@@ -280,7 +283,7 @@ export default function PostDetailPage() {
             setComments((prev) => prev.map((comment) => (comment.id === commentId ? res.data : comment)))
             cancelCommentEdit()
         } catch (err) {
-            console.error(err)
+            logError(err)
             setCommentError(err.response?.data?.message || '댓글 수정에 실패했습니다.')
         } finally {
             setCommentActionLoadingId(null)
@@ -296,7 +299,7 @@ export default function PostDetailPage() {
             setConfirmCommentDeleteId(null)
             fetchPost()
         } catch (err) {
-            console.error(err)
+            logError(err)
             setCommentError(err.response?.data?.message || '댓글 삭제에 실패했습니다.')
         } finally {
             setCommentActionLoadingId(null)
@@ -308,7 +311,7 @@ export default function PostDetailPage() {
     if (loading) {
         return (
             <div className="mx-auto max-w-[760px] px-4 pb-16 pt-8 md:px-6" aria-busy="true">
-                <Skeleton height={320} borderRadius={12} />
+                <Skeleton height={320} borderRadius={8} />
             </div>
         )
     }
@@ -338,7 +341,7 @@ export default function PostDetailPage() {
                 목록
             </Button>
 
-            <article className="mt-2 rounded-xl bg-mb-surface p-5">
+            <article className="mt-2 rounded-lg bg-mb-surface p-5">
                 <div className="flex items-center gap-3">
                     <UserLink userId={post.userId} username={post.username} className="shrink-0">
                         <Avatar name={post.username || '익명'} size={40} />
@@ -460,7 +463,7 @@ export default function PostDetailPage() {
                 {comments.length > 0 ? (
                     <ul className="mt-3 space-y-3">
                         {comments.map((comment) => (
-                            <li key={comment.id} className="rounded-xl bg-mb-surface p-4">
+                            <li key={comment.id} className="rounded-lg bg-mb-surface p-4">
                                 <div className="flex items-center gap-2">
                                     <UserLink userId={comment.userId} username={comment.username} className="shrink-0">
                                         <Avatar name={comment.username || '익명'} size={32} />

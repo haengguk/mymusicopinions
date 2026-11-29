@@ -1,7 +1,6 @@
-import { useState, useEffect, useRef } from 'react'
+import { lazy, Suspense, useState, useEffect, useRef } from 'react'
 import { Link, useParams, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
-import YouTube from 'react-youtube'
 import api from '../api/axios'
 import { useAuth } from '../context/authState'
 import RecommendPostsCard from '../components/song/RecommendPostsCard'
@@ -24,6 +23,10 @@ import {
     RollingNumber,
     tabPanelProps,
 } from '../components/ui'
+import { logError } from '../utils/logError'
+import useDocumentTitle from '../hooks/useDocumentTitle'
+
+const YouTube = lazy(() => import('react-youtube'))
 
 const emptyStatus = { liked: false, favorited: false, reviewed: false, myReview: null }
 const SORT_ITEMS = [
@@ -108,6 +111,7 @@ export default function SongDetailPage() {
         ? resolvedSongRecord.id
         : null
     const [songLoading, setSongLoading] = useState(true)
+    useDocumentTitle(songInfo?.trackName ? `${songInfo.trackName} · ${songInfo.artistName}` : '곡 상세')
     const [songLoadError, setSongLoadError] = useState(false)
     const [retryKey, setRetryKey] = useState(0)
     const pendingRef = useRef(false)
@@ -142,7 +146,7 @@ export default function SongDetailPage() {
             setRatingSummary(await fetchRatingSummary(songId))
             setSummaryError(false)
         } catch (error) {
-            console.error('Failed to fetch rating summary', error)
+            logError('Failed to fetch rating summary', error)
             setSummaryError(true)
         }
     }
@@ -153,7 +157,7 @@ export default function SongDetailPage() {
             const statusRes = await api.get(`/api/songs/${songId}/status`)
             setStatus({ ...emptyStatus, ...statusRes.data })
         } catch (error) {
-            console.error('Failed to fetch song status', error)
+            logError('Failed to fetch song status', error)
         }
     }
 
@@ -167,7 +171,7 @@ export default function SongDetailPage() {
         if (!resolvedSongId) return
         setReviewsState('loading')
         refreshReviews(resolvedSongId).catch((error) => {
-            console.error('Failed to fetch reviews', error)
+            logError('Failed to fetch reviews', error)
             setReviewsState('error')
         })
     }
@@ -210,7 +214,7 @@ export default function SongDetailPage() {
             try {
                 dbSong = await resolveSongRecord(itunesTrackId)
             } catch (error) {
-                console.error('Failed to resolve song record', error)
+                logError('Failed to resolve song record', error)
                 if (active) {
                     setSongLoadError(true)
                     setSongLoading(false)
@@ -238,7 +242,7 @@ export default function SongDetailPage() {
                         setStatus({ ...emptyStatus, ...statusRes.data })
                     }
                 } catch (error) {
-                    console.error('Failed to fetch song status', error)
+                    logError('Failed to fetch song status', error)
                     if (active) {
                         setStatus(emptyStatus)
                     }
@@ -271,7 +275,7 @@ export default function SongDetailPage() {
                 setRatingSummary(summary)
                 setSummaryError(false)
             } catch (error) {
-                console.error('Failed to fetch rating summary', error)
+                logError('Failed to fetch rating summary', error)
                 if (active) setSummaryError(true)
             }
         }
@@ -296,7 +300,7 @@ export default function SongDetailPage() {
                 setReviews(reviewResponse.data.content || reviewResponse.data)
                 setReviewsState('ready')
             } catch (error) {
-                console.error('Failed to fetch reviews', error)
+                logError('Failed to fetch reviews', error)
                 if (active) setReviewsState('error')
             }
         }
@@ -321,7 +325,7 @@ export default function SongDetailPage() {
                     setVideoId(res.data.videoId)
                 }
             } catch (error) {
-                console.error('Failed to fetch YouTube video ID', error)
+                logError('Failed to fetch YouTube video ID', error)
             }
         }
 
@@ -349,7 +353,7 @@ export default function SongDetailPage() {
             setLikeCount((prev) => (status.liked ? Math.max(prev - 1, 0) : prev + 1))
             setStatus((prev) => ({ ...prev, liked: !prev.liked }))
         } catch (error) {
-            console.error('Like failed', error)
+            logError('Like failed', error)
             setActionError({ key: 'panel', message: '좋아요를 반영하지 못했습니다. 잠시 후 다시 시도해 주세요.' })
         }
     }
@@ -368,7 +372,7 @@ export default function SongDetailPage() {
             await api.post(`/api/songs/${songId}/favorite`)
             setStatus((prev) => ({ ...prev, favorited: !prev.favorited }))
         } catch (error) {
-            console.error('Favorite failed', error)
+            logError('Favorite failed', error)
             setActionError({ key: 'panel', message: '보관함에 반영하지 못했습니다. 잠시 후 다시 시도해 주세요.' })
         }
     }
@@ -388,7 +392,7 @@ export default function SongDetailPage() {
             await refreshReviews(songId)
             await refreshStatus(songId)
         } catch (error) {
-            console.error('Review like failed', error)
+            logError('Review like failed', error)
             setActionError({ key: reviewId, message: '도움돼요를 반영하지 못했습니다. 잠시 후 다시 시도해 주세요.' })
         }
     }
@@ -424,7 +428,7 @@ export default function SongDetailPage() {
         try {
             await api.post('/api/reviews', payload)
         } catch (error) {
-            console.error('Review submit failed', error)
+            logError('Review submit failed', error)
             return error.response?.data?.message || '리뷰를 등록하지 못했습니다. 잠시 후 다시 시도해 주세요.'
         }
 
@@ -443,7 +447,7 @@ export default function SongDetailPage() {
             const response = await api.put(`/api/reviews/${reviewId}`, { rating, comment })
             setReviews((prev) => prev.map((review) => (review.id === reviewId ? response.data : review)))
         } catch (error) {
-            console.error('Review update failed', error)
+            logError('Review update failed', error)
             return error.response?.data?.message || '리뷰를 수정하지 못했습니다. 잠시 후 다시 시도해 주세요.'
         }
 
@@ -464,7 +468,7 @@ export default function SongDetailPage() {
                 await refreshSummary(resolvedSongId)
             }
         } catch (error) {
-            console.error('Review delete failed', error)
+            logError('Review delete failed', error)
             setActionError({
                 key: reviewId,
                 message: error.response?.data?.message || '리뷰를 삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.',
@@ -491,7 +495,7 @@ export default function SongDetailPage() {
             setCopied(true)
             window.setTimeout(() => setCopied(false), 2000)
         } catch (error) {
-            console.error('Copy failed', error)
+            logError('Copy failed', error)
             setActionError({ key: 'panel', message: '링크를 복사하지 못했습니다.' })
         }
     }
@@ -581,7 +585,7 @@ export default function SongDetailPage() {
     const reviewsError = (
         <div className="flex items-center gap-2">
             <ErrorNotice>리뷰를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</ErrorNotice>
-            <Button variant="ghost" className="h-8 px-2" onClick={retryReviews}>다시 시도</Button>
+            <Button variant="ghost" size="sm" onClick={retryReviews}>다시 시도</Button>
         </div>
     )
 
@@ -621,7 +625,7 @@ export default function SongDetailPage() {
             <button
                 type="button"
                 onClick={goBack}
-                className="mb-6 inline-flex h-9 items-center gap-1.5 rounded-full bg-mb-surface pl-3 pr-4 text-sm font-medium text-mb-text hover:bg-mb-border"
+                className="relative mb-6 inline-flex h-9 items-center gap-1.5 rounded-full before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] bg-mb-surface pl-3 pr-4 text-sm font-medium text-mb-text hover:bg-mb-border"
             >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 뒤로
@@ -655,7 +659,7 @@ export default function SongDetailPage() {
                     ) : (
                         <p role={summaryFailed ? 'alert' : 'status'} className={`flex items-center gap-2 text-sm ${summaryFailed ? 'text-mb-danger' : 'text-mb-text-2'}`}>
                             {summaryFailed ? '평점 정보를 불러오지 못했습니다.' : '평점 정보를 불러오는 중입니다.'}
-                            {summaryFailed && <Button variant="ghost" className="h-8 px-2" onClick={retrySummary}>다시 시도</Button>}
+                            {summaryFailed && <Button variant="ghost" size="sm" onClick={retrySummary}>다시 시도</Button>}
                         </p>
                     )}
                     <Button className="mt-4 w-full" onClick={openReviewDialog}>{writeLabel}</Button>
@@ -711,7 +715,7 @@ export default function SongDetailPage() {
 
                         <section className="mt-8">
                             <SectionHeader title="인기 리뷰" onMore={() => changeTab('reviews')} />
-                            {listState === 'loading' && reviews.length === 0 && <Skeleton height={140} borderRadius={12} />}
+                            {listState === 'loading' && reviews.length === 0 && <Skeleton height={140} borderRadius={8} />}
                             {listState === 'error' && reviewsError}
                             {listState === 'ready' && popularReviews.length === 0 && emptyReviews}
                             {popularReviews.length > 0 && listState !== 'error' && (
@@ -722,17 +726,19 @@ export default function SongDetailPage() {
                         {videoId && (
                             <section className="mt-8">
                                 <SectionHeader title="연결된 영상" />
-                                <div className="aspect-video overflow-hidden rounded-xl bg-mb-surface">
-                                    <YouTube
-                                        videoId={videoId}
-                                        className="h-full w-full"
-                                        iframeClassName="h-full w-full"
-                                        opts={{
-                                            width: '100%',
-                                            height: '100%',
-                                            playerVars: { autoplay: 0, modestbranding: 1, rel: 0 },
-                                        }}
-                                    />
+                                <div className="aspect-video overflow-hidden rounded-lg bg-mb-surface">
+                                    <Suspense fallback={<Skeleton height="100%" borderRadius={0} />}>
+                                        <YouTube
+                                            videoId={videoId}
+                                            className="h-full w-full"
+                                            iframeClassName="h-full w-full"
+                                            opts={{
+                                                width: '100%',
+                                                height: '100%',
+                                                playerVars: { autoplay: 0, modestbranding: 1, rel: 0 },
+                                            }}
+                                        />
+                                    </Suspense>
                                 </div>
                             </section>
                         )}
@@ -750,7 +756,7 @@ export default function SongDetailPage() {
                     )}
 
                     <div className="mt-4 grid gap-3">
-                        {listState === 'loading' && reviews.length === 0 && <Skeleton height={140} borderRadius={12} />}
+                        {listState === 'loading' && reviews.length === 0 && <Skeleton height={140} borderRadius={8} />}
                         {listState === 'error' && reviewsError}
                         {listState === 'ready' && otherReviews.length === 0 && !myReview && emptyReviews}
                         {listState !== 'error' && otherReviews.map((review) => renderReview(review))}

@@ -46,7 +46,7 @@ export default function ReviewCard({
     const comment = review.comment || ''
 
     return (
-        <article id={id} className="rounded-xl bg-mb-surface p-4">
+        <article id={id} className="rounded-lg bg-mb-surface p-4">
             {showSong && (
                 <SongLink to={songTo}>
                     <CoverArt src={songCover} alt="" size={56} />
@@ -86,7 +86,7 @@ export default function ReviewCard({
                 <button
                     type="button"
                     onClick={() => setExpanded((prev) => !prev)}
-                    className="mt-1 rounded text-sm font-semibold text-mb-accent-text hover:underline"
+                    className="relative mt-1 rounded text-sm font-semibold text-mb-accent-text before:absolute before:-inset-y-3 before:inset-x-0 before:content-[''] hover:underline"
                 >
                     {expanded ? '접기' : '더 보기'}
                 </button>
@@ -98,7 +98,7 @@ export default function ReviewCard({
                         type="button"
                         aria-pressed={Boolean(review.liked)}
                         onClick={onToggleLike}
-                        className={`mb-press inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm hover:bg-mb-surface-2 ${review.liked ? 'font-semibold text-mb-accent-text' : 'text-mb-text-2'}`}
+                        className={`mb-press relative inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] hover:bg-mb-surface-2 ${review.liked ? 'font-semibold text-mb-accent-text' : 'text-mb-text-2'}`}
                     >
                         <LikeIcon icon={ThumbsUp} liked={review.liked} className="h-4 w-4" />
                         도움돼요 <RollingNumber value={review.likeCount || 0} />
@@ -116,21 +116,22 @@ export default function ReviewCard({
                             <span className="mr-1 text-sm text-mb-text">리뷰를 삭제할까요?</span>
                             <Button
                                 variant="ghost"
-                                className="h-9 px-3 text-mb-danger hover:text-mb-danger"
+                                size="sm"
+                                className="text-mb-danger hover:text-mb-danger"
                                 onClick={onDelete}
                                 disabled={busy}
                             >
                                 {busy && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />}
                                 삭제
                             </Button>
-                            <Button variant="ghost" className="h-9 px-3" onClick={() => setConfirming(false)} disabled={busy}>
+                            <Button variant="ghost" size="sm" onClick={() => setConfirming(false)} disabled={busy}>
                                 취소
                             </Button>
                         </span>
                     ) : (
                         <span className="inline-flex items-center gap-1">
-                            <Button variant="ghost" className="h-9 px-3" onClick={onEdit}>수정</Button>
-                            <Button variant="ghost" className="h-9 px-3" onClick={() => setConfirming(true)}>삭제</Button>
+                            <Button variant="ghost" size="sm" onClick={onEdit}>수정</Button>
+                            <Button variant="ghost" size="sm" onClick={() => setConfirming(true)}>삭제</Button>
                         </span>
                     )
                 )}
