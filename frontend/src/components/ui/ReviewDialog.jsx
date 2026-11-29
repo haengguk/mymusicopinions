@@ -2,25 +2,42 @@ import { useEffect, useRef, useState } from 'react'
 import Button from './Button'
 import ErrorNotice from './ErrorNotice'
 import RatingInput from './RatingInput'
+import RollingNumber from './RollingNumber'
+import SubmitButton from './SubmitButton'
+import { kick } from '../../utils/kick'
 
 const MAX_COMMENT = 255
 const CLOSE_MS = 150
+// 남은 글자가 이만큼 이하일 때만 카운터를 보인다
+const COUNTER_FROM = 50
+// 등록됨 표시를 잠깐 보여 준 뒤 닫는다
+const DONE_HOLD_MS = 500
 
 // 열 때마다 새로 마운트해 입력값을 initial 값으로 시작한다. onSubmit은 오류 문구(없으면 빈 값)를 돌려준다.
 export default function ReviewDialog({ title, initialRating = 0, initialComment = '', submitLabel = '등록', onSubmit, onClose }) {
     const dialogRef = useRef(null)
     const pressedBackdrop = useRef(false)
     const closeTimerRef = useRef(null)
+    const holdTimerRef = useRef(null)
+    const ratingRef = useRef(null)
+    const commentRef = useRef(null)
+    const counterRef = useRef(null)
     const [closing, setClosing] = useState(false)
     const [rating, setRating] = useState(initialRating)
     const [comment, setComment] = useState(initialComment)
     const [error, setError] = useState('')
-    const [submitting, setSubmitting] = useState(false)
+    const [status, setStatus] = useState('idle')
+    const submitting = status !== 'idle'
+    const remaining = MAX_COMMENT - comment.length
+    const showCounter = remaining <= COUNTER_FROM
 
     useEffect(() => {
         const dialog = dialogRef.current
         if (dialog && !dialog.open) dialog.showModal()
-        return () => clearTimeout(closeTimerRef.current)
+        return () => {
+            clearTimeout(closeTimerRef.current)
+            clearTimeout(holdTimerRef.current)
+        }
     }, [])
 
     // 닫힘 전환이 끝난 뒤 실제로 닫는다. 움직임을 줄이는 설정이면 바로 닫는다.
@@ -35,25 +52,42 @@ export default function ReviewDialog({ title, initialRating = 0, initialComment 
         closeTimerRef.current = setTimeout(() => dialog.close(), CLOSE_MS)
     }
 
+    // 한도에서 더 입력하려 하면 카운터를 튕겨 알린다. 조합 중인 글자와 선택 영역 교체는 제외한다.
+    const handleKeyDown = (event) => {
+        if (event.repeat) return
+        const field = event.currentTarget
+        const typing = event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey
+        if (typing && !event.nativeEvent.isComposing && comment.length >= MAX_COMMENT && field.selectionStart === field.selectionEnd) {
+            kick(counterRef.current)
+        }
+    }
+    const handlePaste = (event) => {
+        const room = MAX_COMMENT - comment.length + (event.currentTarget.selectionEnd - event.currentTarget.selectionStart)
+        if (event.clipboardData.getData('text').length > room) kick(counterRef.current)
+    }
+
     const handleSubmit = async (event) => {
         event.preventDefault()
         if (rating < 1) {
             setError('평점을 선택해 주세요.')
+            kick(ratingRef.current)
             return
         }
         if (!comment.trim()) {
             setError('리뷰 내용을 입력해 주세요.')
+            kick(commentRef.current)
             return
         }
-        setSubmitting(true)
+        setStatus('loading')
         setError('')
         const message = await onSubmit(rating, comment.trim())
         if (message) {
             setError(message)
-            setSubmitting(false)
+            setStatus('idle')
             return
         }
-        requestClose()
+        setStatus('done')
+        holdTimerRef.current = setTimeout(requestClose, DONE_HOLD_MS)
     }
 
     return (
@@ -75,25 +109,41 @@ export default function ReviewDialog({ title, initialRating = 0, initialComment 
                 <h2 id="review-dialog-title" className="text-xl font-semibold">{title}</h2>
 
                 <div className="mt-4">
-                    <RatingInput value={rating} onChange={setRating} showScore />
+                    <span ref={ratingRef} className="inline-block">
+                        <RatingInput value={rating} onChange={setRating} showScore />
+                    </span>
                 </div>
 
                 <label htmlFor="review-comment" className="mt-4 block text-[15px] font-semibold">리뷰</label>
                 <textarea
                     id="review-comment"
+                    ref={commentRef}
                     value={comment}
                     onChange={(event) => setComment(event.target.value)}
+                    onKeyDown={handleKeyDown}
+                    onPaste={handlePaste}
+                    aria-describedby={showCounter ? 'review-counter' : undefined}
                     maxLength={MAX_COMMENT}
                     placeholder="이 곡에 대한 생각을 남겨 주세요."
                     className="mt-2 h-36 w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 py-2 text-[15px] leading-relaxed placeholder:text-mb-text-2"
                 />
 
-                <p className="mt-1 text-right text-sm text-mb-text-2">{comment.length} / {MAX_COMMENT}</p>
+                <p className="mt-1 flex h-5 justify-end text-sm text-mb-text-2">
+                    <span
+                        ref={counterRef}
+                        id="review-counter"
+                        data-on={showCounter || undefined}
+                        aria-hidden={!showCounter || undefined}
+                        className="mb-counter inline-block"
+                    >
+                        남은 글자 <RollingNumber value={Math.max(remaining, 0)} />자
+                    </span>
+                </p>
                 <ErrorNotice className="mt-1">{error}</ErrorNotice>
 
                 <div className="mt-4 flex justify-end gap-2">
                     <Button variant="secondary" disabled={submitting} onClick={requestClose}>취소</Button>
-                    <Button type="submit" loading={submitting}>{submitting ? '저장 중' : submitLabel}</Button>
+                    <SubmitButton status={status} label={submitLabel} loadingLabel="저장 중" doneLabel={submitLabel === '저장' ? '저장됨' : '등록됨'} />
                 </div>
             </form>
         </dialog>

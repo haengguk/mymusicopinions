@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Search } from 'lucide-react'
 import api from '../api/axios'
-import { Button, Card, CoverArt, ErrorNotice, Skeleton, Tabs } from '../components/ui'
+import { Button, Card, CoverArt, ErrorNotice, Skeleton, SubmitButton, Tabs } from '../components/ui'
+import { kick } from '../utils/kick'
 import { logError } from '../utils/logError'
 import useDocumentTitle from '../hooks/useDocumentTitle'
 
@@ -16,6 +17,8 @@ const PLACEHOLDERS = {
 }
 const FIELD = 'w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 py-2 text-[15px] text-mb-text placeholder:text-mb-text-2'
 const MAX_RESULTS = 10
+// 등록됨 표시를 잠깐 보여 준 뒤 이동한다
+const DONE_HOLD_MS = 500
 
 export default function PostWritePage() {
     useDocumentTitle('글쓰기')
@@ -25,7 +28,9 @@ export default function PostWritePage() {
     const [title, setTitle] = useState('')
     const [content, setContent] = useState('')
     const [category, setCategory] = useState(location.state?.category === 'RECOMMEND' ? 'RECOMMEND' : 'FREE')
-    const [loading, setLoading] = useState(false)
+    const [status, setStatus] = useState('idle')
+    const holdTimerRef = useRef(null)
+    useEffect(() => () => clearTimeout(holdTimerRef.current), [])
     const [submitError, setSubmitError] = useState('')
     // 등록을 한 번 시도한 뒤에만 빠진 항목을 알려 준다.
     const [attempted, setAttempted] = useState(false)
@@ -84,13 +89,15 @@ export default function PostWritePage() {
 
     const handleSubmit = async (e) => {
         e.preventDefault()
+        if (status !== 'idle') return
         if (errors.song || errors.title || errors.content) {
             setAttempted(true)
             const target = errors.song ? songFieldRef : errors.title ? titleRef : contentRef
             target.current?.focus()
+            kick(target.current)
             return
         }
-        setLoading(true)
+        setStatus('loading')
         setSubmitError('')
 
         try {
@@ -109,17 +116,19 @@ export default function PostWritePage() {
             }
 
             const res = await api.post('/api/board', payload)
-            if (res.data?.id) {
-                navigate(`/board/${res.data.id}`, { replace: true })
-            } else {
-                sessionStorage.setItem('board_active_tab', category)
-                navigate('/board')
-            }
+            setStatus('done')
+            holdTimerRef.current = setTimeout(() => {
+                if (res.data?.id) {
+                    navigate(`/board/${res.data.id}`, { replace: true })
+                } else {
+                    sessionStorage.setItem('board_active_tab', category)
+                    navigate('/board')
+                }
+            }, DONE_HOLD_MS)
         } catch (err) {
             logError(err)
             setSubmitError(err.response?.data?.message || '글 작성에 실패했습니다. 잠시 후 다시 시도해 주세요.')
-        } finally {
-            setLoading(false)
+            setStatus('idle')
         }
     }
 
@@ -232,9 +241,7 @@ export default function PostWritePage() {
                 <ErrorNotice className="mt-3">{submitError}</ErrorNotice>
 
                 <div className="mt-4 flex justify-end">
-                    <Button type="submit" loading={loading}>
-                        {loading ? '등록 중' : '등록하기'}
-                    </Button>
+                    <SubmitButton status={status} label="등록하기" loadingLabel="등록 중" doneLabel="등록됨" />
                 </div>
             </form>
         </div>
