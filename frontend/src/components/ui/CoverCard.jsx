@@ -14,7 +14,7 @@ export default function CoverCard({ to, state, cover, title, artist, averageRati
                     {reviewCount > 0 ? (
                         <>
                             <Star className="h-3.5 w-3.5 fill-mb-star text-mb-star" aria-hidden="true" />
-                            <span>{Number(averageRating || 0).toFixed(1)} · 리뷰 {reviewCount}</span>
+                            <span><b className="font-semibold">{Number(averageRating || 0).toFixed(1)}</b> · 리뷰 <b className="font-semibold">{reviewCount}</b></span>
                         </>
                     ) : '리뷰 없음'}
                 </p>

@@ -69,7 +69,7 @@ export default function ReviewDialog({ title, initialRating = 0, initialComment 
                 if (!submitting) requestClose()
             }}
             aria-labelledby="review-dialog-title"
-            className={`mb-dialog ${closing ? 'mb-dialog-closing' : ''} w-[min(520px,calc(100%-32px))] rounded-xl bg-mb-surface p-0 text-mb-text backdrop:bg-black/40`}
+            className={`mb-dialog ${closing ? 'mb-dialog-closing' : ''} w-[min(520px,calc(100%-32px))] rounded-lg bg-mb-surface p-0 text-mb-text backdrop:bg-black/40`}
         >
             <form onSubmit={handleSubmit} className="p-5">
                 <h2 id="review-dialog-title" className="text-xl font-semibold">{title}</h2>

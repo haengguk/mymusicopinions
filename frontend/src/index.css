@@ -1,4 +1,10 @@
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap');
+@font-face {
+  font-family: 'Pretendard Variable';
+  font-weight: 45 920;
+  font-style: normal;
+  font-display: swap;
+  src: url('/fonts/PretendardVariable.woff2') format('woff2-variations');
+}
 
 @tailwind base;
 @tailwind components;
@@ -37,12 +43,16 @@
   body {
     background: var(--mb-bg);
     color: var(--mb-text);
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+    font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
     font-size: 15px;
     line-height: 1.6;
     word-break: keep-all;
     font-variant-numeric: tabular-nums;
     @apply antialiased;
+  }
+
+  h1, h2, h3 {
+    line-height: 1.3;
   }
 }
 

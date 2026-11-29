@@ -55,8 +55,8 @@ Tailwind의 `primary`(인디고)·`secondary`(보라)·`dark` 색은 마지막 �
 
 ### 서체
 
-- 글꼴 스택: `-apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif`.
-  Musicboard처럼 시스템 서체를 쓴다. `index.css`의 Manrope 불러오기는 제거하고, Noto Sans KR은 대체 글꼴로만 남긴다.
+- 글꼴 스택: `"Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`.
+  Pretendard 가변 폰트(woff2)를 `frontend/public/fonts`에서 직접 서비스하고 `index.html`에서 preload한다. 한글이 맑은 고딕으로 떨어지는 문제를 막기 위한 결정이다. Noto Sans KR 불러오기는 제거했다.
 - 크기 단계(px / 굵기):
   - 곡·앨범·아티스트 제목 `h1`: 40 / 700, 모바일 28.
   - 섹션 제목("정보", "인기 리뷰"): 20 / 600. 오른쪽에 `ChevronRight`(더 보기 링크가 있을 때만).
@@ -67,7 +67,7 @@ Tailwind의 `primary`(인디고)·`secondary`(보라)·`dark` 색은 마지막 �
 
 ### 모양과 간격
 
-- 반경: 카드 12px, 버튼·입력·탭 묶음 8px, 커버 4px, 알약 버튼(뒤로 가기) 999px, 아바타 원.
+- 반경: 카드·버튼·입력·탭 묶음 8px, 커버 4px, 알약 버튼(뒤로 가기) 999px, 아바타 원.
 - 그림자: 쓰지 않는다. 카드는 흰색, 바탕은 회색이라는 대비로만 구분한다.
 - 콘텐츠 최대 폭 1200px, 좌우 패딩 16px(데스크톱 24px).
 - 상세 화면 본문은 2열: 메인 `minmax(0,1fr)` + 사이드바 320px, 간격 16px. 1024px 미만이면 1열(사이드바가 메인 위로 올라온다).
@@ -205,7 +205,7 @@ Musicboard에는 게시판이 없으므로 같은 카드 문법으로 만든다.
 - 통계 줄(가로 4칸, `StatTriplet`과 같은 문법): 리뷰 N / 좋아요한 곡 N / 보관함 N / 게시글 N.
 - `Tabs`: "리뷰"(`ReviewCard showSong`) / "좋아요한 곡"(`CoverCard` 그리드) / "보관함"(그리드) / "게시글"(행 목록) / "설정".
 - 설정 탭: 프로필 수정 폼, 맨 아래 위험 구역 카드(회원 탈퇴, 빨간 secondary 버튼, 기존 탈퇴 흐름 유지).
-- 다른 사용자 프로필 API가 없으므로 작성자 이름은 링크하지 않는다.
+- 작성자 이름·아바타는 `/users/:userId` 공개 프로필로 링크한다(본인은 `/profile`, 탈퇴한 사용자는 링크 없음). 게시글 목록 행은 행 전체가 링크라 작성자 링크를 두지 않는다.
 
 ### 6.9 로그인 `/login`, 회원가입 `/signup`
 
@@ -251,6 +251,7 @@ Musicboard에는 게시판이 없으므로 같은 카드 문법으로 만든다.
 
 ## 11. 백엔드 제안(이번 범위 밖, 필요 시 사용자에게 보고만)
 
-- 아티스트 이미지, 곡 재생 시간 필드(TrackRow의 재생 시간 칸은 값이 없으면 비운다).
-- 다른 사용자 공개 프로필 API.
-- 곡별 연결 추천글 조회 API(곡 상세 사이드바 "이 곡을 추천한 글").
+- 아티스트 이미지(하지 않음: iTunes가 사진을 주지 않는다). 곡 재생 시간: 처리됨(docs/plan/02 B4, `songs.duration_ms`, 값이 없으면 칸을 비운다). 곡 찾기 장르 탭: 처리됨(docs/plan/02 B5, `GET /api/songs/genres`, 저장된 곡만 대상). 탭·패널 접근성 연결: 처리됨(docs/plan/02 B6, `Tabs idBase` + `tabPanelProps`).
+- 다른 사용자 공개 프로필 API: 처리됨(docs/plan/02 B2).
+- 곡별 연결 추천글 조회 API(곡 상세 사이드바 "이 곡을 추천한 글"): 처리됨(docs/plan/02 B3). 0건이면 곡이 미리 연결된 글쓰기로 안내한다.
+- 리뷰·게시글·댓글 좋아요의 눌림 상태(`liked`): 처리됨(docs/plan/02 B1). 목록·상세 응답에 `liked`가 내려오고 `aria-pressed`로 표시한다.

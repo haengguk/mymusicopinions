@@ -10,12 +10,12 @@ export default function PostRows({ posts, empty }) {
         <ul className="space-y-3">
             {posts.map((post) => (
                 <li key={post.id}>
-                    <Link to={`/board/${post.id}`} className="block rounded-xl bg-mb-surface p-4 hover:bg-mb-surface-2">
-                        <p className="truncate font-semibold text-mb-text">{post.title}</p>
+                    <Link to={`/board/${post.id}`} className="block rounded-lg bg-mb-surface p-4 hover:bg-mb-surface-2">
+                        <p className="truncate font-semibold leading-snug text-mb-text">{post.title}</p>
                         <p className="mt-1 flex flex-wrap gap-x-3 text-sm text-mb-text-2">
                             <span>{post.category === 'RECOMMEND' ? '추천글' : '자유글'}</span>
                             <span>{formatDate(post.createdAt)}</span>
-                            <span>댓글 {post.commentCount || 0}</span>
+                            <span>댓글 <b className="font-semibold">{post.commentCount || 0}</b></span>
                         </p>
                     </Link>
                 </li>

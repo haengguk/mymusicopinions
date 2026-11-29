@@ -12,7 +12,7 @@ export default function PopularReviewsSection({ reviews, state, onRetry }) {
             )}
             {state === 'loading' && (
                 <div className="grid gap-4 md:grid-cols-3" aria-busy="true">
-                    {Array.from({ length: 3 }, (_, i) => <Skeleton key={i} height={300} borderRadius={12} />)}
+                    {Array.from({ length: 3 }, (_, i) => <Skeleton key={i} height={300} borderRadius={8} />)}
                 </div>
             )}
             {state === 'ready' && reviews.length === 0 && (

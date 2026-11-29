@@ -17,39 +17,39 @@ colors:
   alert-red: "#c62828"
 typography:
   display:
-    fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, sans-serif"
+    fontFamily: "Pretendard Variable, Pretendard, -apple-system, BlinkMacSystemFont, Segoe UI, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
     fontSize: "2.5rem"
     fontWeight: 700
     lineHeight: 1.25
   headline:
-    fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, sans-serif"
+    fontFamily: "Pretendard Variable, Pretendard, -apple-system, BlinkMacSystemFont, Segoe UI, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
     fontSize: "1.75rem"
     fontWeight: 700
     lineHeight: 1.25
   section:
-    fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, sans-serif"
+    fontFamily: "Pretendard Variable, Pretendard, -apple-system, BlinkMacSystemFont, Segoe UI, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
     fontSize: "1.25rem"
     fontWeight: 600
     lineHeight: 1.4
   stat:
-    fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, sans-serif"
+    fontFamily: "Pretendard Variable, Pretendard, -apple-system, BlinkMacSystemFont, Segoe UI, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
     fontSize: "22px"
     fontWeight: 700
     lineHeight: 1.25
     fontFeature: "tnum"
   body:
-    fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, sans-serif"
+    fontFamily: "Pretendard Variable, Pretendard, -apple-system, BlinkMacSystemFont, Segoe UI, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
     fontSize: "15px"
     fontWeight: 400
     lineHeight: 1.6
     fontFeature: "tnum"
   title:
-    fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, sans-serif"
+    fontFamily: "Pretendard Variable, Pretendard, -apple-system, BlinkMacSystemFont, Segoe UI, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
     fontSize: "15px"
     fontWeight: 600
     lineHeight: 1.4
   meta:
-    fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Apple SD Gothic Neo, Malgun Gothic, Noto Sans KR, sans-serif"
+    fontFamily: "Pretendard Variable, Pretendard, -apple-system, BlinkMacSystemFont, Segoe UI, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: 1.43
@@ -57,7 +57,7 @@ rounded:
   cover: "4px"
   segment: "6px"
   control: "8px"
-  card: "12px"
+  card: "8px"
   round: "9999px"
 spacing:
   xs: "8px"
@@ -147,12 +147,12 @@ components:
 
 밀도는 중간이고 면 구분은 테두리가 아니라 바탕색 차이(회색 바탕 / 흰 카드)로 한다. 그림자와 장식 라벨은 없다. 리뷰·게시글이 0~3개뿐인 상태가 흔하므로 빈 상태, 로딩 스켈레톤, 인라인 오류를 모든 화면이 같은 부품으로 갖춘다.
 
-본문은 시스템 sans-serif 한 가지, 15px이다. 웹폰트(Noto Sans KR)는 한글 폴백일 뿐이며 서체로 개성을 만들지 않는다. 위계는 크기와 굵기(400/600/700)만으로 만든다.
+본문은 Pretendard Variable 한 가지, 15px이다. 라틴과 한글의 높이·굵기를 맞추려고 쓰며 서체로 개성을 만들지 않는다. 이름·탭·내비·메타 숫자는 600이다. 위계는 크기와 굵기(400/600/700)만으로 만든다.
 
 **Key Characteristics:**
-- 회색 바탕 #f2f3f5 위의 흰 카드(12px 라운드, 테두리·그림자 없음)
+- 회색 바탕 #f2f3f5 위의 흰 카드(8px 라운드, 테두리·그림자 없음)
 - 강조색은 코발트 블루 하나, 별점은 앰버, 오류만 빨강
-- 단일 시스템 sans-serif, 본문 15px / 1.6, 모든 숫자 tabular-nums
+- 단일 Pretendard Variable, 본문 15px / 1.6, 모든 숫자 tabular-nums
 - 표준 높이 44px, 8px 라운드의 버튼과 입력
 - 콘텐츠 폭은 화면별로 1200 / 960 / 760px 세 단계
 - 아이콘은 lucide-react만 사용, 애니메이션은 히스토그램 막대 등장 하나뿐
@@ -191,7 +191,7 @@ components:
 
 ## Typography
 
-**Display / Body Font:** 시스템 sans-serif 스택 하나 (`-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif`). Noto Sans KR 400–700은 Google Fonts로 불러와 한글 폴백 끝에 둔다.
+**Display / Body Font:** Pretendard Variable 하나 (`'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif`). 가변 woff2를 `public/fonts`에서 직접 서비스하고 `index.html`에서 preload한다. 라이선스(OFL)는 `public/fonts/Pretendard-LICENSE.txt`.
 
 **Character:** 중립적인 운영체제 기본 고딕. 서체 대비가 아니라 굵기(400/600/700)와 크기로 위계를 만든다. 전역에 `word-break: keep-all`, `font-variant-numeric: tabular-nums`, `antialiased`가 걸려 있다.
 
@@ -230,7 +230,7 @@ components:
 
 ## Shapes
 
-작고 일정한 라운드다. 카드·대화상자·목록 묶음은 12px(`rounded-xl`), 버튼·입력·검색칸은 8px(`rounded-lg`), 세그먼트 탭 버튼은 6px, 커버 이미지와 막대 윗모서리는 4px(`rounded`), 아바타와 미리듣기 버튼만 완전한 원이다. 곡 상세의 '뒤로' 버튼은 유일한 알약형이다. 활성 탭 밑줄은 3px 코발트이고 나머지 선은 1px 헤어라인이다. 커버 아트는 항상 정사각형(`aspect-square`)이며 이미지가 없거나 실패하면 서피스 2 면 가운데 음표 아이콘을 둔다.
+작고 일정한 라운드다. 카드·대화상자·목록 묶음과 버튼·입력·검색칸은 모두 8px(`rounded-lg`), 세그먼트 탭 버튼은 6px, 커버 이미지와 막대 윗모서리는 4px(`rounded`), 아바타와 미리듣기 버튼만 완전한 원이다. 곡 상세의 '뒤로' 버튼은 유일한 알약형이다. 활성 탭 밑줄은 3px 코발트이고 나머지 선은 1px 헤어라인이다. 커버 아트는 항상 정사각형(`aspect-square`)이며 이미지가 없거나 실패하면 서피스 2 면 가운데 음표 아이콘을 둔다.
 
 ## Components
 
@@ -246,7 +246,7 @@ components:
 - `to`를 주면 `Link`로 렌더한다.
 
 ### Cards / Containers
-`Card`: 서피스 배경, 12px 라운드, 기본 패딩 16px, 테두리·그림자 없음. `padded={false}`로 목록을 `divide-y divide-mb-border overflow-hidden`과 함께 담는다. `ReviewCard`, `EmptyState`, 랜딩 기능 항목, 게시글 행이 같은 껍데기를 쓴다.
+`Card`: 서피스 배경, 8px 라운드, 기본 패딩 16px, 테두리·그림자 없음. `padded={false}`로 목록을 `divide-y divide-mb-border overflow-hidden`과 함께 담는다. `ReviewCard`, `EmptyState`, 랜딩 기능 항목, 게시글 행이 같은 껍데기를 쓴다.
 
 ### Inputs / Fields
 - **Style:** 서피스 배경, 1px `input-border` 테두리, 8px 라운드, 좌우 12px, 높이 44px(텍스트 영역은 상하 8px), 15px, 자리표시자는 뮤트. 라벨은 위에 15px/600, 입력과 8px 간격.
@@ -276,19 +276,19 @@ components:
 서피스 카드(16px 패딩). 선택적으로 상단에 곡 링크(56px 커버 + 곡명 + 아티스트), 아바타 48px + '리뷰 · 작성자'와 '날짜 작성', 별점, 본문(6줄 말줄임 + '더 보기/접기'), 하단에 '도움돼요 N' 좋아요와 소유자 전용 '수정'·'삭제'. 삭제는 인라인 확인('리뷰를 삭제할까요?' + 삭제/취소)을 거친다. 오류는 카드 하단 `ErrorNotice`.
 
 ### Review Dialog
-네이티브 `<dialog>`(`showModal`), 폭 min(520px, 100%-32px), 12px 라운드, 패딩 20px. 제목 20px/600, `RatingInput`, 255자 제한 텍스트 영역과 카운터, 인라인 오류, 오른쪽 정렬 '취소'·제출 버튼. 처리 중에는 배경 클릭·Esc로 닫히지 않는다.
+네이티브 `<dialog>`(`showModal`), 폭 min(520px, 100%-32px), 8px 라운드, 패딩 20px. 제목 20px/600, `RatingInput`, 255자 제한 텍스트 영역과 카운터, 인라인 오류, 오른쪽 정렬 '취소'·제출 버튼. 처리 중에는 배경 클릭·Esc로 닫히지 않는다.
 
 ### Track Row / Info Grid / Action List
 - **TrackRow:** 최소 높이 48px, 번호 · 제목(링크 전체 영역 확장) · 아티스트 · 길이(sm 이상) · 미리듣기 원형 버튼(44px) · 앰버 별과 평균. 현재 곡은 코발트 워시 배경과 `aria-current`.
 - **InfoGrid:** 라벨(600) | 값(뮤트, 오른쪽 정렬) 행, 헤어라인 구분선, sm 이상 2열. 값이 비면 행을 그리지 않는다.
-- **ActionList:** 12px 라운드 서피스 묶음, 항목 높이 48px 가운데 정렬, 켜진 항목은 링크 코발트 + 체크 아이콘 + `aria-pressed`.
+- **ActionList:** 8px 라운드 서피스 묶음, 항목 높이 48px 가운데 정렬, 켜진 항목은 링크 코발트 + 체크 아이콘 + `aria-pressed`.
 
 ### Avatar / Section Header / Empty State / Error Notice / Skeleton
 - **Avatar:** 원형, 헤어라인 바탕에 이름 첫 글자(600), 장식용이라 `aria-hidden`.
 - **SectionHeader:** 20px/600 제목, 링크·버튼이면 오른쪽에 `ChevronRight`가 붙고 `aria-label`은 '제목 더 보기'.
 - **EmptyState:** 서피스 카드, 세로 패딩 40px 가운데 정렬, 제목 600 + 설명 14px 뮤트 + 선택적 Primary 버튼.
 - **ErrorNotice:** 14px 경고 레드 `<p role="alert">`, 내용이 없으면 렌더하지 않는다.
-- **Skeleton:** `react-loading-skeleton`, 기본색 #e9ebee / 하이라이트 #f5f6f8(`App.jsx`의 `SkeletonTheme`). 카드 자리는 12px 라운드로 맞춘다.
+- **Skeleton:** `react-loading-skeleton`, 기본색 #e9ebee / 하이라이트 #f5f6f8(`App.jsx`의 `SkeletonTheme`). 카드 자리는 8px 라운드로 맞춘다.
 
 ## Screens
 
