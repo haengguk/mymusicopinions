@@ -25,7 +25,7 @@ export default function Tabs({ items, value, onChange, variant = 'underline', la
                 const active = item.key === value
                 const style = variant === 'segment'
                     ? `rounded-md px-4 py-1.5 text-sm font-semibold ${active ? 'bg-mb-surface text-mb-text' : 'text-mb-text-2 hover:text-mb-text'}`
-                    : `-mb-px shrink-0 border-b-[3px] px-4 py-3 text-[15px] font-semibold ${active ? 'border-mb-accent text-mb-accent-text' : 'border-transparent text-mb-text-2 hover:text-mb-text'}`
+                    : `shrink-0 border-b-[3px] px-4 py-3 text-[15px] font-semibold ${active ? 'border-mb-accent text-mb-accent-text' : 'border-transparent text-mb-text-2 hover:text-mb-text'}`
                 return (
                     <button
                         key={item.key}
