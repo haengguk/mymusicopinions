@@ -1,26 +1,64 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { useParams } from 'react-router-dom'
 import api from '../api/axios'
-import { Avatar, Card, CoverCard, EmptyState, ErrorNotice, Skeleton, TrackRow } from '../components/ui'
+import {
+    Avatar, Button, Card, CoverArt, CoverCard, EmptyState, ErrorNotice, InfoGrid, SectionHeader,
+    Skeleton, StatTriplet, Tabs, TrackRow, tabPanelProps,
+} from '../components/ui'
 import { logError } from '../utils/logError'
 import useDocumentTitle from '../hooks/useDocumentTitle'
+
+const TAB_ITEMS = [
+    { key: 'home', label: '홈' },
+    { key: 'albums', label: '앨범' },
+]
+const ALBUM_GRID = 'grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-6'
+const HOME_ALBUM_COUNT = 4
+const COVER = 'h-[120px] w-[120px] rounded-full sm:h-[170px] sm:w-[170px]'
+
+const albumCover = (album) => album.artworkUrl100?.replace('100x100', '300x300')
+const albumYear = (album) => (album.releaseDate ? new Date(album.releaseDate).getFullYear() : null)
+
+const mostCommon = (values) => {
+    const counts = new Map()
+    values.filter(Boolean).forEach((value) => counts.set(value, (counts.get(value) || 0) + 1))
+    return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]
+}
+
+function AlbumGrid({ albums }) {
+    return (
+        <div className={ALBUM_GRID}>
+            {albums.map((album) => (
+                <CoverCard
+                    key={album.collectionId}
+                    cover={albumCover(album)}
+                    title={album.collectionName}
+                    artist={albumYear(album) ? String(albumYear(album)) : undefined}
+                />
+            ))}
+        </div>
+    )
+}
 
 function ArtistContent({ artistName }) {
     useDocumentTitle(artistName)
 
     const [topTracks, setTopTracks] = useState([])
     const [albums, setAlbums] = useState([])
+    const [stats, setStats] = useState(null)
     const [state, setState] = useState('loading')
+    const [tab, setTab] = useState('home')
 
     useEffect(() => {
         let active = true
+        const encoded = encodeURIComponent(artistName)
 
         const fetchData = async () => {
             setState('loading')
             try {
                 const [tracksRes, albumsRes] = await Promise.all([
-                    api.get(`/api/artists/${encodeURIComponent(artistName)}/top-tracks`),
-                    api.get(`/api/artists/${encodeURIComponent(artistName)}/albums`),
+                    api.get(`/api/artists/${encoded}/top-tracks`),
+                    api.get(`/api/artists/${encoded}/albums`),
                 ])
                 if (!active) return
                 setTopTracks(tracksRes.data)
@@ -32,17 +70,70 @@ function ArtistContent({ artistName }) {
             }
         }
 
-        if (artistName) fetchData()
+        // 통계가 없어도 화면은 쓸 수 있으므로 실패하면 값 자리에 줄표를 보여 준다.
+        const fetchStats = async () => {
+            try {
+                const response = await api.get(`/api/artists/${encoded}/stats`)
+                if (active) setStats(response.data)
+            } catch (error) {
+                logError('Failed to fetch artist stats', error)
+            }
+        }
+
+        if (artistName) {
+            fetchData()
+            fetchStats()
+        }
         return () => { active = false }
     }, [artistName])
 
+    const coverUrl = useMemo(() => {
+        const album = albums.find((item) => item.artworkUrl100)
+        return album ? albumCover(album) : topTracks.find((track) => track.imageUrl)?.imageUrl
+    }, [albums, topTracks])
+
+    const info = useMemo(() => {
+        const years = albums.map(albumYear).filter(Boolean)
+        return [
+            { label: '장르', value: mostCommon(topTracks.map((track) => track.genre)) },
+            { label: '데뷔', value: years.length > 0 ? `${Math.min(...years)}년` : null },
+            { label: '앨범', value: albums.length > 0 ? `${albums.length}장` : null },
+        ]
+    }, [albums, topTracks])
+
+    const statItems = [
+        { label: '총 평가', value: stats ? stats.reviewCount : null },
+        stats && stats.reviewCount > 0
+            ? { label: '평균 평점', value: stats.averageRating.toFixed(1), suffix: '/ 5' }
+            : { label: '평균 평점', value: null },
+        { label: '평가된 곡', value: stats ? stats.trackCount : null },
+    ]
+
+    const hasInfo = info.some((item) => item.value)
+
     return (
         <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-8 md:px-6">
-            <header className="flex items-center gap-4 sm:gap-6">
-                <Avatar name={artistName} size={96} className="text-[40px]" />
-                <h1 className="min-w-0 text-[28px] font-bold leading-tight text-mb-text [overflow-wrap:anywhere] sm:text-[40px]">
-                    {artistName}
-                </h1>
+            <header className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+                <div className="flex items-center gap-4 sm:gap-6">
+                    {state === 'loading' ? (
+                        <>
+                            <Skeleton circle width={120} height={120} className="sm:hidden" />
+                            <Skeleton circle width={170} height={170} className="hidden sm:block" />
+                        </>
+                    ) : coverUrl ? (
+                        <CoverArt src={coverUrl} alt="" className={COVER} />
+                    ) : (
+                        <Avatar name={artistName} size={170} className="text-[64px]" />
+                    )}
+                    <h1 className="min-w-0 text-[28px] font-bold leading-tight text-mb-text [overflow-wrap:anywhere] sm:text-[40px]">
+                        {artistName}
+                    </h1>
+                </div>
+
+                <div className="w-full lg:w-[320px] lg:shrink-0">
+                    <StatTriplet items={statItems} />
+                    <Button className="mt-4 w-full" to={`/songs?q=${encodeURIComponent(artistName)}`}>이 아티스트의 곡 찾기</Button>
+                </div>
             </header>
 
             {state === 'error' && (
@@ -58,43 +149,64 @@ function ArtistContent({ artistName }) {
 
             {state === 'ready' && (
                 <>
-                    <section className="mt-8">
-                        <h2 className="mb-3 text-xl font-semibold">인기 곡</h2>
-                        {topTracks.length === 0 ? (
-                            <EmptyState title="아직 리뷰된 곡이 없습니다" description="이 아티스트의 곡에 첫 리뷰를 남겨 보세요." actionLabel="곡 찾기" actionTo="/songs" />
-                        ) : (
-                            <Card padded={false} className="divide-y divide-mb-border overflow-hidden">
-                                {topTracks.map((track, index) => (
-                                    <TrackRow
-                                        key={track.id}
-                                        index={index + 1}
-                                        to={`/songs/${track.itunesTrackId || track.id}`}
-                                        title={track.title}
-                                        artist={track.album}
-                                        durationMs={track.durationMs}
-                                        averageRating={track.averageRating}
-                                        reviewCount={track.reviewCount}
-                                    />
-                                ))}
-                            </Card>
-                        )}
-                    </section>
+                    <Tabs className="mt-8" label="아티스트 탭" idBase="artist" value={tab} onChange={setTab} items={TAB_ITEMS} />
 
-                    {albums.length > 0 && (
-                        <section className="mt-8">
-                            <h2 className="mb-3 text-xl font-semibold">앨범</h2>
-                            <div className="grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-6">
-                                {albums.map((album) => (
-                                    <CoverCard
-                                        key={album.collectionId}
-                                        cover={album.artworkUrl100?.replace('100x100', '300x300')}
-                                        title={album.collectionName}
-                                        artist={album.releaseDate ? String(new Date(album.releaseDate).getFullYear()) : undefined}
-                                    />
-                                ))}
-                            </div>
-                        </section>
-                    )}
+                    <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
+                        <div {...tabPanelProps('artist', tab)} className="min-w-0">
+                            {tab === 'home' ? (
+                                <>
+                                    <section aria-labelledby="top-tracks-heading">
+                                        <h2 id="top-tracks-heading" className="mb-3 text-xl font-semibold">인기 곡</h2>
+                                        {topTracks.length === 0 ? (
+                                            <EmptyState title="아직 리뷰된 곡이 없습니다" description="이 아티스트의 곡에 첫 리뷰를 남겨 보세요." actionLabel="곡 찾기" actionTo="/songs" />
+                                        ) : (
+                                            <Card padded={false} className="divide-y divide-mb-border overflow-hidden">
+                                                {topTracks.map((track, index) => (
+                                                    <TrackRow
+                                                        key={track.id}
+                                                        index={index + 1}
+                                                        to={`/songs/${track.itunesTrackId || track.id}`}
+                                                        title={track.title}
+                                                        artist={track.album}
+                                                        durationMs={track.durationMs}
+                                                        averageRating={track.averageRating}
+                                                        reviewCount={track.reviewCount}
+                                                    />
+                                                ))}
+                                            </Card>
+                                        )}
+                                    </section>
+
+                                    {albums.length > 0 && (
+                                        <section className="mt-8">
+                                            <SectionHeader
+                                                title="앨범"
+                                                onMore={albums.length > HOME_ALBUM_COUNT ? () => setTab('albums') : undefined}
+                                                moreLabel="전체 보기"
+                                            />
+                                            <AlbumGrid albums={albums.slice(0, HOME_ALBUM_COUNT)} />
+                                        </section>
+                                    )}
+                                </>
+                            ) : (
+                                <section aria-labelledby="albums-heading">
+                                    <h2 id="albums-heading" className="mb-3 text-xl font-semibold">앨범</h2>
+                                    {albums.length === 0 ? (
+                                        <EmptyState title="앨범 정보가 없습니다" description="이 아티스트의 앨범을 찾지 못했습니다." />
+                                    ) : (
+                                        <AlbumGrid albums={albums} />
+                                    )}
+                                </section>
+                            )}
+                        </div>
+
+                        <aside className={`lg:sticky lg:top-20 lg:self-start ${hasInfo ? '' : 'hidden'}`}>
+                            <Card>
+                                <h2 className="text-xl font-semibold text-mb-text">정보</h2>
+                                <InfoGrid items={info} single className="mt-2" />
+                            </Card>
+                        </aside>
+                    </div>
                 </>
             )}
         </div>

@@ -47,11 +47,14 @@ export default function TrackRow({
                 </button>
             )}
             {reviewCount !== undefined && (
-                <span className="flex w-16 shrink-0 items-center justify-end gap-1 text-sm font-semibold text-mb-text-2">
+                <span className="flex w-[5.5rem] shrink-0 items-center justify-end gap-1 text-sm">
                     {reviewCount > 0 && (
                         <>
                             <Star className="h-3.5 w-3.5 fill-mb-star text-mb-star" aria-hidden="true" />
-                            {Number(averageRating || 0).toFixed(1)}
+                            <span className="font-semibold text-mb-text">
+                                {Number(averageRating || 0).toFixed(1)}
+                                <span className="font-normal text-mb-text-2"> / 5</span>
+                            </span>
                         </>
                     )}
                 </span>

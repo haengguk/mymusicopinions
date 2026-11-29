@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Search } from 'lucide-react'
 import api from '../api/axios'
-import { Button, CoverArt, ErrorNotice, Skeleton, Tabs } from '../components/ui'
+import { Button, Card, CoverArt, ErrorNotice, Skeleton, Tabs } from '../components/ui'
 import { logError } from '../utils/logError'
 import useDocumentTitle from '../hooks/useDocumentTitle'
 
@@ -27,6 +27,8 @@ export default function PostWritePage() {
     const [category, setCategory] = useState(location.state?.category === 'RECOMMEND' ? 'RECOMMEND' : 'FREE')
     const [loading, setLoading] = useState(false)
     const [submitError, setSubmitError] = useState('')
+    // 등록을 한 번 시도한 뒤에만 빠진 항목을 알려 준다.
+    const [attempted, setAttempted] = useState(false)
     // 곡 상세에서 넘어온 곡은 추천글에 미리 연결한다.
     const [selectedSong, setSelectedSong] = useState(location.state?.song || null)
     const [searching, setSearching] = useState(false)
@@ -35,15 +37,16 @@ export default function PostWritePage() {
     const [searchLoading, setSearchLoading] = useState(false)
     const [searchError, setSearchError] = useState('')
     const searchIdRef = useRef(0)
+    const songFieldRef = useRef(null)
+    const titleRef = useRef(null)
+    const contentRef = useRef(null)
 
     const isRecommend = category === 'RECOMMEND'
-    const missing = !title.trim()
-        ? '제목을 입력해 주세요.'
-        : isRecommend && !selectedSong
-            ? '추천글에는 곡을 하나 연결해야 합니다.'
-            : !content.trim()
-                ? '본문을 입력해 주세요.'
-                : ''
+    const errors = {
+        song: isRecommend && !selectedSong ? '추천글에는 곡을 하나 연결해야 합니다.' : '',
+        title: !title.trim() ? '제목을 입력해 주세요.' : '',
+        content: !content.trim() ? '본문을 입력해 주세요.' : '',
+    }
 
     const handleCategory = (next) => {
         if (next === 'FREE') {
@@ -81,7 +84,12 @@ export default function PostWritePage() {
 
     const handleSubmit = async (e) => {
         e.preventDefault()
-        if (missing) return
+        if (errors.song || errors.title || errors.content) {
+            setAttempted(true)
+            const target = errors.song ? songFieldRef : errors.title ? titleRef : contentRef
+            target.current?.focus()
+            return
+        }
         setLoading(true)
         setSubmitError('')
 
@@ -124,43 +132,44 @@ export default function PostWritePage() {
 
             <h1 className="mt-2 text-[28px] font-bold text-mb-text">글쓰기</h1>
 
-            <form onSubmit={handleSubmit} className="mt-4 rounded-lg bg-mb-surface p-5">
-                <Tabs variant="segment" label="게시글 분류" value={category} onChange={handleCategory} items={CATEGORY_ITEMS} />
+            <form onSubmit={handleSubmit} noValidate>
+                <Tabs className="mt-4" label="게시글 분류" value={category} onChange={handleCategory} items={CATEGORY_ITEMS} />
 
                 {isRecommend && (
-                    <div className="mt-5">
-                        <p className="text-[15px] font-semibold">연결할 곡</p>
+                    <Card className="mt-4 sm:p-6">
+                        <h2 className="text-xl font-semibold text-mb-text">추천할 곡</h2>
 
                         {selectedSong && !searching ? (
-                            <div className="mt-2 flex items-center gap-3 rounded-lg bg-mb-surface-2 p-3">
-                                <CoverArt src={selectedSong.artworkUrl100} alt="" size={48} />
+                            <div className="mt-4 flex items-center gap-4">
+                                <CoverArt src={selectedSong.artworkUrl100?.replace('100x100', '300x300')} alt="" className="h-24 w-24 sm:h-[120px] sm:w-[120px]" />
                                 <div className="min-w-0 flex-1">
-                                    <p className="truncate font-semibold text-mb-text">{selectedSong.trackName}</p>
-                                    <p className="truncate text-sm text-mb-text-2">{selectedSong.artistName}</p>
+                                    <p className="line-clamp-2 text-lg font-semibold leading-snug text-mb-text">{selectedSong.trackName}</p>
+                                    <p className="truncate text-mb-text-2">{selectedSong.artistName}</p>
                                 </div>
                                 <Button variant="secondary" onClick={() => setSearching(true)}>변경</Button>
                             </div>
                         ) : (
-                            <div className="mt-2">
+                            <div className="mt-4">
                                 <div className="flex gap-2">
                                     <div className="relative flex-1">
-                                        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-mb-text-2" aria-hidden="true" />
+                                        <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-mb-text-2" aria-hidden="true" />
                                         <input
+                                            ref={songFieldRef}
                                             type="search"
                                             value={searchQuery}
                                             onChange={(e) => setSearchQuery(e.target.value)}
                                             onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) handleSearch(e) }}
                                             autoFocus={searching}
-                                            aria-label="연결할 곡 검색"
+                                            aria-label="추천할 곡 검색"
                                             placeholder="곡 제목 또는 아티스트"
-                                            className={`${FIELD} h-11 pl-9`}
+                                            className={`${FIELD} h-12 pl-10 text-base`}
                                         />
                                     </div>
-                                    <Button variant="secondary" onClick={handleSearch} loading={searchLoading} disabled={!searchQuery.trim()}>검색</Button>
-                                    {selectedSong && <Button variant="ghost" onClick={() => setSearching(false)}>취소</Button>}
+                                    <Button variant="secondary" className="h-12" onClick={handleSearch} loading={searchLoading} disabled={!searchQuery.trim()}>검색</Button>
+                                    {selectedSong && <Button variant="ghost" className="h-12" onClick={() => setSearching(false)}>취소</Button>}
                                 </div>
 
-                                <ErrorNotice className="mt-2">{searchError}</ErrorNotice>
+                                <ErrorNotice className="mt-2">{searchError || (attempted ? errors.song : '')}</ErrorNotice>
                                 <p className="sr-only" role="status">
                                     {searchLoading ? '검색 중입니다' : searchResults ? `검색 결과 ${searchResults.length}건` : ''}
                                 </p>
@@ -170,7 +179,7 @@ export default function PostWritePage() {
                                     <p className="mt-2 text-sm text-mb-text-2">검색 결과가 없습니다. 철자를 확인해 보세요.</p>
                                 )}
                                 {!searchLoading && searchResults && searchResults.length > 0 && (
-                                    <ul className="mt-2 max-h-72 divide-y divide-mb-border overflow-y-auto rounded-lg border border-mb-border">
+                                    <ul className="mt-3 max-h-80 divide-y divide-mb-border overflow-y-auto rounded-lg border border-mb-border">
                                         {searchResults.map((song) => (
                                             <li key={song.trackId}>
                                                 <button
@@ -190,35 +199,42 @@ export default function PostWritePage() {
                                 )}
                             </div>
                         )}
-                    </div>
+                    </Card>
                 )}
 
-                <label htmlFor="post-title" className="mt-5 block text-[15px] font-semibold">제목</label>
-                <input
-                    id="post-title"
-                    type="text"
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    className={`${FIELD} mt-2 h-11`}
-                    placeholder="제목을 입력하세요"
-                />
+                <Card className="mt-4 sm:p-6">
+                    <label htmlFor="post-title" className="sr-only">제목</label>
+                    <input
+                        id="post-title"
+                        ref={titleRef}
+                        type="text"
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                        aria-invalid={attempted && Boolean(errors.title)}
+                        className="w-full border-0 border-b border-mb-input-border bg-transparent px-0 pb-3 text-xl font-semibold text-mb-text placeholder:text-mb-text-2"
+                        placeholder="제목을 입력하세요"
+                    />
+                    {attempted && <ErrorNotice className="mt-2">{errors.title}</ErrorNotice>}
 
-                <label htmlFor="post-content" className="mt-5 block text-[15px] font-semibold">본문</label>
-                <textarea
-                    id="post-content"
-                    value={content}
-                    onChange={(e) => setContent(e.target.value)}
-                    className={`${FIELD} mt-2 h-64 resize-y leading-relaxed`}
-                    placeholder={PLACEHOLDERS[category]}
-                />
+                    <label htmlFor="post-content" className="sr-only">본문</label>
+                    <textarea
+                        id="post-content"
+                        ref={contentRef}
+                        value={content}
+                        onChange={(e) => setContent(e.target.value)}
+                        aria-invalid={attempted && Boolean(errors.content)}
+                        className={`${FIELD} mt-4 h-64 resize-y leading-relaxed`}
+                        placeholder={PLACEHOLDERS[category]}
+                    />
+                    {attempted && <ErrorNotice className="mt-2">{errors.content}</ErrorNotice>}
+                </Card>
 
                 <ErrorNotice className="mt-3">{submitError}</ErrorNotice>
 
-                <div className="mt-5 flex flex-col items-end gap-2">
-                    <Button type="submit" loading={loading} disabled={Boolean(missing)} aria-describedby={missing ? 'post-missing' : undefined}>
+                <div className="mt-4 flex justify-end">
+                    <Button type="submit" loading={loading}>
                         {loading ? '등록 중' : '등록하기'}
                     </Button>
-                    {missing && <p id="post-missing" className="text-sm text-mb-text-2">{missing}</p>}
                 </div>
             </form>
         </div>

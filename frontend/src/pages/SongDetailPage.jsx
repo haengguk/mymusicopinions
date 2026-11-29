@@ -680,7 +680,7 @@ export default function SongDetailPage() {
 
             {tab === 'home' ? (
                 <div {...tabPanelProps('song-detail', tab)} className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-                    <aside className="lg:order-2">
+                    <aside className="lg:sticky lg:top-20 lg:order-2 lg:self-start">
                         <ActionList items={actionItems} />
                         <span className="sr-only" role="status">{copied ? '링크를 복사했습니다' : ''}</span>
                         {isUnsavedSong && <p className="mt-2 text-sm text-mb-text-2">리뷰를 남기면 좋아요와 보관함을 쓸 수 있습니다.</p>}

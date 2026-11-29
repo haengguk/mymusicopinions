@@ -3,7 +3,10 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Heart } from 'lucide-react'
 import api from '../api/axios'
 import { useAuth } from '../context/authState'
+import BoardSidebar from '../components/board/BoardSidebar'
+import { CATEGORY_STORAGE_KEY, SORT_STORAGE_KEY, readSavedSort, saveBoardFilter } from '../components/board/boardFilters'
 import OwnerActions from '../components/content/OwnerActions'
+import useGoWrite from '../hooks/useGoWrite'
 import { Avatar, Button, Card, CoverArt, EmptyState, ErrorNotice, LikeIcon, RollingNumber, Skeleton, UserLink } from '../components/ui'
 import { formatDateTime } from '../utils/formatDate'
 import { logError } from '../utils/logError'
@@ -59,6 +62,13 @@ export default function PostDetailPage() {
     const [commentError, setCommentError] = useState('')
 
     const goLogin = () => navigate('/login', { state: { from: location } })
+    const goWrite = useGoWrite()
+
+    // 사이드의 필터는 선택한 값을 저장해 두고 목록 화면에서 보여 준다.
+    const goBoardWith = (storageKey, value) => {
+        saveBoardFilter(storageKey, value)
+        navigate('/board')
+    }
 
     const fetchPost = useCallback(async () => {
         try {
@@ -310,8 +320,13 @@ export default function PostDetailPage() {
 
     if (loading) {
         return (
-            <div className="mx-auto max-w-[760px] px-4 pb-16 pt-8 md:px-6" aria-busy="true">
-                <Skeleton height={320} borderRadius={8} />
+            <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-8 md:px-6" aria-busy="true">
+                <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+                    <Skeleton height={320} borderRadius={8} />
+                    <div className="hidden lg:block">
+                        <Skeleton height={180} borderRadius={8} />
+                    </div>
+                </div>
             </div>
         )
     }
@@ -331,205 +346,219 @@ export default function PostDetailPage() {
     }
 
     return (
-        <div className="mx-auto max-w-[760px] px-4 pb-16 pt-6 md:px-6">
-            <Button
-                variant="ghost"
-                className="-ml-3"
-                onClick={() => (location.key !== 'default' ? navigate(-1) : navigate('/board'))}
-            >
-                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                목록
-            </Button>
+        <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-6 md:px-6">
+            <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+                <div className="min-w-0">
+                    <Button
+                        variant="ghost"
+                        className="-ml-3"
+                        onClick={() => (location.key !== 'default' ? navigate(-1) : navigate('/board'))}
+                    >
+                        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                        목록
+                    </Button>
 
-            <article className="mt-2 rounded-lg bg-mb-surface p-5">
-                <div className="flex items-center gap-3">
-                    <UserLink userId={post.userId} username={post.username} className="shrink-0">
-                        <Avatar name={post.username || '익명'} size={40} />
-                    </UserLink>
-                    <div className="min-w-0">
-                        <p className="font-semibold text-mb-text">
-                            <UserLink userId={post.userId} username={post.username} className="hover:underline">{post.username || '익명'}</UserLink>
-                        </p>
-                        <p className="text-sm text-mb-text-2">
-                            {post.category === 'RECOMMEND' ? '추천글' : '자유글'} · {formatDateTime(post.createdAt)}
-                        </p>
-                    </div>
-                </div>
-
-                {isEditingPost ? (
-                    <form onSubmit={handleUpdatePost} className="mt-4">
-                        <label htmlFor="edit-title" className="block text-[15px] font-semibold">제목</label>
-                        <input
-                            id="edit-title"
-                            autoFocus
-                            type="text"
-                            value={editTitle}
-                            onChange={(e) => setEditTitle(e.target.value)}
-                            className={`${FIELD} mt-2`}
-                            required
-                        />
-                        <label htmlFor="edit-content" className="mt-4 block text-[15px] font-semibold">본문</label>
-                        <textarea
-                            id="edit-content"
-                            value={editContent}
-                            onChange={(e) => setEditContent(e.target.value)}
-                            className={`${FIELD} mt-2 min-h-64 resize-y leading-relaxed`}
-                            required
-                        />
-                        <ErrorNotice className="mt-2">{postError}</ErrorNotice>
-                        <div className="mt-4 flex justify-end gap-2">
-                            <Button variant="secondary" onClick={cancelPostEdit} disabled={postActionLoading}>취소</Button>
-                            <Button type="submit" loading={postActionLoading} disabled={!editTitle.trim() || !editContent.trim()}>
-                                {postActionLoading ? '저장 중' : '변경 저장'}
-                            </Button>
+                    <article className="mt-2 rounded-lg bg-mb-surface p-5">
+                        <div className="flex items-center gap-3">
+                            <UserLink userId={post.userId} username={post.username} className="shrink-0">
+                                <Avatar name={post.username || '익명'} size={40} />
+                            </UserLink>
+                            <div className="min-w-0">
+                                <p className="font-semibold text-mb-text">
+                                    <UserLink userId={post.userId} username={post.username} className="hover:underline">{post.username || '익명'}</UserLink>
+                                </p>
+                                <p className="text-sm text-mb-text-2">
+                                    {post.category === 'RECOMMEND' ? '추천글' : '자유글'} · {formatDateTime(post.createdAt)}
+                                </p>
+                            </div>
                         </div>
-                    </form>
-                ) : (
-                    <>
-                        <h1 className="mt-4 text-[28px] font-bold leading-tight text-mb-text [overflow-wrap:anywhere]">{post.title}</h1>
-                        <p className="mt-3 max-w-[68ch] whitespace-pre-wrap text-base leading-relaxed text-mb-text [overflow-wrap:anywhere]">
-                            {post.content}
-                        </p>
 
-                        {post.songTitle && (
-                            <Link
-                                to={`/songs/${post.itunesTrackId || post.songId}`}
-                                className="mt-4 flex items-center gap-3 rounded-lg bg-mb-surface-2 p-3 hover:bg-mb-border"
-                            >
-                                <CoverArt src={post.songImageUrl} alt="" size={48} />
-                                <span className="min-w-0">
-                                    <span className="block truncate font-semibold text-mb-text">{post.songTitle}</span>
-                                    <span className="block truncate text-sm text-mb-text-2">{post.songArtist}</span>
-                                </span>
-                            </Link>
+                        {isEditingPost ? (
+                            <form onSubmit={handleUpdatePost} className="mt-4">
+                                <label htmlFor="edit-title" className="block text-[15px] font-semibold">제목</label>
+                                <input
+                                    id="edit-title"
+                                    autoFocus
+                                    type="text"
+                                    value={editTitle}
+                                    onChange={(e) => setEditTitle(e.target.value)}
+                                    className={`${FIELD} mt-2`}
+                                    required
+                                />
+                                <label htmlFor="edit-content" className="mt-4 block text-[15px] font-semibold">본문</label>
+                                <textarea
+                                    id="edit-content"
+                                    value={editContent}
+                                    onChange={(e) => setEditContent(e.target.value)}
+                                    className={`${FIELD} mt-2 min-h-64 resize-y leading-relaxed`}
+                                    required
+                                />
+                                <ErrorNotice className="mt-2">{postError}</ErrorNotice>
+                                <div className="mt-4 flex justify-end gap-2">
+                                    <Button variant="secondary" onClick={cancelPostEdit} disabled={postActionLoading}>취소</Button>
+                                    <Button type="submit" loading={postActionLoading} disabled={!editTitle.trim() || !editContent.trim()}>
+                                        {postActionLoading ? '저장 중' : '변경 저장'}
+                                    </Button>
+                                </div>
+                            </form>
+                        ) : (
+                            <>
+                                <h1 className="mt-4 text-[28px] font-bold leading-tight text-mb-text [overflow-wrap:anywhere]">{post.title}</h1>
+                                <p className="mt-3 max-w-[68ch] whitespace-pre-wrap text-base leading-relaxed text-mb-text [overflow-wrap:anywhere]">
+                                    {post.content}
+                                </p>
+
+                                {post.songTitle && (
+                                    <Link
+                                        to={`/songs/${post.itunesTrackId || post.songId}`}
+                                        className="mt-4 flex items-center gap-3 rounded-lg bg-mb-surface-2 p-3 hover:bg-mb-border"
+                                    >
+                                        <CoverArt src={post.songImageUrl} alt="" size={48} />
+                                        <span className="min-w-0">
+                                            <span className="block truncate font-semibold text-mb-text">{post.songTitle}</span>
+                                            <span className="block truncate text-sm text-mb-text-2">{post.songArtist}</span>
+                                        </span>
+                                    </Link>
+                                )}
+
+                                <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                                    <LikeButton label="게시글 좋아요" count={post.likeCount} liked={post.liked} onClick={handlePostLike} />
+                                    {isPostOwner && (
+                                        <OwnerActions
+                                            itemLabel="게시글"
+                                            confirming={confirmPostDelete}
+                                            loading={postActionLoading}
+                                            onEdit={startPostEdit}
+                                            onRequestDelete={() => setConfirmPostDelete(true)}
+                                            onConfirmDelete={handleDeletePost}
+                                            onCancelDelete={() => setConfirmPostDelete(false)}
+                                        />
+                                    )}
+                                </div>
+                                <ErrorNotice className="mt-2">{postError}</ErrorNotice>
+                            </>
+                        )}
+                    </article>
+
+                    <section className="mt-8" aria-labelledby="comments-title">
+                        <h2 id="comments-title" className="mb-3 text-xl font-semibold">댓글 {post.commentCount ?? comments.length}</h2>
+
+                        <Card>
+                            {user ? (
+                                <form onSubmit={handleAddComment}>
+                                    <label htmlFor="new-comment" className="sr-only">댓글</label>
+                                    <textarea
+                                        id="new-comment"
+                                        className={`${FIELD} h-20 resize-none`}
+                                        placeholder="댓글을 입력하세요."
+                                        value={newComment}
+                                        onChange={(e) => setNewComment(e.target.value)}
+                                        disabled={commentLoading}
+                                    />
+                                    <div className="mt-2 flex justify-end">
+                                        <Button type="submit" loading={commentLoading} disabled={!newComment.trim()}>
+                                            {commentLoading ? '등록 중' : '등록'}
+                                        </Button>
+                                    </div>
+                                </form>
+                            ) : (
+                                <div className="flex flex-wrap items-center justify-between gap-3">
+                                    <p className="text-sm text-mb-text-2">로그인하면 댓글을 남길 수 있습니다.</p>
+                                    <Button variant="secondary" onClick={goLogin}>로그인</Button>
+                                </div>
+                            )}
+                        </Card>
+
+                        <ErrorNotice className="mt-3">{commentError}</ErrorNotice>
+                        {commentsFailed && (
+                            <div className="mt-3 flex items-center gap-2">
+                                <ErrorNotice>댓글을 불러오지 못했습니다.</ErrorNotice>
+                                <Button variant="ghost" className="h-11 px-3" onClick={fetchComments}>다시 시도</Button>
+                            </div>
                         )}
 
-                        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-                            <LikeButton label="게시글 좋아요" count={post.likeCount} liked={post.liked} onClick={handlePostLike} />
-                            {isPostOwner && (
-                                <OwnerActions
-                                    itemLabel="게시글"
-                                    confirming={confirmPostDelete}
-                                    loading={postActionLoading}
-                                    onEdit={startPostEdit}
-                                    onRequestDelete={() => setConfirmPostDelete(true)}
-                                    onConfirmDelete={handleDeletePost}
-                                    onCancelDelete={() => setConfirmPostDelete(false)}
-                                />
-                            )}
-                        </div>
-                        <ErrorNotice className="mt-2">{postError}</ErrorNotice>
-                    </>
-                )}
-            </article>
-
-            <section className="mt-8" aria-labelledby="comments-title">
-                <h2 id="comments-title" className="mb-3 text-xl font-semibold">댓글 {post.commentCount ?? comments.length}</h2>
-
-                <Card>
-                    {user ? (
-                        <form onSubmit={handleAddComment}>
-                            <label htmlFor="new-comment" className="sr-only">댓글</label>
-                            <textarea
-                                id="new-comment"
-                                className={`${FIELD} h-20 resize-none`}
-                                placeholder="댓글을 입력하세요."
-                                value={newComment}
-                                onChange={(e) => setNewComment(e.target.value)}
-                                disabled={commentLoading}
-                            />
-                            <div className="mt-2 flex justify-end">
-                                <Button type="submit" loading={commentLoading} disabled={!newComment.trim()}>
-                                    {commentLoading ? '등록 중' : '등록'}
-                                </Button>
-                            </div>
-                        </form>
-                    ) : (
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                            <p className="text-sm text-mb-text-2">로그인하면 댓글을 남길 수 있습니다.</p>
-                            <Button variant="secondary" onClick={goLogin}>로그인</Button>
-                        </div>
-                    )}
-                </Card>
-
-                <ErrorNotice className="mt-3">{commentError}</ErrorNotice>
-                {commentsFailed && (
-                    <div className="mt-3 flex items-center gap-2">
-                        <ErrorNotice>댓글을 불러오지 못했습니다.</ErrorNotice>
-                        <Button variant="ghost" className="h-11 px-3" onClick={fetchComments}>다시 시도</Button>
-                    </div>
-                )}
-
-                {comments.length > 0 ? (
-                    <ul className="mt-3 space-y-3">
-                        {comments.map((comment) => (
-                            <li key={comment.id} className="rounded-lg bg-mb-surface p-4">
-                                <div className="flex items-center gap-2">
-                                    <UserLink userId={comment.userId} username={comment.username} className="shrink-0">
-                                        <Avatar name={comment.username || '익명'} size={32} />
-                                    </UserLink>
-                                    <p className="text-sm text-mb-text-2">
-                                        <UserLink userId={comment.userId} username={comment.username} className="font-semibold text-mb-text hover:underline">{comment.username || '익명'}</UserLink>
-                                        {' · '}{formatDateTime(comment.createdAt)}
-                                    </p>
-                                </div>
-
-                                {editingCommentId === comment.id ? (
-                                    <div className="mt-2">
-                                        <label htmlFor={`edit-comment-${comment.id}`} className="sr-only">댓글 수정</label>
-                                        <textarea
-                                            id={`edit-comment-${comment.id}`}
-                                            autoFocus
-                                            value={editingComment}
-                                            onChange={(e) => setEditingComment(e.target.value)}
-                                            className={`${FIELD} min-h-24 resize-y`}
-                                        />
-                                        <div className="mt-2 flex justify-end gap-2">
-                                            <Button variant="secondary" onClick={cancelCommentEdit}>취소</Button>
-                                            <Button
-                                                onClick={() => handleUpdateComment(comment.id)}
-                                                loading={commentActionLoadingId === comment.id}
-                                                disabled={!editingComment.trim()}
-                                            >
-                                                {commentActionLoadingId === comment.id ? '저장 중' : '저장'}
-                                            </Button>
+                        {comments.length > 0 ? (
+                            <ul className="mt-3 space-y-3">
+                                {comments.map((comment) => (
+                                    <li key={comment.id} className="rounded-lg bg-mb-surface p-4">
+                                        <div className="flex items-center gap-2">
+                                            <UserLink userId={comment.userId} username={comment.username} className="shrink-0">
+                                                <Avatar name={comment.username || '익명'} size={32} />
+                                            </UserLink>
+                                            <p className="text-sm text-mb-text-2">
+                                                <UserLink userId={comment.userId} username={comment.username} className="font-semibold text-mb-text hover:underline">{comment.username || '익명'}</UserLink>
+                                                {' · '}{formatDateTime(comment.createdAt)}
+                                            </p>
                                         </div>
-                                    </div>
-                                ) : (
-                                    <>
-                                        <p className="mt-2 max-w-[68ch] whitespace-pre-wrap text-[15px] leading-relaxed text-mb-text [overflow-wrap:anywhere]">
-                                            {comment.content}
-                                        </p>
-                                        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                                            {comment.pending ? <span /> : (
-                                                <LikeButton label="댓글 좋아요" count={comment.likeCount} liked={comment.liked} onClick={() => handleCommentLike(comment.id)} />
-                                            )}
-                                            {!comment.pending && user?.username === comment.username && (
-                                                <OwnerActions
-                                                    itemLabel="댓글"
-                                                    confirming={confirmCommentDeleteId === comment.id}
-                                                    loading={commentActionLoadingId === comment.id}
-                                                    onEdit={() => startCommentEdit(comment)}
-                                                    onRequestDelete={() => setConfirmCommentDeleteId(comment.id)}
-                                                    onConfirmDelete={() => handleDeleteComment(comment.id)}
-                                                    onCancelDelete={() => setConfirmCommentDeleteId(null)}
+
+                                        {editingCommentId === comment.id ? (
+                                            <div className="mt-2">
+                                                <label htmlFor={`edit-comment-${comment.id}`} className="sr-only">댓글 수정</label>
+                                                <textarea
+                                                    id={`edit-comment-${comment.id}`}
+                                                    autoFocus
+                                                    value={editingComment}
+                                                    onChange={(e) => setEditingComment(e.target.value)}
+                                                    className={`${FIELD} min-h-24 resize-y`}
                                                 />
-                                            )}
-                                        </div>
-                                    </>
-                                )}
-                            </li>
-                        ))}
-                    </ul>
-                ) : (
-                    !commentsFailed && <EmptyState className="mt-3" title="아직 댓글이 없습니다" description="첫 댓글을 남겨 보세요." />
-                )}
-                {!commentsLast && (
-                    <div className="mt-3 flex justify-center">
-                        <Button variant="secondary" onClick={loadMoreComments}>댓글 더 보기</Button>
-                    </div>
-                )}
-            </section>
+                                                <div className="mt-2 flex justify-end gap-2">
+                                                    <Button variant="secondary" onClick={cancelCommentEdit}>취소</Button>
+                                                    <Button
+                                                        onClick={() => handleUpdateComment(comment.id)}
+                                                        loading={commentActionLoadingId === comment.id}
+                                                        disabled={!editingComment.trim()}
+                                                    >
+                                                        {commentActionLoadingId === comment.id ? '저장 중' : '저장'}
+                                                    </Button>
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            <>
+                                                <p className="mt-2 max-w-[68ch] whitespace-pre-wrap text-[15px] leading-relaxed text-mb-text [overflow-wrap:anywhere]">
+                                                    {comment.content}
+                                                </p>
+                                                <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                                                    {comment.pending ? <span /> : (
+                                                        <LikeButton label="댓글 좋아요" count={comment.likeCount} liked={comment.liked} onClick={() => handleCommentLike(comment.id)} />
+                                                    )}
+                                                    {!comment.pending && user?.username === comment.username && (
+                                                        <OwnerActions
+                                                            itemLabel="댓글"
+                                                            confirming={confirmCommentDeleteId === comment.id}
+                                                            loading={commentActionLoadingId === comment.id}
+                                                            onEdit={() => startCommentEdit(comment)}
+                                                            onRequestDelete={() => setConfirmCommentDeleteId(comment.id)}
+                                                            onConfirmDelete={() => handleDeleteComment(comment.id)}
+                                                            onCancelDelete={() => setConfirmCommentDeleteId(null)}
+                                                        />
+                                                    )}
+                                                </div>
+                                            </>
+                                        )}
+                                    </li>
+                                ))}
+                            </ul>
+                        ) : (
+                            !commentsFailed && <EmptyState className="mt-3" title="아직 댓글이 없습니다" description="첫 댓글을 남겨 보세요." />
+                        )}
+                        {!commentsLast && (
+                            <div className="mt-3 flex justify-center">
+                                <Button variant="secondary" onClick={loadMoreComments}>댓글 더 보기</Button>
+                            </div>
+                        )}
+                    </section>
+                </div>
+
+                <aside className="hidden lg:sticky lg:top-20 lg:block lg:self-start">
+                    <BoardSidebar
+                        category={post.category}
+                        sort={readSavedSort()}
+                        onCategoryChange={(next) => goBoardWith(CATEGORY_STORAGE_KEY, next)}
+                        onSortChange={(next) => goBoardWith(SORT_STORAGE_KEY, next)}
+                        onWrite={() => goWrite(post.category)}
+                    />
+                </aside>
+            </div>
         </div>
     )
 }

@@ -1,56 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { Music } from 'lucide-react'
 import api from '../api/axios'
-import { Button, CoverArt, EmptyState, ErrorNotice, Skeleton, Tabs, tabPanelProps } from '../components/ui'
-import { useAuth } from '../context/authState'
+import BoardSidebar from '../components/board/BoardSidebar'
+import PostRow from '../components/board/PostRow'
+import {
+    CATEGORY_STORAGE_KEY,
+    SORT_ITEMS,
+    SORT_STORAGE_KEY,
+    readSavedCategory,
+    readSavedSort,
+    saveBoardFilter,
+} from '../components/board/boardFilters'
+import { Button, EmptyState, ErrorNotice, Skeleton, tabPanelProps } from '../components/ui'
 import { useScrollRestoration } from '../hooks/useScrollRestoration'
-import { formatDate } from '../utils/formatDate'
+import useGoWrite from '../hooks/useGoWrite'
 import { logError } from '../utils/logError'
 import useDocumentTitle from '../hooks/useDocumentTitle'
 
-const TAB_ITEMS = [
-    { key: 'FREE', label: '자유글' },
-    { key: 'RECOMMEND', label: '추천글' },
-]
-
-const readSavedTab = () => {
-    const saved = sessionStorage.getItem('board_active_tab')
-    return TAB_ITEMS.some((item) => item.key === saved) ? saved : 'FREE'
-}
-
-function PostRow({ post }) {
-    const hasSong = post.category === 'RECOMMEND' && Boolean(post.songTitle)
-
-    return (
-        <Link
-            to={`/board/${post.id}`}
-            className="flex gap-4 rounded-lg bg-mb-surface p-4 hover:bg-mb-surface-2"
-        >
-            {hasSong && <CoverArt src={post.songImageUrl} alt="" size={64} />}
-            <div className="min-w-0 flex-1">
-                <p className="truncate text-base font-semibold leading-snug text-mb-text">{post.title}</p>
-                {post.content && <p className="mt-0.5 truncate text-sm text-mb-text-2">{post.content}</p>}
-                <p className="mt-2 flex flex-wrap gap-x-3 text-sm text-mb-text-2">
-                    {hasSong && (
-                        <span className="inline-flex max-w-[40%] items-center gap-1">
-                            <Music className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                            <span className="truncate">{post.songTitle}</span>
-                        </span>
-                    )}
-                    <span>{post.username || '익명'}</span>
-                    <span>{formatDate(post.createdAt)}</span>
-                    <span>댓글 <b className="font-semibold">{post.commentCount || 0}</b></span>
-                    <span>좋아요 <b className="font-semibold">{post.likeCount || 0}</b></span>
-                </p>
-            </div>
-        </Link>
-    )
-}
-
 export default function BoardPage() {
     useDocumentTitle('커뮤니티')
-    const [activeTab, setActiveTab] = useState(readSavedTab)
+    const [activeTab, setActiveTab] = useState(readSavedCategory)
+    const [sort, setSort] = useState(readSavedSort)
     const [posts, setPosts] = useState([])
     const [hasMore, setHasMore] = useState(true)
     const [loading, setLoading] = useState(true)
@@ -59,14 +28,13 @@ export default function BoardPage() {
     const loadingRef = useRef(false)
     const hasMoreRef = useRef(true)
     const requestIdRef = useRef(0)
-    const initializedTabRef = useRef(null)
+    const initializedKeyRef = useRef(null)
+    const goWrite = useGoWrite()
+    const filterKey = `${activeTab}:${sort}`
 
-    const { user } = useAuth()
-    const navigate = useNavigate()
+    useScrollRestoration(`board_scroll_${filterKey}`, posts, !loading)
 
-    useScrollRestoration(`board_scroll_${activeTab}`, posts, !loading)
-
-    const fetchPosts = useCallback(async (category, pageNum, replace = false) => {
+    const fetchPosts = useCallback(async (category, sortKey, pageNum, replace = false) => {
         if (loadingRef.current) return
 
         const requestId = ++requestIdRef.current
@@ -74,7 +42,8 @@ export default function BoardPage() {
         setLoading(true)
         setError(false)
         try {
-            const response = await api.get(`/api/board?category=${category}&size=20&page=${pageNum}&sort=createdAt,desc`)
+            const sortParam = SORT_ITEMS.find((item) => item.key === sortKey).param
+            const response = await api.get(`/api/board?category=${category}&size=20&page=${pageNum}&sort=${sortParam}`)
             if (requestId !== requestIdRef.current) return
 
             const newPosts = response.data.content
@@ -100,18 +69,19 @@ export default function BoardPage() {
     }, [])
 
     useEffect(() => {
-        if (initializedTabRef.current === activeTab) return
+        if (initializedKeyRef.current === filterKey) return
 
-        initializedTabRef.current = activeTab
+        initializedKeyRef.current = filterKey
         requestIdRef.current += 1
         loadingRef.current = false
         pageRef.current = 0
         hasMoreRef.current = true
-        sessionStorage.setItem('board_active_tab', activeTab)
+        saveBoardFilter(CATEGORY_STORAGE_KEY, activeTab)
+        saveBoardFilter(SORT_STORAGE_KEY, sort)
         setHasMore(true)
         setPosts([])
-        fetchPosts(activeTab, 0, true)
-    }, [activeTab, fetchPosts])
+        fetchPosts(activeTab, sort, 0, true)
+    }, [activeTab, sort, filterKey, fetchPosts])
 
     useEffect(() => {
         if (loading || !hasMore) return
@@ -119,7 +89,7 @@ export default function BoardPage() {
         const observer = new IntersectionObserver(
             (entries) => {
                 if (entries[0].isIntersecting && hasMoreRef.current && !loadingRef.current) {
-                    fetchPosts(activeTab, pageRef.current + 1)
+                    fetchPosts(activeTab, sort, pageRef.current + 1)
                 }
             },
             { threshold: 1.0 }
@@ -129,68 +99,97 @@ export default function BoardPage() {
         if (sentinel) observer.observe(sentinel)
 
         return () => observer.disconnect()
-    }, [activeTab, fetchPosts, hasMore, loading])
+    }, [activeTab, sort, fetchPosts, hasMore, loading])
 
-    const handleTabChange = (next) => {
-        if (next === activeTab) return
+    const resetList = () => {
         setPosts([])
         setError(false)
         setLoading(true)
+    }
+
+    const handleTabChange = (next) => {
+        if (next === activeTab) return
+        resetList()
         setActiveTab(next)
+    }
+
+    const handleSortChange = (next) => {
+        if (next === sort) return
+        resetList()
+        setSort(next)
     }
 
     const retry = () => {
         hasMoreRef.current = true
         setHasMore(true)
-        if (posts.length === 0) fetchPosts(activeTab, 0, true)
-        else fetchPosts(activeTab, pageRef.current + 1)
+        if (posts.length === 0) fetchPosts(activeTab, sort, 0, true)
+        else fetchPosts(activeTab, sort, pageRef.current + 1)
     }
 
-    const handleWrite = () => {
-        if (!user) {
-            navigate('/login', { state: { from: { pathname: '/board/write' } } })
-            return
-        }
-        navigate('/board/write', { state: { category: activeTab } })
-    }
+    const handleWrite = () => goWrite(activeTab)
 
     return (
-        <div className="mx-auto max-w-[760px] px-4 pb-16 pt-8 md:px-6">
+        <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-8 md:px-6">
             <div className="flex items-center justify-between gap-4">
-                <h1 className="text-[28px] font-bold text-mb-text sm:text-[40px]">커뮤니티</h1>
-                <Button onClick={handleWrite}>글쓰기</Button>
+                <h1 className="text-xl font-semibold text-mb-text">커뮤니티</h1>
+                <Button size="sm" className="lg:hidden" onClick={handleWrite}>글쓰기</Button>
             </div>
 
-            <Tabs className="mt-4" label="게시글 분류" idBase="board-category" value={activeTab} onChange={handleTabChange} items={TAB_ITEMS} />
-
-            <div {...tabPanelProps('board-category', activeTab)} className="mt-6 space-y-3">
-                {posts.map((post) => <PostRow key={post.id} post={post} />)}
-
-                {loading && posts.length === 0 && (
-                    <div className="space-y-3" aria-busy="true">
-                        {Array.from({ length: 4 }, (_, index) => <Skeleton key={index} height={96} borderRadius={8} />)}
-                    </div>
-                )}
-
-                {!loading && !error && posts.length === 0 && (
-                    <EmptyState
-                        title="아직 게시글이 없습니다"
-                        description={activeTab === 'RECOMMEND' ? '추천하고 싶은 곡을 첫 글로 남겨 보세요.' : '첫 글을 남겨 이야기를 시작해 보세요.'}
-                        actionLabel="글쓰기"
-                        onAction={handleWrite}
+            <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
+                <aside className="lg:sticky lg:top-20 lg:col-start-2 lg:row-start-1 lg:self-start">
+                    <BoardSidebar
+                        category={activeTab}
+                        sort={sort}
+                        categoryIdBase="board-category"
+                        onCategoryChange={handleTabChange}
+                        onSortChange={handleSortChange}
+                        onWrite={handleWrite}
                     />
-                )}
+                </aside>
 
-                {error && (
-                    <div className="flex items-center gap-2">
-                        <ErrorNotice>게시글을 불러오지 못했습니다.</ErrorNotice>
-                        <Button variant="ghost" className="h-11 px-3" onClick={retry}>다시 시도</Button>
+                <main className="min-w-0 lg:col-start-1 lg:row-start-1">
+                    <div {...tabPanelProps('board-category', activeTab)}>
+                        {posts.length > 0 && (
+                            <ul className="divide-y divide-mb-border overflow-hidden rounded-lg bg-mb-surface">
+                                {posts.map((post) => <PostRow key={post.id} post={post} />)}
+                            </ul>
+                        )}
+
+                        {loading && posts.length === 0 && (
+                            <div className="divide-y divide-mb-border overflow-hidden rounded-lg bg-mb-surface" aria-busy="true">
+                                {Array.from({ length: 4 }, (_, index) => (
+                                    <div key={index} className="flex gap-4 p-4">
+                                        <Skeleton width={72} height={72} borderRadius={4} />
+                                        <div className="flex-1">
+                                            <Skeleton width="60%" />
+                                            <Skeleton count={2} />
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+
+                        {!loading && !error && posts.length === 0 && (
+                            <EmptyState
+                                title="아직 게시글이 없습니다"
+                                description={activeTab === 'RECOMMEND' ? '추천하고 싶은 곡을 첫 글로 남겨 보세요.' : '첫 글을 남겨 이야기를 시작해 보세요.'}
+                                actionLabel="글쓰기"
+                                onAction={handleWrite}
+                            />
+                        )}
+
+                        {error && (
+                            <div className="flex items-center gap-2">
+                                <ErrorNotice>게시글을 불러오지 못했습니다.</ErrorNotice>
+                                <Button variant="ghost" className="h-11 px-3" onClick={retry}>다시 시도</Button>
+                            </div>
+                        )}
                     </div>
-                )}
-            </div>
 
-            <div id="scroll-sentinel" className="flex h-12 items-center text-sm text-mb-text-2" role="status">
-                {loading && posts.length > 0 ? '게시글을 더 불러오는 중입니다' : ''}
+                    <div id="scroll-sentinel" className="flex h-12 items-center text-sm text-mb-text-2" role="status">
+                        {loading && posts.length > 0 ? '게시글을 더 불러오는 중입니다' : ''}
+                    </div>
+                </main>
             </div>
         </div>
     )

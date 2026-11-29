@@ -163,7 +163,7 @@ ${query.trim()}`
 
     return (
         <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-8 md:px-6">
-            <h1 className="text-[28px] font-bold text-mb-text sm:text-[40px]">음악 찾기</h1>
+            <h1 className="text-xl font-semibold text-mb-text">음악 찾기</h1>
 
             <form role="search" aria-label="음악 검색" onSubmit={handleSubmit} className={`relative mt-4 ${type === 'genre' ? 'hidden' : ''}`}>
                 <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-mb-text-2" aria-hidden="true" />
