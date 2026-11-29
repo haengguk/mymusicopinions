@@ -40,12 +40,32 @@ class FlywayPostgreSqlIntegrationTests {
         Integer success = jdbcTemplate.queryForObject("""
                 SELECT COUNT(*)
                 FROM flyway_schema_history
-                WHERE version IN ('1', '2', '3', '4', '5', '6', '7') AND success = TRUE
+                WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8') AND success = TRUE
                 """, Integer.class);
 
-        assertThat(success).isEqualTo(7);
+        assertThat(success).isEqualTo(8);
         assertThat(flyway.info().current()).isNotNull();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("7");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("8");
+    }
+
+    @Test
+    void 온보딩_완료_시각_열은_NULL을_허용하고_선호_장르는_사용자_장르_복합키를_쓴다() {
+        String nullable = jdbcTemplate.queryForObject("""
+                SELECT is_nullable FROM information_schema.columns
+                WHERE table_name = 'users' AND column_name = 'onboarded_at'
+                """, String.class);
+        List<String> primaryKey = jdbcTemplate.queryForList("""
+                SELECT kcu.column_name
+                FROM information_schema.table_constraints tc
+                JOIN information_schema.key_column_usage kcu
+                  ON tc.constraint_schema = kcu.constraint_schema
+                 AND tc.constraint_name = kcu.constraint_name
+                WHERE tc.table_name = 'user_preferred_genres' AND tc.constraint_type = 'PRIMARY KEY'
+                ORDER BY kcu.ordinal_position
+                """, String.class);
+
+        assertThat(nullable).isEqualTo("YES");
+        assertThat(primaryKey).containsExactly("user_id", "genre");
     }
 
     @Test

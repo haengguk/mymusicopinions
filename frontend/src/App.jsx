@@ -13,6 +13,7 @@ import Dashboard from './pages/Dashboard'
 import ProfilePage from './pages/ProfilePage'
 import UserProfilePage from './pages/UserProfilePage'
 import ArtistPage from './pages/ArtistPage'
+import OnboardingPage from './pages/OnboardingPage'
 
 // 로그인 상태에 따라 첫 화면을 나눈다.
 const HomeRoute = () => {
@@ -70,6 +71,15 @@ function App() {
               element={(
                 <ProtectedRoute>
                   <ProfilePage />
+                </ProtectedRoute>
+              )}
+            />
+            <Route path="/welcome" element={<Navigate to="/welcome/1" replace />} />
+            <Route
+              path="/welcome/:step"
+              element={(
+                <ProtectedRoute>
+                  <OnboardingPage />
                 </ProtectedRoute>
               )}
             />

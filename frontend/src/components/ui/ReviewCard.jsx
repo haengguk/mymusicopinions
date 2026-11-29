@@ -71,16 +71,18 @@ export default function ReviewCard({
 
             <RatingStars value={review.rating} className="mt-3" />
 
-            <p
-                ref={(node) => {
-                    if (node && !expanded && overflowing !== node.scrollHeight > node.clientHeight + 1) {
-                        setOverflowing(!overflowing)
-                    }
-                }}
-                className={`mt-2 max-w-[68ch] whitespace-pre-wrap text-[15px] leading-relaxed text-mb-text [overflow-wrap:break-word] ${expanded ? '' : 'line-clamp-6'}`}>
-                {comment}
-            </p>
-            {(expanded || overflowing) && (
+            {comment.trim() !== '' && (
+                <p
+                    ref={(node) => {
+                        if (node && !expanded && overflowing !== node.scrollHeight > node.clientHeight + 1) {
+                            setOverflowing(!overflowing)
+                        }
+                    }}
+                    className={`mt-2 max-w-[68ch] whitespace-pre-wrap text-[15px] leading-relaxed text-mb-text [overflow-wrap:break-word] ${expanded ? '' : 'line-clamp-6'}`}>
+                    {comment}
+                </p>
+            )}
+            {comment.trim() !== '' && (expanded || overflowing) && (
                 <button
                     type="button"
                     onClick={() => setExpanded((prev) => !prev)}

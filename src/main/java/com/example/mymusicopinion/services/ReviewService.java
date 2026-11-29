@@ -139,7 +139,7 @@ public class ReviewService {
     }
 
     public Page<ReviewResponseDto> getAllReviews(Pageable pageable, Long viewerId) {
-        return withLiked(reviewRepository.findByDeletedAtIsNull(pageable), viewerId);
+        return withLiked(reviewRepository.findCommentedReviews(pageable), viewerId);
     }
 
     private Page<ReviewResponseDto> withLiked(Page<Review> page, Long viewerId) {

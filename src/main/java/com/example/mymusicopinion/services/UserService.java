@@ -4,6 +4,7 @@ import com.example.mymusicopinion.config.JwtUtil;
 import com.example.mymusicopinion.dto.BoardResponseDto;
 import com.example.mymusicopinion.dto.LoginRequestDto;
 import com.example.mymusicopinion.dto.PostResponseDto;
+import com.example.mymusicopinion.dto.PreferredGenresResponseDto;
 import com.example.mymusicopinion.dto.PublicUserResponseDto;
 import com.example.mymusicopinion.dto.ReviewResponseDto;
 import com.example.mymusicopinion.dto.SignupRequestDto;
@@ -12,6 +13,7 @@ import com.example.mymusicopinion.dto.UserUpdateRequestDto;
 import com.example.mymusicopinion.dto.SongResponseDto;
 import com.example.mymusicopinion.exceptions.BusinessException;
 import com.example.mymusicopinion.exceptions.ErrorCode;
+import com.example.mymusicopinion.models.PreferredGenre;
 import com.example.mymusicopinion.models.User;
 import com.example.mymusicopinion.repositories.FavoriteRepository;
 import com.example.mymusicopinion.repositories.SongLikeRepository;
@@ -28,6 +30,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -36,6 +40,7 @@ import java.util.stream.Collectors;
 public class UserService {
 
     private static final String DUPLICATE_USERNAME_MESSAGE = "이미 사용 중인 아이디입니다.";
+    private static final int MAX_BIO_LENGTH = 255;
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -90,6 +95,7 @@ public class UserService {
         return jwtUtil.createJwtToken(user.getId());
     }
 
+    @Transactional(readOnly = true)
     public UserResponseDto getMyInfo(Long userId) {
         return UserResponseDto.from(findUser(userId));
     }
@@ -111,12 +117,39 @@ public class UserService {
         }
 
         if (requestDto.getBio() != null) {
+            if (requestDto.getBio().length() > MAX_BIO_LENGTH) {
+                throw new BusinessException(ErrorCode.BAD_REQUEST, "소개는 255자 이하로 입력해주세요.");
+            }
             persistentUser.setBio(requestDto.getBio());
         }
 
         userRepository.save(persistentUser);
 
         return UserResponseDto.from(persistentUser);
+    }
+
+    @Transactional
+    public PreferredGenresResponseDto updatePreferredGenres(Long userId, List<String> genreCodes) {
+        Set<PreferredGenre> genres = EnumSet.noneOf(PreferredGenre.class);
+        for (String code : genreCodes) {
+            genres.add(parseGenre(code));
+        }
+        User user = findUser(userId);
+        user.replacePreferredGenres(genres);
+        return new PreferredGenresResponseDto(Arrays.stream(PreferredGenre.values())
+                .filter(genres::contains)
+                .map(Enum::name)
+                .toList());
+    }
+
+    @Transactional
+    public void completeOnboarding(Long userId) {
+        findUser(userId).completeOnboarding();
+    }
+
+    private PreferredGenre parseGenre(String code) {
+        return PreferredGenre.findByCode(code)
+                .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "알 수 없는 장르입니다."));
     }
 
     private User findUser(Long userId) {

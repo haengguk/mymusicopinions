@@ -50,3 +50,7 @@ src/main/resources/application-*.local.properties
 *.backup
 /.codex
 /.codex-log/
+
+### Docs (local only) ###
+/docs/design/
+/docs/plan/

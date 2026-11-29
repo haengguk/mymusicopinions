@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
@@ -35,6 +36,8 @@ class PublicProfileApiIntegrationTests {
 
     @Autowired
     private MockMvc mockMvc;
+    @Autowired
+    private TransactionTemplate transactionTemplate;
     @Autowired
     private ObjectMapper objectMapper;
     @Autowired
@@ -127,9 +130,9 @@ class PublicProfileApiIntegrationTests {
     @Test
     void 탈퇴한_사용자는_404이다() throws Exception {
         createReview(SEQUENCE.incrementAndGet());
-        User withdrawn = userRepository.findById(author.getId()).orElseThrow();
-        withdrawn.withdraw("unusable");
-        userRepository.save(withdrawn);
+        // 탈퇴 처리는 지연 로딩 컬렉션을 비우므로 트랜잭션 안에서 실행한다.
+        transactionTemplate.executeWithoutResult(status ->
+                userRepository.findById(author.getId()).orElseThrow().withdraw("unusable"));
 
         mockMvc.perform(get("/api/users/" + author.getId())).andExpect(status().isNotFound());
         mockMvc.perform(get("/api/users/" + author.getId() + "/reviews")).andExpect(status().isNotFound());

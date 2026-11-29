@@ -22,6 +22,7 @@ public class ReviewResponseDto {
 
     // 곡 정보
     private Long songId;
+    private Long songItunesTrackId;
     private String songTitle;
     private String songArtist;
     private String songImageUrl;
@@ -47,6 +48,7 @@ public class ReviewResponseDto {
 
         if (review.getSong() != null) {
             dto.setSongId(review.getSong().getId());
+            dto.setSongItunesTrackId(review.getSong().getItunesTrackId());
             dto.setSongTitle(review.getSong().getTitle());
             dto.setSongArtist(review.getSong().getArtist());
             dto.setSongImageUrl(review.getSong().getImageUrl());

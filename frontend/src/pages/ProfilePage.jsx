@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import api from '../api/axios'
 import PostRows from '../components/profile/PostRows'
 import ProfileSettings from '../components/profile/ProfileSettings'
@@ -166,6 +167,11 @@ export default function ProfilePage() {
                     requestAnimationFrame(() => document.getElementById('profile-bio')?.focus())
                 }}>프로필 수정</Button>
             </header>
+
+            <p className="mt-4 flex flex-wrap gap-x-4 text-[15px]">
+                <Link to="/welcome/3" className="inline-flex h-11 items-center font-semibold text-mb-accent-text hover:underline">선호 장르 바꾸기</Link>
+                <Link to="/welcome/5" className="inline-flex h-11 items-center font-semibold text-mb-accent-text hover:underline">MMO 둘러보기 다시 보기</Link>
+            </p>
 
             <StatTriplet items={stats} className="mt-6 rounded-xl bg-mb-surface py-4" />
 

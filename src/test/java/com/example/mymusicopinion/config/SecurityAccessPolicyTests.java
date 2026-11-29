@@ -2,6 +2,7 @@ package com.example.mymusicopinion.config;
 
 import com.example.mymusicopinion.controllers.ArtistController;
 import com.example.mymusicopinion.controllers.MusicController;
+import com.example.mymusicopinion.controllers.PreferredGenreController;
 import com.example.mymusicopinion.controllers.ReviewController;
 import com.example.mymusicopinion.controllers.UserController;
 import com.example.mymusicopinion.services.SongService;
@@ -28,6 +29,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -35,7 +37,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         MusicController.class,
         ArtistController.class,
         ReviewController.class,
-        UserController.class
+        UserController.class,
+        PreferredGenreController.class
 })
 @Import(SecurityConfig.class)
 class SecurityAccessPolicyTests {
@@ -109,6 +112,22 @@ class SecurityAccessPolicyTests {
         mockMvc.perform(get("/api/users/me/favorites")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/users/me/liked-songs")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/users/me/posts")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void 선호_장르_목록은_비로그인도_조회할_수_있다() throws Exception {
+        mockMvc.perform(get("/api/genres/preferred"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].code").value("KPOP"));
+    }
+
+    @Test
+    void 선호_장르_저장과_온보딩_완료는_로그인이_필요하다() throws Exception {
+        mockMvc.perform(put("/api/users/me/genres")
+                        .contentType("application/json")
+                        .content("{\"genres\":[]}"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/users/me/onboarding/complete")).andExpect(status().isUnauthorized());
     }
 
     @Test

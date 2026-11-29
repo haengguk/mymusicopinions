@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import api from '../api/axios'
 import AuthCard from '../components/auth/AuthCard'
 import { Button, ErrorNotice } from '../components/ui'
+import { useAuth } from '../context/authState'
 
 const FIELD = 'mt-2 h-11 w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 text-[15px] text-mb-text placeholder:text-mb-text-2'
 
@@ -11,6 +12,8 @@ export default function SignupPage() {
     const [error, setError] = useState('')
     const [loading, setLoading] = useState(false)
     const [success, setSuccess] = useState(false)
+    const navigate = useNavigate()
+    const { login } = useAuth()
 
     const handleSubmit = async (e) => {
         e.preventDefault()
@@ -19,13 +22,27 @@ export default function SignupPage() {
 
         try {
             await api.post('/api/auth/signup', formData)
-            setSuccess(true)
         } catch (err) {
             console.error(err)
             setError(err.response?.data?.message || '회원가입하지 못했습니다. 잠시 후 다시 시도해 주세요.')
-        } finally {
             setLoading(false)
+            return
         }
+
+        // 가입 직후 같은 자격 증명으로 로그인해 온보딩으로 이어 간다. 로그인에 실패하면 로그인 화면 안내로 돌아간다.
+        try {
+            const response = await api.post('/api/auth/login', formData)
+            const token = response.data?.accessToken
+            if (token) {
+                login(token, formData.username)
+                navigate('/welcome/1', { replace: true })
+                return
+            }
+        } catch (err) {
+            console.error(err)
+        }
+        setSuccess(true)
+        setLoading(false)
     }
 
     if (success) {

@@ -11,6 +11,7 @@ import com.example.mymusicopinion.services.PostService;
 import com.example.mymusicopinion.services.ReviewService;
 import com.example.mymusicopinion.services.SongService;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
@@ -30,6 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class SongController {
 
     private static final int MAX_POST_SIZE = 20;
+    private static final int MAX_POPULAR_SIZE = 50;
 
     private final SongService songService;
     private final ReviewService reviewService;
@@ -71,6 +73,15 @@ public class SongController {
     @GetMapping("/genres")
     public List<GenreCountResponseDto> getGenres() {
         return songService.getGenreCounts();
+    }
+
+    @GetMapping("/popular")
+    public Page<SongResponseDto> getPopularSongs(
+            @RequestParam(value = "genres", required = false) List<String> genres,
+            @RequestParam(value = "page", defaultValue = "0") int page,
+            @RequestParam(value = "size", defaultValue = "20") int size) {
+        Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), MAX_POPULAR_SIZE));
+        return songService.getPopularSongs(genres, pageable);
     }
 
     @GetMapping("/search")

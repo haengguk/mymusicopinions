@@ -155,6 +155,32 @@ dialog.mb-dialog[open].mb-dialog-closing::backdrop {
   dialog.mb-dialog[open]::backdrop { opacity: 0; }
 }
 
+@keyframes mb-step-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* 온보딩: 단계 전환은 들어오는 쪽만 움직이고, 진행선은 채워지는 방향으로 늘어난다 */
+@keyframes mb-step-in-next {
+  from { opacity: 0; transform: translateX(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes mb-step-in-prev {
+  from { opacity: 0; transform: translateX(-12px); }
+  to { opacity: 1; transform: none; }
+}
+
+.mb-step-in-next { animation: mb-step-in-next var(--mb-dur-4) var(--mb-ease-enter) both; }
+.mb-step-in-prev { animation: mb-step-in-prev var(--mb-dur-4) var(--mb-ease-enter) both; }
+
+.mb-progress-fill {
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--mb-dur-5) var(--mb-ease-standard);
+}
+.mb-progress-fill[data-filled='true'] { transform: scaleX(1); }
+
 /* 이동·확대 모션은 끄고 색·불투명도 변화만 남긴다 */
 @media (prefers-reduced-motion: reduce) {
   .mb-bar, .mb-pop, .mb-star-pop, .mb-roll-in, .mb-burst > i { animation: none; }
@@ -162,6 +188,8 @@ dialog.mb-dialog[open].mb-dialog-closing::backdrop {
   .mb-roll-out { display: none; }
   .mb-press:active:not(:disabled) { transform: none; }
   .mb-tab-indicator { transition: none; }
+  .mb-step-in-next, .mb-step-in-prev { animation-name: mb-step-fade; }
+  .mb-progress-fill { transition: none; }
   dialog.mb-dialog, dialog.mb-dialog[open].mb-dialog-closing { transform: none; }
 }
 

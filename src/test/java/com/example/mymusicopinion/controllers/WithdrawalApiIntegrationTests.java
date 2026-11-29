@@ -20,12 +20,15 @@ import com.example.mymusicopinion.services.PostCommentService;
 import com.example.mymusicopinion.services.PostService;
 import com.example.mymusicopinion.services.ReviewService;
 import com.example.mymusicopinion.services.SongService;
+import com.example.mymusicopinion.services.UserService;
 import com.example.mymusicopinion.support.PostgreSqlIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -66,6 +69,10 @@ class WithdrawalApiIntegrationTests {
     @Autowired
     private PostService postService;
     @Autowired
+    private UserService userService;
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+    @Autowired
     private PostCommentService postCommentService;
     @Autowired
     private UserRepository userRepository;
@@ -98,6 +105,7 @@ class WithdrawalApiIntegrationTests {
 
     @BeforeEach
     void setUp() {
+        jdbcTemplate.update("DELETE FROM user_preferred_genres");
         postCommentLikeRepository.deleteAllInBatch();
         reviewLikeRepository.deleteAllInBatch();
         postLikeRepository.deleteAllInBatch();
@@ -137,6 +145,12 @@ class WithdrawalApiIntegrationTests {
         reviewService.deleteReview(likedThenDeleted.getId(), stayer.getId());
     }
 
+    // 다른 테스트가 사용자 행을 일괄 삭제할 수 있도록 선호 장르 행을 남기지 않는다.
+    @AfterEach
+    void cleanUpGenres() {
+        jdbcTemplate.update("DELETE FROM user_preferred_genres");
+    }
+
     @Test
     void 비밀번호가_틀리면_400이고_아무것도_바뀌지_않는다() throws Exception {
         withdraw(leaver, "wrong-password")
@@ -170,8 +184,17 @@ class WithdrawalApiIntegrationTests {
 
     @Test
     void 탈퇴한_사용자의_계정은_익명화되고_작성한_글은_남는다() throws Exception {
+        userService.updatePreferredGenres(leaver.getId(), List.of("KPOP", "ROCK"));
+        userService.updatePreferredGenres(stayer.getId(), List.of("JAZZ"));
+
         withdraw(leaver, PASSWORD).andExpect(status().isNoContent());
 
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM user_preferred_genres WHERE user_id = ?", Integer.class, leaver.getId()))
+                .isZero();
+        assertThat(jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM user_preferred_genres WHERE user_id = ?", Integer.class, stayer.getId()))
+                .isEqualTo(1);
         User reloaded = userRepository.findById(leaver.getId()).orElseThrow();
         assertThat(reloaded.isWithdrawn()).isTrue();
         assertThat(reloaded.getUsername()).isEqualTo("deleted-" + leaver.getId());

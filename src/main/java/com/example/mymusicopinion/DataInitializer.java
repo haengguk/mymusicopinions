@@ -113,6 +113,7 @@ public class DataInitializer implements CommandLineRunner {
                 String nickname = adjectives[random.nextInt(adjectives.length)] + nouns[random.nextInt(nouns.length)]
                         + i;
                 user.setBio("Hello, I am " + nickname);
+                user.completeOnboarding();
                 userPool.add(user);
             }
             userPool = userRepository.saveAll(userPool);

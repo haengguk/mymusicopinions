@@ -1,11 +1,14 @@
 package com.example.mymusicopinion.models;
 
 import jakarta.persistence.*;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
+import java.util.EnumSet;
+import java.util.Set;
 
 @Entity
 @Getter
@@ -32,9 +35,34 @@ public class User {
 
     private LocalDateTime deletedAt;
 
+    private LocalDateTime onboardedAt;
+
+    @ElementCollection
+    @Enumerated(EnumType.STRING)
+    @CollectionTable(name = "user_preferred_genres", joinColumns = @JoinColumn(name = "user_id"))
+    @Column(name = "genre", nullable = false, length = 30)
+    @Setter(AccessLevel.NONE)
+    private Set<PreferredGenre> preferredGenres = EnumSet.noneOf(PreferredGenre.class);
+
     public User(String username, String password) {
         this.username = username;
         this.password = password;
+    }
+
+    public boolean isOnboardingCompleted() {
+        return onboardedAt != null;
+    }
+
+    // 이미 완료한 사용자는 완료 시각을 유지한다.
+    public void completeOnboarding() {
+        if (onboardedAt == null) {
+            onboardedAt = LocalDateTime.now();
+        }
+    }
+
+    public void replacePreferredGenres(Set<PreferredGenre> genres) {
+        preferredGenres.clear();
+        preferredGenres.addAll(genres);
     }
 
     public boolean isWithdrawn() {
@@ -52,5 +80,6 @@ public class User {
         this.username = WITHDRAWN_USERNAME_PREFIX + id;
         this.password = unusableEncodedPassword;
         this.bio = null;
+        this.preferredGenres.clear();
     }
 }

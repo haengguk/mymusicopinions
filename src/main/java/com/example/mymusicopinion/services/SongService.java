@@ -8,6 +8,7 @@ import com.example.mymusicopinion.dto.SongStatusResponseDto;
 import com.example.mymusicopinion.exceptions.BusinessException;
 import com.example.mymusicopinion.exceptions.ErrorCode;
 import com.example.mymusicopinion.models.Favorite;
+import com.example.mymusicopinion.models.PreferredGenre;
 import com.example.mymusicopinion.models.Song;
 import com.example.mymusicopinion.models.SongLike;
 import com.example.mymusicopinion.models.User;
@@ -19,15 +20,18 @@ import com.example.mymusicopinion.repositories.SongRepository;
 import com.example.mymusicopinion.repositories.UserRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Locale;
 import java.util.Optional;
 
 @Service
@@ -108,6 +112,40 @@ public class SongService {
 
     public Page<SongResponseDto> searchByArtist(String artist, Pageable pageable) {
         return songRepository.findByArtistContainingIgnoreCase(artist, pageable).map(SongResponseDto::from);
+    }
+
+    // 첫 페이지가 모자라면 장르 무관 인기 곡으로 채운다. 둘째 페이지부터는 채우지 않아 페이지 경계를 단순하게 유지한다.
+    public Page<SongResponseDto> getPopularSongs(List<String> genreCodes, Pageable pageable) {
+        List<String> genreNames = toItunesGenreNames(genreCodes);
+        if (genreNames.isEmpty()) {
+            List<Song> songs = songRepository.findPopular(pageable);
+            return new PageImpl<>(songs.stream().map(SongResponseDto::from).toList(), pageable,
+                    songRepository.count());
+        }
+
+        Page<Song> byGenre = songRepository.findPopularByGenres(genreNames, pageable);
+        List<Song> songs = new ArrayList<>(byGenre.getContent());
+        if (pageable.getPageNumber() > 0 || songs.size() >= pageable.getPageSize()) {
+            return byGenre.map(SongResponseDto::from);
+        }
+
+        List<Long> excludedIds = songs.isEmpty() ? List.of(-1L) : songs.stream().map(Song::getId).toList();
+        songs.addAll(songRepository.findPopularExcluding(excludedIds,
+                PageRequest.of(0, pageable.getPageSize() - songs.size())));
+        return new PageImpl<>(songs.stream().map(SongResponseDto::from).toList(), pageable, songs.size());
+    }
+
+    private List<String> toItunesGenreNames(List<String> genreCodes) {
+        if (genreCodes == null) {
+            return List.of();
+        }
+        List<String> names = new ArrayList<>();
+        for (String code : genreCodes) {
+            PreferredGenre genre = PreferredGenre.findByCode(code)
+                    .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "알 수 없는 장르입니다."));
+            genre.getItunesGenres().forEach(name -> names.add(name.toLowerCase(Locale.ROOT)));
+        }
+        return names;
     }
 
     public List<GenreCountResponseDto> getGenreCounts() {

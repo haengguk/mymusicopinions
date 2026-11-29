@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 
 import jakarta.persistence.LockModeType;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -34,6 +35,27 @@ public interface SongRepository extends JpaRepository<Song, Long> {
             order by count(song) desc, min(song.genre)
             """)
     List<GenreCountResponseDto> findGenreCounts(Pageable pageable);
+
+    @Query(value = """
+            select song from Song song
+            where lower(song.genre) in :genres
+            order by song.reviewCount desc, song.averageRating desc, song.id desc
+            """,
+            countQuery = "select count(song) from Song song where lower(song.genre) in :genres")
+    Page<Song> findPopularByGenres(@Param("genres") Collection<String> genres, Pageable pageable);
+
+    @Query("""
+            select song from Song song
+            order by song.reviewCount desc, song.averageRating desc, song.id desc
+            """)
+    List<Song> findPopular(Pageable pageable);
+
+    @Query("""
+            select song from Song song
+            where song.id not in :excludedIds
+            order by song.reviewCount desc, song.averageRating desc, song.id desc
+            """)
+    List<Song> findPopularExcluding(@Param("excludedIds") Collection<Long> excludedIds, Pageable pageable);
 
     Optional<Song> findByItunesTrackId(Long itunesTrackId);
 

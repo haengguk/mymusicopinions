@@ -1,6 +1,8 @@
 package com.example.mymusicopinion.controllers;
 
 import com.example.mymusicopinion.dto.BoardResponseDto;
+import com.example.mymusicopinion.dto.PreferredGenresRequestDto;
+import com.example.mymusicopinion.dto.PreferredGenresResponseDto;
 import com.example.mymusicopinion.dto.PublicUserResponseDto;
 import com.example.mymusicopinion.dto.ReviewResponseDto;
 import com.example.mymusicopinion.dto.UserResponseDto;
@@ -43,6 +45,19 @@ public class UserController {
             @AuthenticationPrincipal AuthUser authUser,
             @RequestBody UserUpdateRequestDto requestDto) {
         return ResponseEntity.ok(userService.updateUserInfo(authUser.id(), requestDto));
+    }
+
+    @PutMapping("/me/genres")
+    public ResponseEntity<PreferredGenresResponseDto> updatePreferredGenres(
+            @AuthenticationPrincipal AuthUser authUser,
+            @Valid @RequestBody PreferredGenresRequestDto requestDto) {
+        return ResponseEntity.ok(userService.updatePreferredGenres(authUser.id(), requestDto.getGenres()));
+    }
+
+    @PostMapping("/me/onboarding/complete")
+    public ResponseEntity<Void> completeOnboarding(@AuthenticationPrincipal AuthUser authUser) {
+        userService.completeOnboarding(authUser.id());
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/me/withdrawal")

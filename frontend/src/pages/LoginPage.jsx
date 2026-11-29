@@ -27,6 +27,15 @@ export default function LoginPage() {
             if (token) {
                 login(token, formData.username)
 
+                // 온보딩을 마치지 않은 계정은 로그인 직후에만 온보딩으로 보낸다. 확인에 실패하면 원래 흐름을 따른다.
+                const onboardingCompleted = await api.get('/api/users/me')
+                    .then((meResponse) => meResponse.data?.onboardingCompleted !== false)
+                    .catch(() => true)
+                if (!onboardingCompleted) {
+                    navigate('/welcome/1', { replace: true })
+                    return
+                }
+
                 const from = location.state?.from
                 const destination = from?.pathname
                     ? from.pathname + (from.search || '') + (from.hash || '')

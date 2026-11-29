@@ -23,8 +23,17 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
 
     Optional<Review> findByIdAndDeletedAtIsNull(Long id);
 
+    // 별점만 남긴 리뷰는 홈의 리뷰 목록에서 빈 카드가 되므로 코멘트가 있는 리뷰만 조회한다.
     @EntityGraph(attributePaths = {"user", "song"})
-    Page<Review> findByDeletedAtIsNull(Pageable pageable);
+    @Query(value = """
+            select review from Review review
+            where review.deletedAt is null and review.comment is not null and trim(review.comment) <> ''
+            """,
+            countQuery = """
+            select count(review) from Review review
+            where review.deletedAt is null and review.comment is not null and trim(review.comment) <> ''
+            """)
+    Page<Review> findCommentedReviews(Pageable pageable);
 
     @EntityGraph(attributePaths = {"user", "song"})
     Page<Review> findBySongIdAndDeletedAtIsNull(Long songId, Pageable pageable);
