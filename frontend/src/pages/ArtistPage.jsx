@@ -68,6 +68,7 @@ function ArtistContent({ artistName }) {
                                         to={`/songs/${track.itunesTrackId || track.id}`}
                                         title={track.title}
                                         artist={track.album}
+                                        durationMs={track.durationMs}
                                         averageRating={track.averageRating}
                                         reviewCount={track.reviewCount}
                                     />

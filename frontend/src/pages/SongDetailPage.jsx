@@ -44,8 +44,15 @@ const mapSongData = (rawSong = {}) => ({
     trackId: rawSong.itunesTrackId || rawSong.trackId || rawSong.id,
     itunesTrackId: rawSong.itunesTrackId || rawSong.trackId || null,
     previewUrl: rawSong.previewUrl || null,
+    durationMs: rawSong.durationMs || rawSong.trackTimeMillis || null,
     likeCount: rawSong.likeCount || 0,
 })
+
+const formatDuration = (ms) => {
+    if (!ms) return null
+    const total = Math.round(ms / 1000)
+    return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
+}
 
 const formatYear = (dateString) => {
     if (!dateString) return null
@@ -692,6 +699,7 @@ export default function SongDetailPage() {
                                         { label: '아티스트', value: songInfo.artistName },
                                         { label: '발매 연도', value: formatYear(songInfo.releaseDate) },
                                         { label: '장르', value: songInfo.primaryGenreName },
+                                        { label: '재생 시간', value: formatDuration(songInfo.durationMs) },
                                         { label: '출처', value: 'iTunes' },
                                     ]}
                                 />
