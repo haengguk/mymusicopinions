@@ -116,6 +116,8 @@ components:
 
 # Design System: My Music Opinion (MMO)
 
+> 교체 예정(2026-11-29): 이 문서는 초록 강조색의 첫 곡 상세 구현을 기록한 것이다. 시각 방향이 Musicboard 라이트 번역으로 바뀌었으므로 `docs/design/musicboard-redesign.md`가 우선하며, 개편 마지막 단계에서 이 문서를 다시 작성한다.
+
 ## Overview
 
 **Creative North Star: "정석의 리뷰 로그"**

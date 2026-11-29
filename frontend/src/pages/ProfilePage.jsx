@@ -261,7 +261,7 @@ export default function ProfilePage() {
                         </div>
                     </Motion.aside>
 
-                    <main className="space-y-12 border-t border-[color:var(--mmo-rule)] pt-8">
+                    <div className="space-y-12 border-t border-[color:var(--mmo-rule)] pt-8">
                         <section>
                             <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
                                 <div>
@@ -490,7 +490,7 @@ export default function ProfilePage() {
                                 )}
                             </div>
                         </section>
-                    </main>
+                    </div>
                 </div>
             </div>
         </div>

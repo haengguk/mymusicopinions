@@ -1,0 +1,121 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { LoaderCircle, ThumbsUp } from 'lucide-react'
+import Avatar from './Avatar'
+import Button from './Button'
+import CoverArt from './CoverArt'
+import ErrorNotice from './ErrorNotice'
+import RatingStars from './RatingStars'
+
+const formatDate = (value) => {
+    if (!value) return ''
+    const date = new Date(value)
+    if (Number.isNaN(date.getTime())) return ''
+    const pad = (n) => String(n).padStart(2, '0')
+    return `${date.getFullYear()}.${pad(date.getMonth() + 1)}.${pad(date.getDate())}`
+}
+
+// review: { id, username, rating, comment, likeCount, liked, createdAt, song 정보(showSong일 때) }
+export default function ReviewCard({
+    review,
+    showSong = false,
+    songTo,
+    songTitle,
+    songArtist,
+    songCover,
+    isOwner = false,
+    busy = false,
+    error = '',
+    onToggleLike,
+    onEdit,
+    onDelete,
+    id,
+}) {
+    const [expanded, setExpanded] = useState(false)
+    const [confirming, setConfirming] = useState(false)
+    const [overflowing, setOverflowing] = useState(false)
+    const comment = review.comment || ''
+
+    return (
+        <article id={id} className="rounded-xl bg-mb-surface p-4">
+            {showSong && (
+                <Link to={songTo || '#'} className="mb-4 flex items-center gap-3 rounded">
+                    <CoverArt src={songCover} alt={`${songTitle || '곡'} 커버`} size={56} />
+                    <span className="min-w-0">
+                        <span className="block truncate font-semibold text-mb-text">{songTitle}</span>
+                        <span className="block truncate text-sm text-mb-text-2">{songArtist}</span>
+                    </span>
+                </Link>
+            )}
+
+            <div className="flex items-center gap-3">
+                <Avatar name={review.username || '익명'} size={48} />
+                <div className="min-w-0">
+                    <p className="text-mb-text-2">
+                        리뷰 · <span className="font-semibold text-mb-text">{review.username || '익명'}</span>
+                    </p>
+                    <p className="text-sm text-mb-text-2">{formatDate(review.createdAt)} 작성</p>
+                </div>
+            </div>
+
+            <RatingStars value={review.rating} className="mt-3" />
+
+            <p
+                ref={(node) => {
+                    if (node && !expanded && overflowing !== node.scrollHeight > node.clientHeight + 1) {
+                        setOverflowing(!overflowing)
+                    }
+                }}
+                className={`mt-2 max-w-[68ch] whitespace-pre-wrap text-[15px] leading-relaxed text-mb-text [overflow-wrap:break-word] ${expanded ? '' : 'line-clamp-6'}`}>
+                {comment}
+            </p>
+            {(expanded || overflowing) && (
+                <button
+                    type="button"
+                    onClick={() => setExpanded((prev) => !prev)}
+                    className="mt-1 rounded text-sm font-semibold text-mb-accent-text hover:underline"
+                >
+                    {expanded ? '접기' : '더 보기'}
+                </button>
+            )}
+
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <button
+                    type="button"
+                    onClick={onToggleLike}
+                    className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm hover:bg-mb-surface-2 ${review.liked ? 'font-semibold text-mb-accent-text' : 'text-mb-text-2'}`}
+                >
+                    <ThumbsUp className={`h-4 w-4 ${review.liked ? 'fill-current' : ''}`} aria-hidden="true" />
+                    도움돼요 {review.likeCount || 0}
+                </button>
+
+                {isOwner && (
+                    confirming ? (
+                        <span className="inline-flex items-center gap-1">
+                            <span className="mr-1 text-sm text-mb-text">리뷰를 삭제할까요?</span>
+                            <Button
+                                variant="ghost"
+                                className="h-9 px-3 text-mb-danger hover:text-mb-danger"
+                                onClick={onDelete}
+                                disabled={busy}
+                            >
+                                {busy && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                                삭제
+                            </Button>
+                            <Button variant="ghost" className="h-9 px-3" onClick={() => setConfirming(false)} disabled={busy}>
+                                취소
+                            </Button>
+                        </span>
+                    ) : (
+                        <span className="inline-flex items-center gap-1">
+                            <Button variant="ghost" className="h-9 px-3" onClick={onEdit}>수정</Button>
+                            <Button variant="ghost" className="h-9 px-3" onClick={() => setConfirming(true)}>삭제</Button>
+                        </span>
+                    )
+                )}
+            </div>
+
+            <ErrorNotice className="mt-2">{error}</ErrorNotice>
+        </article>
+    )
+}

@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,6 +6,19 @@
 
 @layer base {
   :root {
+    --mb-bg: #f2f3f5;
+    --mb-surface: #ffffff;
+    --mb-surface-2: #f7f8fa;
+    --mb-border: #e3e5e8;
+    --mb-text: #16181b;
+    --mb-text-2: #5e6369;
+    --mb-accent: #0077cc;
+    --mb-accent-hover: #0066b0;
+    --mb-accent-soft: #e6f2fb;
+    --mb-accent-text: #0066b0;
+    --mb-star: #f5a800;
+    --mb-danger: #c62828;
+
     --mmo-paper: #f3ede2;
     --mmo-paper-deep: #e6dac7;
     --mmo-ink: #171310;
@@ -19,12 +32,13 @@
 
 @layer base {
   body {
-    background:
-      radial-gradient(circle at top left, rgba(159, 67, 50, 0.12), transparent 28%),
-      radial-gradient(circle at bottom right, rgba(110, 81, 53, 0.08), transparent 24%),
-      var(--mmo-paper);
-    color: var(--mmo-ink);
-    font-family: 'Manrope', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    background: var(--mb-bg);
+    color: var(--mb-text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    word-break: keep-all;
+    font-variant-numeric: tabular-nums;
     @apply antialiased;
   }
 }
@@ -38,12 +52,31 @@
 }
 
 .font-display {
-  font-family: 'Manrope', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
 }
 
 ::selection {
-  background: rgba(159, 67, 50, 0.16);
-  color: var(--mmo-ink);
+  background: var(--mb-accent-soft);
+  color: var(--mb-text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--mb-accent);
+  outline-offset: 2px;
+}
+
+@keyframes mb-grow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+.mb-bar {
+  transform-origin: bottom;
+  animation: mb-grow 400ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mb-bar { animation: none; }
 }
 
 .song-page {
@@ -70,14 +103,14 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #e2d6c5;
+  background: var(--mb-bg);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #b29f89;
+  background: var(--mb-border);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #917e67;
+  background: #c9ccd0;
 }

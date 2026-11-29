@@ -1,0 +1,82 @@
+import { useEffect, useRef, useState } from 'react'
+import Button from './Button'
+import ErrorNotice from './ErrorNotice'
+import RatingInput from './RatingInput'
+
+const MAX_COMMENT = 255
+
+// 열 때마다 새로 마운트해 입력값을 initial 값으로 시작한다. onSubmit은 오류 문구(없으면 빈 값)를 돌려준다.
+export default function ReviewDialog({ title, initialRating = 0, initialComment = '', submitLabel = '등록', onSubmit, onClose }) {
+    const dialogRef = useRef(null)
+    const pressedBackdrop = useRef(false)
+    const [rating, setRating] = useState(initialRating)
+    const [comment, setComment] = useState(initialComment)
+    const [error, setError] = useState('')
+    const [submitting, setSubmitting] = useState(false)
+
+    useEffect(() => {
+        const dialog = dialogRef.current
+        if (dialog && !dialog.open) dialog.showModal()
+    }, [])
+
+    const handleSubmit = async (event) => {
+        event.preventDefault()
+        if (rating < 1) {
+            setError('평점을 선택해 주세요.')
+            return
+        }
+        if (!comment.trim()) {
+            setError('리뷰 내용을 입력해 주세요.')
+            return
+        }
+        setSubmitting(true)
+        setError('')
+        const message = await onSubmit(rating, comment.trim())
+        if (message) {
+            setError(message)
+            setSubmitting(false)
+            return
+        }
+        dialogRef.current?.close()
+    }
+
+    return (
+        <dialog
+            ref={dialogRef}
+            onClose={onClose}
+            onMouseDown={(event) => { pressedBackdrop.current = event.target === dialogRef.current }}
+            onClick={(event) => {
+                if (event.target === dialogRef.current && pressedBackdrop.current && !submitting) dialogRef.current.close()
+            }}
+            onCancel={(event) => { if (submitting) event.preventDefault() }}
+            aria-labelledby="review-dialog-title"
+            className="w-[min(520px,calc(100%-32px))] rounded-xl bg-mb-surface p-0 text-mb-text backdrop:bg-black/40"
+        >
+            <form onSubmit={handleSubmit} className="p-5">
+                <h2 id="review-dialog-title" className="text-xl font-semibold">{title}</h2>
+
+                <div className="mt-4">
+                    <RatingInput value={rating} onChange={setRating} />
+                </div>
+
+                <label htmlFor="review-comment" className="mt-4 block text-[15px] font-semibold">리뷰</label>
+                <textarea
+                    id="review-comment"
+                    value={comment}
+                    onChange={(event) => setComment(event.target.value)}
+                    maxLength={MAX_COMMENT}
+                    placeholder="이 곡에 대한 생각을 남겨 주세요."
+                    className="mt-2 h-36 w-full rounded-lg border border-mb-border bg-mb-surface px-3 py-2 text-[15px] leading-relaxed placeholder:text-mb-text-2"
+                />
+
+                <p className="mt-1 text-right text-sm text-mb-text-2">{comment.length} / {MAX_COMMENT}</p>
+                <ErrorNotice className="mt-1">{error}</ErrorNotice>
+
+                <div className="mt-4 flex justify-end gap-2">
+                    <Button variant="secondary" disabled={submitting} onClick={() => dialogRef.current?.close()}>취소</Button>
+                    <Button type="submit" loading={submitting}>{submitting ? '저장 중' : submitLabel}</Button>
+                </div>
+            </form>
+        </dialog>
+    )
+}
