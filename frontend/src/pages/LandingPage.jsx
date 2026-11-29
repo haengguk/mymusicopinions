@@ -35,7 +35,7 @@ export default function LandingPage() {
         <div>
             <section className="relative overflow-hidden bg-mb-surface">
                 <div className="pointer-events-none absolute inset-0 hidden md:block" aria-hidden="true">
-                    {songs.items.slice(0, scatter.length).map((song, index) => (
+                    {songs.items.slice(6, 6 + scatter.length).map((song, index) => (
                         <CoverArt
                             key={song.id}
                             src={song.imageUrl?.replace('100x100', '300x300')}
@@ -45,7 +45,7 @@ export default function LandingPage() {
                     ))}
                 </div>
                 <div className="relative mx-auto flex max-w-[1200px] flex-col items-center px-4 py-16 text-center md:px-6 md:py-24">
-                    <h1 className="text-[32px] font-bold leading-tight text-mb-text sm:text-[44px]">
+                    <h1 className="text-[28px] font-bold leading-tight text-mb-text min-[360px]:text-[32px] sm:text-[44px]">
                         곡을 찾고,<br />평점과 리뷰를 남기고,<br />추천글로 이야기하세요.
                     </h1>
                     <p className="mt-4 max-w-md text-mb-text-2">

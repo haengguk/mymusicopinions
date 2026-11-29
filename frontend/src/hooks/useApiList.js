@@ -12,7 +12,9 @@ export function useApiList(url, select = (items) => items) {
         api.get(url)
             .then((response) => {
                 if (!active) return
-                setItems(select(response.data.content ?? []))
+                const list = Array.isArray(response.data) ? response.data : response.data.content
+                if (!Array.isArray(list)) throw new Error('목록 형식이 아닙니다')
+                setItems(select(list))
                 setState('ready')
             })
             .catch((error) => {

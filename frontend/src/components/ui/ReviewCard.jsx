@@ -15,6 +15,12 @@ const formatDate = (value) => {
     return `${date.getFullYear()}.${pad(date.getMonth() + 1)}.${pad(date.getDate())}`
 }
 
+// 링크 대상이 없으면 링크가 아닌 요소로 그린다.
+function SongLink({ to, children }) {
+    const className = 'mb-4 flex items-center gap-3 rounded'
+    return to ? <Link to={to} className={className}>{children}</Link> : <div className={className}>{children}</div>
+}
+
 // review: { id, username, rating, comment, likeCount, liked, createdAt, song 정보(showSong일 때) }
 export default function ReviewCard({
     review,
@@ -39,13 +45,13 @@ export default function ReviewCard({
     return (
         <article id={id} className="rounded-xl bg-mb-surface p-4">
             {showSong && (
-                <Link to={songTo || '#'} className="mb-4 flex items-center gap-3 rounded">
-                    <CoverArt src={songCover} alt={`${songTitle || '곡'} 커버`} size={56} />
+                <SongLink to={songTo}>
+                    <CoverArt src={songCover} alt="" size={56} />
                     <span className="min-w-0">
                         <span className="block truncate font-semibold text-mb-text">{songTitle}</span>
                         <span className="block truncate text-sm text-mb-text-2">{songArtist}</span>
                     </span>
-                </Link>
+                </SongLink>
             )}
 
             <div className="flex items-center gap-3">
@@ -80,14 +86,21 @@ export default function ReviewCard({
             )}
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                <button
-                    type="button"
-                    onClick={onToggleLike}
-                    className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm hover:bg-mb-surface-2 ${review.liked ? 'font-semibold text-mb-accent-text' : 'text-mb-text-2'}`}
-                >
-                    <ThumbsUp className={`h-4 w-4 ${review.liked ? 'fill-current' : ''}`} aria-hidden="true" />
-                    도움돼요 {review.likeCount || 0}
-                </button>
+                {onToggleLike ? (
+                    <button
+                        type="button"
+                        onClick={onToggleLike}
+                        className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm hover:bg-mb-surface-2 ${review.liked ? 'font-semibold text-mb-accent-text' : 'text-mb-text-2'}`}
+                    >
+                        <ThumbsUp className={`h-4 w-4 ${review.liked ? 'fill-current' : ''}`} aria-hidden="true" />
+                        도움돼요 {review.likeCount || 0}
+                    </button>
+                ) : (
+                    <span className="inline-flex h-9 items-center gap-1.5 px-2 text-sm text-mb-text-2">
+                        <ThumbsUp className="h-4 w-4" aria-hidden="true" />
+                        도움돼요 {review.likeCount || 0}
+                    </span>
+                )}
 
                 {isOwner && (
                     confirming ? (

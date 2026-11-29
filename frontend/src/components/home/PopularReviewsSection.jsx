@@ -1,4 +1,4 @@
-import { EmptyState, ErrorNotice, ReviewCard, SectionHeader, Skeleton } from '../ui'
+import { Button, EmptyState, ErrorNotice, ReviewCard, SectionHeader, Skeleton } from '../ui'
 
 export default function PopularReviewsSection({ reviews, state, onRetry }) {
     return (
@@ -7,12 +7,12 @@ export default function PopularReviewsSection({ reviews, state, onRetry }) {
             {state === 'error' && (
                 <div className="flex items-center gap-2">
                     <ErrorNotice>리뷰를 불러오지 못했습니다.</ErrorNotice>
-                    <button type="button" onClick={onRetry} className="rounded px-2 text-sm font-semibold text-mb-accent-text hover:underline">다시 시도</button>
+                    <Button variant="ghost" className="h-11 px-3" onClick={onRetry}>다시 시도</Button>
                 </div>
             )}
             {state === 'loading' && (
                 <div className="grid gap-4 md:grid-cols-3" aria-busy="true">
-                    {Array.from({ length: 3 }, (_, i) => <Skeleton key={i} height={220} borderRadius={12} />)}
+                    {Array.from({ length: 3 }, (_, i) => <Skeleton key={i} height={300} borderRadius={12} />)}
                 </div>
             )}
             {state === 'ready' && reviews.length === 0 && (

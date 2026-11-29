@@ -24,7 +24,8 @@ export default function Dashboard() {
     const posts = useApiList(POSTS_URL)
 
     // 상세 화면에서 돌아왔을 때 이전 스크롤 위치를 복원한다.
-    useScrollRestoration('dashboard_scroll', songs.items, songs.state !== 'loading')
+    const allLoaded = [songs, reviews, posts].every((result) => result.state !== 'loading')
+    useScrollRestoration('dashboard_scroll', songs.items, allLoaded)
 
     return (
         <div className="mx-auto max-w-[1200px] space-y-12 px-4 pb-16 pt-8 md:px-6">
