@@ -30,6 +30,31 @@
     --mb-ease-enter: cubic-bezier(0, 0, 0.15, 1);
     --mb-ease-exit: cubic-bezier(0.35, 0, 1, 1);
     --mb-ease-expressive: cubic-bezier(0.03, 0.4, 0.1, 1);
+
+    /* 스프링: linear()를 못 쓰는 브라우저에서는 근사 cubic-bezier로 내려앉는다 */
+    --mb-spring-settle: cubic-bezier(0.22, 1.1, 0.36, 1);
+    --mb-spring-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --mb-spring-fade: cubic-bezier(0.2, 1, 0.3, 1);
+    --mb-spring-soft: cubic-bezier(0.22, 1.05, 0.36, 1);
+    --mb-spring-lead: cubic-bezier(0.16, 1.05, 0.3, 1);
+    --mb-spring-trail: cubic-bezier(0.3, 1.05, 0.4, 1);
+    --mb-spring-settle-time: 680ms;
+    --mb-spring-pop-time: 970ms;
+    --mb-spring-fade-time: 460ms;
+    --mb-spring-soft-time: 560ms;
+    --mb-spring-lead-time: 460ms;
+    --mb-spring-trail-time: 800ms;
+  }
+
+  @supports (transition-timing-function: linear(0, 1)) {
+    :root {
+      --mb-spring-settle: linear(0, 0.037, 0.127, 0.248, 0.381, 0.515, 0.639, 0.748, 0.841, 0.915, 0.971, 1.012, 1.039, 1.055, 1.063, 1.063, 1.06, 1.053, 1.045, 1.036, 1.028, 1.02, 1.014, 1.008, 1.004, 1.001, 0.999, 0.997, 0.996, 0.996, 0.996, 0.996, 0.997, 0.997, 0.998, 0.998, 0.999, 0.999, 1, 1, 1);
+      --mb-spring-pop: linear(0, 0.137, 0.44, 0.789, 1.073, 1.251, 1.307, 1.269, 1.178, 1.07, 0.982, 0.925, 0.906, 0.916, 0.943, 0.977, 1.004, 1.022, 1.029, 1.026, 1.018, 1.008, 0.999, 0.993, 0.991, 0.992, 0.994, 0.997, 1, 1.002, 1.003, 1.003, 1.002, 1.001, 1, 0.999, 0.999, 0.999, 0.999, 1, 1);
+      --mb-spring-fade: linear(0, 0.042, 0.139, 0.264, 0.391, 0.518, 0.633, 0.728, 0.809, 0.873, 0.921, 0.957, 0.983, 1, 1.011, 1.016, 1.019, 1.019, 1.017, 1.015, 1.013, 1.01, 1.008, 1.006, 1.004, 1.003, 1.002, 1.001, 1.001, 1, 1, 1);
+      --mb-spring-soft: linear(0, 0.029, 0.096, 0.188, 0.295, 0.402, 0.505, 0.602, 0.692, 0.767, 0.831, 0.884, 0.927, 0.96, 0.985, 1.004, 1.016, 1.024, 1.028, 1.029, 1.029, 1.027, 1.025, 1.022, 1.019, 1.015, 1.012, 1.01, 1.007, 1.006, 1.004, 1.002, 1.001, 1.001, 1, 1, 0.999, 1);
+      --mb-spring-lead: linear(0, 0.06, 0.196, 0.361, 0.52, 0.667, 0.788, 0.878, 0.946, 0.991, 1.017, 1.031, 1.036, 1.035, 1.031, 1.025, 1.019, 1.014, 1.009, 1.005, 1.003, 1.001, 1, 0.999, 0.999, 0.999, 0.999, 0.999, 0.999, 0.999, 1, 1);
+      --mb-spring-trail: linear(0, 0.034, 0.119, 0.232, 0.358, 0.484, 0.603, 0.709, 0.8, 0.874, 0.933, 0.978, 1.009, 1.03, 1.043, 1.049, 1.05, 1.047, 1.042, 1.036, 1.03, 1.024, 1.018, 1.013, 1.009, 1.005, 1.003, 1.001, 0.999, 0.998, 0.998, 0.998, 0.998, 0.998, 0.998, 0.998, 0.999, 0.999, 0.999, 0.999, 1);
+    }
   }
 }
 
@@ -82,24 +107,33 @@ h1[tabindex='-1']:focus-visible {
 .mb-press:active:not(:disabled) { transform: scale(0.94); }
 
 @keyframes mb-pop {
-  0% { transform: scale(1); }
-  40% { transform: scale(1.15); }
-  100% { transform: scale(1); }
+  from { transform: scale(0.72); }
+  to { transform: none; }
 }
 
-@keyframes mb-star-pop {
-  0% { transform: scale(1); }
-  50% { transform: scale(1.2); }
-  100% { transform: scale(1); }
+/* 좋아요 하트: 눌렸다가(세로로 납작) 튀어 오른다 */
+@keyframes mb-heart-on {
+  from { transform: scale(0.9, 0.7); }
+  to { transform: none; }
+}
+@keyframes mb-heart-off {
+  from { transform: scale(0.92); }
+  to { transform: none; }
 }
 
-.mb-pop { animation: mb-pop var(--mb-dur-3) var(--mb-ease-expressive); }
-.mb-star-pop { animation: mb-star-pop var(--mb-dur-2) var(--mb-ease-standard); }
+.mb-pop { animation: mb-pop var(--mb-spring-pop-time) var(--mb-spring-pop); }
+.mb-star-pop { animation: mb-pop var(--mb-spring-pop-time) var(--mb-spring-pop); }
+.mb-heart-on { animation: mb-heart-on var(--mb-spring-pop-time) var(--mb-spring-pop); }
+.mb-heart-off { animation: mb-heart-off var(--mb-spring-fade-time) var(--mb-spring-fade); }
 
-/* 좋아요 버스트: 점 6개가 퍼지며 사라진다 */
-@keyframes mb-burst-out {
-  from { transform: rotate(var(--angle)) translateY(-7px) scale(1); opacity: 1; }
-  to { transform: rotate(var(--angle)) translateY(-15px) scale(0.4); opacity: 0; }
+/* 좋아요 버스트: 점 6개가 빠르게 나가 감속하며 사라진다 */
+@keyframes mb-burst-move {
+  from { transform: rotate(var(--angle)) translateY(-7px) scale(1); }
+  to { transform: rotate(var(--angle)) translateY(-17px) scale(0.5); }
+}
+@keyframes mb-burst-fade {
+  0%, 35% { opacity: 1; }
+  100% { opacity: 0; }
 }
 
 .mb-burst {
@@ -115,7 +149,7 @@ h1[tabindex='-1']:focus-visible {
   height: 3px;
   border-radius: 9999px;
   background: currentColor;
-  animation: mb-burst-out var(--mb-dur-5) var(--mb-ease-expressive) both;
+  animation: mb-burst-move 500ms var(--mb-ease-expressive) both, mb-burst-fade 500ms linear both;
 }
 
 /* 숫자 변화: 이전 값이 위로 빠지고 새 값이 아래에서 올라온다 */
@@ -136,11 +170,11 @@ h1[tabindex='-1']:focus-visible {
   transition: transform var(--mb-dur-3) var(--mb-ease-standard), width var(--mb-dur-3) var(--mb-ease-standard);
 }
 
-/* 리뷰 대화상자: 열 때 250ms, 닫을 때 150ms */
+/* 리뷰 대화상자: 열 때 soft 스프링, 닫을 때는 짧은 exit 곡선. 불투명도는 넘치지 않게 따로 전환한다 */
 dialog.mb-dialog {
   opacity: 0;
-  transform: translateY(8px) scale(0.98);
-  transition: opacity var(--mb-dur-4) var(--mb-ease-enter), transform var(--mb-dur-4) var(--mb-ease-enter);
+  transform: translateY(16px) scale(0.97);
+  transition: opacity var(--mb-dur-4) var(--mb-ease-enter), transform var(--mb-spring-soft-time) var(--mb-spring-soft);
 }
 dialog.mb-dialog[open] { opacity: 1; transform: none; }
 dialog.mb-dialog::backdrop {
@@ -151,8 +185,7 @@ dialog.mb-dialog[open]::backdrop { opacity: 1; }
 dialog.mb-dialog[open].mb-dialog-closing {
   opacity: 0;
   transform: translateY(8px) scale(0.98);
-  transition-duration: var(--mb-dur-2);
-  transition-timing-function: var(--mb-ease-exit);
+  transition: opacity var(--mb-dur-2) var(--mb-ease-exit), transform var(--mb-dur-2) var(--mb-ease-exit);
 }
 dialog.mb-dialog[open].mb-dialog-closing::backdrop {
   opacity: 0;
@@ -160,7 +193,7 @@ dialog.mb-dialog[open].mb-dialog-closing::backdrop {
   transition-timing-function: var(--mb-ease-exit);
 }
 @starting-style {
-  dialog.mb-dialog[open] { opacity: 0; transform: translateY(8px) scale(0.98); }
+  dialog.mb-dialog[open] { opacity: 0; transform: translateY(16px) scale(0.97); }
   dialog.mb-dialog[open]::backdrop { opacity: 0; }
 }
 
@@ -192,14 +225,14 @@ dialog.mb-dialog[open].mb-dialog-closing::backdrop {
 
 /* 이동·확대 모션은 끄고 색·불투명도 변화만 남긴다 */
 @media (prefers-reduced-motion: reduce) {
-  .mb-bar, .mb-pop, .mb-star-pop, .mb-roll-in, .mb-burst > i { animation: none; }
+  .mb-bar, .mb-pop, .mb-star-pop, .mb-heart-on, .mb-heart-off, .mb-roll-in, .mb-burst > i { animation: none; }
   .mb-burst { display: none; }
   .mb-roll-out { display: none; }
   .mb-press:active:not(:disabled) { transform: none; }
   .mb-tab-indicator { transition: none; }
   .mb-step-in-next, .mb-step-in-prev { animation-name: mb-step-fade; }
   .mb-progress-fill { transition: none; }
-  dialog.mb-dialog, dialog.mb-dialog[open].mb-dialog-closing { transform: none; }
+  dialog.mb-dialog, dialog.mb-dialog[open], dialog.mb-dialog[open].mb-dialog-closing { transform: none; }
 }
 
 ::-webkit-scrollbar {
