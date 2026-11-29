@@ -1,22 +1,19 @@
-import { useState, useEffect } from 'react'
-import { useNavigate, useLocation } from 'react-router-dom'
-import { ArrowLeft, Save, Music, Search, X, Loader, ArrowRight } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { ArrowLeft, Search } from 'lucide-react'
 import api from '../api/axios'
+import { Button, CoverArt, ErrorNotice, Skeleton, Tabs } from '../components/ui'
 
-const categoryCopy = {
-    FREE: {
-        eyebrow: 'Free board',
-        title: '자유게시판 글쓰기',
-        desc: '자유 주제 게시글을 남기는 화면입니다. 제목과 본문만 입력하면 바로 등록할 수 있습니다.',
-        placeholder: '자유롭게 이야기를 나누어보세요.',
-    },
-    RECOMMEND: {
-        eyebrow: 'Song picks',
-        title: '추천 글 작성',
-        desc: '추천할 곡을 연결한 뒤 이유를 적는 화면입니다. 먼저 곡을 하나 고른 다음 본문을 남깁니다.',
-        placeholder: '이 노래를 추천하는 이유를 적어주세요.',
-    },
+const CATEGORY_ITEMS = [
+    { key: 'FREE', label: '자유글' },
+    { key: 'RECOMMEND', label: '추천글' },
+]
+const PLACEHOLDERS = {
+    FREE: '자유롭게 이야기를 나누어 보세요.',
+    RECOMMEND: '이 곡을 추천하는 이유를 적어 주세요.',
 }
+const FIELD = 'w-full rounded-lg border border-mb-border bg-mb-surface px-3 py-2 text-[15px] text-mb-text placeholder:text-mb-text-2'
+const MAX_RESULTS = 10
 
 export default function PostWritePage() {
     const navigate = useNavigate()
@@ -24,52 +21,72 @@ export default function PostWritePage() {
 
     const [title, setTitle] = useState('')
     const [content, setContent] = useState('')
-    const [category, setCategory] = useState('FREE')
+    const [category, setCategory] = useState(location.state?.category === 'RECOMMEND' ? 'RECOMMEND' : 'FREE')
     const [loading, setLoading] = useState(false)
+    const [submitError, setSubmitError] = useState('')
     const [selectedSong, setSelectedSong] = useState(null)
-    const [isSearchOpen, setIsSearchOpen] = useState(false)
+    const [searching, setSearching] = useState(false)
     const [searchQuery, setSearchQuery] = useState('')
-    const [searchResults, setSearchResults] = useState([])
+    const [searchResults, setSearchResults] = useState(null)
     const [searchLoading, setSearchLoading] = useState(false)
+    const [searchError, setSearchError] = useState('')
+    const searchIdRef = useRef(0)
 
-    useEffect(() => {
-        if (location.state?.category) {
-            setCategory(location.state.category)
+    const isRecommend = category === 'RECOMMEND'
+    const missing = !title.trim()
+        ? '제목을 입력해 주세요.'
+        : isRecommend && !selectedSong
+            ? '추천글에는 곡을 하나 연결해야 합니다.'
+            : !content.trim()
+                ? '본문을 입력해 주세요.'
+                : ''
+
+    const handleCategory = (next) => {
+        if (next === 'FREE') {
+            setSelectedSong(null)
+            setSearching(false)
         }
-    }, [location])
+        setCategory(next)
+    }
 
     const handleSearch = async (e) => {
         e.preventDefault()
-        if (!searchQuery.trim()) return
+        const term = searchQuery.trim()
+        if (!term) return
 
+        const searchId = ++searchIdRef.current
         setSearchLoading(true)
+        setSearchError('')
         try {
-            const res = await api.get(`/api/music/search?term=${encodeURIComponent(searchQuery)}`)
-            setSearchResults(res.data)
+            const res = await api.get(`/api/music/search?term=${encodeURIComponent(term)}`)
+            if (searchId === searchIdRef.current) setSearchResults(res.data.slice(0, MAX_RESULTS))
         } catch (err) {
             console.error(err)
+            if (searchId === searchIdRef.current) setSearchError('검색하지 못했습니다. 잠시 후 다시 시도해 주세요.')
         } finally {
-            setSearchLoading(false)
+            if (searchId === searchIdRef.current) setSearchLoading(false)
         }
     }
 
     const handleSelectSong = (song) => {
         setSelectedSong(song)
-        setIsSearchOpen(false)
-        setSearchResults([])
+        setSearching(false)
+        setSearchResults(null)
         setSearchQuery('')
     }
 
     const handleSubmit = async (e) => {
         e.preventDefault()
+        if (missing) return
         setLoading(true)
+        setSubmitError('')
 
         try {
             const payload = {
-                title,
-                content,
-                category: category.toUpperCase(),
-                ...(category === 'RECOMMEND' &&
+                title: title.trim(),
+                content: content.trim(),
+                category,
+                ...(isRecommend &&
                     selectedSong && {
                         itunesTrackId: selectedSong.trackId,
                         songTitle: selectedSong.trackName,
@@ -83,264 +100,117 @@ export default function PostWritePage() {
             navigate('/board')
         } catch (err) {
             console.error(err)
-            alert('글 작성에 실패했습니다.')
+            setSubmitError(err.response?.data?.message || '글 작성에 실패했습니다. 잠시 후 다시 시도해 주세요.')
         } finally {
             setLoading(false)
         }
     }
 
     return (
-        <div className="min-h-screen bg-transparent pb-16 pt-24 text-[var(--mmo-ink)]">
-            <div className="mx-auto max-w-7xl px-6">
-                <div className="grid gap-10 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-14">
-                    <aside className="h-fit lg:sticky lg:top-28">
-                        <button
-                            onClick={() => navigate('/board')}
-                            className="inline-flex items-center gap-2 border-b border-[color:var(--mmo-rule)] pb-2 text-[11px] uppercase tracking-[0.28em] text-[var(--mmo-muted)] transition-colors hover:text-[var(--mmo-ink)]"
-                        >
-                            <ArrowLeft className="h-4 w-4" />
-                            게시판으로
-                        </button>
+        <div className="mx-auto max-w-[760px] px-4 pb-16 pt-6 md:px-6">
+            <Button to="/board" variant="ghost" className="-ml-3">
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                커뮤니티
+            </Button>
 
-                        <p className="mt-8 text-[11px] uppercase tracking-[0.32em] text-[var(--mmo-accent)]">
-                            {categoryCopy[category].eyebrow}
-                        </p>
-                        <h1 className="font-display balance-keep mt-4 max-w-[10ch] text-[2.8rem] font-extrabold leading-[1.02] tracking-[-0.055em] text-[var(--mmo-ink)] sm:text-[3.2rem]">
-                            {categoryCopy[category].title}
-                        </h1>
-                        <p className="mt-6 max-w-md text-lg leading-8 text-[var(--mmo-muted)]">
-                            {categoryCopy[category].desc}
-                        </p>
+            <h1 className="mt-2 text-[28px] font-bold text-mb-text">글쓰기</h1>
 
-                        <div className="mt-8 space-y-4 border-t border-[color:var(--mmo-rule)] pt-5 text-sm leading-7 text-[var(--mmo-muted)]">
-                            <div>카테고리를 먼저 정하고 제목과 본문을 입력합니다.</div>
-                            <div>추천 글은 곡 연결이 완료되어야 등록 버튼이 활성화됩니다.</div>
-                        </div>
-                    </aside>
+            <form onSubmit={handleSubmit} className="mt-4 rounded-xl bg-mb-surface p-5">
+                <Tabs variant="segment" label="게시글 분류" value={category} onChange={handleCategory} items={CATEGORY_ITEMS} />
 
-                    <section className="border-t border-[color:var(--mmo-rule)] pt-8">
-                        <div className="border-b border-[color:var(--mmo-rule)] pb-4">
-                            <div className="flex flex-wrap gap-6">
-                                {Object.keys(categoryCopy).map((categoryKey) => (
-                                    <button
-                                        key={categoryKey}
-                                        type="button"
-                                        onClick={() => {
-                                            if (categoryKey === 'FREE') {
-                                                setSelectedSong(null)
-                                            }
-                                            setCategory(categoryKey)
-                                        }}
-                                        className={`border-b pb-2 text-[11px] uppercase tracking-[0.28em] transition-colors ${
-                                            category === categoryKey
-                                                ? 'border-[var(--mmo-ink)] text-[var(--mmo-ink)]'
-                                                : 'border-transparent text-[var(--mmo-muted)] hover:text-[var(--mmo-ink)]'
-                                        }`}
-                                    >
-                                        {categoryKey === 'FREE' ? '자유게시판' : '노래 추천'}
-                                    </button>
-                                ))}
+                {isRecommend && (
+                    <div className="mt-5">
+                        <p className="text-[15px] font-semibold">연결할 곡</p>
+
+                        {selectedSong && !searching ? (
+                            <div className="mt-2 flex items-center gap-3 rounded-lg bg-mb-surface-2 p-3">
+                                <CoverArt src={selectedSong.artworkUrl100} alt="" size={48} />
+                                <div className="min-w-0 flex-1">
+                                    <p className="truncate font-semibold text-mb-text">{selectedSong.trackName}</p>
+                                    <p className="truncate text-sm text-mb-text-2">{selectedSong.artistName}</p>
+                                </div>
+                                <Button variant="secondary" onClick={() => setSearching(true)}>변경</Button>
                             </div>
-                        </div>
-
-                        <form onSubmit={handleSubmit}>
-                            {category === 'RECOMMEND' && (
-                                <div className="border-b border-[color:var(--mmo-rule)] py-6">
-                                    <div className="grid gap-5 lg:grid-cols-[170px_minmax(0,1fr)]">
-                                        <div>
-                                            <p className="text-[11px] uppercase tracking-[0.28em] text-[var(--mmo-accent)]">
-                                                Linked song
-                                            </p>
-                                        </div>
-
-                                        <div>
-                                            {selectedSong ? (
-                                                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                                                    <div className="flex items-center gap-4">
-                                                        <img
-                                                            src={selectedSong.artworkUrl100}
-                                                            alt={selectedSong.trackName}
-                                                            className="h-16 w-16 shrink-0 object-cover"
-                                                        />
-                                                        <div className="min-w-0">
-                                                            <div className="truncate text-xl font-semibold text-[var(--mmo-ink)]">
-                                                                {selectedSong.trackName}
-                                                            </div>
-                                                            <div className="truncate text-sm text-[var(--mmo-muted)]">
-                                                                {selectedSong.artistName}
-                                                            </div>
-                                                        </div>
-                                                    </div>
-
-                                                    <div className="flex flex-wrap gap-4">
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setIsSearchOpen(true)}
-                                                            className="inline-flex items-center gap-2 border-b border-[color:var(--mmo-rule)] pb-2 text-[11px] uppercase tracking-[0.28em] text-[var(--mmo-muted)] transition-colors hover:text-[var(--mmo-ink)]"
-                                                        >
-                                                            <Search className="h-4 w-4" />
-                                                            다시 검색
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setSelectedSong(null)}
-                                                            className="inline-flex items-center gap-2 border-b border-[color:var(--mmo-rule)] pb-2 text-[11px] uppercase tracking-[0.28em] text-[var(--mmo-muted)] transition-colors hover:text-[var(--mmo-ink)]"
-                                                        >
-                                                            <X className="h-4 w-4" />
-                                                            연결 해제
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                            ) : (
-                                                <div>
-                                                    <p className="text-base leading-8 text-[var(--mmo-muted)]">
-                                                        추천 글에는 먼저 곡을 하나 연결해야 합니다.
-                                                    </p>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setIsSearchOpen(true)}
-                                                        className="mt-4 inline-flex items-center gap-2 border-b-2 border-[var(--mmo-ink)] pb-2 text-[12px] font-semibold uppercase tracking-[0.28em] text-[var(--mmo-ink)] transition-colors hover:text-[var(--mmo-accent)]"
-                                                    >
-                                                        <Music className="h-4 w-4" />
-                                                        노래 검색하기
-                                                    </button>
-                                                </div>
-                                            )}
-                                        </div>
+                        ) : (
+                            <div className="mt-2">
+                                <div className="flex gap-2">
+                                    <div className="relative flex-1">
+                                        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-mb-text-2" aria-hidden="true" />
+                                        <input
+                                            type="search"
+                                            value={searchQuery}
+                                            onChange={(e) => setSearchQuery(e.target.value)}
+                                            onKeyDown={(e) => { if (e.key === 'Enter') handleSearch(e) }}
+                                            aria-label="연결할 곡 검색"
+                                            placeholder="곡 제목 또는 아티스트"
+                                            className={`${FIELD} h-11 pl-9`}
+                                        />
                                     </div>
+                                    <Button variant="secondary" onClick={handleSearch} loading={searchLoading} disabled={!searchQuery.trim()}>검색</Button>
+                                    {selectedSong && <Button variant="ghost" onClick={() => setSearching(false)}>취소</Button>}
                                 </div>
-                            )}
 
-                            <div className="border-b border-[color:var(--mmo-rule)] py-6">
-                                <div className="grid gap-5 lg:grid-cols-[170px_minmax(0,1fr)]">
-                                    <label className="text-[11px] uppercase tracking-[0.28em] text-[var(--mmo-accent)]">
-                                        Title
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={title}
-                                        onChange={(e) => setTitle(e.target.value)}
-                                        className="w-full border-b border-[color:var(--mmo-rule)] bg-transparent px-0 py-3 text-[1.15rem] font-semibold text-[var(--mmo-ink)] outline-none placeholder:text-[#988d82]"
-                                        placeholder="제목을 입력하세요"
-                                        required
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="border-b border-[color:var(--mmo-rule)] py-6">
-                                <div className="grid gap-5 lg:grid-cols-[170px_minmax(0,1fr)]">
-                                    <label className="text-[11px] uppercase tracking-[0.28em] text-[var(--mmo-accent)]">
-                                        Content
-                                    </label>
-                                    <textarea
-                                        value={content}
-                                        onChange={(e) => setContent(e.target.value)}
-                                        className="h-72 w-full border border-[color:var(--mmo-rule)] bg-transparent px-4 py-4 text-base leading-8 text-[var(--mmo-ink)] outline-none placeholder:text-[#988d82] resize-none"
-                                        placeholder={categoryCopy[category].placeholder}
-                                        required
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="flex justify-end pt-8">
-                                <button
-                                    type="submit"
-                                    disabled={loading || (category === 'RECOMMEND' && !selectedSong)}
-                                    className="inline-flex items-center gap-2 border-b-2 border-[var(--mmo-ink)] pb-2 text-[12px] font-semibold uppercase tracking-[0.28em] text-[var(--mmo-ink)] transition-colors hover:text-[var(--mmo-accent)] disabled:text-[var(--mmo-muted)]"
-                                >
-                                    {loading ? <Loader className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                                    등록하기
-                                </button>
-                            </div>
-                        </form>
-                    </section>
-                </div>
-            </div>
-
-            {isSearchOpen && (
-                <div className="fixed inset-0 z-50 bg-[rgba(23,19,16,0.65)] px-4 py-10">
-                    <div className="mx-auto flex h-full max-w-4xl flex-col overflow-hidden border border-[color:var(--mmo-rule)] bg-[var(--mmo-paper)] shadow-[0_28px_60px_rgba(23,19,16,0.24)]">
-                        <div className="flex items-center justify-between border-b border-[color:var(--mmo-rule)] px-6 py-5">
-                            <div>
-                                <p className="text-[11px] uppercase tracking-[0.32em] text-[var(--mmo-accent)]">
-                                    Search song
+                                <ErrorNotice className="mt-2">{searchError}</ErrorNotice>
+                                <p className="sr-only" role="status">
+                                    {searchLoading ? '검색 중입니다' : searchResults ? `검색 결과 ${searchResults.length}건` : ''}
                                 </p>
-                                <h3 className="font-display mt-3 text-[2rem] font-bold tracking-[-0.05em] text-[var(--mmo-ink)]">
-                                    연결할 곡 찾기
-                                </h3>
+
+                                {searchLoading && <Skeleton height={48} count={3} className="mt-2" />}
+                                {!searchLoading && searchResults && searchResults.length === 0 && (
+                                    <p className="mt-2 text-sm text-mb-text-2">검색 결과가 없습니다. 철자를 확인해 보세요.</p>
+                                )}
+                                {!searchLoading && searchResults && searchResults.length > 0 && (
+                                    <ul className="mt-2 max-h-72 divide-y divide-mb-border overflow-y-auto rounded-lg border border-mb-border">
+                                        {searchResults.map((song) => (
+                                            <li key={song.trackId}>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleSelectSong(song)}
+                                                    className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px]"
+                                                >
+                                                    <CoverArt src={song.artworkUrl100} alt="" size={40} />
+                                                    <span className="min-w-0">
+                                                        <span className="block truncate font-semibold text-mb-text">{song.trackName}</span>
+                                                        <span className="block truncate text-sm text-mb-text-2">{song.artistName}</span>
+                                                    </span>
+                                                </button>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
                             </div>
-
-                            <button
-                                onClick={() => setIsSearchOpen(false)}
-                                className="inline-flex items-center gap-2 border-b border-[color:var(--mmo-rule)] pb-2 text-[11px] uppercase tracking-[0.28em] text-[var(--mmo-muted)] transition-colors hover:text-[var(--mmo-ink)]"
-                            >
-                                <X className="h-4 w-4" />
-                                닫기
-                            </button>
-                        </div>
-
-                        <div className="border-b border-[color:var(--mmo-rule)] px-6 py-5">
-                            <form onSubmit={handleSearch} className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_110px]">
-                                <input
-                                    type="text"
-                                    value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
-                                    className="w-full border-b border-[color:var(--mmo-rule)] bg-transparent px-0 py-3 text-[1.1rem] text-[var(--mmo-ink)] outline-none placeholder:text-[#988d82]"
-                                    placeholder="노래 제목 또는 아티스트 검색"
-                                    autoFocus
-                                />
-                                <button
-                                    type="submit"
-                                    className="inline-flex items-center justify-center gap-2 border-b-2 border-[var(--mmo-ink)] pb-2 text-[12px] font-semibold uppercase tracking-[0.28em] text-[var(--mmo-ink)] transition-colors hover:text-[var(--mmo-accent)] disabled:text-[var(--mmo-muted)]"
-                                    disabled={searchLoading}
-                                >
-                                    <Search className="h-4 w-4" />
-                                    검색
-                                </button>
-                            </form>
-                        </div>
-
-                        <div className="flex-1 overflow-y-auto px-6">
-                            {searchLoading ? (
-                                <div className="py-16 text-center text-[var(--mmo-muted)]">검색 중입니다.</div>
-                            ) : searchResults.length > 0 ? (
-                                <div className="border-b border-[color:var(--mmo-rule)]">
-                                    {searchResults.map((song) => (
-                                        <button
-                                            key={song.trackId}
-                                            type="button"
-                                            onClick={() => handleSelectSong(song)}
-                                            className="group grid w-full gap-4 border-t border-[color:var(--mmo-rule)] py-5 text-left transition-colors hover:bg-[rgba(23,19,16,0.03)] md:grid-cols-[72px_minmax(0,1fr)_120px] md:items-center"
-                                        >
-                                            <img
-                                                src={song.artworkUrl100}
-                                                alt={song.trackName}
-                                                className="h-[72px] w-[72px] object-cover"
-                                            />
-                                            <div className="min-w-0">
-                                                <div className="truncate text-xl font-semibold text-[var(--mmo-ink)]">
-                                                    {song.trackName}
-                                                </div>
-                                                <div className="truncate text-sm text-[var(--mmo-muted)]">
-                                                    {song.artistName}
-                                                </div>
-                                            </div>
-                                            <span className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.28em] text-[var(--mmo-muted)] transition-colors group-hover:text-[var(--mmo-ink)]">
-                                                선택
-                                                <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-                                            </span>
-                                        </button>
-                                    ))}
-                                </div>
-                            ) : (
-                                <div className="py-16 text-center text-[var(--mmo-muted)]">
-                                    {searchQuery ? '검색 결과가 없습니다.' : '검색어를 입력하면 결과가 표시됩니다.'}
-                                </div>
-                            )}
-                        </div>
+                        )}
                     </div>
+                )}
+
+                <label htmlFor="post-title" className="mt-5 block text-[15px] font-semibold">제목</label>
+                <input
+                    id="post-title"
+                    type="text"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    className={`${FIELD} mt-2 h-11`}
+                    placeholder="제목을 입력하세요"
+                />
+
+                <label htmlFor="post-content" className="mt-5 block text-[15px] font-semibold">본문</label>
+                <textarea
+                    id="post-content"
+                    value={content}
+                    onChange={(e) => setContent(e.target.value)}
+                    className={`${FIELD} mt-2 h-64 resize-y leading-relaxed`}
+                    placeholder={PLACEHOLDERS[category]}
+                />
+
+                <ErrorNotice className="mt-3">{submitError}</ErrorNotice>
+
+                <div className="mt-5 flex flex-col items-end gap-2">
+                    <Button type="submit" loading={loading} disabled={Boolean(missing)}>
+                        {loading ? '등록 중' : '등록하기'}
+                    </Button>
+                    {missing && <p className="text-sm text-mb-text-2">{missing}</p>}
                 </div>
-            )}
+            </form>
         </div>
     )
 }

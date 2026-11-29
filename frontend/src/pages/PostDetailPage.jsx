@@ -1,29 +1,38 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
-import { ArrowLeft, User, Calendar, MessageSquare, Heart, ArrowRight, Save, X } from 'lucide-react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { ArrowLeft, Heart } from 'lucide-react'
 import api from '../api/axios'
 import { useAuth } from '../context/authState'
 import OwnerActions from '../components/content/OwnerActions'
+import { Avatar, Button, Card, CoverArt, EmptyState, ErrorNotice, Skeleton } from '../components/ui'
+import { formatDateTime } from '../utils/formatDate'
 
-const formatDate = (dateString) =>
-    new Date(dateString).toLocaleString('ko-KR', {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: false,
-    })
+const FIELD = 'w-full rounded-lg border border-mb-border bg-mb-surface px-3 py-2 text-[15px] text-mb-text placeholder:text-mb-text-2'
+
+function LikeButton({ count, onClick }) {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm text-mb-text-2 hover:bg-mb-surface-2"
+        >
+            <Heart className="h-4 w-4" aria-hidden="true" />
+            좋아요 {count || 0}
+        </button>
+    )
+}
 
 export default function PostDetailPage() {
     const { postId } = useParams()
     const navigate = useNavigate()
+    const location = useLocation()
     const { user } = useAuth()
 
     const [post, setPost] = useState(null)
     const [loading, setLoading] = useState(true)
-    const [error, setError] = useState('')
+    const [loadError, setLoadError] = useState('')
     const [comments, setComments] = useState([])
+    const [commentsFailed, setCommentsFailed] = useState(false)
     const [newComment, setNewComment] = useState('')
     const [commentLoading, setCommentLoading] = useState(false)
     const [isEditingPost, setIsEditingPost] = useState(false)
@@ -35,14 +44,19 @@ export default function PostDetailPage() {
     const [editingComment, setEditingComment] = useState('')
     const [commentActionLoadingId, setCommentActionLoadingId] = useState(null)
     const [confirmCommentDeleteId, setConfirmCommentDeleteId] = useState(null)
+    const [postError, setPostError] = useState('')
+    const [commentError, setCommentError] = useState('')
+
+    const goLogin = () => navigate('/login', { state: { from: location } })
 
     const fetchPost = useCallback(async () => {
         try {
             const res = await api.get(`/api/board/${postId}`)
             setPost(res.data)
+            setLoadError('')
         } catch (err) {
             console.error(err)
-            setError('게시글을 불러오는데 실패했습니다.')
+            setLoadError(err.response?.status === 404 ? 'notfound' : 'failed')
         } finally {
             setLoading(false)
         }
@@ -52,8 +66,10 @@ export default function PostDetailPage() {
         try {
             const res = await api.get(`/api/board/${postId}/comments`)
             setComments(res.data.content || res.data)
+            setCommentsFailed(false)
         } catch (err) {
             console.error('Failed to fetch comments', err)
+            setCommentsFailed(true)
         }
     }, [postId])
 
@@ -64,38 +80,35 @@ export default function PostDetailPage() {
 
     const handlePostLike = async () => {
         if (!user) {
-            alert('로그인이 필요합니다.')
+            goLogin()
             return
         }
 
         const previousPost = { ...post }
-        setPost((prev) => ({
-            ...prev,
-            likeCount: (prev.likeCount || 0) + 1,
-        }))
+        setPostError('')
+        setPost((prev) => ({ ...prev, likeCount: (prev.likeCount || 0) + 1 }))
 
         try {
             await api.post(`/api/board/${postId}/like`)
             fetchPost()
         } catch (err) {
             console.error(err)
-            alert('좋아요 처리에 실패했습니다.')
+            setPostError('좋아요 처리에 실패했습니다.')
             setPost(previousPost)
         }
     }
 
     const handleCommentLike = async (commentId) => {
         if (!user) {
-            alert('로그인이 필요합니다.')
+            goLogin()
             return
         }
 
         const previousComments = [...comments]
+        setCommentError('')
         setComments((prev) =>
             prev.map((comment) =>
-                comment.id === commentId
-                    ? { ...comment, likeCount: (comment.likeCount || 0) + 1 }
-                    : comment
+                comment.id === commentId ? { ...comment, likeCount: (comment.likeCount || 0) + 1 } : comment
             )
         )
 
@@ -104,7 +117,7 @@ export default function PostDetailPage() {
             fetchComments()
         } catch (err) {
             console.error(err)
-            alert('댓글 좋아요 처리에 실패했습니다.')
+            setCommentError('댓글 좋아요 처리에 실패했습니다.')
             setComments(previousComments)
         }
     }
@@ -114,7 +127,7 @@ export default function PostDetailPage() {
 
         if (!newComment.trim()) return
         if (!user) {
-            alert('로그인이 필요합니다.')
+            goLogin()
             return
         }
 
@@ -130,16 +143,15 @@ export default function PostDetailPage() {
         setComments((prev) => [...prev, optimisticComment])
         const commentToSubmit = newComment
         setNewComment('')
+        setCommentError('')
         setCommentLoading(true)
 
         try {
-            await api.post(`/api/board/${postId}/comments`, {
-                comment: commentToSubmit,
-            })
+            await api.post(`/api/board/${postId}/comments`, { comment: commentToSubmit })
             fetchComments()
         } catch (err) {
             console.error(err)
-            alert('댓글 작성에 실패했습니다.')
+            setCommentError('댓글 작성에 실패했습니다.')
             setComments((prev) => prev.filter((comment) => comment.id !== tempId))
             setNewComment(commentToSubmit)
         } finally {
@@ -151,6 +163,7 @@ export default function PostDetailPage() {
         setEditTitle(post.title)
         setEditContent(post.content)
         setConfirmPostDelete(false)
+        setPostError('')
         setIsEditingPost(true)
     }
 
@@ -165,6 +178,7 @@ export default function PostDetailPage() {
         if (!editTitle.trim() || !editContent.trim()) return
 
         setPostActionLoading(true)
+        setPostError('')
         try {
             const res = await api.put(`/api/board/${postId}`, {
                 title: editTitle.trim(),
@@ -175,7 +189,7 @@ export default function PostDetailPage() {
             setIsEditingPost(false)
         } catch (err) {
             console.error(err)
-            alert(err.response?.data?.message || '게시글 수정에 실패했습니다.')
+            setPostError(err.response?.data?.message || '게시글 수정에 실패했습니다.')
         } finally {
             setPostActionLoading(false)
         }
@@ -183,12 +197,13 @@ export default function PostDetailPage() {
 
     const handleDeletePost = async () => {
         setPostActionLoading(true)
+        setPostError('')
         try {
             await api.delete(`/api/board/${postId}`)
             navigate('/board', { replace: true })
         } catch (err) {
             console.error(err)
-            alert(err.response?.data?.message || '게시글 삭제에 실패했습니다.')
+            setPostError(err.response?.data?.message || '게시글 삭제에 실패했습니다.')
             setPostActionLoading(false)
             setConfirmPostDelete(false)
         }
@@ -198,6 +213,7 @@ export default function PostDetailPage() {
         setEditingCommentId(comment.id)
         setEditingComment(comment.content)
         setConfirmCommentDeleteId(null)
+        setCommentError('')
     }
 
     const cancelCommentEdit = () => {
@@ -209,17 +225,14 @@ export default function PostDetailPage() {
         if (!editingComment.trim()) return
 
         setCommentActionLoadingId(commentId)
+        setCommentError('')
         try {
-            const res = await api.put(`/api/board/${postId}/comments/${commentId}`, {
-                comment: editingComment.trim(),
-            })
-            setComments((prev) =>
-                prev.map((comment) => comment.id === commentId ? res.data : comment)
-            )
+            const res = await api.put(`/api/board/${postId}/comments/${commentId}`, { comment: editingComment.trim() })
+            setComments((prev) => prev.map((comment) => (comment.id === commentId ? res.data : comment)))
             cancelCommentEdit()
         } catch (err) {
             console.error(err)
-            alert(err.response?.data?.message || '댓글 수정에 실패했습니다.')
+            setCommentError(err.response?.data?.message || '댓글 수정에 실패했습니다.')
         } finally {
             setCommentActionLoadingId(null)
         }
@@ -227,6 +240,7 @@ export default function PostDetailPage() {
 
     const handleDeleteComment = async (commentId) => {
         setCommentActionLoadingId(commentId)
+        setCommentError('')
         try {
             await api.delete(`/api/board/${postId}/comments/${commentId}`)
             setComments((prev) => prev.filter((comment) => comment.id !== commentId))
@@ -234,7 +248,7 @@ export default function PostDetailPage() {
             fetchPost()
         } catch (err) {
             console.error(err)
-            alert(err.response?.data?.message || '댓글 삭제에 실패했습니다.')
+            setCommentError(err.response?.data?.message || '댓글 삭제에 실패했습니다.')
         } finally {
             setCommentActionLoadingId(null)
         }
@@ -244,76 +258,94 @@ export default function PostDetailPage() {
 
     if (loading) {
         return (
-            <div className="min-h-screen bg-transparent px-6 pt-28 text-center text-[var(--mmo-muted)]">
-                게시글을 불러오는 중입니다.
+            <div className="mx-auto max-w-[760px] px-4 pb-16 pt-8 md:px-6" aria-busy="true">
+                <Skeleton height={320} borderRadius={12} />
             </div>
         )
     }
 
-    if (error) {
+    if (loadError || !post) {
         return (
-            <div className="min-h-screen bg-transparent px-6 pt-28 text-center text-[var(--mmo-muted)]">
-                {error}
-            </div>
-        )
-    }
-
-    if (!post) {
-        return (
-            <div className="min-h-screen bg-transparent px-6 pt-28 text-center text-[var(--mmo-muted)]">
-                게시글을 찾을 수 없습니다.
+            <div className="mx-auto max-w-[760px] px-4 pb-16 pt-10 md:px-6">
+                <EmptyState
+                    title={loadError === 'failed' ? '게시글을 불러오지 못했습니다' : '게시글을 찾을 수 없습니다'}
+                    description={loadError === 'failed' ? '네트워크 상태를 확인하고 다시 시도해 주세요.' : '삭제되었거나 주소가 잘못되었을 수 있습니다.'}
+                    actionLabel={loadError === 'failed' ? '다시 시도' : '목록으로'}
+                    actionTo={loadError === 'failed' ? undefined : '/board'}
+                    onAction={loadError === 'failed' ? () => { setLoading(true); fetchPost() } : undefined}
+                />
             </div>
         )
     }
 
     return (
-        <div className="min-h-screen bg-transparent pb-16 pt-24 text-[var(--mmo-ink)]">
-            <div className="mx-auto max-w-7xl px-6">
-                <div className="grid gap-10 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-14">
-                    <aside className="h-fit lg:sticky lg:top-28">
-                        <button
-                            onClick={() => navigate('/board')}
-                            className="inline-flex items-center gap-2 border-b border-[color:var(--mmo-rule)] pb-2 text-[11px] uppercase tracking-[0.28em] text-[var(--mmo-muted)] transition-colors hover:text-[var(--mmo-ink)]"
-                        >
-                            <ArrowLeft className="h-4 w-4" />
-                            목록으로
-                        </button>
+        <div className="mx-auto max-w-[760px] px-4 pb-16 pt-6 md:px-6">
+            <Button to="/board" variant="ghost" className="-ml-3">
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                목록
+            </Button>
 
-                        <p className="mt-8 text-[11px] uppercase tracking-[0.32em] text-[var(--mmo-accent)]">
-                            {post.category === 'RECOMMEND' ? 'Song pick' : 'Community note'}
+            <article className="mt-2 rounded-xl bg-mb-surface p-5">
+                <div className="flex items-center gap-3">
+                    <Avatar name={post.username || '익명'} size={40} />
+                    <div className="min-w-0">
+                        <p className="font-semibold text-mb-text">{post.username || '익명'}</p>
+                        <p className="text-sm text-mb-text-2">
+                            {post.category === 'RECOMMEND' ? '추천글' : '자유글'} · {formatDateTime(post.createdAt)}
                         </p>
-                        <h1 className="font-display balance-keep mt-4 max-w-[10ch] text-[2.8rem] font-extrabold leading-[1.02] tracking-[-0.055em] text-[var(--mmo-ink)] sm:text-[3.2rem]">
-                            {post.title}
-                        </h1>
+                    </div>
+                </div>
 
-                        <div className="mt-8 space-y-4 border-t border-[color:var(--mmo-rule)] pt-5 text-sm leading-7 text-[var(--mmo-muted)]">
-                            <div className="inline-flex items-center gap-2">
-                                <User className="h-4 w-4" />
-                                {post.username || '익명'}
-                            </div>
-                            <div className="inline-flex items-center gap-2">
-                                <Calendar className="h-4 w-4" />
-                                {formatDate(post.createdAt)}
-                            </div>
-                            <div className="inline-flex items-center gap-2">
-                                <MessageSquare className="h-4 w-4" />
-                                댓글 {comments.length}
-                            </div>
+                {isEditingPost ? (
+                    <form onSubmit={handleUpdatePost} className="mt-4">
+                        <label htmlFor="edit-title" className="block text-[15px] font-semibold">제목</label>
+                        <input
+                            id="edit-title"
+                            type="text"
+                            value={editTitle}
+                            onChange={(e) => setEditTitle(e.target.value)}
+                            className={`${FIELD} mt-2`}
+                            required
+                        />
+                        <label htmlFor="edit-content" className="mt-4 block text-[15px] font-semibold">본문</label>
+                        <textarea
+                            id="edit-content"
+                            value={editContent}
+                            onChange={(e) => setEditContent(e.target.value)}
+                            className={`${FIELD} mt-2 min-h-64 resize-y leading-relaxed`}
+                            required
+                        />
+                        <ErrorNotice className="mt-2">{postError}</ErrorNotice>
+                        <div className="mt-4 flex justify-end gap-2">
+                            <Button variant="secondary" onClick={cancelPostEdit} disabled={postActionLoading}>취소</Button>
+                            <Button type="submit" loading={postActionLoading} disabled={!editTitle.trim() || !editContent.trim()}>
+                                {postActionLoading ? '저장 중' : '변경 저장'}
+                            </Button>
                         </div>
+                    </form>
+                ) : (
+                    <>
+                        <h1 className="mt-4 text-[28px] font-bold leading-tight text-mb-text [overflow-wrap:anywhere]">{post.title}</h1>
+                        <p className="mt-3 max-w-[68ch] whitespace-pre-wrap text-base leading-relaxed text-mb-text [overflow-wrap:anywhere]">
+                            {post.content}
+                        </p>
 
-                        <div className="mt-8 border-t border-[color:var(--mmo-rule)] pt-5">
-                            <button
-                                type="button"
-                                onClick={handlePostLike}
-                                className="inline-flex items-center gap-2 border-b border-[color:var(--mmo-rule)] pb-2 text-[11px] uppercase tracking-[0.28em] text-[var(--mmo-muted)] transition-colors hover:text-[var(--mmo-ink)]"
+                        {post.songTitle && (
+                            <Link
+                                to={`/songs/${post.itunesTrackId || post.songId}`}
+                                className="mt-4 flex items-center gap-3 rounded-lg bg-mb-surface-2 p-3 hover:bg-mb-border"
                             >
-                                <Heart className={`h-4 w-4 ${post.likeCount > 0 ? 'fill-current text-[var(--mmo-accent)]' : ''}`} />
-                                좋아요 {post.likeCount || 0}
-                            </button>
-                        </div>
+                                <CoverArt src={post.songImageUrl} alt="" size={48} />
+                                <span className="min-w-0">
+                                    <span className="block truncate font-semibold text-mb-text">{post.songTitle}</span>
+                                    <span className="block truncate text-sm text-mb-text-2">{post.songArtist}</span>
+                                </span>
+                            </Link>
+                        )}
 
-                        {isPostOwner && !isEditingPost && (
-                            <div className="mt-6 border-t border-[color:var(--mmo-rule)] pt-5">
+                        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                            <LikeButton count={post.likeCount} onClick={handlePostLike} />
+                            {isPostOwner && (
                                 <OwnerActions
                                     itemLabel="게시글"
                                     confirming={confirmPostDelete}
@@ -323,216 +355,110 @@ export default function PostDetailPage() {
                                     onConfirmDelete={handleDeletePost}
                                     onCancelDelete={() => setConfirmPostDelete(false)}
                                 />
-                            </div>
-                        )}
-
-                        {post.songTitle && (
-                            <button
-                                type="button"
-                                onClick={() => navigate(`/songs/${post.songId}`)}
-                                className="group mt-8 w-full border-t border-[color:var(--mmo-rule)] pt-5 text-left"
-                            >
-                                <div className="text-[11px] uppercase tracking-[0.28em] text-[var(--mmo-accent)]">
-                                    연결된 곡
-                                </div>
-                                <div className="mt-4 flex items-center gap-4">
-                                    {post.songImageUrl ? (
-                                        <img
-                                            src={post.songImageUrl}
-                                            alt={post.songTitle}
-                                            className="h-20 w-20 shrink-0 object-cover"
-                                        />
-                                    ) : null}
-                                    <div className="min-w-0">
-                                        <div className="truncate text-xl font-semibold text-[var(--mmo-ink)]">
-                                            {post.songTitle}
-                                        </div>
-                                        <div className="truncate text-sm text-[var(--mmo-muted)]">
-                                            {post.songArtist}
-                                        </div>
-                                        <div className="mt-2 inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.28em] text-[var(--mmo-muted)] transition-colors group-hover:text-[var(--mmo-ink)]">
-                                            곡 보기
-                                            <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-                                        </div>
-                                    </div>
-                                </div>
-                            </button>
-                        )}
-                    </aside>
-
-                    <section className="border-t border-[color:var(--mmo-rule)] pt-8">
-                        <div className="border-b border-[color:var(--mmo-rule)] pb-8">
-                            {isEditingPost ? (
-                                <form onSubmit={handleUpdatePost}>
-                                    <label className="text-[11px] uppercase tracking-[0.28em] text-[var(--mmo-accent)]">
-                                        제목
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={editTitle}
-                                        onChange={(e) => setEditTitle(e.target.value)}
-                                        className="font-display mt-3 w-full border-b border-[color:var(--mmo-rule)] bg-transparent pb-3 text-[2rem] font-bold tracking-[-0.04em] text-[var(--mmo-ink)] outline-none"
-                                        required
-                                    />
-                                    <label className="mt-7 block text-[11px] uppercase tracking-[0.28em] text-[var(--mmo-accent)]">
-                                        본문
-                                    </label>
-                                    <textarea
-                                        value={editContent}
-                                        onChange={(e) => setEditContent(e.target.value)}
-                                        className="mt-3 min-h-64 w-full resize-y border border-[color:var(--mmo-rule)] bg-transparent px-4 py-4 text-[1.05rem] leading-9 text-[var(--mmo-ink)] outline-none"
-                                        required
-                                    />
-                                    <div className="mt-5 flex justify-end gap-5">
-                                        <button
-                                            type="button"
-                                            onClick={cancelPostEdit}
-                                            disabled={postActionLoading}
-                                            className="inline-flex items-center gap-2 border-b border-[color:var(--mmo-rule)] pb-2 text-[11px] uppercase tracking-[0.24em] text-[var(--mmo-muted)]"
-                                        >
-                                            <X className="h-4 w-4" />
-                                            취소
-                                        </button>
-                                        <button
-                                            type="submit"
-                                            disabled={postActionLoading || !editTitle.trim() || !editContent.trim()}
-                                            className="inline-flex items-center gap-2 border-b-2 border-[var(--mmo-ink)] pb-2 text-[11px] font-semibold uppercase tracking-[0.24em] text-[var(--mmo-ink)] disabled:opacity-50"
-                                        >
-                                            <Save className="h-4 w-4" />
-                                            {postActionLoading ? '저장 중' : '변경 저장'}
-                                        </button>
-                                    </div>
-                                </form>
-                            ) : (
-                                <p className="max-w-3xl whitespace-pre-wrap text-[1.05rem] leading-9 text-[var(--mmo-ink)]">
-                                    {post.content}
-                                </p>
                             )}
                         </div>
+                        <ErrorNotice className="mt-2">{postError}</ErrorNotice>
+                    </>
+                )}
+            </article>
 
-                        <div className="pt-8">
-                            <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-                                <div>
-                                    <p className="text-[11px] uppercase tracking-[0.32em] text-[var(--mmo-accent)]">
-                                        Comments
-                                    </p>
-                                    <h2 className="font-display mt-3 text-[2.3rem] font-bold tracking-[-0.05em] text-[var(--mmo-ink)] md:text-[3rem]">
-                                        댓글
-                                    </h2>
-                                </div>
+            <section className="mt-8" aria-labelledby="comments-title">
+                <h2 id="comments-title" className="mb-3 text-xl font-semibold">댓글 {comments.length}</h2>
 
-                                <div className="text-sm leading-7 text-[var(--mmo-muted)]">
-                                    현재 {comments.length}개 댓글이 표시됩니다.
-                                </div>
+                <Card>
+                    {user ? (
+                        <form onSubmit={handleAddComment}>
+                            <label htmlFor="new-comment" className="sr-only">댓글</label>
+                            <textarea
+                                id="new-comment"
+                                className={`${FIELD} h-20 resize-none`}
+                                placeholder="댓글을 입력하세요."
+                                value={newComment}
+                                onChange={(e) => setNewComment(e.target.value)}
+                                disabled={commentLoading}
+                            />
+                            <div className="mt-2 flex justify-end">
+                                <Button type="submit" loading={commentLoading} disabled={!newComment.trim()}>
+                                    {commentLoading ? '등록 중' : '등록'}
+                                </Button>
                             </div>
-
-                            <form onSubmit={handleAddComment} className="mt-8 border-y border-[color:var(--mmo-rule)] py-6">
-                                <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_130px] lg:items-end">
-                                    <div>
-                                        <label className="text-[11px] uppercase tracking-[0.28em] text-[var(--mmo-accent)]">
-                                            Add comment
-                                        </label>
-                                        <input
-                                            type="text"
-                                            className="mt-4 w-full border-b border-[color:var(--mmo-rule)] bg-transparent px-0 py-3 text-base text-[var(--mmo-ink)] outline-none placeholder:text-[#988d82]"
-                                            placeholder={user ? '댓글을 입력하세요.' : '로그인이 필요합니다.'}
-                                            value={newComment}
-                                            onChange={(e) => setNewComment(e.target.value)}
-                                            disabled={!user || commentLoading}
-                                        />
-                                    </div>
-
-                                    <button
-                                        type="submit"
-                                        disabled={!user || commentLoading || !newComment.trim()}
-                                        className="inline-flex items-center justify-center gap-2 border-b-2 border-[var(--mmo-ink)] pb-2 text-[12px] font-semibold uppercase tracking-[0.28em] text-[var(--mmo-ink)] transition-colors hover:text-[var(--mmo-accent)] disabled:text-[var(--mmo-muted)]"
-                                    >
-                                        {commentLoading ? '등록 중' : '등록'}
-                                    </button>
-                                </div>
-                            </form>
-
-                            <div className="border-b border-[color:var(--mmo-rule)]">
-                                {comments.length > 0 ? (
-                                    comments.map((comment) => (
-                                        <div
-                                            key={comment.id}
-                                            className="grid gap-5 border-t border-[color:var(--mmo-rule)] py-6 lg:grid-cols-[170px_minmax(0,1fr)]"
-                                        >
-                                            <div className="text-sm leading-7 text-[var(--mmo-muted)]">
-                                                <div>{comment.username || '익명'}</div>
-                                                <div>{formatDate(comment.createdAt)}</div>
-                                            </div>
-
-                                            <div>
-                                                {editingCommentId === comment.id ? (
-                                                    <div>
-                                                        <textarea
-                                                            value={editingComment}
-                                                            onChange={(e) => setEditingComment(e.target.value)}
-                                                            className="min-h-28 w-full resize-y border border-[color:var(--mmo-rule)] bg-transparent px-4 py-3 text-base leading-8 text-[var(--mmo-ink)] outline-none"
-                                                        />
-                                                        <div className="mt-4 flex justify-end gap-5">
-                                                            <button
-                                                                type="button"
-                                                                onClick={cancelCommentEdit}
-                                                                className="inline-flex items-center gap-1.5 border-b border-[color:var(--mmo-rule)] pb-1 text-[11px] uppercase tracking-[0.22em] text-[var(--mmo-muted)]"
-                                                            >
-                                                                <X className="h-3.5 w-3.5" />
-                                                                취소
-                                                            </button>
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => handleUpdateComment(comment.id)}
-                                                                disabled={commentActionLoadingId === comment.id || !editingComment.trim()}
-                                                                className="inline-flex items-center gap-1.5 border-b-2 border-[var(--mmo-ink)] pb-1 text-[11px] font-semibold uppercase tracking-[0.22em] text-[var(--mmo-ink)] disabled:opacity-50"
-                                                            >
-                                                                <Save className="h-3.5 w-3.5" />
-                                                                {commentActionLoadingId === comment.id ? '저장 중' : '저장'}
-                                                            </button>
-                                                        </div>
-                                                    </div>
-                                                ) : (
-                                                    <>
-                                                        <p className="whitespace-pre-wrap text-base leading-8 text-[var(--mmo-ink)]">
-                                                            {comment.content}
-                                                        </p>
-                                                        <div className="mt-4 flex flex-wrap items-center gap-5">
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => handleCommentLike(comment.id)}
-                                                                className="inline-flex items-center gap-2 border-b border-[color:var(--mmo-rule)] pb-2 text-[11px] uppercase tracking-[0.28em] text-[var(--mmo-muted)] transition-colors hover:text-[var(--mmo-ink)]"
-                                                            >
-                                                                <Heart className={`h-4 w-4 ${comment.likeCount > 0 ? 'fill-current text-[var(--mmo-accent)]' : ''}`} />
-                                                                좋아요 {comment.likeCount || 0}
-                                                            </button>
-                                                            {user?.username === comment.username && (
-                                                                <OwnerActions
-                                                                    itemLabel="댓글"
-                                                                    confirming={confirmCommentDeleteId === comment.id}
-                                                                    loading={commentActionLoadingId === comment.id}
-                                                                    onEdit={() => startCommentEdit(comment)}
-                                                                    onRequestDelete={() => setConfirmCommentDeleteId(comment.id)}
-                                                                    onConfirmDelete={() => handleDeleteComment(comment.id)}
-                                                                    onCancelDelete={() => setConfirmCommentDeleteId(null)}
-                                                                />
-                                                            )}
-                                                        </div>
-                                                    </>
-                                                )}
-                                            </div>
-                                        </div>
-                                    ))
-                                ) : (
-                                    <div className="py-16 text-center text-[var(--mmo-muted)]">
-                                        아직 댓글이 없습니다. 첫 댓글을 남겨보세요.
-                                    </div>
-                                )}
-                            </div>
+                        </form>
+                    ) : (
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                            <p className="text-sm text-mb-text-2">로그인하면 댓글을 남길 수 있습니다.</p>
+                            <Button variant="secondary" onClick={goLogin}>로그인</Button>
                         </div>
-                    </section>
-                </div>
-            </div>
+                    )}
+                </Card>
+
+                <ErrorNotice className="mt-3">{commentError}</ErrorNotice>
+                {commentsFailed && (
+                    <div className="mt-3 flex items-center gap-2">
+                        <ErrorNotice>댓글을 불러오지 못했습니다.</ErrorNotice>
+                        <Button variant="ghost" className="h-11 px-3" onClick={fetchComments}>다시 시도</Button>
+                    </div>
+                )}
+
+                {comments.length > 0 ? (
+                    <ul className="mt-3 space-y-3">
+                        {comments.map((comment) => (
+                            <li key={comment.id} className="rounded-xl bg-mb-surface p-4">
+                                <div className="flex items-center gap-2">
+                                    <Avatar name={comment.username || '익명'} size={32} />
+                                    <p className="text-sm text-mb-text-2">
+                                        <span className="font-semibold text-mb-text">{comment.username || '익명'}</span>
+                                        {' · '}{formatDateTime(comment.createdAt)}
+                                    </p>
+                                </div>
+
+                                {editingCommentId === comment.id ? (
+                                    <div className="mt-2">
+                                        <label htmlFor={`edit-comment-${comment.id}`} className="sr-only">댓글 수정</label>
+                                        <textarea
+                                            id={`edit-comment-${comment.id}`}
+                                            value={editingComment}
+                                            onChange={(e) => setEditingComment(e.target.value)}
+                                            className={`${FIELD} min-h-24 resize-y`}
+                                        />
+                                        <div className="mt-2 flex justify-end gap-2">
+                                            <Button variant="secondary" onClick={cancelCommentEdit}>취소</Button>
+                                            <Button
+                                                onClick={() => handleUpdateComment(comment.id)}
+                                                loading={commentActionLoadingId === comment.id}
+                                                disabled={!editingComment.trim()}
+                                            >
+                                                {commentActionLoadingId === comment.id ? '저장 중' : '저장'}
+                                            </Button>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <>
+                                        <p className="mt-2 max-w-[68ch] whitespace-pre-wrap text-[15px] leading-relaxed text-mb-text [overflow-wrap:anywhere]">
+                                            {comment.content}
+                                        </p>
+                                        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                                            <LikeButton count={comment.likeCount} onClick={() => handleCommentLike(comment.id)} />
+                                            {user?.username === comment.username && (
+                                                <OwnerActions
+                                                    itemLabel="댓글"
+                                                    confirming={confirmCommentDeleteId === comment.id}
+                                                    loading={commentActionLoadingId === comment.id}
+                                                    onEdit={() => startCommentEdit(comment)}
+                                                    onRequestDelete={() => setConfirmCommentDeleteId(comment.id)}
+                                                    onConfirmDelete={() => handleDeleteComment(comment.id)}
+                                                    onCancelDelete={() => setConfirmCommentDeleteId(null)}
+                                                />
+                                            )}
+                                        </div>
+                                    </>
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                ) : (
+                    !commentsFailed && <EmptyState className="mt-3" title="아직 댓글이 없습니다" description="첫 댓글을 남겨 보세요." />
+                )}
+            </section>
         </div>
     )
 }
