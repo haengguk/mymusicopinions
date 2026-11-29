@@ -81,21 +81,48 @@ iTunes 검색 결과에서 track ID 목록을 모은 뒤 내부 DB를 한 번에
 ### 준비 사항
 
 - Java 17
-- Node.js `^20.19.0` 또는 `>=22.12.0`
-- npm
+- Node.js `^20.19.0` 또는 `>=22.12.0`, npm
+- Docker Desktop(로컬 PostgreSQL용)
 
-`application-local.properties`는 Git에 포함하지 않습니다. 로컬 DB와 JWT 설정은 개인 환경에서
-준비하고 실제 비밀값을 예제 파일에 넣지 않습니다.
-
-백엔드 실행:
+### 1. 로컬 PostgreSQL
 
 ```bash
+docker compose -f compose.local.yaml up -d --wait
+```
+
+`postgres:16-alpine` 하나를 `localhost:5432`에 띄웁니다. 계정과 DB 이름(`mmo`/`mmo`/`mmo_local`)은
+로컬 전용 자리표시자이고 데이터는 `mmo_local_pgdata` 볼륨에 남습니다. 데이터를 지우고 다시 시작하려면
+`docker compose -f compose.local.yaml down -v`를 실행합니다.
+
+### 2. 백엔드
+
+`src/main/resources/application-local.properties`는 Git에 포함하지 않습니다. 아래 값을 직접 채워
+만들고 실제 비밀값은 저장소에 넣지 않습니다.
+
+```properties
+# Base64로 인코딩한 로컬 전용 JWT 키(32바이트 이상)
+jwt.secret.key=<로컬에서 생성한 키>
+# 선택 사항
+youtube.api.key=
+# 처음 한 번 샘플 사용자·곡·리뷰·게시글을 채움(사용자가 있으면 건너뜀, iTunes 호출 필요)
+app.seed.enabled=true
+```
+
+운영과 같은 스키마로 확인하도록 PostgreSQL과 Flyway를 켜서 실행합니다(PowerShell).
+
+```powershell
+$env:SPRING_DATASOURCE_URL = "jdbc:postgresql://localhost:5432/mmo_local"
+$env:SPRING_DATASOURCE_USERNAME = "mmo"
+$env:SPRING_DATASOURCE_PASSWORD = "mmo"
+$env:SPRING_FLYWAY_ENABLED = "true"
+$env:SPRING_JPA_HIBERNATE_DDL_AUTO = "validate"
 ./gradlew bootRun
 ```
 
-기본 주소는 `http://localhost:8080`입니다.
+기본 주소는 `http://localhost:8080`입니다. 시드는 백그라운드에서 한 번 돌며 1분 안팎이 걸립니다.
+H2는 테스트 전용이라 로컬 실행에는 PostgreSQL이 필요합니다.
 
-프론트엔드 실행:
+### 3. 프론트엔드
 
 ```bash
 cd frontend
