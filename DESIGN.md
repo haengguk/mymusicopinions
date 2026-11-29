@@ -324,7 +324,7 @@ components:
 
 ## Known Limits
 
-- 장르 탭이 없다. 곡 찾기의 탭은 곡/아티스트뿐이다.
+- 장르 탭은 MMO에 저장된 곡만 대상으로 한다. 곡은 리뷰·추천글이 생길 때 저장되므로 iTunes 전체 장르를 둘러볼 수는 없다.
 - `Tabs`는 `tablist`/`tab`만 제공하고 `aria-controls`·`id`로 이어지는 `tabpanel`이 없다. 곡 상세가 패널에 `role="tabpanel"`을 직접 붙이지만 탭과 연결되지는 않는다.
 - 곡 상세의 '뒤로' 버튼과 미리듣기 원형 버튼 등 일부는 Button 변형 밖의 개별 스타일이다(알약형 1곳).
 - 토큰 밖 예외 값: 스켈레톤 색(`App.jsx`의 `SkeletonTheme` #E9EBEE·#F5F6F8), 스크롤바 hover(#C9CCD0).

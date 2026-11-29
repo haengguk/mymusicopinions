@@ -2,11 +2,13 @@ import { useState, useEffect, useMemo, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Search } from 'lucide-react'
 import api from '../api/axios'
+import GenreBrowser from '../components/song/GenreBrowser'
 import { Avatar, Button, Card, CoverCard, EmptyState, ErrorNotice, Skeleton, Tabs } from '../components/ui'
 
 const TYPE_ITEMS = [
     { key: 'song', label: '곡' },
     { key: 'artist', label: '아티스트' },
+    { key: 'genre', label: '장르' },
 ]
 const PAGE_SIZE = 24
 const NO_RESULTS = []
@@ -50,7 +52,9 @@ function SkeletonGrid({ count }) {
 export default function SongsPage() {
     const [searchParams, setSearchParams] = useSearchParams()
     const query = searchParams.get('q') || ''
-    const type = searchParams.get('type') === 'artist' ? 'artist' : 'song'
+    const typeParam = searchParams.get('type')
+    const type = typeParam === 'artist' || typeParam === 'genre' ? typeParam : 'song'
+    const genre = searchParams.get('genre') || ''
     const searchKey = `${type}
 ${query.trim()}`
 
@@ -73,7 +77,7 @@ ${query.trim()}`
         let active = true
 
         const searchMusic = async () => {
-            if (!query.trim()) return
+            if (type === 'genre' || !query.trim()) return
             setVisibleLimit(PAGE_SIZE)
             try {
                 const response = await api.get(`/api/music/search?term=${encodeURIComponent(query)}&type=${type}`)
@@ -112,7 +116,7 @@ ${query.trim()}`
 
     const updateParams = (nextQuery, nextType) => {
         const params = {}
-        if (nextQuery.trim()) params.q = nextQuery.trim()
+        if (nextType !== 'genre' && nextQuery.trim()) params.q = nextQuery.trim()
         if (nextType !== 'song') params.type = nextType
         setSearchParams(params, { replace: true })
     }
@@ -130,12 +134,18 @@ ${query.trim()}`
         updateParams(input, type)
     }
 
+    const handleGenreSelect = (nextGenre) => {
+        const params = { type: 'genre' }
+        if (nextGenre) params.genre = nextGenre
+        setSearchParams(params, { replace: true })
+    }
+
     const handleTypeChange = (nextType) => {
         if (debounceRef.current) clearTimeout(debounceRef.current)
         updateParams(input, nextType)
     }
 
-    const hasQuery = Boolean(query.trim())
+    const hasQuery = type !== 'genre' && Boolean(query.trim())
     const settled = resultState.key === searchKey
     const loading = hasQuery && !settled
     const error = settled && resultState.error
@@ -152,7 +162,7 @@ ${query.trim()}`
         <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-8 md:px-6">
             <h1 className="text-[28px] font-bold text-mb-text sm:text-[40px]">음악 찾기</h1>
 
-            <form role="search" aria-label="음악 검색" onSubmit={handleSubmit} className="relative mt-4">
+            <form role="search" aria-label="음악 검색" onSubmit={handleSubmit} className={`relative mt-4 ${type === 'genre' ? 'hidden' : ''}`}>
                 <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-mb-text-2" aria-hidden="true" />
                 <input
                     type="search"
@@ -171,7 +181,9 @@ ${query.trim()}`
             </p>
 
             <div className="mt-6">
-                {!hasQuery && type === 'artist' ? (
+                {type === 'genre' ? (
+                    <GenreBrowser selected={genre} onSelect={handleGenreSelect} />
+                ) : !hasQuery && type === 'artist' ? (
                     <EmptyState title="아티스트 이름을 검색해 보세요" description="검색창에 이름을 입력하면 결과가 여기에 나타납니다." />
                 ) : !hasQuery ? (
                     <section>
