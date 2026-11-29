@@ -89,6 +89,7 @@ export default function ReviewCard({
                 {onToggleLike ? (
                     <button
                         type="button"
+                        aria-pressed={Boolean(review.liked)}
                         onClick={onToggleLike}
                         className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm hover:bg-mb-surface-2 ${review.liked ? 'font-semibold text-mb-accent-text' : 'text-mb-text-2'}`}
                     >

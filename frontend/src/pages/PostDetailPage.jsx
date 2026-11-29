@@ -11,15 +11,16 @@ const FIELD = 'w-full rounded-lg border border-mb-input-border bg-mb-surface px-
 
 const COMMENT_PAGE_SIZE = 50
 
-function LikeButton({ count, onClick, label }) {
+function LikeButton({ count, liked, onClick, label }) {
     return (
         <button
             type="button"
             aria-label={`${label} ${count || 0}`}
+            aria-pressed={Boolean(liked)}
             onClick={onClick}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm text-mb-text-2 hover:bg-mb-surface-2"
+            className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm hover:bg-mb-surface-2 ${liked ? 'font-semibold text-mb-accent-text' : 'text-mb-text-2'}`}
         >
-            <Heart className="h-4 w-4" aria-hidden="true" />
+            <Heart className={`h-4 w-4 ${liked ? 'fill-current' : ''}`} aria-hidden="true" />
             좋아요 {count || 0}
         </button>
     )
@@ -121,7 +122,11 @@ export default function PostDetailPage() {
 
         const previousPost = { ...post }
         setPostError('')
-        setPost((prev) => ({ ...prev, likeCount: (prev.likeCount || 0) + 1 }))
+        setPost((prev) => ({
+            ...prev,
+            liked: !prev.liked,
+            likeCount: Math.max((prev.likeCount || 0) + (prev.liked ? -1 : 1), 0),
+        }))
 
         try {
             await api.post(`/api/board/${postId}/like`)
@@ -145,7 +150,13 @@ export default function PostDetailPage() {
         setCommentError('')
         setComments((prev) =>
             prev.map((comment) =>
-                comment.id === commentId ? { ...comment, likeCount: (comment.likeCount || 0) + 1 } : comment
+                comment.id === commentId
+                    ? {
+                        ...comment,
+                        liked: !comment.liked,
+                        likeCount: Math.max((comment.likeCount || 0) + (comment.liked ? -1 : 1), 0),
+                    }
+                    : comment
             )
         )
 
@@ -387,7 +398,7 @@ export default function PostDetailPage() {
                         )}
 
                         <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-                            <LikeButton label="게시글 좋아요" count={post.likeCount} onClick={handlePostLike} />
+                            <LikeButton label="게시글 좋아요" count={post.likeCount} liked={post.liked} onClick={handlePostLike} />
                             {isPostOwner && (
                                 <OwnerActions
                                     itemLabel="게시글"
@@ -482,7 +493,7 @@ export default function PostDetailPage() {
                                         </p>
                                         <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                                             {comment.pending ? <span /> : (
-                                                <LikeButton label="댓글 좋아요" count={comment.likeCount} onClick={() => handleCommentLike(comment.id)} />
+                                                <LikeButton label="댓글 좋아요" count={comment.likeCount} liked={comment.liked} onClick={() => handleCommentLike(comment.id)} />
                                             )}
                                             {!comment.pending && user?.username === comment.username && (
                                                 <OwnerActions
