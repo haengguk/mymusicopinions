@@ -2,6 +2,7 @@ package com.example.mymusicopinion.services;
 
 import com.example.mymusicopinion.dto.PostRequestDto;
 import com.example.mymusicopinion.dto.PostResponseDto;
+import com.example.mymusicopinion.dto.SongPostResponseDto;
 import com.example.mymusicopinion.exceptions.BusinessException;
 import com.example.mymusicopinion.exceptions.ErrorCode;
 import com.example.mymusicopinion.models.PostCategory;
@@ -13,7 +14,9 @@ import com.example.mymusicopinion.repositories.PostLikeRepository;
 import com.example.mymusicopinion.repositories.PostRepository;
 import com.example.mymusicopinion.repositories.UserRepository;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -99,6 +102,15 @@ public class PostService {
 
     public Page<PostResponseDto> getPostsByCategory(PostCategory category, Pageable pageable, Long viewerId) {
         return withLiked(postRepository.findByCategoryAndDeletedAtIsNull(category, pageable), viewerId);
+    }
+
+    public List<SongPostResponseDto> getRecommendPostsBySong(Long songId, int size) {
+        songService.getSongById(songId);
+        Pageable latest = PageRequest.of(0, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
+        return postRepository.findBySongIdAndCategoryAndDeletedAtIsNull(songId, PostCategory.RECOMMEND, latest)
+                .stream()
+                .map(SongPostResponseDto::from)
+                .toList();
     }
 
     private Page<PostResponseDto> withLiked(Page<Post> page, Long viewerId) {

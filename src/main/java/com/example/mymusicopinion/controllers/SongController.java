@@ -2,15 +2,19 @@ package com.example.mymusicopinion.controllers;
 
 import com.example.mymusicopinion.dto.RatingSummaryResponseDto;
 import com.example.mymusicopinion.dto.ReviewResponseDto;
+import com.example.mymusicopinion.dto.SongPostResponseDto;
 import com.example.mymusicopinion.dto.SongResponseDto;
 import com.example.mymusicopinion.dto.SongStatusResponseDto;
 import com.example.mymusicopinion.security.AuthUser;
+import com.example.mymusicopinion.services.PostService;
 import com.example.mymusicopinion.services.ReviewService;
 import com.example.mymusicopinion.services.SongService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
+
+import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,12 +28,16 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/songs")
 public class SongController {
 
+    private static final int MAX_POST_SIZE = 20;
+
     private final SongService songService;
     private final ReviewService reviewService;
+    private final PostService postService;
 
-    public SongController(SongService songService, ReviewService reviewService) {
+    public SongController(SongService songService, ReviewService reviewService, PostService postService) {
         this.songService = songService;
         this.reviewService = reviewService;
+        this.postService = postService;
     }
 
     @GetMapping("/{id}")
@@ -50,6 +58,13 @@ public class SongController {
             @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
             @AuthenticationPrincipal AuthUser authUser) {
         return reviewService.getReviewBySongId(songId, pageable, authUser == null ? null : authUser.id());
+    }
+
+    @GetMapping("/{id}/posts")
+    public List<SongPostResponseDto> getRecommendPosts(
+            @PathVariable("id") Long songId,
+            @RequestParam(value = "size", defaultValue = "5") int size) {
+        return postService.getRecommendPostsBySong(songId, Math.min(Math.max(size, 1), MAX_POST_SIZE));
     }
 
     @GetMapping("/search")

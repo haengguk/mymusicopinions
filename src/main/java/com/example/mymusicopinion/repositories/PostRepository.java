@@ -31,6 +31,9 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     @EntityGraph(attributePaths = {"user", "song"})
     Page<Post> findByCategoryAndDeletedAtIsNull(PostCategory category, Pageable pageable);
 
+    @EntityGraph(attributePaths = {"user"})
+    List<Post> findBySongIdAndCategoryAndDeletedAtIsNull(Long songId, PostCategory category, Pageable pageable);
+
     @EntityGraph(attributePaths = {"song"})
     Page<Post> findByUserIdAndDeletedAtIsNull(Long userId, Pageable pageable);
 
