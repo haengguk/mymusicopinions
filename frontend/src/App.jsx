@@ -55,7 +55,7 @@ const ProtectedRoute = ({ children }) => {
 function App() {
   return (
     <AuthProvider>
-      <SkeletonTheme baseColor="#E9EBEE" highlightColor="#F5F6F8">
+      <SkeletonTheme baseColor="var(--mb-border)" highlightColor="var(--mb-surface-2)">
         <div className="min-h-screen bg-mb-bg text-mb-text antialiased">
           <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[60] focus:rounded-lg focus:bg-mb-surface focus:px-3 focus:py-2">본문으로 건너뛰기</a>
           <Navbar />
