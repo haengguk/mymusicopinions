@@ -1,19 +1,35 @@
+import { lazy, Suspense } from 'react'
 import { Navigate, Routes, Route, useLocation } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { useAuth } from './context/authState'
 import Navbar from './components/layout/Navbar'
-import LandingPage from './pages/LandingPage'
-import BoardPage from './pages/BoardPage'
-import PostWritePage from './pages/PostWritePage'
-import PostDetailPage from './pages/PostDetailPage'
-import LoginPage from './pages/LoginPage'
-import SignupPage from './pages/SignupPage'
-import Dashboard from './pages/Dashboard'
+import RouteFocus from './components/layout/RouteFocus'
+import Skeleton, { SkeletonTheme } from 'react-loading-skeleton'
+import 'react-loading-skeleton/dist/skeleton.css'
 
-import ProfilePage from './pages/ProfilePage'
-import UserProfilePage from './pages/UserProfilePage'
-import ArtistPage from './pages/ArtistPage'
-import OnboardingPage from './pages/OnboardingPage'
+const LandingPage = lazy(() => import('./pages/LandingPage'))
+const BoardPage = lazy(() => import('./pages/BoardPage'))
+const PostWritePage = lazy(() => import('./pages/PostWritePage'))
+const PostDetailPage = lazy(() => import('./pages/PostDetailPage'))
+const LoginPage = lazy(() => import('./pages/LoginPage'))
+const SignupPage = lazy(() => import('./pages/SignupPage'))
+const Dashboard = lazy(() => import('./pages/Dashboard'))
+const ProfilePage = lazy(() => import('./pages/ProfilePage'))
+const UserProfilePage = lazy(() => import('./pages/UserProfilePage'))
+const ArtistPage = lazy(() => import('./pages/ArtistPage'))
+const OnboardingPage = lazy(() => import('./pages/OnboardingPage'))
+const SongsPage = lazy(() => import('./pages/SongsPage'))
+const SongDetailPage = lazy(() => import('./pages/SongDetailPage'))
+
+// 화면 조각을 받는 동안 보여 주는 자리표시자
+function RouteFallback() {
+  return (
+    <div className="mx-auto max-w-[1200px] px-4 pt-8 md:px-6" aria-busy="true">
+      <Skeleton height={32} width={240} />
+      <Skeleton height={200} borderRadius={8} className="mt-6" />
+    </div>
+  )
+}
 
 // 로그인 상태에 따라 첫 화면을 나눈다.
 const HomeRoute = () => {
@@ -35,11 +51,6 @@ const ProtectedRoute = ({ children }) => {
   return children
 }
 
-import SongsPage from './pages/SongsPage'
-import SongDetailPage from './pages/SongDetailPage'
-
-import { SkeletonTheme } from 'react-loading-skeleton'
-import 'react-loading-skeleton/dist/skeleton.css'
 
 function App() {
   return (
@@ -48,7 +59,9 @@ function App() {
         <div className="min-h-screen bg-mb-bg text-mb-text antialiased">
           <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[60] focus:rounded-lg focus:bg-mb-surface focus:px-3 focus:py-2">본문으로 건너뛰기</a>
           <Navbar />
+          <RouteFocus />
           <main id="main">
+          <Suspense fallback={<RouteFallback />}>
           <Routes>
             <Route path="/" element={<HomeRoute />} />
             <Route path="/login" element={<LoginPage />} />
@@ -86,6 +99,7 @@ function App() {
             <Route path="/users/:userId" element={<UserProfilePage />} />
             <Route path="/artists/:artistName" element={<ArtistPage />} />
           </Routes>
+          </Suspense>
           </main>
         </div>
       </SkeletonTheme>
