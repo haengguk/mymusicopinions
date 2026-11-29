@@ -24,6 +24,7 @@ public final class ItunesLookupStub {
             result.setCollectionName("Test Album");
             result.setPrimaryGenreName("Pop");
             result.setReleaseDate("2020-05-01T07:00:00Z");
+            result.setTrackTimeMillis(215_000L);
             return Optional.of(result);
         });
     }

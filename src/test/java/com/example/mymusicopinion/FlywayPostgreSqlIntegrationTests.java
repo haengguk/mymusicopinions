@@ -40,12 +40,22 @@ class FlywayPostgreSqlIntegrationTests {
         Integer success = jdbcTemplate.queryForObject("""
                 SELECT COUNT(*)
                 FROM flyway_schema_history
-                WHERE version IN ('1', '2', '3', '4', '5', '6') AND success = TRUE
+                WHERE version IN ('1', '2', '3', '4', '5', '6', '7') AND success = TRUE
                 """, Integer.class);
 
-        assertThat(success).isEqualTo(6);
+        assertThat(success).isEqualTo(7);
         assertThat(flyway.info().current()).isNotNull();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("6");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("7");
+    }
+
+    @Test
+    void 곡_재생_시간_열은_NULL을_허용하는_정수이다() {
+        String nullable = jdbcTemplate.queryForObject("""
+                SELECT is_nullable FROM information_schema.columns
+                WHERE table_name = 'songs' AND column_name = 'duration_ms' AND data_type = 'integer'
+                """, String.class);
+
+        assertThat(nullable).isEqualTo("YES");
     }
 
     @Test

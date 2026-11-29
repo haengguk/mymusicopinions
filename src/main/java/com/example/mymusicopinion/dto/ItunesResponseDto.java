@@ -30,6 +30,7 @@ public class ItunesResponseDto {
         private String previewUrl; // 30초 미리듣기 주소
         private String releaseDate;
         private String primaryGenreName;
+        private Long trackTimeMillis;
 
         // 내부 DB에서 채우는 통계
         private int reviewCount;
@@ -51,7 +52,16 @@ public class ItunesResponseDto {
             song.setImageUrl(artworkUrl100);
             song.setGenre(primaryGenreName != null ? primaryGenreName : "Pop");
             song.setReleaseYear(parseReleaseYear());
+            song.setDurationMs(toDurationMs());
             return song;
+        }
+
+        // 0이나 int 범위를 넘는 값은 잘못된 응답으로 보고 저장하지 않는다.
+        private Integer toDurationMs() {
+            if (trackTimeMillis == null || trackTimeMillis <= 0 || trackTimeMillis > Integer.MAX_VALUE) {
+                return null;
+            }
+            return trackTimeMillis.intValue();
         }
 
         private int parseReleaseYear() {

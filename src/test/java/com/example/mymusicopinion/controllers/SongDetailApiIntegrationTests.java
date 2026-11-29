@@ -1,6 +1,7 @@
 package com.example.mymusicopinion.controllers;
 
 import com.example.mymusicopinion.config.JwtUtil;
+import com.example.mymusicopinion.dto.ItunesResponseDto.ItunesResultDto;
 import com.example.mymusicopinion.models.User;
 import com.example.mymusicopinion.repositories.UserRepository;
 import com.example.mymusicopinion.services.MusicSearchService;
@@ -141,6 +142,36 @@ class SongDetailApiIntegrationTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(songId))
                 .andExpect(jsonPath("$.reviewCount").value(1));
+    }
+
+    @Test
+    void 곡이_처음_저장될_때_재생_시간도_함께_저장된다() throws Exception {
+        long trackId = SEQUENCE.incrementAndGet();
+
+        mockMvc.perform(get("/api/songs/itunes/" + trackId))
+                .andExpect(jsonPath("$.durationMs").value(215000));
+
+        long songId = songIdOf(firstToken, createReview(firstToken, trackId, 4));
+        clearInvocations(musicSearchService);
+        mockMvc.perform(get("/api/songs/" + songId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.durationMs").value(215000));
+    }
+
+    @Test
+    void 재생_시간을_모르는_곡은_durationMs가_null이다() throws Exception {
+        long trackId = SEQUENCE.incrementAndGet();
+        when(musicSearchService.lookupTrack(trackId)).thenAnswer(invocation -> {
+            ItunesResultDto result = new ItunesResultDto();
+            result.setTrackId(trackId);
+            result.setTrackName("No Duration");
+            result.setArtistName("Test Artist");
+            return Optional.of(result);
+        });
+
+        long songId = songIdOf(firstToken, createReview(firstToken, trackId, 4));
+        mockMvc.perform(get("/api/songs/" + songId))
+                .andExpect(jsonPath("$.durationMs").value(nullValue()));
     }
 
     @Test

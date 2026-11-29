@@ -24,6 +24,8 @@ public class Song {
     private String imageUrl;
     private String genre;
     private int releaseYear;
+    // 재생 시간을 모르는 곡(기존 저장 곡 포함)은 null
+    private Integer durationMs;
     @Column(nullable = false)
     @Setter(AccessLevel.NONE)
     private int likeCount = 0;

@@ -17,6 +17,7 @@ public class SongResponseDto {
     private String imageUrl;
     private String genre;
     private int releaseYear;
+    private Integer durationMs;
     private int likeCount;
     private double averageRating;
     private int reviewCount;
@@ -31,6 +32,7 @@ public class SongResponseDto {
         dto.setImageUrl(song.getImageUrl());
         dto.setGenre(song.getGenre());
         dto.setReleaseYear(song.getReleaseYear());
+        dto.setDurationMs(song.getDurationMs());
         dto.setLikeCount(song.getLikeCount());
         dto.setAverageRating(song.getAverageRating());
         dto.setReviewCount(song.getReviewCount());
