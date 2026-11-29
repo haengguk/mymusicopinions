@@ -45,7 +45,7 @@ public class ItunesClient {
                             .path("/search")
                             .queryParam("term", term)
                             .queryParam("media", "music")
-                            .queryParam("country", "KR")
+                            .queryParam("entity", "song")
                             .queryParam("limit", SEARCH_LIMIT);
 
                     if ("song".equalsIgnoreCase(type)) {
@@ -78,13 +78,24 @@ public class ItunesClient {
     }
 
     // 곡 생성 때 한 번만 호출되므로 캐시하지 않는다.
+    // KR 스토어는 곡 검색이 뮤직비디오만 돌려주므로 기본 스토어를 먼저 보고, 이전에 저장된 KR 항목은 KR로 보완 조회
     public Optional<ItunesResultDto> lookup(Long trackId) {
+        Optional<ItunesResultDto> track = lookupInStore(trackId, null);
+        if (track.isPresent()) {
+            return track;
+        }
+        return lookupInStore(trackId, "KR");
+    }
+
+    private Optional<ItunesResultDto> lookupInStore(Long trackId, String country) {
         ItunesResponseDto response = call(() -> restClient.get()
-                .uri(uriBuilder -> uriBuilder
-                        .path("/lookup")
-                        .queryParam("id", trackId)
-                        .queryParam("country", "KR")
-                        .build())
+                .uri(uriBuilder -> {
+                    uriBuilder.path("/lookup").queryParam("id", trackId);
+                    if (country != null) {
+                        uriBuilder.queryParam("country", country);
+                    }
+                    return uriBuilder.build();
+                })
                 .retrieve()
                 .body(ItunesResponseDto.class));
 

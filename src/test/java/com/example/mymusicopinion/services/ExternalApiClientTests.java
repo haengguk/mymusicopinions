@@ -27,6 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.client.ExpectedCount.once;
+import static org.springframework.test.web.client.ExpectedCount.times;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.queryParam;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
@@ -103,6 +104,18 @@ class ExternalApiClientTests {
     }
 
     @Test
+    void iTunes_검색은_뮤직비디오가_아닌_곡만_요청한다() {
+        itunesServer.expect(once(), requestTo(containsString("/search")))
+                .andExpect(queryParam("entity", "song"))
+                .andExpect(request -> assertThat(request.getURI().getQuery()).doesNotContain("country"))
+                .andRespond(withSuccess(ITUNES_RESULT, MediaType.APPLICATION_JSON));
+
+        itunesClient.search("artist", "song");
+
+        itunesServer.verify();
+    }
+
+    @Test
     void iTunes_검색은_최대_50건만_요청한다() {
         itunesServer.expect(once(), requestTo(containsString("/search")))
                 .andExpect(queryParam("limit", "50"))
@@ -162,13 +175,37 @@ class ExternalApiClientTests {
     }
 
     @Test
-    void 조회_결과에_같은_ID의_곡이_없으면_비어_있다() {
-        itunesServer.expect(once(), method(HttpMethod.GET))
+    void 조회_결과에_같은_ID의_곡이_없으면_기본_스토어와_KR_스토어를_모두_확인하고_비어_있다() {
+        itunesServer.expect(times(2), method(HttpMethod.GET))
                 .andRespond(withSuccess(ITUNES_RESULT, MediaType.APPLICATION_JSON));
 
         Optional<ItunesResultDto> result = itunesClient.lookup(999L);
 
         assertThat(result).isEmpty();
+        itunesServer.verify();
+    }
+
+    @Test
+    void 곡_조회는_기본_스토어에서_찾으면_KR_스토어를_부르지_않는다() {
+        itunesServer.expect(once(), requestTo(containsString("/lookup")))
+                .andExpect(queryParam("id", "11"))
+                .andExpect(request -> assertThat(request.getURI().getQuery()).doesNotContain("country"))
+                .andRespond(withSuccess(ITUNES_RESULT, MediaType.APPLICATION_JSON));
+
+        assertThat(itunesClient.lookup(11L)).isPresent();
+        itunesServer.verify();
+    }
+
+    @Test
+    void 곡_조회는_기본_스토어에_없으면_KR_스토어로_보완_조회한다() {
+        itunesServer.expect(once(), requestTo(containsString("/lookup")))
+                .andRespond(withSuccess("{\"resultCount\":0,\"results\":[]}", MediaType.APPLICATION_JSON));
+        itunesServer.expect(once(), requestTo(containsString("/lookup")))
+                .andExpect(queryParam("country", "KR"))
+                .andRespond(withSuccess(ITUNES_RESULT, MediaType.APPLICATION_JSON));
+
+        assertThat(itunesClient.lookup(11L)).isPresent();
+        itunesServer.verify();
     }
 
     @Test
