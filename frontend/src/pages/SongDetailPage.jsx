@@ -697,7 +697,7 @@ export default function SongDetailPage() {
                                 ) : summaryFailed ? (
                                     <ErrorNotice>평점 분포를 불러오지 못했습니다.</ErrorNotice>
                                 ) : (
-                                    <Skeleton height={96} />
+                                    <Skeleton height={124} />
                                 )}
                                 <InfoGrid
                                     className="mt-4"

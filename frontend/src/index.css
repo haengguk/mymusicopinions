@@ -172,10 +172,37 @@ h1[tabindex='-1']:focus-visible {
 }
 .mb-fade-in { animation: mb-step-fade var(--mb-spring-fade-time) var(--mb-ease-enter) both; }
 
-/* 탭 밑줄 이동 */
-.mb-tab-indicator {
-  transition: transform var(--mb-dur-3) var(--mb-ease-standard), width var(--mb-dur-3) var(--mb-ease-standard);
+/* 탭 표시자: 진행 방향 모서리는 lead, 반대 모서리는 trail로 늘어났다 줄어든다 */
+.mb-tab-indicator[data-dir='next'] {
+  transition: left var(--mb-spring-trail-time) var(--mb-spring-trail), right var(--mb-spring-lead-time) var(--mb-spring-lead);
 }
+.mb-tab-indicator[data-dir='prev'] {
+  transition: left var(--mb-spring-lead-time) var(--mb-spring-lead), right var(--mb-spring-trail-time) var(--mb-spring-trail);
+}
+
+/* 세그먼트 강조: 흰 면 하나가 활성 칸으로 내려앉는다 */
+.mb-seg-indicator[data-dir='on'] {
+  transition: transform var(--mb-spring-settle-time) var(--mb-spring-settle), width var(--mb-spring-settle-time) var(--mb-spring-settle), height var(--mb-spring-settle-time) var(--mb-spring-settle);
+}
+
+/* 히스토그램 툴팁: 막대 사이를 옮겨 다니며 늘어났다 줄어든다. 뒤 모서리는 넘침 없는 감속 곡선으로 따라와 알약이 글자 폭 아래로 오그라들지 않는다 */
+.mb-tip { transition: opacity var(--mb-dur-2) var(--mb-ease-standard); }
+.mb-tip[data-dir='next'] {
+  transition: opacity var(--mb-dur-2) var(--mb-ease-standard), left var(--mb-dur-5) var(--mb-ease-expressive), right var(--mb-spring-lead-time) var(--mb-spring-lead), bottom var(--mb-spring-settle-time) var(--mb-spring-settle);
+}
+.mb-tip[data-dir='prev'] {
+  transition: opacity var(--mb-dur-2) var(--mb-ease-standard), left var(--mb-spring-lead-time) var(--mb-spring-lead), right var(--mb-dur-5) var(--mb-ease-expressive), bottom var(--mb-spring-settle-time) var(--mb-spring-settle);
+}
+@keyframes mb-tip-in {
+  from { transform: translateX(calc(var(--dir, 1) * -60%)); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes mb-tip-out {
+  from { transform: none; opacity: 1; }
+  to { transform: translateX(calc(var(--dir, 1) * 60%)); opacity: 0; }
+}
+.mb-tip-in { animation: mb-tip-in var(--mb-spring-fade-time) var(--mb-spring-fade) both; }
+.mb-tip-out { animation: mb-tip-out var(--mb-spring-fade-time) var(--mb-spring-fade) both; }
 
 /* 리뷰 대화상자: 열 때 soft 스프링, 닫을 때는 짧은 exit 곡선. 불투명도는 넘치지 않게 따로 전환한다 */
 dialog.mb-dialog {
@@ -238,11 +265,12 @@ dialog.mb-dialog[open].mb-dialog-closing::backdrop {
 @media (prefers-reduced-motion: reduce) {
   .mb-bar, .mb-pop, .mb-star-pop, .mb-heart-on, .mb-heart-off, .mb-burst > i { animation: none; }
   .mb-burst { display: none; }
-  .mb-drum-in { animation: mb-step-fade var(--mb-dur-2) linear both; }
-  .mb-drum-out { animation: mb-step-fade-out var(--mb-dur-2) linear both; }
+  .mb-drum-in, .mb-tip-in { animation: mb-step-fade var(--mb-dur-2) linear both; }
+  .mb-drum-out, .mb-tip-out { animation: mb-step-fade-out var(--mb-dur-2) linear both; }
   .mb-drum-grow { animation: none; }
   .mb-press:active:not(:disabled) { transform: none; }
-  .mb-tab-indicator { transition: none; }
+  .mb-tab-indicator[data-dir], .mb-seg-indicator[data-dir] { transition: none; }
+  .mb-tip, .mb-tip[data-dir] { transition: opacity var(--mb-dur-2) linear; }
   .mb-step-in-next, .mb-step-in-prev { animation-name: mb-step-fade; }
   .mb-progress-fill { transition: none; }
   dialog.mb-dialog, dialog.mb-dialog[open], dialog.mb-dialog[open].mb-dialog-closing { transform: none; }

@@ -1,24 +1,107 @@
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Star } from 'lucide-react'
+
+const TIP_PADDING = 16
+const TIP_GAP = 4
+
+const tipText = (index, count) => `${index + 1}점 · ${count}명`
 
 // distribution: { 1: n, ... 5: n } 또는 길이 5 배열(1점부터)
 export default function RatingHistogram({ distribution, className = '' }) {
     const counts = [1, 2, 3, 4, 5].map((n) => Number(Array.isArray(distribution) ? distribution[n - 1] : distribution?.[n]) || 0)
     const total = counts.reduce((a, b) => a + b, 0)
     const max = Math.max(...counts, 1)
+    const interactive = total > 0
     const summary = total === 0
         ? '아직 평가가 없습니다'
         : `평점 분포: ${counts.map((c, i) => `${i + 1}점 ${c}명`).join(', ')}`
 
+    // 툴팁 하나가 막대 사이를 옮겨 다닌다. previous는 이어서 옮겨 온 경우에만 값이 있다.
+    const [tip, setTip] = useState({ index: 0, previous: null, tick: 0, visible: false })
+    const wrapRef = useRef(null)
+    const tipRef = useRef(null)
+    const measureRef = useRef(null)
+    const columnRefs = useRef([])
+
+    const show = (index) => setTip((current) => (
+        current.visible && current.index === index
+            ? current
+            : { index, previous: current.visible ? current.index : null, tick: current.tick + 1, visible: true }
+    ))
+    const hide = () => setTip((current) => (current.visible ? { ...current, visible: false } : current))
+
+    useLayoutEffect(() => {
+        const tipEl = tipRef.current
+        const wrap = wrapRef.current
+        const column = columnRefs.current[tip.index]
+        const measureEl = measureRef.current
+        if (!tip.visible || !tipEl || !wrap || !column || !measureEl) return
+
+        const width = measureEl.offsetWidth + TIP_PADDING
+        const available = wrap.clientWidth
+        const center = column.offsetLeft + column.offsetWidth / 2
+        const left = Math.min(Math.max(center - width / 2, 0), Math.max(available - width, 0))
+        if (tip.previous === null) delete tipEl.dataset.dir
+        else tipEl.dataset.dir = tip.index > tip.previous ? 'next' : 'prev'
+        tipEl.style.left = `${left}px`
+        tipEl.style.right = `${available - left - width}px`
+        tipEl.style.bottom = `${column.firstElementChild.offsetHeight + TIP_GAP}px`
+    }, [tip, summary])
+
+    const dir = tip.previous !== null && tip.index < tip.previous ? -1 : 1
+
     return (
         <div className={className}>
-            <div className="flex h-24 items-end gap-2" role="img" aria-label={summary}>
-                {counts.map((count, i) => (
-                    <div
-                        key={i}
-                        className={`mb-bar flex-1 rounded-t ${total === 0 ? 'bg-mb-border' : 'bg-mb-star'}`}
-                        style={{ height: total === 0 ? '12%' : `${Math.max((count / max) * 100, count > 0 ? 6 : 2)}%` }}
-                    />
-                ))}
+            <div
+                ref={wrapRef}
+                className="relative pt-7"
+                onPointerLeave={(event) => { if (event.pointerType !== 'touch') hide() }}
+                onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) hide() }}
+            >
+                <div className="flex h-24 items-end gap-2" role="group" aria-label={summary}>
+                    {counts.map((count, i) => (
+                        <div
+                            key={i}
+                            ref={(node) => { columnRefs.current[i] = node }}
+                            role={interactive ? 'img' : undefined}
+                            tabIndex={interactive ? 0 : undefined}
+                            aria-label={interactive ? `${i + 1}점 ${count}명` : undefined}
+                            onPointerEnter={interactive ? (event) => { if (event.pointerType !== 'touch') show(i) } : undefined}
+                            onFocus={interactive ? () => show(i) : undefined}
+                            className="flex h-full flex-1 items-end rounded-t"
+                        >
+                            <div
+                                className={`mb-bar w-full rounded-t ${total === 0 ? 'bg-mb-border' : 'bg-mb-star'}`}
+                                style={{ height: total === 0 ? '12%' : `${Math.max((count / max) * 100, count > 0 ? 6 : 2)}%` }}
+                            />
+                        </div>
+                    ))}
+                </div>
+                {interactive && (
+                    <>
+                        <span ref={measureRef} aria-hidden="true" className="invisible absolute left-0 top-0 whitespace-nowrap text-[13px]">
+                            {tipText(tip.index, counts[tip.index])}
+                        </span>
+                        <div
+                            ref={tipRef}
+                            aria-hidden="true"
+                            className={`mb-tip pointer-events-none absolute z-10 h-6 overflow-hidden whitespace-nowrap rounded-md bg-mb-text text-[13px] leading-6 text-white ${tip.visible ? 'opacity-100' : 'opacity-0'}`}
+                        >
+                            {tip.previous !== null && (
+                                <span key={`out-${tip.tick}`} className="mb-tip-out absolute inset-x-0 top-0 text-center" style={{ '--dir': dir }}>
+                                    {tipText(tip.previous, counts[tip.previous])}
+                                </span>
+                            )}
+                            <span
+                                key={`in-${tip.tick}`}
+                                className={`absolute inset-x-0 top-0 text-center ${tip.previous !== null ? 'mb-tip-in' : ''}`}
+                                style={{ '--dir': dir }}
+                            >
+                                {tipText(tip.index, counts[tip.index])}
+                            </span>
+                        </div>
+                    </>
+                )}
             </div>
             <div className="mt-1 flex justify-between text-sm text-mb-text-2" aria-hidden="true">
                 <span className="inline-flex items-center gap-0.5">1<Star className="h-3 w-3 fill-current" /></span>

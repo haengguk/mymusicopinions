@@ -1,39 +1,79 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { tabId } from './tabIds'
+
+function measure(tab, list, underline) {
+    if (underline) {
+        return { left: tab.offsetLeft, right: list.clientWidth - tab.offsetLeft - tab.offsetWidth }
+    }
+    return { x: tab.offsetLeft, y: tab.offsetTop, width: tab.offsetWidth, height: tab.offsetHeight }
+}
 
 // variant "underline": 상세 화면 탭, "segment": 정렬·카테고리 같은 묶음 선택
 export default function Tabs({ items, value, onChange, variant = 'underline', label, idBase, className = '' }) {
     const refs = useRef([])
     const listRef = useRef(null)
     const indicatorRef = useRef(null)
-    const measuredRef = useRef(false)
+    const placeRef = useRef(null)
+    const previousIndexRef = useRef(-1)
+    const placedRef = useRef('')
+    const activeIndexRef = useRef(-1)
     const underline = variant !== 'segment'
     const activeIndex = items.findIndex((item) => item.key === value)
 
-    // 활성 탭 밑줄은 하나의 요소를 transform으로 옮긴다. 첫 배치와 창 크기 변경에는 전환을 끈다.
+    // 표시자는 하나의 요소다. 첫 배치와 크기 변화에는 전환을 끄고, 탭이 바뀔 때만 진행 방향을 정해 스프링으로 옮긴다.
     useLayoutEffect(() => {
         const indicator = indicatorRef.current
         const list = listRef.current
-        if (!underline || !indicator || !list) return undefined
+        if (!indicator || !list) return
 
         const place = (animate) => {
-            const tab = refs.current[activeIndex]
+            const tab = refs.current[activeIndexRef.current]
             if (!tab) {
                 indicator.style.opacity = '0'
+                previousIndexRef.current = -1
                 return
             }
-            indicator.style.transition = animate ? '' : 'none'
+            const geometry = measure(tab, list, underline)
+            const previous = previousIndexRef.current
+            const current = activeIndexRef.current
+
+            if (animate && previous !== -1 && previous !== current) {
+                indicator.dataset.dir = underline ? (current > previous ? 'next' : 'prev') : 'on'
+            } else if (!animate || previous === -1) {
+                delete indicator.dataset.dir
+            }
+
             indicator.style.opacity = '1'
-            indicator.style.width = `${tab.offsetWidth}px`
-            indicator.style.transform = `translateX(${tab.offsetLeft}px)`
+            if (underline) {
+                indicator.style.left = `${geometry.left}px`
+                indicator.style.right = `${geometry.right}px`
+            } else {
+                indicator.style.width = `${geometry.width}px`
+                indicator.style.height = `${geometry.height}px`
+                indicator.style.transform = `translate(${geometry.x}px, ${geometry.y}px)`
+            }
+            placedRef.current = JSON.stringify(geometry)
+            previousIndexRef.current = current
         }
 
-        place(measuredRef.current)
-        measuredRef.current = true
-        const observer = new ResizeObserver(() => place(false))
-        observer.observe(list)
-        return () => observer.disconnect()
+        activeIndexRef.current = activeIndex
+        placeRef.current = place
+        place(true)
     }, [activeIndex, underline, items])
+
+    // 글꼴 로딩이나 창 크기로 탭 치수가 바뀌면 전환 없이 다시 맞춘다. 배치가 그대로면 진행 중인 전환을 끊지 않는다.
+    useEffect(() => {
+        const list = listRef.current
+        if (!list) return undefined
+        const observer = new ResizeObserver(() => {
+            const tab = refs.current[activeIndexRef.current]
+            if (!tab) return
+            if (JSON.stringify(measure(tab, list, underline)) !== placedRef.current) placeRef.current?.(false)
+        })
+        observer.observe(list)
+        refs.current.forEach((tab) => tab && observer.observe(tab))
+        return () => observer.disconnect()
+    }, [underline, items])
 
     const handleKeyDown = (event, index) => {
         if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return
@@ -47,15 +87,22 @@ export default function Tabs({ items, value, onChange, variant = 'underline', la
     }
 
     const wrapper = variant === 'segment'
-        ? 'inline-flex gap-1 rounded-lg bg-mb-surface-2 p-1'
+        ? 'relative inline-flex gap-1 rounded-lg bg-mb-surface-2 p-1'
         : 'relative flex overflow-x-auto border-b border-mb-border'
 
     return (
         <div ref={listRef} role="tablist" aria-label={label} className={`${wrapper} ${className}`}>
+            {variant === 'segment' && (
+                <span
+                    ref={indicatorRef}
+                    aria-hidden="true"
+                    className="mb-seg-indicator pointer-events-none absolute left-0 top-0 rounded-md bg-mb-surface opacity-0"
+                />
+            )}
             {items.map((item, index) => {
                 const active = item.key === value
                 const style = variant === 'segment'
-                    ? `relative rounded-md px-4 py-1.5 text-sm font-semibold before:absolute before:-inset-y-1.5 before:inset-x-0 before:content-[''] ${active ? 'bg-mb-surface text-mb-text' : 'text-mb-text-2 hover:text-mb-text'}`
+                    ? `relative rounded-md px-4 py-1.5 text-sm font-semibold before:absolute before:-inset-y-1.5 before:inset-x-0 before:content-[''] ${active ? 'text-mb-text' : 'text-mb-text-2 hover:text-mb-text'}`
                     : `shrink-0 px-4 py-3 text-[15px] font-semibold ${active ? 'text-mb-accent-text' : 'text-mb-text-2 hover:text-mb-text'}`
                 return (
                     <button
@@ -79,7 +126,7 @@ export default function Tabs({ items, value, onChange, variant = 'underline', la
                 <span
                     ref={indicatorRef}
                     aria-hidden="true"
-                    className="mb-tab-indicator pointer-events-none absolute bottom-0 left-0 h-[3px] bg-mb-accent opacity-0"
+                    className="mb-tab-indicator pointer-events-none absolute bottom-0 h-[3px] bg-mb-accent opacity-0"
                 />
             )}
         </div>
