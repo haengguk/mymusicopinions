@@ -66,6 +66,11 @@
   outline-offset: 2px;
 }
 
+/* 라우트 이동 때 프로그램으로 옮긴 제목 포커스에는 고리를 그리지 않는다. */
+h1[tabindex='-1']:focus-visible {
+  outline: none;
+}
+
 @keyframes mb-grow {
   from { transform: scaleY(0); }
   to { transform: scaleY(1); }

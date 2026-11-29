@@ -4,10 +4,13 @@ import api from '../api/axios'
 import AuthCard from '../components/auth/AuthCard'
 import { Button, ErrorNotice } from '../components/ui'
 import { useAuth } from '../context/authState'
+import { logError } from '../utils/logError'
+import useDocumentTitle from '../hooks/useDocumentTitle'
 
 const FIELD = 'mt-2 h-11 w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 text-[15px] text-mb-text placeholder:text-mb-text-2'
 
 export default function LoginPage() {
+    useDocumentTitle('로그인')
     const [formData, setFormData] = useState({ username: '', password: '' })
     const [error, setError] = useState('')
     const [loading, setLoading] = useState(false)
@@ -45,7 +48,7 @@ export default function LoginPage() {
                 setError('로그인하지 못했습니다. 잠시 후 다시 시도해 주세요.')
             }
         } catch (err) {
-            console.error(err)
+            logError(err)
             const status = err.response?.status
             setError(
                 status === 400 || status === 401 || status === 403

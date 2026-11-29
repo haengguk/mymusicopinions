@@ -2,8 +2,11 @@ import { useState, useEffect } from 'react'
 import { useParams } from 'react-router-dom'
 import api from '../api/axios'
 import { Avatar, Card, CoverCard, EmptyState, ErrorNotice, Skeleton, TrackRow } from '../components/ui'
+import { logError } from '../utils/logError'
+import useDocumentTitle from '../hooks/useDocumentTitle'
 
 function ArtistContent({ artistName }) {
+    useDocumentTitle(artistName)
 
     const [topTracks, setTopTracks] = useState([])
     const [albums, setAlbums] = useState([])
@@ -24,7 +27,7 @@ function ArtistContent({ artistName }) {
                 setAlbums(albumsRes.data)
                 setState('ready')
             } catch (error) {
-                console.error('Failed to fetch artist data', error)
+                logError('Failed to fetch artist data', error)
                 if (active) setState('error')
             }
         }
@@ -49,7 +52,7 @@ function ArtistContent({ artistName }) {
             {state === 'loading' && (
                 <div className="mt-8" aria-busy="true">
                     <Skeleton height={28} width={120} />
-                    <Skeleton height={200} borderRadius={12} className="mt-3" />
+                    <Skeleton height={200} borderRadius={8} className="mt-3" />
                 </div>
             )}
 

@@ -3,6 +3,8 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Search } from 'lucide-react'
 import api from '../api/axios'
 import { Button, CoverArt, ErrorNotice, Skeleton, Tabs } from '../components/ui'
+import { logError } from '../utils/logError'
+import useDocumentTitle from '../hooks/useDocumentTitle'
 
 const CATEGORY_ITEMS = [
     { key: 'FREE', label: '자유글' },
@@ -16,6 +18,7 @@ const FIELD = 'w-full rounded-lg border border-mb-input-border bg-mb-surface px-
 const MAX_RESULTS = 10
 
 export default function PostWritePage() {
+    useDocumentTitle('글쓰기')
     const navigate = useNavigate()
     const location = useLocation()
 
@@ -62,7 +65,7 @@ export default function PostWritePage() {
             const res = await api.get(`/api/music/search?term=${encodeURIComponent(term)}`)
             if (searchId === searchIdRef.current) setSearchResults(res.data.slice(0, MAX_RESULTS))
         } catch (err) {
-            console.error(err)
+            logError(err)
             if (searchId === searchIdRef.current) setSearchError('검색하지 못했습니다. 잠시 후 다시 시도해 주세요.')
         } finally {
             if (searchId === searchIdRef.current) setSearchLoading(false)
@@ -105,7 +108,7 @@ export default function PostWritePage() {
                 navigate('/board')
             }
         } catch (err) {
-            console.error(err)
+            logError(err)
             setSubmitError(err.response?.data?.message || '글 작성에 실패했습니다. 잠시 후 다시 시도해 주세요.')
         } finally {
             setLoading(false)
@@ -121,7 +124,7 @@ export default function PostWritePage() {
 
             <h1 className="mt-2 text-[28px] font-bold text-mb-text">글쓰기</h1>
 
-            <form onSubmit={handleSubmit} className="mt-4 rounded-xl bg-mb-surface p-5">
+            <form onSubmit={handleSubmit} className="mt-4 rounded-lg bg-mb-surface p-5">
                 <Tabs variant="segment" label="게시글 분류" value={category} onChange={handleCategory} items={CATEGORY_ITEMS} />
 
                 {isRecommend && (

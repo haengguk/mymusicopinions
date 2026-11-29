@@ -4,6 +4,8 @@ import api from '../api/axios'
 import PostRows from '../components/profile/PostRows'
 import ProfileSettings from '../components/profile/ProfileSettings'
 import { Avatar, Button, CoverCard, EmptyState, ErrorNotice, ReviewCard, Skeleton, StatTriplet, Tabs, tabPanelProps } from '../components/ui'
+import { logError } from '../utils/logError'
+import useDocumentTitle from '../hooks/useDocumentTitle'
 
 const TAB_ITEMS = [
     { key: 'reviews', label: '리뷰' },
@@ -47,6 +49,7 @@ function SongGrid({ items, emptyTitle, emptyDescription, actionLabel, removingId
 }
 
 export default function ProfilePage() {
+    useDocumentTitle('내 프로필')
     const [userInfo, setUserInfo] = useState({ username: '', bio: '' })
     const [loading, setLoading] = useState(true)
     const [infoError, setInfoError] = useState(false)
@@ -66,7 +69,7 @@ export default function ProfilePage() {
             const response = await api.get('/api/users/me')
             setUserInfo({ username: response.data.username, bio: response.data.bio || '' })
         } catch (error) {
-            console.error('내 정보를 불러오지 못했습니다.', error)
+            logError('내 정보를 불러오지 못했습니다.', error)
             setInfoError(true)
         } finally {
             setLoading(false)
@@ -88,7 +91,7 @@ export default function ProfilePage() {
             setMyFavorites(favoritesResponse.data)
             setLikedSongs(likedResponse.data)
         } catch (error) {
-            console.error('내 활동을 불러오지 못했습니다.', error)
+            logError('내 활동을 불러오지 못했습니다.', error)
             setActivityError('활동 내역을 불러오지 못했습니다.')
         } finally {
             setActivityLoading(false)
@@ -114,7 +117,7 @@ export default function ProfilePage() {
             // 누른 버튼이 사라지므로 목록 영역으로 포커스를 옮긴다.
             panelRef.current?.focus()
         } catch (error) {
-            console.error('곡 활동을 변경하지 못했습니다.', error)
+            logError('곡 활동을 변경하지 못했습니다.', error)
             setActivityError('곡 상태를 변경하지 못했습니다. 잠시 후 다시 시도해 주세요.')
         } finally {
             setRemovingSong({ type: '', id: null })
@@ -124,8 +127,8 @@ export default function ProfilePage() {
     if (loading) {
         return (
             <div className="mx-auto max-w-[960px] px-4 pb-16 pt-8 md:px-6" aria-busy="true">
-                <Skeleton height={120} borderRadius={12} />
-                <Skeleton height={300} borderRadius={12} className="mt-6" />
+                <Skeleton height={120} borderRadius={8} />
+                <Skeleton height={300} borderRadius={8} className="mt-6" />
             </div>
         )
     }
@@ -173,7 +176,7 @@ export default function ProfilePage() {
                 <Link to="/welcome/5" className="inline-flex h-11 items-center font-semibold text-mb-accent-text hover:underline">MMO 둘러보기 다시 보기</Link>
             </p>
 
-            <StatTriplet items={stats} className="mt-6 rounded-xl bg-mb-surface py-4" />
+            <StatTriplet items={stats} className="mt-6 rounded-lg bg-mb-surface py-4" />
 
             <Tabs className="mt-6" label="내 활동" idBase="my-activity" value={activeTab} onChange={setActiveTab} items={TAB_ITEMS} />
 
@@ -187,7 +190,7 @@ export default function ProfilePage() {
 
                 {activeTab !== 'settings' && activityLoading && (
                     <div className="space-y-3" aria-busy="true">
-                        <Skeleton height={140} borderRadius={12} count={2} />
+                        <Skeleton height={140} borderRadius={8} count={2} />
                     </div>
                 )}
 

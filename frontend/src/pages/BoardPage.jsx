@@ -6,6 +6,8 @@ import { Button, CoverArt, EmptyState, ErrorNotice, Skeleton, Tabs, tabPanelProp
 import { useAuth } from '../context/authState'
 import { useScrollRestoration } from '../hooks/useScrollRestoration'
 import { formatDate } from '../utils/formatDate'
+import { logError } from '../utils/logError'
+import useDocumentTitle from '../hooks/useDocumentTitle'
 
 const TAB_ITEMS = [
     { key: 'FREE', label: '자유글' },
@@ -23,11 +25,11 @@ function PostRow({ post }) {
     return (
         <Link
             to={`/board/${post.id}`}
-            className="flex gap-4 rounded-xl bg-mb-surface p-4 hover:bg-mb-surface-2"
+            className="flex gap-4 rounded-lg bg-mb-surface p-4 hover:bg-mb-surface-2"
         >
             {hasSong && <CoverArt src={post.songImageUrl} alt="" size={64} />}
             <div className="min-w-0 flex-1">
-                <p className="truncate text-base font-semibold text-mb-text">{post.title}</p>
+                <p className="truncate text-base font-semibold leading-snug text-mb-text">{post.title}</p>
                 {post.content && <p className="mt-0.5 truncate text-sm text-mb-text-2">{post.content}</p>}
                 <p className="mt-2 flex flex-wrap gap-x-3 text-sm text-mb-text-2">
                     {hasSong && (
@@ -38,8 +40,8 @@ function PostRow({ post }) {
                     )}
                     <span>{post.username || '익명'}</span>
                     <span>{formatDate(post.createdAt)}</span>
-                    <span>댓글 {post.commentCount || 0}</span>
-                    <span>좋아요 {post.likeCount || 0}</span>
+                    <span>댓글 <b className="font-semibold">{post.commentCount || 0}</b></span>
+                    <span>좋아요 <b className="font-semibold">{post.likeCount || 0}</b></span>
                 </p>
             </div>
         </Link>
@@ -47,6 +49,7 @@ function PostRow({ post }) {
 }
 
 export default function BoardPage() {
+    useDocumentTitle('커뮤니티')
     const [activeTab, setActiveTab] = useState(readSavedTab)
     const [posts, setPosts] = useState([])
     const [hasMore, setHasMore] = useState(true)
@@ -84,7 +87,7 @@ export default function BoardPage() {
         } catch (fetchError) {
             if (requestId !== requestIdRef.current) return
 
-            console.error('Failed to fetch posts', fetchError)
+            logError('Failed to fetch posts', fetchError)
             hasMoreRef.current = false
             setHasMore(false)
             setError(true)
@@ -165,7 +168,7 @@ export default function BoardPage() {
 
                 {loading && posts.length === 0 && (
                     <div className="space-y-3" aria-busy="true">
-                        {Array.from({ length: 4 }, (_, index) => <Skeleton key={index} height={96} borderRadius={12} />)}
+                        {Array.from({ length: 4 }, (_, index) => <Skeleton key={index} height={96} borderRadius={8} />)}
                     </div>
                 )}
 

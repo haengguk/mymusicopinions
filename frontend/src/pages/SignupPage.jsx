@@ -4,10 +4,13 @@ import api from '../api/axios'
 import AuthCard from '../components/auth/AuthCard'
 import { Button, ErrorNotice } from '../components/ui'
 import { useAuth } from '../context/authState'
+import { logError } from '../utils/logError'
+import useDocumentTitle from '../hooks/useDocumentTitle'
 
 const FIELD = 'mt-2 h-11 w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 text-[15px] text-mb-text placeholder:text-mb-text-2'
 
 export default function SignupPage() {
+    useDocumentTitle('회원가입')
     const [formData, setFormData] = useState({ username: '', password: '' })
     const [error, setError] = useState('')
     const [loading, setLoading] = useState(false)
@@ -23,7 +26,7 @@ export default function SignupPage() {
         try {
             await api.post('/api/auth/signup', formData)
         } catch (err) {
-            console.error(err)
+            logError(err)
             setError(err.response?.data?.message || '회원가입하지 못했습니다. 잠시 후 다시 시도해 주세요.')
             setLoading(false)
             return
@@ -39,7 +42,7 @@ export default function SignupPage() {
                 return
             }
         } catch (err) {
-            console.error(err)
+            logError(err)
         }
         setSuccess(true)
         setLoading(false)

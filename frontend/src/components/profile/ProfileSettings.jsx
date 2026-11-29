@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import api from '../../api/axios'
 import { useAuth } from '../../context/authState'
 import { Button, Card, ErrorNotice } from '../ui'
+import { logError } from '../../utils/logError'
 
 const FIELD = 'mt-2 h-11 w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 text-[15px] text-mb-text placeholder:text-mb-text-2'
 
@@ -50,7 +51,7 @@ export default function ProfileSettings({ bio: savedBio, onSaved }) {
             setPasswordConfirm('')
             setMessage({ type: 'success', text: '프로필을 저장했습니다.' })
         } catch (error) {
-            console.error('프로필 수정에 실패했습니다.', error)
+            logError('프로필 수정에 실패했습니다.', error)
             setMessage({ type: 'error', text: error.response?.data?.message || '프로필을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.' })
         } finally {
             setSaving(false)
@@ -77,7 +78,7 @@ export default function ProfileSettings({ bio: savedBio, onSaved }) {
             logout()
             navigate('/', { replace: true })
         } catch (error) {
-            console.error('회원 탈퇴에 실패했습니다.', error)
+            logError('회원 탈퇴에 실패했습니다.', error)
             setWithdrawError(error.response?.data?.message || '회원 탈퇴를 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.')
             setWithdrawing(false)
         }
@@ -85,7 +86,7 @@ export default function ProfileSettings({ bio: savedBio, onSaved }) {
 
     return (
         <div className="space-y-6">
-            <form onSubmit={handleUpdate} className="rounded-xl bg-mb-surface p-5">
+            <form onSubmit={handleUpdate} className="rounded-lg bg-mb-surface p-5">
                 <h2 className="text-xl font-semibold">프로필 수정</h2>
 
                 <label htmlFor="profile-bio" className="mt-4 block text-[15px] font-semibold">소개</label>

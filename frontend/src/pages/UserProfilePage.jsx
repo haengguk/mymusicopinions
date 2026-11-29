@@ -4,6 +4,8 @@ import api from '../api/axios'
 import { useAuth } from '../context/authState'
 import PostRows from '../components/profile/PostRows'
 import { Avatar, Button, EmptyState, ErrorNotice, ReviewCard, Skeleton, StatTriplet, Tabs, tabPanelProps } from '../components/ui'
+import { logError } from '../utils/logError'
+import useDocumentTitle from '../hooks/useDocumentTitle'
 
 const TAB_ITEMS = [
     { key: 'reviews', label: '리뷰' },
@@ -27,7 +29,7 @@ function usePagedList(url) {
             }))
         })
         .catch((error) => {
-            console.error('목록을 불러오지 못했습니다.', error)
+            logError('목록을 불러오지 못했습니다.', error)
             setState((prev) => ({ ...prev, loading: false, error: true }))
         })
 
@@ -52,6 +54,7 @@ export default function UserProfilePage() {
 function UserProfileView({ userId }) {
     const { user } = useAuth()
     const [profile, setProfile] = useState(null)
+    useDocumentTitle(profile?.username || '프로필')
     const [status, setStatus] = useState('loading')
     const [activeTab, setActiveTab] = useState('reviews')
     const reviews = usePagedList(`/api/users/${userId}/reviews`)
@@ -63,7 +66,7 @@ function UserProfileView({ userId }) {
             setStatus('ready')
         })
         .catch((error) => {
-            console.error('프로필을 불러오지 못했습니다.', error)
+            logError('프로필을 불러오지 못했습니다.', error)
             setStatus(error.response?.status === 404 ? 'notFound' : 'error')
         })
 
@@ -74,8 +77,8 @@ function UserProfileView({ userId }) {
     if (status === 'loading') {
         return (
             <div className="mx-auto max-w-[960px] px-4 pb-16 pt-8 md:px-6" aria-busy="true">
-                <Skeleton height={120} borderRadius={12} />
-                <Skeleton height={300} borderRadius={12} className="mt-6" />
+                <Skeleton height={120} borderRadius={8} />
+                <Skeleton height={300} borderRadius={8} className="mt-6" />
             </div>
         )
     }
@@ -117,7 +120,7 @@ function UserProfileView({ userId }) {
                 </div>
             </header>
 
-            <StatTriplet items={stats} className="mt-6 rounded-xl bg-mb-surface py-4" />
+            <StatTriplet items={stats} className="mt-6 rounded-lg bg-mb-surface py-4" />
 
             <Tabs className="mt-6" label={`${profile.username}의 활동`} idBase="user-activity" value={activeTab} onChange={setActiveTab} items={TAB_ITEMS} />
 
@@ -159,7 +162,7 @@ function UserProfileView({ userId }) {
 
                 {list.loading && (
                     <div className="space-y-3" aria-busy="true">
-                        <Skeleton height={140} borderRadius={12} count={list.items.length === 0 ? 2 : 1} />
+                        <Skeleton height={140} borderRadius={8} count={list.items.length === 0 ? 2 : 1} />
                     </div>
                 )}
 

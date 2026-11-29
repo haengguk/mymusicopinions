@@ -4,6 +4,8 @@ import { Search } from 'lucide-react'
 import api from '../api/axios'
 import GenreBrowser from '../components/song/GenreBrowser'
 import { Avatar, Button, Card, CoverCard, EmptyState, ErrorNotice, Skeleton, Tabs, tabPanelProps } from '../components/ui'
+import { logError } from '../utils/logError'
+import useDocumentTitle from '../hooks/useDocumentTitle'
 
 const TYPE_ITEMS = [
     { key: 'song', label: '곡' },
@@ -50,6 +52,7 @@ function SkeletonGrid({ count }) {
 }
 
 export default function SongsPage() {
+    useDocumentTitle('음악 찾기')
     const [searchParams, setSearchParams] = useSearchParams()
     const query = searchParams.get('q') || ''
     const typeParam = searchParams.get('type')
@@ -83,7 +86,7 @@ ${query.trim()}`
                 const response = await api.get(`/api/music/search?term=${encodeURIComponent(query)}&type=${type}`)
                 if (active) setResultState({ key: searchKey, results: response.data, error: false })
             } catch (searchError) {
-                console.error('Search failed', searchError)
+                logError('Search failed', searchError)
                 if (active) setResultState({ key: searchKey, results: [], error: true })
             }
         }
@@ -105,7 +108,7 @@ ${query.trim()}`
                 setRecent(response.data.content || response.data)
                 setRecentState('ready')
             } catch (recentError) {
-                console.error('Failed to fetch recent songs', recentError)
+                logError('Failed to fetch recent songs', recentError)
                 if (active) setRecentState('error')
             }
         }

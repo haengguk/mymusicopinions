@@ -3,6 +3,7 @@ import { Button, CoverArt } from '../components/ui'
 import RecentSongsSection from '../components/home/RecentSongsSection'
 import PopularReviewsSection from '../components/home/PopularReviewsSection'
 import { useApiList } from '../hooks/useApiList'
+import useDocumentTitle from '../hooks/useDocumentTitle'
 
 const RECENT_URL = '/api/songs?hasReviews=true&size=12&sort=id,desc'
 const REVIEWS_URL = '/api/reviews?size=3&sort=likeCount,desc'
@@ -28,6 +29,7 @@ const scatter = [
 ]
 
 export default function LandingPage() {
+    useDocumentTitle(null)
     const songs = useApiList(RECENT_URL, onlyItunes)
     const reviews = useApiList(REVIEWS_URL)
 
@@ -65,7 +67,7 @@ export default function LandingPage() {
                     <h2 id="features" className="mb-3 text-xl font-semibold">MMO에서 할 수 있는 것</h2>
                     <ul className="grid gap-4 md:grid-cols-3">
                         {features.map((feature) => (
-                            <li key={feature.title} className="flex gap-3 rounded-xl bg-mb-surface p-4">
+                            <li key={feature.title} className="flex gap-3 rounded-lg bg-mb-surface p-4">
                                 <feature.icon className="mt-0.5 h-5 w-5 shrink-0 text-mb-accent-text" aria-hidden="true" />
                                 <div>
                                     <p className="font-semibold">{feature.title}</p>

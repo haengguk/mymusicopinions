@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import api from '../../api/axios'
 import { Button, Card, ErrorNotice, Skeleton } from '../ui'
 import { formatDate } from '../../utils/formatDate'
+import { logError } from '../../utils/logError'
 
 const LIMIT = 5
 
@@ -19,7 +20,7 @@ export default function RecommendPostsCard({ songId, song }) {
                 if (active) setState({ status: 'ready', posts: response.data })
             })
             .catch((error) => {
-                console.error('추천글을 불러오지 못했습니다.', error)
+                logError('추천글을 불러오지 못했습니다.', error)
                 if (active) setState({ status: 'error', posts: [] })
             })
         return () => {

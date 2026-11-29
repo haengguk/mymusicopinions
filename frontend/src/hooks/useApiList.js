@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import api from '../api/axios'
+import { logError } from '../utils/logError'
 
 // 목록 API의 content 배열을 불러온다. state는 loading | ready | error.
 export function useApiList(url, select = (items) => items) {
@@ -18,7 +19,7 @@ export function useApiList(url, select = (items) => items) {
                 setState('ready')
             })
             .catch((error) => {
-                console.error(`Failed to fetch ${url}`, error)
+                logError(`Failed to fetch ${url}`, error)
                 if (active) setState('error')
             })
         return () => { active = false }
