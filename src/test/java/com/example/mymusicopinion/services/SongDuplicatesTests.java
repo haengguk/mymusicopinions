@@ -21,6 +21,26 @@ class SongDuplicatesTests {
     }
 
     @Test
+    void 참여_아티스트_순서와_구분자가_달라도_같은_집합이면_같은_곡이다() {
+        Song first = song(1L, "Enemy", "Imagine Dragons, JID, Arcane & League of Legends Music", 2, 4.0);
+        Song second = song(2L, "Enemy", "Imagine Dragons, JID, League of Legends Music & Arcane", 5, 3.0);
+        Song featured = song(3L, "Enemy", "Imagine Dragons feat. JID, Arcane, League of Legends Music", 1, 5.0);
+
+        assertThat(SongDuplicates.artistKey(first.getArtist())).isEqualTo(SongDuplicates.artistKey(second.getArtist()));
+        assertThat(SongDuplicates.representatives(List.of(first, second, featured))).containsExactly(second);
+    }
+
+    @Test
+    void 참여_아티스트가_하나라도_다르면_다른_곡이고_이름_속_feat는_자르지_않는다() {
+        Song duo = song(1L, "Enemy", "Imagine Dragons & JID", 1, 4.0);
+        Song solo = song(2L, "Enemy", "Imagine Dragons", 1, 4.0);
+
+        assertThat(SongDuplicates.representatives(List.of(duo, solo))).containsExactlyInAnyOrder(duo, solo);
+        assertThat(SongDuplicates.artistKey("Feathers")).isEqualTo("feathers");
+        assertThat(SongDuplicates.artistKey("!!!")).isEqualTo("");
+    }
+
+    @Test
     void 제목_전체가_괄호이면_괄호_안을_그대로_쓰고_제목이_없으면_같은_곡으로_묶지_않는다() {
         assertThat(SongDuplicates.normalize("(Untitled)")).isEqualTo("untitled");
 

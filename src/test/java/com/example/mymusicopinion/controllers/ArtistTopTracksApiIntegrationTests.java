@@ -39,6 +39,19 @@ class ArtistTopTracksApiIntegrationTests {
     }
 
     @Test
+    void 공동_아티스트의_표기_순서만_다른_같은_곡도_하나만_나온다() throws Exception {
+        String lead = "공동 가수 " + SEQUENCE.incrementAndGet();
+        Song first = saveSong(lead + ", JID, Arcane & League of Legends Music", "Enemy", 2, 4.0);
+        Song second = saveSong(lead + ", JID, League of Legends Music & Arcane", "Enemy", 5, 3.0);
+
+        mockMvc.perform(get("/api/artists/{name}/top-tracks", lead))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(second.getId()))
+                .andExpect(jsonPath("$[?(@.id == " + first.getId() + ")]").isEmpty());
+    }
+
+    @Test
     void 중복을_묶은_뒤에도_최대_10곡을_돌려준다() throws Exception {
         String artist = "많은 곡 가수 " + SEQUENCE.incrementAndGet();
         for (int index = 0; index < 12; index++) {
