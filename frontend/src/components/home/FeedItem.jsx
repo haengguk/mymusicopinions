@@ -2,8 +2,8 @@ import { Link } from 'react-router-dom'
 import { MessageSquare, ThumbsUp } from 'lucide-react'
 import { formatDate } from '../../utils/formatDate'
 import { Avatar, CoverArt, ExpandableComment, RatingStars, UserLink } from '../ui'
+import { reviewSubject } from '../../utils/reviewSubject'
 
-const songPath = (song) => `/songs/${song.itunesTrackId || song.id}`
 const largeCover = (song) => song?.imageUrl?.replace('100x100', '200x200')
 
 function Actor({ actor, verb, children }) {
@@ -34,16 +34,17 @@ function Meta({ children, createdAt }) {
 
 function ReviewItem({ item }) {
     const { actor, review } = item
+    const subject = reviewSubject(review)
     return (
         <article className="rounded-lg bg-mb-surface p-4">
             <Actor actor={actor} verb="평가했어요">
                 <RatingStars value={review.rating} size="sm" className="mt-0.5" />
             </Actor>
-            <Link to={songPath(review.song)} className="mt-3 flex items-center gap-3 rounded">
-                <CoverArt src={largeCover(review.song)} alt="" size={56} />
+            <Link to={subject.to} className="mt-3 flex items-center gap-3 rounded">
+                <CoverArt src={subject.cover?.replace('100x100', '200x200')} alt="" size={56} />
                 <span className="min-w-0">
-                    <span className="block truncate font-semibold text-mb-text">{review.song.title}</span>
-                    <span className="block truncate text-sm text-mb-text-2">{review.song.artist}</span>
+                    <span className="block truncate font-semibold text-mb-text">{subject.title}</span>
+                    <span className="block truncate text-sm text-mb-text-2">{subject.sub}</span>
                 </span>
             </Link>
             {review.comment?.trim() && <ExpandableComment text={review.comment} />}

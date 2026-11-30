@@ -5,6 +5,7 @@ import api from '../../api/axios'
 import { logError } from '../../utils/logError'
 import { RatingHistogram, Skeleton, TrackRow } from '../ui'
 import PostRow from '../board/PostRow'
+import { reviewSubject } from '../../utils/reviewSubject'
 
 function Step({ title, description, children }) {
     return (
@@ -18,29 +19,35 @@ function Step({ title, description, children }) {
 
 const FRAGMENT = 'mb-lift overflow-hidden rounded-lg bg-mb-surface'
 
-// 곡 평점 분포. 곡이 없거나 실패하면 data가 null이라 그 칸은 설명만 남는다.
-function useRatingSummary(songId) {
-    const [result, setResult] = useState({ songId: null, data: null })
+// 곡 또는 앨범의 평점 분포. 대상이 없거나 실패하면 data가 null이라 그 칸은 설명만 남는다.
+function useRatingSummary(url) {
+    const [result, setResult] = useState({ url: null, data: null })
 
     useEffect(() => {
-        if (!songId) return undefined
+        if (!url) return undefined
         let active = true
-        api.get(`/api/songs/${songId}/ratings`)
-            .then((response) => { if (active) setResult({ songId, data: response.data }) })
+        api.get(url)
+            .then((response) => { if (active) setResult({ url, data: response.data }) })
             .catch((error) => {
-                logError(`Failed to fetch ratings ${songId}`, error)
-                if (active) setResult({ songId, data: null })
+                logError(`Failed to fetch ratings ${url}`, error)
+                if (active) setResult({ url, data: null })
             })
         return () => { active = false }
-    }, [songId])
+    }, [url])
 
-    return result.songId === songId ? { data: result.data, loading: false } : { data: null, loading: Boolean(songId) }
+    return result.url === url ? { data: result.data, loading: false } : { data: null, loading: Boolean(url) }
+}
+
+const ratingsUrl = (review) => {
+    if (review?.targetType === 'ALBUM') return review.itunesCollectionId ? `/api/albums/${review.itunesCollectionId}/ratings` : null
+    return review?.songId ? `/api/songs/${review.songId}/ratings` : null
 }
 
 // song: 최근 리뷰가 달린 곡, review: 인기 리뷰 하나, post: 최근 추천글
 export default function FlowSection({ song, review, post, loading }) {
-    const ratings = useRatingSummary(review?.songId)
+    const ratings = useRatingSummary(ratingsUrl(review))
     const summary = ratings.data
+    const subject = reviewSubject(review)
 
     return (
         <section aria-labelledby="flow-title">
@@ -68,8 +75,8 @@ export default function FlowSection({ song, review, post, loading }) {
                     ) : summary && summary.reviewCount > 0 && (
                         <div className={`${FRAGMENT} p-4`}>
                             <RatingHistogram distribution={summary.distribution} />
-                            <Link to={`/songs/${review.songId}`} className="mt-3 block rounded hover:underline">
-                                <span className="block truncate font-semibold text-mb-text">{review.songTitle}</span>
+                            <Link to={subject.to} className="mt-3 block rounded hover:underline">
+                                <span className="block truncate font-semibold text-mb-text">{subject.title}</span>
                                 <span className="mt-0.5 flex items-center gap-1 text-sm text-mb-text-2">
                                     <Star className="h-3.5 w-3.5 fill-mb-star text-mb-star-edge" aria-hidden="true" />
                                     <b className="font-semibold text-mb-text">{Number(summary.averageRating || 0).toFixed(1)}</b>

@@ -31,7 +31,7 @@ export default function TrackRow({
                 {to ? (
                     <Link to={to} className="block truncate font-semibold text-mb-text after:absolute after:inset-0 hover:underline">{title}</Link>
                 ) : (
-                    <p className="truncate font-semibold text-mb-text">{title}</p>
+                    <p className={`truncate font-semibold ${current ? 'text-mb-accent-text' : 'text-mb-text'}`}>{title}</p>
                 )}
                 {artist && <p className="truncate text-sm text-mb-text-2">{artist}</p>}
                 {onPreview && previewUrl && <PreviewCredit className="block truncate" />}

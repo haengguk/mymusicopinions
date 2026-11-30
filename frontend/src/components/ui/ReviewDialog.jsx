@@ -14,7 +14,7 @@ const COUNTER_FROM = 50
 const DONE_HOLD_MS = 500
 
 // 열 때마다 새로 마운트해 입력값을 initial 값으로 시작한다. onSubmit은 오류 문구(없으면 빈 값)를 돌려준다.
-export default function ReviewDialog({ title, initialRating = 0, initialComment = '', submitLabel = '등록', onSubmit, onClose }) {
+export default function ReviewDialog({ title, placeholder = '이 곡에 대한 생각을 남겨 주세요.', initialRating = 0, initialComment = '', submitLabel = '등록', onSubmit, onClose }) {
     const dialogRef = useRef(null)
     const pressedBackdrop = useRef(false)
     const closeTimerRef = useRef(null)
@@ -124,7 +124,7 @@ export default function ReviewDialog({ title, initialRating = 0, initialComment 
                     onPaste={handlePaste}
                     aria-describedby={showCounter ? 'review-counter' : undefined}
                     maxLength={MAX_COMMENT}
-                    placeholder="이 곡에 대한 생각을 남겨 주세요."
+                    placeholder={placeholder}
                     className="mt-2 h-36 w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 py-2 text-[15px] leading-relaxed placeholder:text-mb-text-2"
                 />
 

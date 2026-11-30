@@ -1,4 +1,5 @@
 import { Button, CoverCard, ErrorNotice, RatingStars, SectionHeader, Skeleton } from '../ui'
+import { reviewSubject } from '../../utils/reviewSubject'
 
 const GRID = 'grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-6'
 
@@ -25,16 +26,19 @@ export default function MyRecentReviewsSection({ reviews, state, onRetry }) {
             )}
             {state === 'ready' && reviews.length > 0 && (
                 <div className={GRID}>
-                    {reviews.map((review) => (
-                        <CoverCard
-                            key={review.id}
-                            to={review.songId ? `/songs/${review.songId}` : undefined}
-                            cover={review.songImageUrl?.replace('100x100', '300x300')}
-                            title={review.songTitle}
-                            artist={review.songArtist}
-                            footer={<RatingStars value={review.rating} size="sm" className="mt-1" />}
-                        />
-                    ))}
+                    {reviews.map((review) => {
+                        const subject = reviewSubject(review)
+                        return (
+                            <CoverCard
+                                key={review.id}
+                                to={subject.to}
+                                cover={subject.cover?.replace('100x100', '300x300')}
+                                title={subject.title}
+                                artist={subject.sub}
+                                footer={<RatingStars value={review.rating} size="sm" className="mt-1" />}
+                            />
+                        )
+                    })}
                 </div>
             )}
         </section>

@@ -11,6 +11,7 @@ import LikeIcon from './LikeIcon'
 import RatingStars from './RatingStars'
 import RollingNumber from './RollingNumber'
 import UserLink from './UserLink'
+import { isAlbumReview, reviewSubject } from '../../utils/reviewSubject'
 
 const formatDate = (value) => {
     if (!value) return ''
@@ -45,15 +46,19 @@ export default function ReviewCard({
 }) {
     const [confirming, setConfirming] = useState(false)
     const comment = review.comment || ''
+    // 앨범 리뷰는 곡 props 대신 리뷰 자체의 앨범 정보 사용
+    const subject = isAlbumReview(review)
+        ? reviewSubject(review)
+        : { to: songTo, title: songTitle, sub: songArtist, cover: songCover }
 
     return (
         <article id={id} className="rounded-lg bg-mb-surface p-4">
             {showSong && (
-                <SongLink to={songTo}>
-                    <CoverArt src={songCover} alt="" size={56} />
+                <SongLink to={subject.to}>
+                    <CoverArt src={subject.cover} alt="" size={56} />
                     <span className="min-w-0">
-                        <span className="block truncate font-semibold text-mb-text">{songTitle}</span>
-                        <span className="block truncate text-sm text-mb-text-2">{songArtist}</span>
+                        <span className="block truncate font-semibold text-mb-text">{subject.title}</span>
+                        <span className="block truncate text-sm text-mb-text-2">{subject.sub}</span>
                     </span>
                 </SongLink>
             )}

@@ -3,27 +3,27 @@ import { MessageSquareText, ThumbsUp } from 'lucide-react'
 import { useCursorList } from '../../hooks/useCursorList'
 import { Button, CoverArt, EmptyState, ErrorNotice, RatingStars, SectionHeader, Skeleton } from '../ui'
 import { formatRating } from '../../utils/rating'
+import { reviewSubject } from '../../utils/reviewSubject'
 
 const PAGE_SIZE = 12
 const GRID = 'grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6'
 
-// 곡 상세 주소는 itunesTrackId를 쓰고, 없으면 내부 번호로 대체
-const songPath = (song) => (song ? `/songs/${song.itunesTrackId || song.id}` : null)
-
 function ActivityTile({ item }) {
     const isReview = item.type === 'REVIEW'
     const detail = isReview ? item.review : item.post
+    const subject = isReview ? reviewSubject(detail) : null
     const song = detail.song
-    const to = isReview ? songPath(song) : `/board/${detail.id}`
-    const title = isReview ? song?.title : detail.title
+    const to = isReview ? subject.to : `/board/${detail.id}`
+    const title = isReview ? subject.title : detail.title
+    const cover = isReview ? subject.cover : song?.imageUrl
     const label = isReview
-        ? `${song?.title ?? '곡'}, ${formatRating(detail.rating)}점 평가${detail.comment?.trim() ? ', 리뷰 있음' : ''}`
+        ? `${subject.isAlbum ? `앨범 ${subject.title}` : (subject.title ?? '곡')}, ${formatRating(detail.rating)}점 평가${detail.comment?.trim() ? ', 리뷰 있음' : ''}`
         : `추천글 ${detail.title}`
 
     return (
         <li className="min-w-0">
             <Link to={to} aria-label={label} title={title} className="block rounded">
-                <CoverArt src={song?.imageUrl?.replace('100x100', '300x300')} alt="" className="w-full" />
+                <CoverArt src={cover?.replace('100x100', '300x300')} alt="" className="w-full" />
                 <span className="mt-1.5 flex h-5 items-center justify-between gap-1 text-mb-text-2" aria-hidden="true">
                     {isReview ? (
                         <>

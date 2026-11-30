@@ -22,6 +22,7 @@ const ArtistPage = lazy(() => import('./pages/ArtistPage'))
 const OnboardingPage = lazy(() => import('./pages/OnboardingPage'))
 const SongsPage = lazy(() => import('./pages/SongsPage'))
 const SongDetailPage = lazy(() => import('./pages/SongDetailPage'))
+const AlbumDetailPage = lazy(() => import('./pages/AlbumDetailPage'))
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'))
 const TermsPage = lazy(() => import('./pages/TermsPage'))
 
@@ -73,6 +74,7 @@ function App() {
             <Route path="/signup" element={<SignupPage />} />
             <Route path="/songs" element={<SongsPage />} />
             <Route path="/songs/:itunesTrackId" element={<SongDetailPage />} />
+            <Route path="/albums/:itunesCollectionId" element={<AlbumDetailPage />} />
             <Route path="/board" element={<BoardPage />} />
             <Route
               path="/board/write"
