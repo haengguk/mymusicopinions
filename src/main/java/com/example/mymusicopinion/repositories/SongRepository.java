@@ -66,4 +66,51 @@ public interface SongRepository extends JpaRepository<Song, Long> {
     List<Song> findTop50ByArtistContainingIgnoreCaseOrderByAverageRatingDescReviewCountDescIdAsc(String artist);
 
     List<Song> findByArtistContainingIgnoreCaseAndReviewCountGreaterThan(String artist, int reviewCount);
+
+    // 로그인 사용자가 이미 평가한 곡을 빼는 인기 곡 조회. 삭제된 리뷰는 평가로 보지 않는다.
+    @Query("""
+            select song from Song song
+            where not exists (
+                select 1 from Review review
+                where review.song = song and review.user.id = :userId and review.deletedAt is null)
+            order by song.reviewCount desc, song.averageRating desc, song.id desc
+            """)
+    List<Song> findPopularNotReviewedBy(@Param("userId") Long userId, Pageable pageable);
+
+    @Query("""
+            select count(song) from Song song
+            where not exists (
+                select 1 from Review review
+                where review.song = song and review.user.id = :userId and review.deletedAt is null)
+            """)
+    long countNotReviewedBy(@Param("userId") Long userId);
+
+    @Query(value = """
+            select song from Song song
+            where lower(song.genre) in :genres
+              and not exists (
+                select 1 from Review review
+                where review.song = song and review.user.id = :userId and review.deletedAt is null)
+            order by song.reviewCount desc, song.averageRating desc, song.id desc
+            """,
+            countQuery = """
+            select count(song) from Song song
+            where lower(song.genre) in :genres
+              and not exists (
+                select 1 from Review review
+                where review.song = song and review.user.id = :userId and review.deletedAt is null)
+            """)
+    Page<Song> findPopularByGenresNotReviewedBy(@Param("genres") Collection<String> genres,
+            @Param("userId") Long userId, Pageable pageable);
+
+    @Query("""
+            select song from Song song
+            where song.id not in :excludedIds
+              and not exists (
+                select 1 from Review review
+                where review.song = song and review.user.id = :userId and review.deletedAt is null)
+            order by song.reviewCount desc, song.averageRating desc, song.id desc
+            """)
+    List<Song> findPopularExcludingNotReviewedBy(@Param("excludedIds") Collection<Long> excludedIds,
+            @Param("userId") Long userId, Pageable pageable);
 }

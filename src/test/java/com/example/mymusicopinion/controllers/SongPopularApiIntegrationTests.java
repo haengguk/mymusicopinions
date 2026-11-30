@@ -1,13 +1,19 @@
 package com.example.mymusicopinion.controllers;
 
+import com.example.mymusicopinion.config.JwtUtil;
+import com.example.mymusicopinion.models.Review;
 import com.example.mymusicopinion.models.Song;
+import com.example.mymusicopinion.models.User;
+import com.example.mymusicopinion.repositories.ReviewRepository;
 import com.example.mymusicopinion.repositories.SongRepository;
+import com.example.mymusicopinion.repositories.UserRepository;
 import com.example.mymusicopinion.support.PostgreSqlIntegrationTest;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,6 +38,12 @@ class SongPopularApiIntegrationTests {
     private ObjectMapper objectMapper;
     @Autowired
     private SongRepository songRepository;
+    @Autowired
+    private UserRepository userRepository;
+    @Autowired
+    private ReviewRepository reviewRepository;
+    @Autowired
+    private JwtUtil jwtUtil;
 
     @Test
     void 고른_장르의_곡을_리뷰_수_평균_평점_순으로_돌려주고_장르_표기의_대소문자를_구분하지_않는다() throws Exception {
@@ -87,8 +99,60 @@ class SongPopularApiIntegrationTests {
                 .andExpect(jsonPath("$.content.length()").value(lessThanOrEqualTo(50)));
     }
 
+    // 다른 테스트가 만든 곡과 섞여도 흔들리지 않도록 순위 대신 포함 여부만 확인한다.
+    @Test
+    void excludeReviewed를_켜면_로그인_사용자가_평가한_곡을_뺀다() throws Exception {
+        User user = saveUser();
+        Song reviewed = saveSong("Folk", BASE_REVIEW_COUNT + 500, 5.0);
+        Song other = saveSong("Folk", BASE_REVIEW_COUNT + 400, 4.0);
+        saveReview(user, reviewed, false);
+
+        assertThat(popularIds("size=50", user)).contains(reviewed.getId(), other.getId());
+        assertThat(popularIds("size=50&excludeReviewed=false", user)).contains(reviewed.getId(), other.getId());
+        assertThat(popularIds("size=50&excludeReviewed=true", user))
+                .contains(other.getId()).doesNotContain(reviewed.getId());
+    }
+
+    @Test
+    void 비로그인이면_excludeReviewed를_무시한다() throws Exception {
+        User user = saveUser();
+        Song reviewed = saveSong("Folk", BASE_REVIEW_COUNT + 500, 5.0);
+        saveReview(user, reviewed, false);
+
+        assertThat(popularIds("size=50&excludeReviewed=true", null)).contains(reviewed.getId());
+    }
+
+    @Test
+    void 삭제한_리뷰의_곡은_다시_후보에_포함된다() throws Exception {
+        User user = saveUser();
+        Song song = saveSong("Folk", BASE_REVIEW_COUNT + 500, 5.0);
+        saveReview(user, song, true);
+
+        assertThat(popularIds("size=50&excludeReviewed=true", user)).contains(song.getId());
+    }
+
+    @Test
+    void 장르를_골라도_평가한_곡은_빠지고_부족한_자리는_다른_곡으로_채운다() throws Exception {
+        User user = saveUser();
+        Song reviewed = saveSong("Singer/Songwriter", BASE_REVIEW_COUNT + 500, 5.0);
+        saveReview(user, reviewed, false);
+        saveFiller(4);
+
+        List<Long> ids = popularIds("genres=FOLK&size=3&excludeReviewed=true", user);
+
+        assertThat(ids).hasSize(3).doesNotHaveDuplicates().doesNotContain(reviewed.getId());
+    }
+
     private List<Long> popularIds(String query) throws Exception {
-        String body = mockMvc.perform(get("/api/songs/popular?" + query))
+        return popularIds(query, null);
+    }
+
+    private List<Long> popularIds(String query, User user) throws Exception {
+        MockHttpServletRequestBuilder request = get("/api/songs/popular?" + query);
+        if (user != null) {
+            request.header("Authorization", "Bearer " + jwtUtil.createJwtToken(user.getId()));
+        }
+        String body = mockMvc.perform(request)
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         List<Long> ids = new ArrayList<>();
@@ -115,5 +179,20 @@ class SongPopularApiIntegrationTests {
         song.setGenre(genre);
         song.applyReviewStats(reviewCount, averageRating);
         return songRepository.save(song);
+    }
+
+    private User saveUser() {
+        return userRepository.save(new User("popular-" + SEQUENCE.incrementAndGet(), "encoded"));
+    }
+
+    private void saveReview(User user, Song song, boolean deleted) {
+        Review review = new Review();
+        review.setUser(user);
+        review.setSong(song);
+        review.setRating((byte) 4);
+        if (deleted) {
+            review.markDeleted();
+        }
+        reviewRepository.save(review);
     }
 }

@@ -79,9 +79,13 @@ public class SongController {
     public Page<SongResponseDto> getPopularSongs(
             @RequestParam(value = "genres", required = false) List<String> genres,
             @RequestParam(value = "page", defaultValue = "0") int page,
-            @RequestParam(value = "size", defaultValue = "20") int size) {
+            @RequestParam(value = "size", defaultValue = "20") int size,
+            @RequestParam(value = "excludeReviewed", defaultValue = "false") boolean excludeReviewed,
+            @AuthenticationPrincipal AuthUser authUser) {
         Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), MAX_POPULAR_SIZE));
-        return songService.getPopularSongs(genres, pageable);
+        // 비로그인은 누가 평가했는지 알 수 없으므로 옵션을 무시한다.
+        Long reviewerId = excludeReviewed && authUser != null ? authUser.id() : null;
+        return songService.getPopularSongs(genres, pageable, reviewerId);
     }
 
     @GetMapping("/search")

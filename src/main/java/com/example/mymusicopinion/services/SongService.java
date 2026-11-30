@@ -115,23 +115,30 @@ public class SongService {
     }
 
     // 첫 페이지가 모자라면 장르 무관 인기 곡으로 채운다. 둘째 페이지부터는 채우지 않아 페이지 경계를 단순하게 유지한다.
-    public Page<SongResponseDto> getPopularSongs(List<String> genreCodes, Pageable pageable) {
+    // reviewerId가 있으면 그 사용자가 이미 평가한 곡은 모든 단계에서 뺀다.
+    public Page<SongResponseDto> getPopularSongs(List<String> genreCodes, Pageable pageable, Long reviewerId) {
         List<String> genreNames = toItunesGenreNames(genreCodes);
         if (genreNames.isEmpty()) {
-            List<Song> songs = songRepository.findPopular(pageable);
-            return new PageImpl<>(songs.stream().map(SongResponseDto::from).toList(), pageable,
-                    songRepository.count());
+            List<Song> songs = reviewerId == null
+                    ? songRepository.findPopular(pageable)
+                    : songRepository.findPopularNotReviewedBy(reviewerId, pageable);
+            long total = reviewerId == null ? songRepository.count() : songRepository.countNotReviewedBy(reviewerId);
+            return new PageImpl<>(songs.stream().map(SongResponseDto::from).toList(), pageable, total);
         }
 
-        Page<Song> byGenre = songRepository.findPopularByGenres(genreNames, pageable);
+        Page<Song> byGenre = reviewerId == null
+                ? songRepository.findPopularByGenres(genreNames, pageable)
+                : songRepository.findPopularByGenresNotReviewedBy(genreNames, reviewerId, pageable);
         List<Song> songs = new ArrayList<>(byGenre.getContent());
         if (pageable.getPageNumber() > 0 || songs.size() >= pageable.getPageSize()) {
             return byGenre.map(SongResponseDto::from);
         }
 
         List<Long> excludedIds = songs.isEmpty() ? List.of(-1L) : songs.stream().map(Song::getId).toList();
-        songs.addAll(songRepository.findPopularExcluding(excludedIds,
-                PageRequest.of(0, pageable.getPageSize() - songs.size())));
+        Pageable fillPage = PageRequest.of(0, pageable.getPageSize() - songs.size());
+        songs.addAll(reviewerId == null
+                ? songRepository.findPopularExcluding(excludedIds, fillPage)
+                : songRepository.findPopularExcludingNotReviewedBy(excludedIds, reviewerId, fillPage));
         return new PageImpl<>(songs.stream().map(SongResponseDto::from).toList(), pageable, songs.size());
     }
 
