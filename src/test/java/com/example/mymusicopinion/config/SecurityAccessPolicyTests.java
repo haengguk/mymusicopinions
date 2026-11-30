@@ -3,6 +3,7 @@ package com.example.mymusicopinion.config;
 import com.example.mymusicopinion.controllers.ArtistController;
 import com.example.mymusicopinion.controllers.FeedController;
 import com.example.mymusicopinion.controllers.FollowController;
+import com.example.mymusicopinion.controllers.FollowSuggestionController;
 import com.example.mymusicopinion.dto.FeedPageResponseDto;
 import com.example.mymusicopinion.controllers.MusicController;
 import com.example.mymusicopinion.controllers.PreferredGenreController;
@@ -12,6 +13,7 @@ import com.example.mymusicopinion.services.SongService;
 import com.example.mymusicopinion.repositories.UserRepository;
 import com.example.mymusicopinion.services.FeedService;
 import com.example.mymusicopinion.services.FollowService;
+import com.example.mymusicopinion.services.FollowSuggestionService;
 import com.example.mymusicopinion.services.MusicSearchService;
 import com.example.mymusicopinion.services.ReviewService;
 import com.example.mymusicopinion.services.UserService;
@@ -50,6 +52,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         UserController.class,
         FollowController.class,
         FeedController.class,
+        FollowSuggestionController.class,
         PreferredGenreController.class
 })
 @Import(SecurityConfig.class)
@@ -78,6 +81,8 @@ class SecurityAccessPolicyTests {
     private FollowService followService;
     @MockitoBean
     private FeedService feedService;
+    @MockitoBean
+    private FollowSuggestionService followSuggestionService;
 
     @Test
     void 비로그인_사용자도_음악을_검색할_수_있다() throws Exception {
@@ -153,6 +158,15 @@ class SecurityAccessPolicyTests {
                 .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
 
         verify(feedService, never()).getFeed(any(), any(), anyInt());
+    }
+
+    @Test
+    void 팔로우_추천은_로그인이_필요하다() throws Exception {
+        mockMvc.perform(get("/api/users/me/follow-suggestions"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+
+        verifyNoInteractions(followSuggestionService);
     }
 
     @Test

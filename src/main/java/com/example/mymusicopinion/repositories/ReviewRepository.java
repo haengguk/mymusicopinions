@@ -27,6 +27,18 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     @EntityGraph(attributePaths = {"user", "song"})
     List<Review> findByIdInAndDeletedAtIsNull(Collection<Long> ids);
 
+    // 사용자마다 최근 리뷰 상위 limit건의 id. 표지가 보이는 곡만 대상. Song.visibleImageUrl의 내려간 곡 이미지 숨김 규칙과 짝이므로 함께 변경.
+    @Query(value = """
+            SELECT ranked.id FROM (
+                SELECT r.id,
+                       ROW_NUMBER() OVER (PARTITION BY r.user_id ORDER BY r.created_at DESC, r.id DESC) AS rn
+                FROM reviews r JOIN songs s ON s.id = r.song_id
+                WHERE r.user_id IN (:userIds) AND r.deleted_at IS NULL
+                  AND s.catalog_status = 'ACTIVE' AND s.image_url IS NOT NULL
+            ) ranked
+            WHERE ranked.rn <= :limit
+            """, nativeQuery = true)
+    List<Long> findRecentCoverReviewIds(@Param("userIds") Collection<Long> userIds, @Param("limit") int limit);
 
     // 별점만 남긴 리뷰는 홈의 리뷰 목록에서 빈 카드가 되므로 코멘트가 있는 리뷰만 조회한다.
     @EntityGraph(attributePaths = {"user", "song"})
