@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Navigate, Routes, Route, useLocation } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { useAuth } from './context/authState'
+import { ToastProvider } from './context/ToastProvider'
 import Navbar from './components/layout/Navbar'
 import RouteFocus from './components/layout/RouteFocus'
 import Skeleton, { SkeletonTheme } from 'react-loading-skeleton'
@@ -55,6 +56,7 @@ const ProtectedRoute = ({ children }) => {
 function App() {
   return (
     <AuthProvider>
+      <ToastProvider>
       <SkeletonTheme baseColor="var(--mb-border)" highlightColor="var(--mb-surface-2)">
         <div className="min-h-screen bg-mb-bg text-mb-text antialiased">
           <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[60] focus:rounded-lg focus:bg-mb-surface focus:px-3 focus:py-2">본문으로 건너뛰기</a>
@@ -103,6 +105,7 @@ function App() {
           </main>
         </div>
       </SkeletonTheme>
+      </ToastProvider>
     </AuthProvider>
   )
 }

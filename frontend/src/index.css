@@ -244,6 +244,22 @@ h1[tabindex='-1']:focus-visible {
 .mb-tip-in { animation: mb-tip-in var(--mb-spring-fade-time) var(--mb-spring-fade) both; }
 .mb-tip-out { animation: mb-tip-out var(--mb-spring-fade-time) var(--mb-spring-fade) both; }
 
+/* 토스트: 아래에서 soft 스프링으로 올라오고, 닫힐 때는 짧은 exit 곡선. 불투명도는 넘치지 않게 따로 건다 */
+.mb-toast {
+  animation: mb-toast-rise var(--mb-spring-soft-time) var(--mb-spring-soft) both, mb-step-fade var(--mb-dur-4) var(--mb-ease-enter) both;
+}
+.mb-toast[data-closing] {
+  animation: mb-toast-out var(--mb-dur-2) var(--mb-ease-exit) both;
+}
+@keyframes mb-toast-rise {
+  from { transform: translateY(24px); }
+  to { transform: none; }
+}
+@keyframes mb-toast-out {
+  from { transform: none; opacity: 1; }
+  to { transform: translateY(8px); opacity: 0; }
+}
+
 /* 리뷰 대화상자: 열 때 soft 스프링, 닫을 때는 짧은 exit 곡선. 불투명도는 넘치지 않게 따로 전환한다 */
 dialog.mb-dialog {
   opacity: 0;
@@ -314,6 +330,8 @@ dialog.mb-dialog[open].mb-dialog-closing::backdrop {
   .mb-drum-grow { animation: none; }
   .mb-press:active:not(:disabled) { transform: none; }
   .mb-tab-indicator[data-dir], .mb-seg-indicator[data-dir] { transition: none; }
+  .mb-toast { animation: mb-step-fade var(--mb-dur-2) linear both; }
+  .mb-toast[data-closing] { animation: mb-step-fade-out var(--mb-dur-2) linear both; }
   .mb-swap[data-anim], .mb-submit-lead { transition: none; }
   .mb-swap-in { animation: mb-step-fade var(--mb-dur-2) linear both; }
   .mb-swap-out { display: none; }
