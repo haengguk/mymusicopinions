@@ -98,6 +98,16 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public MyRatingStatsResponseDto getMyRatingStats(Long userId) {
+        return ratingStatsOf(userId);
+    }
+
+    @Transactional(readOnly = true)
+    public MyRatingStatsResponseDto getPublicRatingStats(Long userId) {
+        findActiveUser(userId);
+        return ratingStatsOf(userId);
+    }
+
+    private MyRatingStatsResponseDto ratingStatsOf(Long userId) {
         RatingDistribution distribution = RatingDistribution.from(reviewRepository.countRatingsByUserId(userId));
         return new MyRatingStatsResponseDto(distribution.total(), distribution.average(), distribution.counts());
     }

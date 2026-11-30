@@ -82,6 +82,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET,
                         "/api/users/{userId:[0-9]+}",
                         "/api/users/{userId:[0-9]+}/reviews",
+                        "/api/users/{userId:[0-9]+}/rating-stats",
                         "/api/users/{userId:[0-9]+}/posts")
                 .permitAll()
                 .requestMatchers("/error").permitAll()

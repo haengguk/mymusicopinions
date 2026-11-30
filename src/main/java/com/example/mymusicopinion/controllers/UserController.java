@@ -82,6 +82,11 @@ public class UserController {
         return ResponseEntity.ok(userService.getPublicReviews(userId, pageable, authUser == null ? null : authUser.id()));
     }
 
+    @GetMapping("/{userId}/rating-stats")
+    public ResponseEntity<MyRatingStatsResponseDto> getPublicRatingStats(@PathVariable("userId") Long userId) {
+        return ResponseEntity.ok(userService.getPublicRatingStats(userId));
+    }
+
     @GetMapping("/{userId}/posts")
     public ResponseEntity<Page<BoardResponseDto>> getPublicPosts(
             @PathVariable("userId") Long userId,

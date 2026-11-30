@@ -75,6 +75,28 @@ class MyRatingStatsApiIntegrationTests {
                 .andExpect(status().isUnauthorized());
     }
 
+    @Test
+    void 공개_통계는_로그인_없이_해당_사용자의_평가만_집계한다() throws Exception {
+        User user = saveUser();
+        User other = saveUser();
+        saveReview(user, 5, false);
+        saveReview(user, 3, false);
+        saveReview(other, 1, false);
+
+        mockMvc.perform(get("/api/users/" + user.getId() + "/rating-stats"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.count").value(2))
+                .andExpect(jsonPath("$.average").value(4.0))
+                .andExpect(jsonPath("$.distribution.3").value(1))
+                .andExpect(jsonPath("$.distribution.5").value(1));
+    }
+
+    @Test
+    void 공개_통계는_없는_사용자에게_공개_프로필과_같은_404를_돌려준다() throws Exception {
+        mockMvc.perform(get("/api/users/" + Long.MAX_VALUE + "/rating-stats"))
+                .andExpect(status().isNotFound());
+    }
+
     private ResultActions stats(User user) throws Exception {
         return mockMvc.perform(get("/api/users/me/rating-stats")
                 .header("Authorization", "Bearer " + jwtUtil.createJwtToken(user.getId())));

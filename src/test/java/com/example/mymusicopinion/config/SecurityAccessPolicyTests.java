@@ -104,6 +104,7 @@ class SecurityAccessPolicyTests {
 
         mockMvc.perform(get("/api/users/1/reviews")).andExpect(status().isOk());
         mockMvc.perform(get("/api/users/1/posts")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/users/1/rating-stats")).andExpect(status().isOk());
     }
 
     @Test
