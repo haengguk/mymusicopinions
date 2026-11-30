@@ -23,6 +23,7 @@ const OnboardingPage = lazy(() => import('./pages/OnboardingPage'))
 const SongsPage = lazy(() => import('./pages/SongsPage'))
 const SongDetailPage = lazy(() => import('./pages/SongDetailPage'))
 const AlbumDetailPage = lazy(() => import('./pages/AlbumDetailPage'))
+const RankingsPage = lazy(() => import('./pages/RankingsPage'))
 const ListsPage = lazy(() => import('./pages/ListsPage'))
 const ListDetailPage = lazy(() => import('./pages/ListDetailPage'))
 const ListEditorPage = lazy(() => import('./pages/ListEditorPage'))
@@ -78,6 +79,7 @@ function App() {
             <Route path="/songs" element={<SongsPage />} />
             <Route path="/songs/:itunesTrackId" element={<SongDetailPage />} />
             <Route path="/albums/:itunesCollectionId" element={<AlbumDetailPage />} />
+            <Route path="/rankings" element={<RankingsPage />} />
             <Route path="/lists" element={<ListsPage />} />
             <Route
               path="/lists/new"

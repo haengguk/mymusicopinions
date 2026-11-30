@@ -3,9 +3,11 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Search } from 'lucide-react'
 import api from '../api/axios'
 import GenreBrowser from '../components/song/GenreBrowser'
-import { Avatar, Button, Card, CoverCard, EmptyState, ErrorNotice, Skeleton, Tabs, tabPanelProps } from '../components/ui'
+import { RankingList, RankingListSkeleton } from '../components/rankings/RankingList'
+import { Avatar, Button, Card, CoverCard, EmptyState, ErrorNotice, SectionHeader, Skeleton, Tabs, tabPanelProps } from '../components/ui'
 import { logError } from '../utils/logError'
 import useDocumentTitle from '../hooks/useDocumentTitle'
+import useRankings from '../hooks/useRankings'
 
 const TYPE_ITEMS = [
     { key: 'song', label: '곡' },
@@ -16,6 +18,7 @@ const PAGE_SIZE = 24
 const NO_RESULTS = []
 const GRID = 'grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-6'
 const POPULAR_ALBUM_COUNT = 6
+const RANKING_PREVIEW_PARAMS = { type: 'ALBUM', size: 5 }
 
 const toSearchTrack = (track) => ({
     key: track.trackId,
@@ -69,6 +72,7 @@ ${query.trim()}`
     const [popularAlbums, setPopularAlbums] = useState({ state: 'loading', items: [] })
     const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE)
     const debounceRef = useRef(null)
+    const rankingPreview = useRankings(RANKING_PREVIEW_PARAMS)
 
     // 내비게이션 검색창이나 뒤로 가기로 q가 바뀌면 입력값도 맞춘다.
     const [syncedQuery, setSyncedQuery] = useState(query)
@@ -228,6 +232,15 @@ ${query.trim()}`
                                     />
                                 ))}
                             </div>
+                        </section>
+                    )}
+                    {rankingPreview.status === 'loading' && (
+                        <section className="mb-8" aria-label="평점 순위"><RankingListSkeleton count={5} /></section>
+                    )}
+                    {rankingPreview.status === 'ready' && rankingPreview.data.items.length > 0 && (
+                        <section className="mb-8">
+                            <SectionHeader title="평점 순위" to="/rankings" moreLabel="전체 보기" />
+                            <RankingList items={rankingPreview.data.items} />
                         </section>
                     )}
                     <section>
