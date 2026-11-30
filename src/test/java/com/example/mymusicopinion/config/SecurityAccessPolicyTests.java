@@ -6,9 +6,12 @@ import com.example.mymusicopinion.controllers.FeedController;
 import com.example.mymusicopinion.controllers.FollowController;
 import com.example.mymusicopinion.controllers.FollowSuggestionController;
 import com.example.mymusicopinion.dto.FeedPageResponseDto;
+import com.example.mymusicopinion.dto.NotificationPageResponseDto;
+import com.example.mymusicopinion.dto.UnreadCountResponseDto;
 import com.example.mymusicopinion.controllers.MusicController;
 import com.example.mymusicopinion.controllers.MusicListCommentController;
 import com.example.mymusicopinion.controllers.MusicListController;
+import com.example.mymusicopinion.controllers.NotificationController;
 import com.example.mymusicopinion.controllers.PreferredGenreController;
 import com.example.mymusicopinion.controllers.ProfilePickController;
 import com.example.mymusicopinion.controllers.RankingController;
@@ -25,6 +28,7 @@ import com.example.mymusicopinion.services.MusicListCommentService;
 import com.example.mymusicopinion.services.MusicListItemService;
 import com.example.mymusicopinion.services.MusicListService;
 import com.example.mymusicopinion.services.MusicSearchService;
+import com.example.mymusicopinion.services.NotificationInboxService;
 import com.example.mymusicopinion.services.ProfilePickService;
 import com.example.mymusicopinion.services.RankingService;
 import com.example.mymusicopinion.services.ReviewService;
@@ -72,7 +76,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         ProfilePickController.class,
         MusicListController.class,
         MusicListCommentController.class,
-        RankingController.class
+        RankingController.class,
+        NotificationController.class
 })
 @Import(SecurityConfig.class)
 class SecurityAccessPolicyTests {
@@ -114,6 +119,8 @@ class SecurityAccessPolicyTests {
     private MusicListCommentService musicListCommentService;
     @MockitoBean
     private RankingService rankingService;
+    @MockitoBean
+    private NotificationInboxService notificationInboxService;
 
     @Test
     void 비로그인_사용자도_음악을_검색할_수_있다() throws Exception {
@@ -351,6 +358,40 @@ class SecurityAccessPolicyTests {
         mockMvc.perform(delete("/api/rankings")).andExpect(status().isUnauthorized());
 
         verifyNoInteractions(rankingService);
+    }
+
+    @Test
+    void 알림_API는_모두_로그인이_필요하다() throws Exception {
+        mockMvc.perform(get("/api/notifications"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+        mockMvc.perform(get("/api/notifications/unread-count")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/notifications/read-all")).andExpect(status().isUnauthorized());
+        mockMvc.perform(put("/api/notifications/read-all")).andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/notifications/1")).andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(notificationInboxService);
+    }
+
+    @Test
+    void 로그인한_사용자는_자기_알림을_조회하고_읽음_처리할_수_있다() throws Exception {
+        AuthUser principal = new AuthUser(7L, "listener");
+        when(notificationInboxService.getNotifications(eq(7L), any(), anyInt()))
+                .thenReturn(new NotificationPageResponseDto(List.of(), null));
+        when(notificationInboxService.countUnread(7L)).thenReturn(new UnreadCountResponseDto(3));
+
+        mockMvc.perform(get("/api/notifications")
+                        .with(authentication(new UsernamePasswordAuthenticationToken(principal, null, List.of()))))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/notifications/unread-count")
+                        .with(authentication(new UsernamePasswordAuthenticationToken(principal, null, List.of()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.count").value(3));
+        mockMvc.perform(post("/api/notifications/read-all")
+                        .with(authentication(new UsernamePasswordAuthenticationToken(principal, null, List.of()))))
+                .andExpect(status().isNoContent());
+
+        verify(notificationInboxService).markAllRead(7L);
     }
 
     @Test

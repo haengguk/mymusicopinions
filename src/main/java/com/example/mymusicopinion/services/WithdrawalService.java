@@ -51,6 +51,7 @@ public class WithdrawalService {
     private final ProfilePickRepository profilePickRepository;
     private final MusicListRepository musicListRepository;
     private final MusicListLikeRepository musicListLikeRepository;
+    private final NotificationService notificationService;
 
     public WithdrawalService(
             UserRepository userRepository,
@@ -67,7 +68,8 @@ public class WithdrawalService {
             FollowRepository followRepository,
             ProfilePickRepository profilePickRepository,
             MusicListRepository musicListRepository,
-            MusicListLikeRepository musicListLikeRepository) {
+            MusicListLikeRepository musicListLikeRepository,
+            NotificationService notificationService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.songRepository = songRepository;
@@ -83,6 +85,7 @@ public class WithdrawalService {
         this.profilePickRepository = profilePickRepository;
         this.musicListRepository = musicListRepository;
         this.musicListLikeRepository = musicListLikeRepository;
+        this.notificationService = notificationService;
     }
 
     // 곡 통계 정합성을 위해 작성한 리뷰·게시글·댓글은 유지하고 "탈퇴한 사용자"로 표시
@@ -120,6 +123,7 @@ public class WithdrawalService {
         // 탈퇴자는 팔로워·팔로잉 어느 쪽에서도 보이지 않도록 양쪽 관계 삭제
         followRepository.deleteAllByUserId(userId);
         profilePickRepository.deleteAllByUserId(userId);
+        notificationService.removeAllOf(userId);
 
         // 삭제 처리된 리뷰·게시글·리스트·댓글은 조회 제외 대상이라 카운터 차감 불필요
         user.withdraw(passwordEncoder.encode(UUID.randomUUID().toString()));

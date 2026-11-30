@@ -19,6 +19,7 @@ import com.example.mymusicopinion.repositories.FollowRepository;
 import com.example.mymusicopinion.repositories.ReviewRepository;
 import com.example.mymusicopinion.repositories.SongLikeRepository;
 import com.example.mymusicopinion.repositories.SongRepository;
+import com.example.mymusicopinion.repositories.NotificationRepository;
 import com.example.mymusicopinion.repositories.UserRepository;
 import com.example.mymusicopinion.support.PostgreSqlIntegrationTest;
 import jakarta.persistence.EntityManagerFactory;
@@ -58,6 +59,8 @@ class QueryCountIntegrationTests {
     private UserService userService;
     @Autowired
     private UserRepository userRepository;
+    @Autowired
+    private NotificationRepository notificationRepository;
     @Autowired
     private SongRepository songRepository;
     @Autowired
@@ -99,6 +102,7 @@ class QueryCountIntegrationTests {
         reviewRepository.deleteAllInBatch();
         postRepository.deleteAllInBatch();
         songRepository.deleteAllInBatch();
+        notificationRepository.deleteAllInBatch();
         userRepository.deleteAllInBatch();
 
         viewer = userRepository.save(new User("query-viewer-" + SEQUENCE.incrementAndGet(), "password"));

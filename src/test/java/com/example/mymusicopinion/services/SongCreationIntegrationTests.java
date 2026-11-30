@@ -20,6 +20,7 @@ import com.example.mymusicopinion.repositories.FollowRepository;
 import com.example.mymusicopinion.repositories.ReviewRepository;
 import com.example.mymusicopinion.repositories.SongLikeRepository;
 import com.example.mymusicopinion.repositories.SongRepository;
+import com.example.mymusicopinion.repositories.NotificationRepository;
 import com.example.mymusicopinion.repositories.UserRepository;
 import com.example.mymusicopinion.support.ItunesLookupStub;
 import com.example.mymusicopinion.support.PostgreSqlIntegrationTest;
@@ -70,6 +71,8 @@ class SongCreationIntegrationTests {
     @Autowired
     private UserRepository userRepository;
     @Autowired
+    private NotificationRepository notificationRepository;
+    @Autowired
     private SongRepository songRepository;
     @Autowired
     private PostRepository postRepository;
@@ -107,6 +110,7 @@ class SongCreationIntegrationTests {
         reviewRepository.deleteAllInBatch();
         postRepository.deleteAllInBatch();
         songRepository.deleteAllInBatch();
+        notificationRepository.deleteAllInBatch();
         userRepository.deleteAllInBatch();
         ItunesLookupStub.stubAnyTrack(musicSearchService);
     }

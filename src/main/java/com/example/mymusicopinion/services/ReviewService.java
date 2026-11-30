@@ -50,11 +50,12 @@ public class ReviewService {
     private final TransactionTemplate transactionTemplate;
     private final UserRepository userRepository;
     private final ActivityRepository activityRepository;
+    private final NotificationService notificationService;
 
     public ReviewService(ReviewRepository reviewRepository, SongService songService,
             ReviewLikeRepository reviewLikeRepository, TransactionTemplate transactionTemplate,
             UserRepository userRepository, ActivityRepository activityRepository,
-            AlbumService albumService, AlbumRepository albumRepository) {
+            AlbumService albumService, AlbumRepository albumRepository, NotificationService notificationService) {
         this.reviewRepository = reviewRepository;
         this.songService = songService;
         this.albumService = albumService;
@@ -63,6 +64,7 @@ public class ReviewService {
         this.transactionTemplate = transactionTemplate;
         this.userRepository = userRepository;
         this.activityRepository = activityRepository;
+        this.notificationService = notificationService;
     }
 
     // 곡 조회·생성(외부 호출 포함)은 트랜잭션 밖에서 끝내고, 리뷰 저장만 하나의 트랜잭션으로 묶는다.
@@ -201,9 +203,11 @@ public class ReviewService {
         if (existingLike.isPresent()) {
             reviewLikeRepository.delete(existingLike.get());
             review.decreaseLikeCount();
+            notificationService.cancelReviewLike(reviewId, userId);
         } else {
             reviewLikeRepository.save(new ReviewLike(user, review));
             review.increaseLikeCount();
+            notificationService.notifyReviewLike(review, userId);
         }
     }
 

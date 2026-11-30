@@ -100,6 +100,8 @@ public class SecurityConfig {
                         "/api/lists/{listId:[0-9]+}/comments")
                 .permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/rankings").permitAll()
+                // 알림은 받은 본인만 보므로 조회와 읽음 처리 모두 로그인이 필요하다.
+                .requestMatchers("/api/notifications/**").authenticated()
                 .requestMatchers("/error").permitAll()
                 .anyRequest().authenticated());
 

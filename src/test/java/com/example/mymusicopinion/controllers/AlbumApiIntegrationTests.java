@@ -22,6 +22,7 @@ import com.example.mymusicopinion.repositories.ReviewLikeRepository;
 import com.example.mymusicopinion.repositories.ReviewRepository;
 import com.example.mymusicopinion.repositories.SongLikeRepository;
 import com.example.mymusicopinion.repositories.SongRepository;
+import com.example.mymusicopinion.repositories.NotificationRepository;
 import com.example.mymusicopinion.repositories.UserRepository;
 import com.example.mymusicopinion.services.AlbumService;
 import com.example.mymusicopinion.services.FollowService;
@@ -89,6 +90,8 @@ class AlbumApiIntegrationTests {
     @Autowired
     private UserRepository userRepository;
     @Autowired
+    private NotificationRepository notificationRepository;
+    @Autowired
     private SongRepository songRepository;
     @Autowired
     private AlbumRepository albumRepository;
@@ -140,6 +143,7 @@ class AlbumApiIntegrationTests {
         songRepository.deleteAllInBatch();
         chartEntryRepository.deleteAll(
                 chartEntryRepository.findByCountryAndChartTypeOrderByRankAsc(CHART_COUNTRY, ChartType.ALBUMS));
+        notificationRepository.deleteAllInBatch();
         userRepository.deleteAllInBatch();
 
         ItunesLookupStub.stubAnyTrack(musicSearchService);

@@ -63,6 +63,9 @@ public interface MusicListRepository extends JpaRepository<MusicList, Long> {
             """)
     List<MusicList> findPublicByAlbum(@Param("collectionId") Long collectionId, Pageable pageable);
 
+    // 알림 요약용 일괄 조회. 빈 리스트도 포함하고 삭제된 리스트만 제외
+    List<MusicList> findByIdInAndDeletedAtIsNull(Collection<Long> ids);
+
     // 피드에 쓰는 일괄 조회. 삭제됐거나 빈 리스트는 제외
     @Query("select l from MusicList l where l.id in :ids and l.deletedAt is null and l.itemCount > 0")
     List<MusicList> findVisibleByIdIn(@Param("ids") Collection<Long> ids);

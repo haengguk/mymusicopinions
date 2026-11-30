@@ -24,12 +24,15 @@ public class MusicListCommentService {
     private final MusicListRepository musicListRepository;
     private final MusicListCommentRepository musicListCommentRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     public MusicListCommentService(MusicListRepository musicListRepository,
-            MusicListCommentRepository musicListCommentRepository, UserRepository userRepository) {
+            MusicListCommentRepository musicListCommentRepository, UserRepository userRepository,
+            NotificationService notificationService) {
         this.musicListRepository = musicListRepository;
         this.musicListCommentRepository = musicListCommentRepository;
         this.userRepository = userRepository;
+        this.notificationService = notificationService;
     }
 
     public Page<MusicListCommentResponseDto> getComments(Long listId, Pageable pageable, Long viewerId) {
@@ -50,7 +53,9 @@ public class MusicListCommentService {
         MusicListComment comment = new MusicListComment(list, userRepository.getReferenceById(userId),
                 request.comment().trim());
         list.increaseCommentCount();
-        return MusicListCommentResponseDto.from(musicListCommentRepository.save(comment));
+        MusicListComment saved = musicListCommentRepository.save(comment);
+        notificationService.notifyListComment(list, saved);
+        return MusicListCommentResponseDto.from(saved);
     }
 
     @Transactional
@@ -70,6 +75,7 @@ public class MusicListCommentService {
 
         list.decreaseCommentCount();
         comment.markDeleted();
+        notificationService.removeListCommentNotification(commentId);
     }
 
     private MusicListComment findOwnedComment(Long listId, Long commentId, Long userId) {

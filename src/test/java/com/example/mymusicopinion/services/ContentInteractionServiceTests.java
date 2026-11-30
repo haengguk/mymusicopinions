@@ -85,11 +85,11 @@ class ContentInteractionServiceTests {
                 musicSearchService, userRepository);
         reviewService = new ReviewService(reviewRepository, songService, reviewLikeRepository, transactionTemplate,
                 userRepository, activityRepository,
-                mock(AlbumService.class), mock(AlbumRepository.class));
+                mock(AlbumService.class), mock(AlbumRepository.class), mock(NotificationService.class));
         postService = new PostService(postRepository, songService, postLikeRepository, userRepository, transactionTemplate,
-                activityRepository);
+                activityRepository, mock(NotificationService.class));
         postCommentService = new PostCommentService(postRepository, postCommentRepository, postCommentLikeRepository,
-                userRepository);
+                userRepository, mock(NotificationService.class));
 
         user = new User();
         user.setId(1L);

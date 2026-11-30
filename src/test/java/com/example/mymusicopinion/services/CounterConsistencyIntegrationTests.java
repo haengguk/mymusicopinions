@@ -22,6 +22,7 @@ import com.example.mymusicopinion.repositories.ReviewRepository;
 import com.example.mymusicopinion.repositories.ReviewStats;
 import com.example.mymusicopinion.repositories.SongLikeRepository;
 import com.example.mymusicopinion.repositories.SongRepository;
+import com.example.mymusicopinion.repositories.NotificationRepository;
 import com.example.mymusicopinion.repositories.UserRepository;
 import com.example.mymusicopinion.support.PostgreSqlIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
@@ -54,6 +55,8 @@ class CounterConsistencyIntegrationTests {
     private PostCommentService postCommentService;
     @Autowired
     private UserRepository userRepository;
+    @Autowired
+    private NotificationRepository notificationRepository;
     @Autowired
     private SongRepository songRepository;
     @Autowired
@@ -90,6 +93,7 @@ class CounterConsistencyIntegrationTests {
         reviewRepository.deleteAllInBatch();
         postRepository.deleteAllInBatch();
         songRepository.deleteAllInBatch();
+        notificationRepository.deleteAllInBatch();
         userRepository.deleteAllInBatch();
     }
 

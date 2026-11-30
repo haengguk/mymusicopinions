@@ -57,11 +57,12 @@ public class MusicListService {
     private final SongRepository songRepository;
     private final AlbumRepository albumRepository;
     private final MusicListSummaryAssembler summaryAssembler;
+    private final NotificationService notificationService;
 
     public MusicListService(MusicListRepository musicListRepository, MusicListItemRepository musicListItemRepository,
             MusicListLikeRepository musicListLikeRepository, UserRepository userRepository,
             ActivityRepository activityRepository, SongRepository songRepository, AlbumRepository albumRepository,
-            MusicListSummaryAssembler summaryAssembler) {
+            MusicListSummaryAssembler summaryAssembler, NotificationService notificationService) {
         this.musicListRepository = musicListRepository;
         this.musicListItemRepository = musicListItemRepository;
         this.musicListLikeRepository = musicListLikeRepository;
@@ -70,6 +71,7 @@ public class MusicListService {
         this.songRepository = songRepository;
         this.albumRepository = albumRepository;
         this.summaryAssembler = summaryAssembler;
+        this.notificationService = notificationService;
     }
 
     public Page<MusicListSummaryResponseDto> getPublicLists(String sort, int page, int size) {
@@ -203,10 +205,12 @@ public class MusicListService {
         if (existing.isPresent()) {
             musicListLikeRepository.delete(existing.get());
             list.decreaseLikeCount();
+            notificationService.cancelListLike(listId, userId);
             liked = false;
         } else {
             musicListLikeRepository.save(new MusicListLike(user, list));
             list.increaseLikeCount();
+            notificationService.notifyListLike(list, userId);
             liked = true;
         }
         return new MusicListLikeResponseDto(liked, list.getLikeCount());

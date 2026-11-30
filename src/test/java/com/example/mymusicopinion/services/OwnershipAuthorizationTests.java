@@ -79,12 +79,12 @@ class OwnershipAuthorizationTests {
     @BeforeEach
     void setUp() {
         postService = new PostService(postRepository, songService, postLikeRepository, userRepository, transactionTemplate,
-                activityRepository);
+                activityRepository, mock(NotificationService.class));
         reviewService = new ReviewService(reviewRepository, songService, reviewLikeRepository, transactionTemplate,
                 userRepository, activityRepository,
-                mock(AlbumService.class), mock(AlbumRepository.class));
+                mock(AlbumService.class), mock(AlbumRepository.class), mock(NotificationService.class));
         postCommentService = new PostCommentService(postRepository, postCommentRepository, postCommentLikeRepository,
-                userRepository);
+                userRepository, mock(NotificationService.class));
     }
 
     @Test

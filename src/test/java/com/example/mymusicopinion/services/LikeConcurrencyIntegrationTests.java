@@ -17,6 +17,7 @@ import com.example.mymusicopinion.repositories.FollowRepository;
 import com.example.mymusicopinion.repositories.ReviewRepository;
 import com.example.mymusicopinion.repositories.SongLikeRepository;
 import com.example.mymusicopinion.repositories.SongRepository;
+import com.example.mymusicopinion.repositories.NotificationRepository;
 import com.example.mymusicopinion.repositories.UserRepository;
 import com.example.mymusicopinion.support.PostgreSqlIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
@@ -54,6 +55,8 @@ class LikeConcurrencyIntegrationTests {
     @Autowired
     private UserRepository userRepository;
     @Autowired
+    private NotificationRepository notificationRepository;
+    @Autowired
     private SongRepository songRepository;
     @Autowired
     private PostRepository postRepository;
@@ -89,6 +92,7 @@ class LikeConcurrencyIntegrationTests {
         reviewRepository.deleteAllInBatch();
         postRepository.deleteAllInBatch();
         songRepository.deleteAllInBatch();
+        notificationRepository.deleteAllInBatch();
         userRepository.deleteAllInBatch();
     }
 

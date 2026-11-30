@@ -31,14 +31,16 @@ public class PostCommentService {
     private final PostCommentRepository postCommentRepository;
     private final PostCommentLikeRepository postCommentLikeRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     public PostCommentService(PostRepository postRepository, PostCommentRepository postCommentRepository,
             PostCommentLikeRepository postCommentLikeRepository,
-            UserRepository userRepository) {
+            UserRepository userRepository, NotificationService notificationService) {
         this.postRepository = postRepository;
         this.postCommentRepository = postCommentRepository;
         this.postCommentLikeRepository = postCommentLikeRepository;
         this.userRepository = userRepository;
+        this.notificationService = notificationService;
     }
 
     @Transactional
@@ -55,7 +57,9 @@ public class PostCommentService {
 
         post.increaseCommentCount();
 
-        return PostCommentResponseDto.from(postCommentRepository.save(comment));
+        PostComment saved = postCommentRepository.save(comment);
+        notificationService.notifyPostComment(post, saved);
+        return PostCommentResponseDto.from(saved);
     }
 
     @Transactional
@@ -121,6 +125,7 @@ public class PostCommentService {
         post.decreaseCommentCount();
 
         comment.markDeleted();
+        notificationService.removePostCommentNotification(commentId);
     }
 
     private void validatePostExists(Long postId) {

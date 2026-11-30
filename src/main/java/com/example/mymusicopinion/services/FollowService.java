@@ -29,12 +29,14 @@ public class FollowService {
     private final FollowRepository followRepository;
     private final UserRepository userRepository;
     private final TransactionTemplate transactionTemplate;
+    private final NotificationService notificationService;
 
     public FollowService(FollowRepository followRepository, UserRepository userRepository,
-            TransactionTemplate transactionTemplate) {
+            TransactionTemplate transactionTemplate, NotificationService notificationService) {
         this.followRepository = followRepository;
         this.userRepository = userRepository;
         this.transactionTemplate = transactionTemplate;
+        this.notificationService = notificationService;
     }
 
     // 유니크 제약 위반 뒤에는 PostgreSQL이 트랜잭션을 중단시키므로 삽입만 짧은 트랜잭션으로 분리하고 위반은 밖에서 처리.
@@ -45,8 +47,11 @@ public class FollowService {
             return;
         }
         try {
-            transactionTemplate.executeWithoutResult(status -> followRepository.saveAndFlush(new Follow(
-                    userRepository.getReferenceById(followerId), userRepository.getReferenceById(followeeId))));
+            transactionTemplate.executeWithoutResult(status -> {
+                followRepository.saveAndFlush(new Follow(
+                        userRepository.getReferenceById(followerId), userRepository.getReferenceById(followeeId)));
+                notificationService.notifyFollow(followerId, followeeId);
+            });
         } catch (DataIntegrityViolationException e) {
             // 동시에 들어온 같은 요청이 먼저 저장했으면 팔로우된 상태이므로 성공
         }
@@ -56,6 +61,7 @@ public class FollowService {
     public void unfollow(Long followerId, Long followeeId) {
         validateTarget(followerId, followeeId);
         followRepository.deleteByFollowerIdAndFolloweeId(followerId, followeeId);
+        notificationService.cancelFollow(followerId, followeeId);
     }
 
     public Page<FollowUserResponseDto> getFollowers(Long userId, int page, int size, Long viewerId) {

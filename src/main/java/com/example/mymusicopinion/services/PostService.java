@@ -42,19 +42,22 @@ public class PostService {
     private final UserRepository userRepository;
     private final TransactionTemplate transactionTemplate;
     private final ActivityRepository activityRepository;
+    private final NotificationService notificationService;
 
     public PostService(PostRepository postRepository,
             SongService songService,
             PostLikeRepository postLikeRepository,
             UserRepository userRepository,
             TransactionTemplate transactionTemplate,
-            ActivityRepository activityRepository) {
+            ActivityRepository activityRepository,
+            NotificationService notificationService) {
         this.postRepository = postRepository;
         this.songService = songService;
         this.postLikeRepository = postLikeRepository;
         this.userRepository = userRepository;
         this.transactionTemplate = transactionTemplate;
         this.activityRepository = activityRepository;
+        this.notificationService = notificationService;
     }
 
     @Transactional
@@ -68,9 +71,11 @@ public class PostService {
         if (existingLike.isPresent()) {
             postLikeRepository.delete(existingLike.get());
             post.decreaseLikeCount();
+            notificationService.cancelPostLike(postId, userId);
         } else {
             postLikeRepository.save(new PostLike(user, post));
             post.increaseLikeCount();
+            notificationService.notifyPostLike(post, userId);
         }
     }
 
