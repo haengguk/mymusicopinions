@@ -7,6 +7,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 @Entity
 @Getter
@@ -29,6 +30,7 @@ public class Review {
     @Column(name = "rating_half", nullable = false)
     private byte ratingHalf;
 
+    @Column(length = 3000)
     private String comment;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -37,9 +39,17 @@ public class Review {
 
     private LocalDateTime createdAt = LocalDateTime.now();
 
+    // 별점이나 본문이 실제로 바뀐 때만 채움. 수정한 적 없으면 null
+    @Setter(AccessLevel.NONE)
+    private LocalDateTime updatedAt;
+
     @Column(nullable = false)
     @Setter(AccessLevel.NONE)
     private int likeCount = 0;
+
+    @Column(nullable = false)
+    @Setter(AccessLevel.NONE)
+    private int commentCount = 0;
 
     private LocalDateTime deletedAt;
 
@@ -64,9 +74,15 @@ public class Review {
         this.ratingHalf = RatingScale.toHalf(rating);
     }
 
+    // 같은 값으로 다시 저장하면 수정됨 표시를 남기지 않음
     public void update(BigDecimal rating, String comment) {
-        setRating(rating);
+        byte newRatingHalf = RatingScale.toHalf(rating);
+        if (newRatingHalf == ratingHalf && Objects.equals(this.comment, comment)) {
+            return;
+        }
+        this.ratingHalf = newRatingHalf;
         this.comment = comment;
+        this.updatedAt = LocalDateTime.now();
     }
 
     public void increaseLikeCount() {
@@ -75,5 +91,13 @@ public class Review {
 
     public void decreaseLikeCount() {
         likeCount = Math.max(0, likeCount - 1);
+    }
+
+    public void increaseCommentCount() {
+        commentCount++;
+    }
+
+    public void decreaseCommentCount() {
+        commentCount = Math.max(0, commentCount - 1);
     }
 }

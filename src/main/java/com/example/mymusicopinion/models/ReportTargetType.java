@@ -5,5 +5,6 @@ public enum ReportTargetType {
     POST,
     POST_COMMENT,
     LIST,
-    LIST_COMMENT
+    LIST_COMMENT,
+    REVIEW_COMMENT
 }

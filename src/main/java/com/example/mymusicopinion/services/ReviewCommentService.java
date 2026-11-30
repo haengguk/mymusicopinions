@@ -1,0 +1,95 @@
+package com.example.mymusicopinion.services;
+
+import com.example.mymusicopinion.dto.ReviewCommentRequestDto;
+import com.example.mymusicopinion.dto.ReviewCommentResponseDto;
+import com.example.mymusicopinion.exceptions.BusinessException;
+import com.example.mymusicopinion.exceptions.ErrorCode;
+import com.example.mymusicopinion.models.Review;
+import com.example.mymusicopinion.models.ReviewComment;
+import com.example.mymusicopinion.repositories.ReviewCommentRepository;
+import com.example.mymusicopinion.repositories.ReviewRepository;
+import com.example.mymusicopinion.repositories.UserRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional(readOnly = true)
+public class ReviewCommentService {
+
+    private static final String REVIEW_NOT_FOUND = "해당 리뷰가 없습니다.";
+    private static final String COMMENT_NOT_FOUND = "해당 댓글이 없습니다.";
+
+    private final ReviewRepository reviewRepository;
+    private final ReviewCommentRepository reviewCommentRepository;
+    private final UserRepository userRepository;
+    private final NotificationService notificationService;
+
+    public ReviewCommentService(ReviewRepository reviewRepository, ReviewCommentRepository reviewCommentRepository,
+            UserRepository userRepository, NotificationService notificationService) {
+        this.reviewRepository = reviewRepository;
+        this.reviewCommentRepository = reviewCommentRepository;
+        this.userRepository = userRepository;
+        this.notificationService = notificationService;
+    }
+
+    public Page<ReviewCommentResponseDto> getComments(Long reviewId, Pageable pageable) {
+        if (!reviewRepository.existsByIdAndDeletedAtIsNull(reviewId)) {
+            throw reviewNotFound();
+        }
+        return reviewCommentRepository.findByReviewIdAndDeletedAtIsNull(reviewId, pageable)
+                .map(ReviewCommentResponseDto::from);
+    }
+
+    // 리뷰 행을 잠가 동시 댓글이 댓글 수를 덮어쓰지 않게 함. 삭제된 리뷰는 잠금 조회에서 제외
+    @Transactional
+    public ReviewCommentResponseDto addComment(Long reviewId, ReviewCommentRequestDto request, Long userId) {
+        Review review = reviewRepository.findByIdForUpdate(reviewId).orElseThrow(this::reviewNotFound);
+
+        ReviewComment comment = new ReviewComment(review, userRepository.getReferenceById(userId),
+                request.comment().trim());
+        review.increaseCommentCount();
+        ReviewComment saved = reviewCommentRepository.save(comment);
+        notificationService.notifyReviewComment(review, saved);
+        return ReviewCommentResponseDto.from(saved);
+    }
+
+    @Transactional
+    public ReviewCommentResponseDto updateComment(Long reviewId, Long commentId, ReviewCommentRequestDto request,
+            Long userId) {
+        ReviewComment comment = findOwnedComment(reviewId, commentId, userId);
+        comment.update(request.comment().trim());
+        return ReviewCommentResponseDto.from(comment);
+    }
+
+    // 리뷰를 먼저 잠가 같은 댓글의 동시 삭제가 카운터를 두 번 차감하지 않게 함
+    @Transactional
+    public void deleteComment(Long reviewId, Long commentId, Long userId) {
+        Review review = reviewRepository.findByIdForUpdate(reviewId).orElseThrow(this::reviewNotFound);
+        ReviewComment comment = findOwnedComment(reviewId, commentId, userId);
+
+        review.decreaseCommentCount();
+        comment.markDeleted();
+        notificationService.removeReviewCommentNotification(commentId);
+    }
+
+    private ReviewComment findOwnedComment(Long reviewId, Long commentId, Long userId) {
+        ReviewComment comment = reviewCommentRepository.findByIdAndDeletedAtIsNull(commentId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, COMMENT_NOT_FOUND));
+        if (!comment.getReview().getId().equals(reviewId)) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "해당 리뷰의 댓글이 아닙니다.");
+        }
+        if (comment.getReview().getDeletedAt() != null) {
+            throw reviewNotFound();
+        }
+        if (!comment.isWrittenBy(userId)) {
+            throw new BusinessException(ErrorCode.FORBIDDEN, "댓글 작성자만 수정하거나 삭제할 수 있습니다.");
+        }
+        return comment;
+    }
+
+    private BusinessException reviewNotFound() {
+        return new BusinessException(ErrorCode.NOT_FOUND, REVIEW_NOT_FOUND);
+    }
+}

@@ -15,6 +15,7 @@ import com.example.mymusicopinion.controllers.NotificationController;
 import com.example.mymusicopinion.controllers.PreferredGenreController;
 import com.example.mymusicopinion.controllers.ProfilePickController;
 import com.example.mymusicopinion.controllers.RankingController;
+import com.example.mymusicopinion.controllers.ReviewCommentController;
 import com.example.mymusicopinion.controllers.ReviewController;
 import com.example.mymusicopinion.controllers.UserController;
 import com.example.mymusicopinion.security.AuthUser;
@@ -31,6 +32,7 @@ import com.example.mymusicopinion.services.MusicSearchService;
 import com.example.mymusicopinion.services.NotificationInboxService;
 import com.example.mymusicopinion.services.ProfilePickService;
 import com.example.mymusicopinion.services.RankingService;
+import com.example.mymusicopinion.services.ReviewCommentService;
 import com.example.mymusicopinion.services.ReviewService;
 import com.example.mymusicopinion.services.UserService;
 import com.example.mymusicopinion.services.WithdrawalService;
@@ -68,6 +70,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         MusicController.class,
         ArtistController.class,
         ReviewController.class,
+        ReviewCommentController.class,
         UserController.class,
         FollowController.class,
         FeedController.class,
@@ -99,6 +102,8 @@ class SecurityAccessPolicyTests {
     private AlbumService albumService;
     @MockitoBean
     private ReviewService reviewService;
+    @MockitoBean
+    private ReviewCommentService reviewCommentService;
     @MockitoBean
     private UserService userService;
     @MockitoBean
@@ -342,6 +347,27 @@ class SecurityAccessPolicyTests {
         mockMvc.perform(delete("/api/lists/1/comments/1")).andExpect(status().isUnauthorized());
 
         verifyNoInteractions(musicListService, musicListItemService, musicListCommentService);
+    }
+
+    @Test
+    void 비로그인_사용자도_리뷰_상세와_리뷰_댓글을_조회할_수_있다() throws Exception {
+        mockMvc.perform(get("/api/reviews/1")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/reviews/1/comments")).andExpect(status().isOk());
+
+        verify(reviewService).getReviewDetail(1L, null);
+    }
+
+    @Test
+    void 리뷰_댓글_쓰기와_수정과_삭제는_로그인이_필요하다() throws Exception {
+        mockMvc.perform(post("/api/reviews/1/comments").contentType("application/json")
+                        .content("{\"comment\":\"댓글\"}"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(put("/api/reviews/1/comments/1").contentType("application/json")
+                        .content("{\"comment\":\"댓글\"}"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/reviews/1/comments/1")).andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(reviewCommentService);
     }
 
     @Test

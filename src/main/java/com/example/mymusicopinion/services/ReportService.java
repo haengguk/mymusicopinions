@@ -11,6 +11,7 @@ import com.example.mymusicopinion.repositories.MusicListRepository;
 import com.example.mymusicopinion.repositories.PostCommentRepository;
 import com.example.mymusicopinion.repositories.PostRepository;
 import com.example.mymusicopinion.repositories.ReportRepository;
+import com.example.mymusicopinion.repositories.ReviewCommentRepository;
 import com.example.mymusicopinion.repositories.ReviewRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -27,6 +28,7 @@ public class ReportService {
     private final PostCommentRepository postCommentRepository;
     private final MusicListRepository musicListRepository;
     private final MusicListCommentRepository musicListCommentRepository;
+    private final ReviewCommentRepository reviewCommentRepository;
 
     public ReportService(
             ReportRepository reportRepository,
@@ -34,13 +36,15 @@ public class ReportService {
             PostRepository postRepository,
             PostCommentRepository postCommentRepository,
             MusicListRepository musicListRepository,
-            MusicListCommentRepository musicListCommentRepository) {
+            MusicListCommentRepository musicListCommentRepository,
+            ReviewCommentRepository reviewCommentRepository) {
         this.reportRepository = reportRepository;
         this.reviewRepository = reviewRepository;
         this.postRepository = postRepository;
         this.postCommentRepository = postCommentRepository;
         this.musicListRepository = musicListRepository;
         this.musicListCommentRepository = musicListCommentRepository;
+        this.reviewCommentRepository = reviewCommentRepository;
     }
 
     @Transactional
@@ -79,6 +83,11 @@ public class ReportService {
                     .orElseThrow(this::notFound)
                     .isWrittenBy(reporterId);
             case LIST_COMMENT -> musicListCommentRepository.findByIdAndDeletedAtIsNull(targetId)
+                    .orElseThrow(this::notFound)
+                    .isWrittenBy(reporterId);
+            // 삭제된 리뷰에 달린 댓글은 화면에서 볼 수 없으므로 존재하지 않는 것과 같게 처리
+            case REVIEW_COMMENT -> reviewCommentRepository.findByIdAndDeletedAtIsNull(targetId)
+                    .filter(comment -> comment.getReview().getDeletedAt() == null)
                     .orElseThrow(this::notFound)
                     .isWrittenBy(reporterId);
         };

@@ -24,6 +24,12 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
 
     Optional<Review> findByIdAndDeletedAtIsNull(Long id);
 
+    boolean existsByIdAndDeletedAtIsNull(Long id);
+
+    // 상세 화면은 작성자·곡·앨범을 모두 쓰므로 한 번에 조회
+    @EntityGraph(attributePaths = {"user", "song", "album"})
+    Optional<Review> findDetailByIdAndDeletedAtIsNull(Long id);
+
     @EntityGraph(attributePaths = {"user", "song", "album"})
     List<Review> findByIdInAndDeletedAtIsNull(Collection<Long> ids);
 

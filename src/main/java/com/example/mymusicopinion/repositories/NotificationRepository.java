@@ -30,6 +30,9 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
                 or (n.type = LIST_COMMENT and exists (
                     select 1 from MusicListComment c where c.id = n.commentId and c.deletedAt is null
                     and c.list.deletedAt is null))
+                or (n.type = REVIEW_COMMENT and exists (
+                    select 1 from ReviewComment c where c.id = n.commentId and c.deletedAt is null
+                    and c.review.deletedAt is null))
             )
             """;
 
@@ -85,7 +88,7 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
             """)
     int deleteUnreadFollow(@Param("actorId") Long actorId, @Param("recipientId") Long recipientId);
 
-    // 댓글 id는 글 댓글과 리스트 댓글 사이에 겹치므로 유형까지 일치해야 삭제
+    // 댓글 id는 글·리스트·리뷰 댓글 사이에 겹치므로 유형까지 일치해야 삭제
     @Modifying(flushAutomatically = true)
     @Query("delete from Notification n where n.type = :type and n.commentId = :commentId")
     int deleteByComment(@Param("type") NotificationType type, @Param("commentId") Long commentId);

@@ -1,5 +1,6 @@
 package com.example.mymusicopinion.controllers;
 
+import com.example.mymusicopinion.dto.ReviewDetailResponseDto;
 import com.example.mymusicopinion.dto.ReviewRequestDto;
 import com.example.mymusicopinion.dto.ReviewResponseDto;
 import com.example.mymusicopinion.dto.ReviewUpdateRequestDto;
@@ -33,6 +34,13 @@ public class ReviewController {
 
         ReviewResponseDto savedReview = reviewService.addReview(reviewRequestDto, authUser.id());
         return ResponseEntity.status(HttpStatus.CREATED).body(savedReview);
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<ReviewDetailResponseDto> getReview(
+            @PathVariable("id") Long id,
+            @AuthenticationPrincipal AuthUser authUser) {
+        return ResponseEntity.ok(reviewService.getReviewDetail(id, viewerId(authUser)));
     }
 
     @PutMapping("/{id}")

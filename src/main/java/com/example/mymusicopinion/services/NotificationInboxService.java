@@ -10,11 +10,13 @@ import com.example.mymusicopinion.models.NotificationType;
 import com.example.mymusicopinion.models.Post;
 import com.example.mymusicopinion.models.PostComment;
 import com.example.mymusicopinion.models.Review;
+import com.example.mymusicopinion.models.ReviewComment;
 import com.example.mymusicopinion.repositories.MusicListCommentRepository;
 import com.example.mymusicopinion.repositories.MusicListRepository;
 import com.example.mymusicopinion.repositories.NotificationRepository;
 import com.example.mymusicopinion.repositories.PostCommentRepository;
 import com.example.mymusicopinion.repositories.PostRepository;
+import com.example.mymusicopinion.repositories.ReviewCommentRepository;
 import com.example.mymusicopinion.repositories.ReviewRepository;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -37,6 +39,8 @@ public class NotificationInboxService {
     public static final int DEFAULT_PAGE_SIZE = 20;
     public static final int MAX_PAGE_SIZE = 50;
 
+    private static final Set<NotificationType> REVIEW_TYPES =
+            EnumSet.of(NotificationType.REVIEW_LIKE, NotificationType.REVIEW_COMMENT);
     private static final Set<NotificationType> POST_TYPES =
             EnumSet.of(NotificationType.POST_LIKE, NotificationType.POST_COMMENT);
     private static final Set<NotificationType> LIST_TYPES =
@@ -48,16 +52,19 @@ public class NotificationInboxService {
     private final PostCommentRepository postCommentRepository;
     private final MusicListRepository musicListRepository;
     private final MusicListCommentRepository musicListCommentRepository;
+    private final ReviewCommentRepository reviewCommentRepository;
 
     public NotificationInboxService(NotificationRepository notificationRepository, ReviewRepository reviewRepository,
             PostRepository postRepository, PostCommentRepository postCommentRepository,
-            MusicListRepository musicListRepository, MusicListCommentRepository musicListCommentRepository) {
+            MusicListRepository musicListRepository, MusicListCommentRepository musicListCommentRepository,
+            ReviewCommentRepository reviewCommentRepository) {
         this.notificationRepository = notificationRepository;
         this.reviewRepository = reviewRepository;
         this.postRepository = postRepository;
         this.postCommentRepository = postCommentRepository;
         this.musicListRepository = musicListRepository;
         this.musicListCommentRepository = musicListCommentRepository;
+        this.reviewCommentRepository = reviewCommentRepository;
     }
 
     public NotificationPageResponseDto getNotifications(Long userId, Long cursor, int size) {
@@ -70,7 +77,7 @@ public class NotificationInboxService {
         Long nextCursor = hasNext ? page.get(page.size() - 1).getId() : null;
 
         // 대상 종류별로 id를 모아 한 번씩만 조회. 알림 수와 무관하게 쿼리 수 고정
-        Map<Long, Review> reviews = loadById(idsOf(page, EnumSet.of(NotificationType.REVIEW_LIKE)),
+        Map<Long, Review> reviews = loadById(idsOf(page, REVIEW_TYPES),
                 reviewRepository::findByIdInAndDeletedAtIsNull, Review::getId);
         Map<Long, Post> posts = loadById(idsOf(page, POST_TYPES),
                 postRepository::findByIdInAndDeletedAtIsNull, Post::getId);
@@ -82,9 +89,13 @@ public class NotificationInboxService {
         Map<Long, MusicListComment> listComments = loadById(
                 commentIdsOf(page, NotificationType.LIST_COMMENT),
                 musicListCommentRepository::findByIdInAndDeletedAtIsNull, MusicListComment::getId);
+        Map<Long, ReviewComment> reviewComments = loadById(
+                commentIdsOf(page, NotificationType.REVIEW_COMMENT),
+                reviewCommentRepository::findByIdInAndDeletedAtIsNull, ReviewComment::getId);
 
         List<NotificationResponseDto> items = page.stream()
-                .map(notification -> toItem(notification, reviews, posts, lists, postComments, listComments))
+                .map(notification -> toItem(notification, reviews, posts, lists, postComments, listComments,
+                        reviewComments))
                 .flatMap(Optional::stream)
                 .toList();
         return new NotificationPageResponseDto(items, nextCursor);
@@ -103,7 +114,7 @@ public class NotificationInboxService {
     // 목록을 읽은 뒤 대상이 삭제된 드문 경우는 해당 항목만 제외
     private Optional<NotificationResponseDto> toItem(Notification notification, Map<Long, Review> reviews,
             Map<Long, Post> posts, Map<Long, MusicList> lists, Map<Long, PostComment> postComments,
-            Map<Long, MusicListComment> listComments) {
+            Map<Long, MusicListComment> listComments, Map<Long, ReviewComment> reviewComments) {
         Long targetId = notification.getTargetId();
         Long commentId = notification.getCommentId();
         return switch (notification.getType()) {
@@ -111,6 +122,13 @@ public class NotificationInboxService {
             case REVIEW_LIKE -> Optional.ofNullable(reviews.get(targetId))
                     .map(review -> NotificationResponseDto.of(notification,
                             NotificationResponseDto.targetOf(review), null));
+            case REVIEW_COMMENT -> {
+                Review review = reviews.get(targetId);
+                ReviewComment comment = reviewComments.get(commentId);
+                yield review == null || comment == null ? Optional.empty()
+                        : Optional.of(NotificationResponseDto.of(notification, NotificationResponseDto.targetOf(review),
+                                NotificationResponseDto.commentOf(comment.getId(), comment.getComment())));
+            }
             case POST_LIKE -> Optional.ofNullable(posts.get(targetId))
                     .map(post -> NotificationResponseDto.of(notification, NotificationResponseDto.targetOf(post), null));
             case LIST_LIKE -> Optional.ofNullable(lists.get(targetId))

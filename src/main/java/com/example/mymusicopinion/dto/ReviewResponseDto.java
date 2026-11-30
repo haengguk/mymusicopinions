@@ -17,9 +17,11 @@ public class ReviewResponseDto {
     private BigDecimal rating;
     private String comment;
     private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
     private Long userId;
     private String username;
     private int likeCount;
+    private int commentCount;
     private boolean liked;
 
     // 곡 정보
@@ -48,7 +50,9 @@ public class ReviewResponseDto {
         dto.setRating(review.getRating());
         dto.setComment(review.getComment());
         dto.setCreatedAt(review.getCreatedAt());
+        dto.setUpdatedAt(review.getUpdatedAt());
         dto.setLikeCount(review.getLikeCount());
+        dto.setCommentCount(review.getCommentCount());
 
         if (review.getUser() != null) {
             dto.setUserId(review.getUser().getId());

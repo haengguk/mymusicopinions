@@ -2,6 +2,7 @@ package com.example.mymusicopinion.dto;
 
 import com.example.mymusicopinion.validation.HalfStarRating;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -15,5 +16,6 @@ public class AlbumReviewRequestDto {
     @HalfStarRating
     private BigDecimal rating;
 
+    @Size(max = 3000, message = "리뷰는 3000자 이내로 입력해주세요.")
     private String comment;
 }

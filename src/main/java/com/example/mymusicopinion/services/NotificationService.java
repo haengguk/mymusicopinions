@@ -6,6 +6,7 @@ import com.example.mymusicopinion.models.NotificationType;
 import com.example.mymusicopinion.models.Post;
 import com.example.mymusicopinion.models.PostComment;
 import com.example.mymusicopinion.models.Review;
+import com.example.mymusicopinion.models.ReviewComment;
 import com.example.mymusicopinion.models.User;
 import com.example.mymusicopinion.repositories.NotificationRepository;
 import org.springframework.stereotype.Service;
@@ -53,6 +54,11 @@ public class NotificationService {
                 list.getId(), comment.getId());
     }
 
+    public void notifyReviewComment(Review review, ReviewComment comment) {
+        notifyComment(NotificationType.REVIEW_COMMENT, ownerIdOf(review.getUser()), ownerIdOf(comment.getUser()),
+                review.getId(), comment.getId());
+    }
+
     public void cancelFollow(Long followerId, Long followeeId) {
         notificationRepository.deleteUnreadFollow(followerId, followeeId);
     }
@@ -75,6 +81,10 @@ public class NotificationService {
 
     public void removeListCommentNotification(Long commentId) {
         notificationRepository.deleteByComment(NotificationType.LIST_COMMENT, commentId);
+    }
+
+    public void removeReviewCommentNotification(Long commentId) {
+        notificationRepository.deleteByComment(NotificationType.REVIEW_COMMENT, commentId);
     }
 
     // 탈퇴자가 받은 알림과 보낸 알림 모두 삭제

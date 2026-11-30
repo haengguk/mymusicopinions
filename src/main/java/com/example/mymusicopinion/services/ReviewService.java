@@ -1,6 +1,7 @@
 package com.example.mymusicopinion.services;
 
 import com.example.mymusicopinion.dto.AlbumReviewRequestDto;
+import com.example.mymusicopinion.dto.ReviewDetailResponseDto;
 import com.example.mymusicopinion.dto.ReviewRequestDto;
 import com.example.mymusicopinion.dto.ReviewResponseDto;
 import com.example.mymusicopinion.dto.ReviewUpdateRequestDto;
@@ -132,6 +133,14 @@ public class ReviewService {
         return savedReview;
     }
 
+
+    // 삭제된 리뷰는 없는 리뷰와 같게 404. 로그인한 경우에만 좋아요 여부 조회
+    public ReviewDetailResponseDto getReviewDetail(Long id, Long viewerId) {
+        Review review = reviewRepository.findDetailByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "해당 리뷰가 없습니다."));
+        boolean liked = findLikedReviewIds(viewerId, List.of(review)).contains(id);
+        return ReviewDetailResponseDto.from(review, liked);
+    }
 
     public List<ReviewResponseDto> getReviewBySong(Long songId, String sort, Long viewerId) {
         Sort sortObj = Sort.by(Sort.Direction.DESC, "createdAt");

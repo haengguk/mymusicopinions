@@ -6,5 +6,6 @@ public enum NotificationType {
     POST_LIKE,
     LIST_LIKE,
     POST_COMMENT,
-    LIST_COMMENT
+    LIST_COMMENT,
+    REVIEW_COMMENT
 }
