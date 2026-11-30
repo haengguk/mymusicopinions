@@ -7,6 +7,7 @@ import { useToast } from '../context/toastState'
 import RecommendPostsCard from '../components/song/RecommendPostsCard'
 import {
     ActionList,
+    AppleMusicLink,
     Avatar,
     AvatarStack,
     Button,
@@ -16,6 +17,7 @@ import {
     ErrorNotice,
     IconSwap,
     InfoGrid,
+    PreviewCredit,
     RatingHistogram,
     ReviewCard,
     ReviewDialog,
@@ -38,7 +40,10 @@ const SORT_ITEMS = [
     { key: 'latest', label: '최신순' },
 ]
 
-const mapSongData = (rawSong = {}) => ({
+// 스토어에서 내려간 곡은 Apple 자산(커버, 미리듣기, 스토어 링크)을 쓰지 않는다.
+const isStoreUnavailable = (song) => Boolean(song?.catalogStatus && song.catalogStatus !== 'ACTIVE')
+
+const mapSongData = (rawSong = {}) => withoutStoreAssets({
     ...rawSong,
     trackName: rawSong.trackName || rawSong.title || '',
     artistName: rawSong.artistName || rawSong.artist || '',
@@ -53,9 +58,16 @@ const mapSongData = (rawSong = {}) => ({
     trackId: rawSong.itunesTrackId || rawSong.trackId || rawSong.id,
     itunesTrackId: rawSong.itunesTrackId || rawSong.trackId || null,
     previewUrl: rawSong.previewUrl || null,
+    storeUrl: rawSong.storeUrl || rawSong.trackViewUrl || null,
     durationMs: rawSong.durationMs || rawSong.trackTimeMillis || null,
     likeCount: rawSong.likeCount || 0,
 })
+
+function withoutStoreAssets(song) {
+    return isStoreUnavailable(song)
+        ? { ...song, artworkUrl100: null, imageUrl: null, previewUrl: null, storeUrl: null }
+        : song
+}
 
 const formatDuration = (ms) => {
     if (!ms) return null
@@ -566,6 +578,9 @@ export default function SongDetailPage() {
     const summaryData = isUnsavedSong ? { reviewCount: 0, averageRating: 0, counts: {} } : ratingSummary
     const listState = isUnsavedSong ? 'ready' : reviewsState
     const hasRatings = Boolean(summaryData) && summaryData.reviewCount > 0
+    // 저장된 곡은 itunesArtistId, iTunes 조회 결과는 artistId로 온다.
+    const artistId = songInfo.itunesArtistId || songInfo.artistId
+    const artistIdQuery = artistId ? `?id=${artistId}` : ''
     const artworkUrl = songInfo.artworkUrl100 ? songInfo.artworkUrl100.replace('100x100', '600x600') : null
     const popularReviews = [...reviews].sort((a, b) => (b.likeCount || 0) - (a.likeCount || 0)).slice(0, 3)
 
@@ -660,7 +675,7 @@ export default function SongDetailPage() {
                         )}
                         {songInfo.artistName && (
                             <Link
-                                to={`/artists/${encodeURIComponent(songInfo.artistName)}`}
+                                to={`/artists/${encodeURIComponent(songInfo.artistName)}${artistIdQuery}`}
                                 className="mt-3 inline-flex items-center gap-2 rounded font-semibold text-mb-text hover:underline"
                             >
                                 <Avatar name={songInfo.artistName} size={32} />
@@ -684,6 +699,12 @@ export default function SongDetailPage() {
                 </div>
             </header>
 
+            {isStoreUnavailable(songInfo) && (
+                <p role="status" className="mt-6 rounded-lg bg-mb-surface px-4 py-3 text-sm text-mb-text-2">
+                    이 곡은 현재 Apple Music에서 제공되지 않아 커버와 스토어 링크를 보여 주지 않습니다. 남겨 둔 리뷰는 그대로 볼 수 있습니다.
+                </p>
+            )}
+
             <Tabs
                 className="mt-8"
                 label="곡 상세 탭"
@@ -700,6 +721,10 @@ export default function SongDetailPage() {
                 <div {...tabPanelProps('song-detail', tab)} className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
                     <aside className="lg:sticky lg:top-20 lg:order-2 lg:self-start">
                         <ActionList items={actionItems} />
+                        <div className="mt-2 flex flex-col items-start">
+                            <AppleMusicLink href={songInfo.storeUrl} />
+                            {songInfo.previewUrl && <PreviewCredit />}
+                        </div>
                         <span className="sr-only" role="status">{copied ? '링크를 복사했습니다' : ''}</span>
                         {isUnsavedSong && <p className="mt-2 text-sm text-mb-text-2">리뷰를 남기면 좋아요와 보관함을 쓸 수 있습니다.</p>}
                         {actionError?.key === 'panel' && <ErrorNotice className="mt-2">{actionError.message}</ErrorNotice>}

@@ -1,10 +1,11 @@
 import { useState, useEffect, useMemo } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
 import api from '../api/axios'
 import {
-    Avatar, Button, Card, CoverArt, CoverCard, EmptyState, ErrorNotice, InfoGrid, SectionHeader,
+    ArtistPhotoCredit, Avatar, Button, Card, CoverArt, CoverCard, EmptyState, ErrorNotice, InfoGrid, SectionHeader,
     Skeleton, StatTriplet, Tabs, TrackRow, tabPanelProps,
 } from '../components/ui'
+import { commonsPhotoUrl } from '../utils/commons'
 import { logError } from '../utils/logError'
 import useDocumentTitle from '../hooks/useDocumentTitle'
 
@@ -40,12 +41,14 @@ function AlbumGrid({ albums }) {
     )
 }
 
-function ArtistContent({ artistName }) {
+function ArtistContent({ artistName, artistId }) {
     useDocumentTitle(artistName)
 
     const [topTracks, setTopTracks] = useState([])
     const [albums, setAlbums] = useState([])
     const [stats, setStats] = useState(null)
+    const [profile, setProfile] = useState(null)
+    const [photoFailed, setPhotoFailed] = useState(false)
     const [state, setState] = useState('loading')
     const [tab, setTab] = useState('home')
 
@@ -80,17 +83,32 @@ function ArtistContent({ artistName }) {
             }
         }
 
+        // 사진이 없어도 화면은 쓸 수 있으므로 실패하면 앨범 커버, 이니셜 순서로 대신한다.
+        const fetchProfile = async () => {
+            try {
+                const response = await api.get(`/api/artists/${encoded}/profile`, {
+                    params: artistId ? { artistId } : undefined,
+                })
+                if (active) setProfile(response.data)
+            } catch (error) {
+                logError('Failed to fetch artist profile', error)
+            }
+        }
+
         if (artistName) {
             fetchData()
             fetchStats()
+            fetchProfile()
         }
         return () => { active = false }
-    }, [artistName])
+    }, [artistName, artistId])
 
     const coverUrl = useMemo(() => {
         const album = albums.find((item) => item.artworkUrl100)
         return album ? albumCover(album) : topTracks.find((track) => track.imageUrl)?.imageUrl
     }, [albums, topTracks])
+
+    const photo = profile?.image && !photoFailed ? profile.image : null
 
     const info = useMemo(() => {
         const years = albums.map(albumYear).filter(Boolean)
@@ -120,14 +138,24 @@ function ArtistContent({ artistName }) {
                             <Skeleton circle width={120} height={120} className="sm:hidden" />
                             <Skeleton circle width={170} height={170} className="hidden sm:block" />
                         </>
+                    ) : photo ? (
+                        <img
+                            src={commonsPhotoUrl(photo.fileName)}
+                            alt={`${artistName} 사진`}
+                            onError={() => setPhotoFailed(true)}
+                            className={`${COVER} shrink-0 bg-mb-surface-2 object-cover`}
+                        />
                     ) : coverUrl ? (
                         <CoverArt src={coverUrl} alt="" className={COVER} />
                     ) : (
                         <Avatar name={artistName} size={170} className="text-[64px]" />
                     )}
-                    <h1 className="min-w-0 text-[28px] font-bold leading-tight text-mb-text [overflow-wrap:anywhere] sm:text-[40px]">
-                        {artistName}
-                    </h1>
+                    <div className="min-w-0">
+                        <h1 className="text-[28px] font-bold leading-tight text-mb-text [overflow-wrap:anywhere] sm:text-[40px]">
+                            {artistName}
+                        </h1>
+                        {photo && <ArtistPhotoCredit image={photo} className="mt-2" />}
+                    </div>
                 </div>
 
                 <div className="w-full lg:w-[320px] lg:shrink-0">
@@ -216,5 +244,9 @@ function ArtistContent({ artistName }) {
 // 아티스트가 바뀌면 이전 아티스트의 곡이 잠깐 보이지 않도록 상태를 새로 시작한다.
 export default function ArtistPage() {
     const { artistName } = useParams()
-    return <ArtistContent key={artistName} artistName={artistName} />
+    const [searchParams] = useSearchParams()
+    // 곡 상세에서 넘어올 때 iTunes 아티스트 ID를 함께 받아 같은 이름의 다른 아티스트와 구분한다.
+    const rawId = searchParams.get('id')
+    const artistId = rawId && /^\d+$/.test(rawId) ? rawId : null
+    return <ArtistContent key={`${artistName}:${artistId ?? ''}`} artistName={artistName} artistId={artistId} />
 }

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Play, Pause, Star } from 'lucide-react'
+import PreviewCredit from './PreviewCredit'
 
 function formatDuration(ms) {
     if (!ms) return ''
@@ -33,6 +34,7 @@ export default function TrackRow({
                     <p className="truncate font-semibold text-mb-text">{title}</p>
                 )}
                 {artist && <p className="truncate text-sm text-mb-text-2">{artist}</p>}
+                {onPreview && previewUrl && <PreviewCredit className="block truncate" />}
             </div>
             <span className="hidden w-12 shrink-0 text-right text-sm text-mb-text-2 sm:block">{formatDuration(durationMs)}</span>
             {onPreview && (

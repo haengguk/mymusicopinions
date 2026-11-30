@@ -1,7 +1,6 @@
 import { Button, Skeleton } from '../components/ui'
 import FlowSection from '../components/home/FlowSection'
 import HeroSearch from '../components/home/HeroSearch'
-import LandingFooter from '../components/home/LandingFooter'
 import PopularReviewsSection from '../components/home/PopularReviewsSection'
 import RecentSongsSection from '../components/home/RecentSongsSection'
 import ReviewTeaser from '../components/home/ReviewTeaser'
@@ -67,8 +66,6 @@ export default function LandingPage() {
                     </section>
                 </div>
             </div>
-
-            <LandingFooter />
         </div>
     )
 }
