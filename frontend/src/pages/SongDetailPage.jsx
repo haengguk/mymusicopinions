@@ -8,6 +8,7 @@ import RecommendPostsCard from '../components/song/RecommendPostsCard'
 import {
     ActionList,
     Avatar,
+    AvatarStack,
     Button,
     Card,
     CoverArt,
@@ -678,6 +679,7 @@ export default function SongDetailPage() {
                             {summaryFailed && <Button variant="ghost" size="sm" onClick={retrySummary}>다시 시도</Button>}
                         </p>
                     )}
+                    <AvatarStack songId={resolvedSongId} refreshKey={summaryData?.reviewCount} className="mt-3" />
                     <Button className="mt-4 w-full" onClick={openReviewDialog}>{writeLabel}</Button>
                 </div>
             </header>
