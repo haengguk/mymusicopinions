@@ -1,23 +1,128 @@
 package com.example.mymusicopinion;
 
 import com.example.mymusicopinion.dto.ItunesResponseDto;
+import com.example.mymusicopinion.models.Post;
 import com.example.mymusicopinion.models.PostCategory;
-import com.example.mymusicopinion.models.*;
-import com.example.mymusicopinion.repositories.*;
+import com.example.mymusicopinion.models.PostComment;
+import com.example.mymusicopinion.models.PreferredGenre;
+import com.example.mymusicopinion.models.Review;
+import com.example.mymusicopinion.models.Song;
+import com.example.mymusicopinion.models.User;
+import com.example.mymusicopinion.repositories.PostCommentRepository;
+import com.example.mymusicopinion.repositories.PostRepository;
+import com.example.mymusicopinion.repositories.ReviewRepository;
+import com.example.mymusicopinion.repositories.SongRepository;
+import com.example.mymusicopinion.repositories.UserRepository;
 import com.example.mymusicopinion.services.MusicSearchService;
 import com.example.mymusicopinion.services.SongService;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Random;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 @Component
 @ConditionalOnProperty(name = "app.seed.enabled", havingValue = "true", matchIfMissing = false)
 public class DataInitializer implements CommandLineRunner {
+
+    private static final String LOCAL_PASSWORD = "1234";
+    // 실행마다 같은 화면이 나오도록 난수를 고정한다.
+    private static final long RANDOM_SEED = 20240601L;
+    private static final int SONGS_PER_ARTIST = 5;
+
+    private static final String[] ARTISTS = {
+            "Daniel Caesar", "Oasis", "John Mayer", "Red Hot Chili Peppers", "Justin Bieber",
+            "Ed Sheeran", "Coldplay", "BTS", "Shawn Mendes", "Stevie Ray Vaughan",
+            "Taylor Swift", "Bruno Mars", "The Weeknd", "Post Malone", "Ariana Grande",
+            "Drake", "Maroon 5", "Adele", "Imagine Dragons", "Dua Lipa"
+    };
+
+    private record SeedUser(String username, String bio, PreferredGenre... genres) {
+    }
+
+    private static final List<SeedUser> USERS = List.of(
+            new SeedUser("새벽산책", "퇴근길에는 늘 이어폰을 끼고 걷습니다. 조용한 곡을 좋아해요.",
+                    PreferredGenre.ALTERNATIVE, PreferredGenre.FOLK),
+            new SeedUser("mellow_jin", "Late-night playlists and strong coffee.",
+                    PreferredGenre.RNB, PreferredGenre.POP),
+            new SeedUser("기타치는곰", "주말마다 합주실에 갑니다. 기타 톤 얘기라면 밤새울 수 있어요.",
+                    PreferredGenre.ROCK, PreferredGenre.ALTERNATIVE),
+            new SeedUser("sunny_day", "Pop for the morning, jazz for the evening.",
+                    PreferredGenre.POP, PreferredGenre.JAZZ),
+            new SeedUser("비오는날엔재즈", "비 오는 날 듣는 재즈 한 곡이면 충분합니다.",
+                    PreferredGenre.JAZZ, PreferredGenre.CLASSICAL),
+            new SeedUser("vinyl_hunter", "Digging for records on weekends. Sound quality nerd.",
+                    PreferredGenre.ROCK, PreferredGenre.RNB),
+            new SeedUser("달빛독서실", "공부할 때 듣는 가사 없는 음악을 모으고 있어요.",
+                    PreferredGenre.CLASSICAL, PreferredGenre.SOUNDTRACK),
+            new SeedUser("noonbit", "케이팝부터 힙합까지, 안무 영상도 같이 챙겨 봅니다.",
+                    PreferredGenre.KPOP, PreferredGenre.HIPHOP),
+            new SeedUser("lofi_cat", "Chill beats to code to.",
+                    PreferredGenre.ELECTRONIC, PreferredGenre.HIPHOP),
+            new SeedUser("한강러너", "러닝 템포에 맞는 곡을 찾는 중입니다. 추천 환영해요.",
+                    PreferredGenre.ELECTRONIC, PreferredGenre.POP),
+            new SeedUser("june_notes", "I keep a small notebook of lyrics that got me through the year.",
+                    PreferredGenre.FOLK, PreferredGenre.BALLAD),
+            new SeedUser("소리수집가", "처음 듣는 노래에 별점 매기는 게 취미입니다.",
+                    PreferredGenre.ALTERNATIVE, PreferredGenre.POP));
+
+    // 별점을 5점 쪽에 조금 더 싣되 낮은 점수도 나오도록 한 가중 분포
+    private static final byte[] RATING_POOL = { 5, 5, 5, 5, 5, 4, 4, 4, 4, 4, 4, 3, 3, 3, 2, 2, 1 };
+
+    private static final String[][] COMMENTS_BY_RATING = {
+            {},
+            { "기대하고 들었는데 끝까지 집중하기가 힘들었어요.", "제 취향은 아니었어요. 멜로디가 기억에 남지 않네요." },
+            { "후렴은 괜찮은데 나머지 구간이 조금 지루합니다.", "한두 번 들으면 충분한 곡 같아요.",
+                    "프로듀싱은 깔끔한데 감정이 잘 안 와닿았어요." },
+            { "무난하게 듣기 좋아요. 다만 다시 찾아 듣게 되지는 않네요.", "작업할 때 틀어 두기엔 괜찮습니다.",
+                    "전반부가 특히 좋고 뒤로 갈수록 힘이 빠져요.", "나쁘지 않은데 앨범 다른 곡이 더 낫다고 생각해요." },
+            { "퇴근길에 들으니 하루가 정리되는 기분이었어요.", "목소리 톤이 곡 분위기랑 잘 맞습니다.",
+                    "베이스 라인이 계속 귀에 남아요.", "두 번째 벌스에서 분위기가 바뀌는 부분이 마음에 듭니다.",
+                    "처음엔 평범한가 했는데 들을수록 매력이 있어요.", "비 오는 날 창가에서 듣기 딱 좋습니다." },
+            { "몇 주째 반복 재생 중입니다. 질리지가 않아요.", "가사가 한 줄 한 줄 오래 남습니다.",
+                    "드럼 사운드가 정말 시원해요. 이어폰으로 꼭 들어 보세요.", "후렴에서 소름이 돋았어요.",
+                    "이 앨범에서 제일 좋아하는 곡이 됐어요.", "드라이브할 때 크게 틀면 기분이 확 풀립니다.",
+                    "Honestly one of the best tracks I've heard this year." }
+    };
+
+    private static final String[] RECOMMEND_TITLES = {
+            "퇴근길에 듣기 좋은 곡이에요", "비 오는 날 꼭 들어 보세요", "러닝할 때 템포가 딱 맞아요",
+            "처음 들었는데 바로 저장했어요", "새벽 감성 플레이리스트에 넣었어요", "드라이브 곡으로 추천합니다",
+            "공부할 때 틀어 두면 좋아요", "이 곡의 기타 소리가 정말 좋아요"
+    };
+
+    private static final String[] RECOMMEND_CONTENTS = {
+            "하루를 마무리하는 시간에 들으면 마음이 차분해져요. 이어폰으로 한 번 들어 보세요.",
+            "분위기가 과하지 않아서 몇 번을 들어도 편안합니다. 저는 요즘 이 곡으로 하루를 시작해요.",
+            "후렴이 나오는 순간 걸음이 저절로 빨라져요. 운동할 때 들으면 기운이 납니다.",
+            "추천받아 들었다가 한 번에 빠졌습니다. 아직 안 들어 보신 분들께 권하고 싶어요.",
+            "밤에 불을 끄고 들으면 더 좋아요. 사운드가 꽤 섬세하게 쌓여 있습니다."
+    };
+
+    private static final String[][] FREE_POSTS = {
+            { "요즘 즐겨 듣는 플레이리스트 공유해요", "계절이 바뀌니 듣는 음악도 바뀌네요. 여러분은 요즘 어떤 곡을 자주 들으세요?" },
+            { "이어폰 추천 부탁드려요", "출퇴근용으로 가볍고 소리가 또렷한 이어폰을 찾고 있습니다. 써 보신 분 계시면 알려 주세요." },
+            { "공연 다녀오신 분 후기 듣고 싶어요", "올해 첫 공연을 예매했는데 처음이라 떨려요. 준비물이나 팁이 있을까요?" },
+            { "가사가 좋은 노래 모아 봐요", "가사 때문에 오래 기억에 남는 곡이 있다면 소개해 주세요. 저는 한 줄 때문에 반복해서 들은 곡이 있어요." },
+            { "기타 입문 곡 추천해 주세요", "기타를 배운 지 한 달 됐어요. 코드가 쉬우면서도 들을 맛이 나는 곡이 있을까요?" },
+            { "LP 모으시는 분 계신가요?", "턴테이블을 처음 들였어요. 입문용으로 좋은 음반이나 관리 요령을 알려 주세요." }
+    };
+
+    private static final String[] POST_COMMENTS = {
+            "저도 비슷하게 느꼈어요. 공감합니다!", "추천 감사해요, 오늘 퇴근길에 들어 볼게요.",
+            "이 곡이라면 저는 후반부가 제일 좋더라고요.", "플레이리스트에 바로 담았습니다.",
+            "혹시 비슷한 분위기의 다른 곡도 알려 주실 수 있나요?", "듣고 왔어요. 생각보다 훨씬 좋네요.",
+            "저는 처음엔 별로였는데 몇 번 듣다 보니 계속 생각나더라고요.", "좋은 글 감사합니다. 다른 분들 의견도 궁금해요.",
+            "이어폰으로 들으니 확실히 차이가 나네요."
+    };
 
     private final UserRepository userRepository;
     private final SongRepository songRepository;
@@ -64,143 +169,135 @@ public class DataInitializer implements CommandLineRunner {
 
     // 외부 API 호출이 포함돼 전체 초기화를 하나의 트랜잭션으로 묶지 않는다.
     public void processInitialization() {
-        long startTime = System.currentTimeMillis();
+        Random random = new Random(RANDOM_SEED);
 
-        // iTunes에서 노래 가져오기
+        List<Song> songPool = songRepository.saveAll(fetchSongs());
+        if (songPool.isEmpty()) {
+            return;
+        }
+        List<User> userPool = userRepository.saveAll(createUsers());
+
+        reviewRepository.saveAll(createReviews(userPool, songPool, random));
+        List<Post> posts = postRepository.saveAll(createPosts(userPool, songPool, random));
+        createComments(posts, userPool, random);
+
+        for (Song song : songPool) {
+            songService.updateSongStats(song.getId());
+        }
+    }
+
+    private List<Song> fetchSongs() {
         List<Song> songPool = new ArrayList<>();
-        String[] artists = {
-                "Daniel Caesar", "Oasis", "John Mayer", "Red Hot Chili Peppers", "Justin Bieber",
-                "Ed Sheeran", "Coldplay", "BTS", "Shawn Mendes", "Stevie Ray Vaughan",
-                "Taylor Swift", "Bruno Mars", "The Weeknd", "Post Malone", "Ariana Grande",
-                "Drake", "Maroon 5", "Adele", "Imagine Dragons", "Dua Lipa"
-        };
-
-            for (String artist : artists) {
-                try {
-                    List<ItunesResponseDto.ItunesResultDto> results = musicSearchService.searchMusic(artist, "artist");
-                    int count = 0;
-                    for (ItunesResponseDto.ItunesResultDto dto : results) {
-                        if (count >= 5)
-                            break;
-                        if (dto.getTrackId() == null)
-                            continue;
-
-                        if (songPool.stream().anyMatch(s -> s.getItunesTrackId().equals(dto.getTrackId())))
-                            continue;
-
-                        Song song = dto.toSong();
-                        songPool.add(song);
-                        count++;
+        Set<Long> seenTrackIds = new HashSet<>();
+        for (String artist : ARTISTS) {
+            try {
+                List<ItunesResponseDto.ItunesResultDto> results = musicSearchService.searchMusic(artist, "artist");
+                int count = 0;
+                for (ItunesResponseDto.ItunesResultDto dto : results) {
+                    if (count >= SONGS_PER_ARTIST) {
+                        break;
                     }
-                } catch (Exception e) {
-                    // 한 곡 조회가 실패해도 나머지 초기화는 계속한다.
+                    if (dto.getTrackId() == null || !seenTrackIds.add(dto.getTrackId())) {
+                        continue;
+                    }
+                    songPool.add(dto.toSong());
+                    count++;
                 }
+            } catch (Exception e) {
+                // 한 아티스트 조회가 실패해도 나머지 초기화는 계속한다.
             }
-            songPool = songRepository.saveAll(songPool);
-            songPool = songRepository.saveAll(songPool);
+        }
+        return songPool;
+    }
 
-            // 사용자 생성
-            List<User> userPool = new ArrayList<>();
-            String commonEncodedPassword = passwordEncoder.encode("1234");
-            Random random = new Random();
-            String[] adjectives = { "Happy", "Blue", "Red", "Fast", "Cool", "Smart", "Funny", "Brave", "Calm", "Wild" };
-            String[] nouns = { "Tiger", "Lion", "Eagle", "Bear", "Wolf", "Shark", "Panda", "Fox", "Hawk", "Cat" };
+    private List<User> createUsers() {
+        String encodedPassword = passwordEncoder.encode(LOCAL_PASSWORD);
+        List<User> users = new ArrayList<>();
+        for (SeedUser seed : USERS) {
+            User user = new User(seed.username(), encodedPassword);
+            user.setBio(seed.bio());
+            user.replacePreferredGenres(Set.of(seed.genres()));
+            user.completeOnboarding();
+            users.add(user);
+        }
+        return users;
+    }
 
-            for (int i = 1; i <= 1000; i++) {
-                User user = new User();
-                user.setUsername("user" + i);
-                user.setPassword(commonEncodedPassword);
-                String nickname = adjectives[random.nextInt(adjectives.length)] + nouns[random.nextInt(nouns.length)]
-                        + i;
-                user.setBio("Hello, I am " + nickname);
-                user.completeOnboarding();
-                userPool.add(user);
-            }
-            userPool = userRepository.saveAll(userPool);
-            userPool = userRepository.saveAll(userPool);
-
-            // 리뷰 생성
-            List<Review> reviews = new ArrayList<>();
-            String[] comments = {
-                    "정말 좋은 노래입니다!", "강추합니다.", "듣기 좋아요.", "별로예요.", "최고!",
-                    "무한 반복 중...", "목소리가 너무 좋아요.", "가사가 예술입니다.", "비트가 찢었다.", "쏘쏘."
-            };
-
-            // 사용자·곡 유니크 제약 때문에 이미 쓴 조합은 건너뜀
-            Set<String> usedPairs = new HashSet<>();
-            for (int i = 0; i < 3000; i++) {
-                User reviewer = userPool.get(random.nextInt(userPool.size()));
-                Song song = songPool.get(random.nextInt(songPool.size()));
-                if (!usedPairs.add(reviewer.getId() + ":" + song.getId())) {
-                    continue;
-                }
-
+    // 곡마다 서로 다른 2~6명이 평가한다. 사용자·곡 유니크 제약을 넘지 않도록 곡 안에서 사용자를 섞어 뽑는다.
+    private List<Review> createReviews(List<User> users, List<Song> songs, Random random) {
+        List<Review> reviews = new ArrayList<>();
+        for (Song song : songs) {
+            List<User> candidates = new ArrayList<>(users);
+            Collections.shuffle(candidates, random);
+            int reviewerCount = 2 + random.nextInt(5);
+            for (User reviewer : candidates.subList(0, reviewerCount)) {
+                byte rating = RATING_POOL[random.nextInt(RATING_POOL.length)];
                 Review review = new Review();
                 review.setUser(reviewer);
                 review.setSong(song);
-                review.setRating((byte) (random.nextInt(5) + 1));
-                review.setComment(comments[random.nextInt(comments.length)]);
-                review.setCreatedAt(
-                        LocalDateTime.now().minusDays(random.nextInt(365)).plusHours(random.nextInt(24)));
-
+                review.setRating(rating);
+                // 별점만 남기는 리뷰도 섞는다.
+                if (random.nextInt(5) != 0) {
+                    String[] pool = COMMENTS_BY_RATING[rating];
+                    review.setComment(pool[random.nextInt(pool.length)]);
+                }
+                review.setCreatedAt(LocalDateTime.now()
+                        .minusDays(random.nextInt(120))
+                        .minusMinutes(random.nextInt(1440)));
                 reviews.add(review);
             }
-            reviewRepository.saveAll(reviews);
-            reviewRepository.saveAll(reviews);
+        }
+        return reviews;
+    }
 
-            // 게시글 생성
-            List<Post> posts = new ArrayList<>();
-            String[] titles = {
-                    "노래 추천해요", "이 노래 아시는 분?", "요즘 듣는 플레이리스트", "가사가 너무 슬퍼요",
-                    "콘서트 가고 싶다", "기타 코드 좀 알려주세요", "작곡 해보려고 합니다", "이어폰 추천 좀",
-                    "LP 수집하시는 분 계신가요?", "드라이브 할 때 듣기 좋은 노래"
-            };
+    private List<Post> createPosts(List<User> users, List<Song> songs, Random random) {
+        List<Post> posts = new ArrayList<>();
+        int recommendCount = Math.min(RECOMMEND_TITLES.length * 2, songs.size());
+        for (int i = 0; i < recommendCount; i++) {
+            Post post = newPost(users.get(random.nextInt(users.size())), random);
+            post.setCategory(PostCategory.RECOMMEND);
+            post.setSong(songs.get(random.nextInt(songs.size())));
+            post.setTitle(RECOMMEND_TITLES[i % RECOMMEND_TITLES.length]);
+            post.setContent(RECOMMEND_CONTENTS[random.nextInt(RECOMMEND_CONTENTS.length)]);
+            posts.add(post);
+        }
+        for (String[] free : FREE_POSTS) {
+            Post post = newPost(users.get(random.nextInt(users.size())), random);
+            post.setCategory(PostCategory.FREE);
+            post.setTitle(free[0]);
+            post.setContent(free[1]);
+            posts.add(post);
+        }
+        return posts;
+    }
 
-            for (int i = 0; i < 200; i++) {
-                User poster = userPool.get(random.nextInt(userPool.size()));
+    private Post newPost(User author, Random random) {
+        Post post = new Post();
+        post.setUser(author);
+        post.setCreatedAt(LocalDateTime.now().minusDays(random.nextInt(30)).minusMinutes(random.nextInt(1440)));
+        return post;
+    }
 
-                Post post = new Post();
-                post.setUser(poster);
-                post.setTitle(titles[random.nextInt(titles.length)] + " " + i);
-                post.setContent("내용입니다. " + UUID.randomUUID().toString().substring(0, 8));
-                post.setCreatedAt(LocalDateTime.now()
-                        .minusDays(random.nextInt(30))
-                        .minusMinutes(random.nextInt(1440)));
-
-                boolean isRecommend = random.nextBoolean();
-                if (isRecommend) {
-                    post.setCategory(PostCategory.RECOMMEND);
-                    post.setSong(songPool.get(random.nextInt(songPool.size())));
-                } else {
-                    post.setCategory(PostCategory.FREE);
+    // 게시글마다 0~4개, 작성자 본인을 제외한 사용자가 단다. 댓글 수 컬럼도 함께 맞춘다.
+    private void createComments(List<Post> posts, List<User> users, Random random) {
+        List<PostComment> comments = new ArrayList<>();
+        for (Post post : posts) {
+            int commentCount = random.nextInt(5);
+            for (int i = 0; i < commentCount; i++) {
+                User commenter = users.get(random.nextInt(users.size()));
+                if (commenter.getId().equals(post.getUser().getId())) {
+                    continue;
                 }
-
-                posts.add(post);
+                PostComment comment = new PostComment();
+                comment.setPost(post);
+                comment.setUser(commenter);
+                comment.setComment(POST_COMMENTS[random.nextInt(POST_COMMENTS.length)]);
+                comment.setCreatedAt(post.getCreatedAt().plusMinutes(random.nextInt(600) + 1));
+                comments.add(comment);
+                post.increaseCommentCount();
             }
-            posts = postRepository.saveAll(posts);
-            posts = postRepository.saveAll(posts);
-
-            // 댓글 생성
-            List<PostComment> postComments = new ArrayList<>();
-            for (Post post : posts) {
-                int commentCount = random.nextInt(6);
-                for (int j = 0; j < commentCount; j++) {
-                    User commenter = userPool.get(random.nextInt(userPool.size()));
-                    PostComment pc = new PostComment();
-                    pc.setPost(post);
-                    pc.setUser(commenter);
-                    pc.setComment("댓글입니다. " + j);
-                    pc.setCreatedAt(post.getCreatedAt().plusMinutes(random.nextInt(60) + 1));
-                    postComments.add(pc);
-                }
-            }
-            postCommentRepository.saveAll(postComments);
-            postCommentRepository.saveAll(postComments);
-
-            // 노래 통계 동기화
-            for (Song song : songPool) {
-                songService.updateSongStats(song.getId());
-            }
-
+        }
+        postCommentRepository.saveAll(comments);
+        postRepository.saveAll(posts);
     }
 }
