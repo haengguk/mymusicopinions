@@ -40,12 +40,12 @@ class FlywayPostgreSqlIntegrationTests {
         Integer success = jdbcTemplate.queryForObject("""
                 SELECT COUNT(*)
                 FROM flyway_schema_history
-                WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11') AND success = TRUE
+                WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13') AND success = TRUE
                 """, Integer.class);
 
-        assertThat(success).isEqualTo(11);
+        assertThat(success).isEqualTo(13);
         assertThat(flyway.info().current()).isNotNull();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("11");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("13");
     }
 
     @Test
@@ -166,6 +166,49 @@ class FlywayPostgreSqlIntegrationTests {
                 INSERT INTO reports (reporter_id, target_type, target_id, reason, created_at)
                 VALUES (-1, 'SONG', 1, 'SPAM', now())
                 """)).hasMessageContaining("ck_reports_target_type");
+    }
+
+    @Test
+    void 팔로우는_팔로워_팔로이_조합이_유니크하고_자기_자신은_거절된다() {
+        List<String> uniqueColumns = jdbcTemplate.queryForList("""
+                SELECT string_agg(kcu.column_name, ',' ORDER BY kcu.ordinal_position)
+                FROM information_schema.table_constraints tc
+                JOIN information_schema.key_column_usage kcu
+                  ON tc.constraint_schema = kcu.constraint_schema
+                 AND tc.constraint_name = kcu.constraint_name
+                WHERE tc.table_name = 'follows' AND tc.constraint_type = 'UNIQUE'
+                GROUP BY tc.constraint_name
+                """, String.class);
+
+        assertThat(uniqueColumns).containsExactly("follower_id,followee_id");
+        assertThatCode(() -> jdbcTemplate.update("""
+                INSERT INTO follows (follower_id, followee_id, created_at) VALUES (-1, -1, now())
+                """)).hasMessageContaining("ck_follows_not_self");
+    }
+
+    @Test
+    void 활동은_리뷰와_글_대상이_각각_유니크하고_유형과_대상_열이_맞아야_한다() {
+        List<String> uniqueColumns = jdbcTemplate.queryForList("""
+                SELECT string_agg(kcu.column_name, ',' ORDER BY kcu.ordinal_position)
+                FROM information_schema.table_constraints tc
+                JOIN information_schema.key_column_usage kcu
+                  ON tc.constraint_schema = kcu.constraint_schema
+                 AND tc.constraint_name = kcu.constraint_name
+                WHERE tc.table_name = 'activities' AND tc.constraint_type = 'UNIQUE'
+                GROUP BY tc.constraint_name
+                """, String.class);
+
+        assertThat(uniqueColumns).containsExactlyInAnyOrder("review_id", "post_id");
+        assertThatCode(() -> jdbcTemplate.update("""
+                INSERT INTO activities (actor_id, type, created_at) VALUES (-1, 'REVIEW', now())
+                """)).hasMessageContaining("ck_activities_target");
+        assertThatCode(() -> jdbcTemplate.update("""
+                INSERT INTO activities (actor_id, type, review_id, post_id, created_at)
+                VALUES (-1, 'POST', 1, 1, now())
+                """)).hasMessageContaining("ck_activities_target");
+        assertThatCode(() -> jdbcTemplate.update("""
+                INSERT INTO activities (actor_id, type, review_id, created_at) VALUES (-1, 'LIKE', 1, now())
+                """)).hasMessageContaining("violates check constraint");
     }
 
     @Test
