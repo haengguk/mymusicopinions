@@ -4,13 +4,14 @@ import api from '../api/axios'
 import { SITE_NAME } from '../brand'
 import OnboardingLayout, { TOTAL_STEPS } from '../components/onboarding/OnboardingLayout'
 import StepGenres from '../components/onboarding/StepGenres'
+import StepCommunity from '../components/onboarding/StepCommunity'
 import StepProfile from '../components/onboarding/StepProfile'
 import StepRate from '../components/onboarding/StepRate'
 import StepTour from '../components/onboarding/StepTour'
 import StepWelcome from '../components/onboarding/StepWelcome'
 import { EmptyState, Skeleton } from '../components/ui'
 
-const STEP_TITLES = ['환영', '프로필', '장르 선택', '첫 평가', '둘러보기']
+const STEP_TITLES = ['환영', '프로필', '장르 선택', '첫 평가', '커뮤니티', '둘러보기']
 const SAVE_ERROR = '저장하지 못했어요. 잠시 후 다시 시도해 주세요.'
 
 const parseStep = (value) => {
@@ -137,7 +138,8 @@ export default function OnboardingPage() {
                 {step === 2 && <StepProfile {...stepProps} />}
                 {step === 3 && <StepGenres {...stepProps} />}
                 {step === 4 && <StepRate me={me} />}
-                {step === 5 && <StepTour onLeave={leave} />}
+                {step === 5 && <StepCommunity onSkip={() => goTo(step + 1, 'next')} />}
+                {step === 6 && <StepTour onLeave={leave} />}
             </div>
         </OnboardingLayout>
     )

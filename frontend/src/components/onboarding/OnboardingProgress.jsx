@@ -13,7 +13,7 @@ export default function OnboardingProgress({ step, total }) {
                         />
                         {number === step && <span className="sr-only">{total}단계 중 {number}단계</span>}
                         {number < total && (
-                            <span aria-hidden="true" className="relative mx-1 h-0.5 w-3 bg-mb-border sm:mx-1.5 sm:w-12">
+                            <span aria-hidden="true" className="relative mx-0.5 h-0.5 w-2 bg-mb-border sm:mx-1.5 sm:w-12">
                                 <span data-filled={number < step} className="mb-progress-fill absolute inset-0 bg-mb-accent" />
                             </span>
                         )}

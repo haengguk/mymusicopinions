@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { Button, ErrorNotice } from '../ui'
 import OnboardingProgress from './OnboardingProgress'
 
-export const TOTAL_STEPS = 5
+export const TOTAL_STEPS = 6
 
 // 단계 본문: 왼쪽에 제목·설명, 오른쪽에 콘텐츠. centered면 가운데 정렬 1열이다.
 export function StepFrame({ title, description, aside, centered = false, children }) {
