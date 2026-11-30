@@ -1,7 +1,8 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Heart, MessageSquare } from 'lucide-react'
-import { Card, EmptyState, ErrorNotice, SectionHeader, Skeleton } from '../components/ui'
+import FriendsFeed from '../components/home/FriendsFeed'
+import { Card, EmptyState, ErrorNotice, SectionHeader, Skeleton, Tabs, tabPanelProps } from '../components/ui'
 import RecentSongsSection from '../components/home/RecentSongsSection'
 import PopularReviewsSection from '../components/home/PopularReviewsSection'
 import MyRecentReviewsSection from '../components/home/MyRecentReviewsSection'
@@ -16,6 +17,11 @@ const ME_URL = '/api/users/me'
 const POPULAR_URL = '/api/songs/popular?size=12&excludeReviewed=true'
 const REVIEWS_URL = '/api/reviews?size=3&sort=likeCount,desc'
 const POSTS_URL = '/api/board?size=5&sort=createdAt,desc'
+const HOME_TAB_KEY = 'mmo_home_tab'
+const HOME_TABS = [
+    { key: 'friends', label: '친구' },
+    { key: 'popular', label: '인기' },
+]
 const RECENT_REVIEW_COUNT = 6
 
 // 내 리뷰 API는 전체 목록을 최신순으로 주므로 앞의 여섯 개만 쓴다.
@@ -29,11 +35,26 @@ const formatDate = (value) => {
     return `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, '0')}.${String(date.getDate()).padStart(2, '0')}`
 }
 
-export default function Dashboard() {
-    useDocumentTitle(null)
-    const { user } = useAuth()
+const readStoredTab = () => {
+    try {
+        const stored = localStorage.getItem(HOME_TAB_KEY)
+        return HOME_TABS.some((tab) => tab.key === stored) ? stored : null
+    } catch {
+        return null
+    }
+}
+
+const storeTab = (key) => {
+    try {
+        localStorage.setItem(HOME_TAB_KEY, key)
+    } catch {
+        // 저장하지 못해도 이번 방문의 선택은 유지
+    }
+}
+
+// 인기 탭: 기존 홈 섹션 구성 그대로. 내 정보(me)는 상위에서 받아 중복 요청 방지.
+function PopularHome({ me }) {
     const mine = useApiList(MY_REVIEWS_URL, latestSix)
-    const me = useApiData(ME_URL)
     const reviews = useApiList(REVIEWS_URL)
     const posts = useApiList(POSTS_URL)
 
@@ -63,9 +84,7 @@ export default function Dashboard() {
     )
 
     return (
-        <div className="mx-auto max-w-[1200px] space-y-12 px-4 pb-16 pt-8 md:px-6">
-            <h1 className="text-[28px] font-bold leading-tight text-mb-text [overflow-wrap:anywhere]">{user?.username}님의 기록</h1>
-
+        <div className="space-y-12">
             {noReviews && (
                 <EmptyState title="첫 평가를 남겨 보세요" description="마음에 남은 곡에 별점 하나와 한 줄을 남기면 여기에 기록이 쌓입니다." actionLabel="곡 찾기" actionTo="/songs" />
             )}
@@ -98,6 +117,51 @@ export default function Dashboard() {
                     </Card>
                 )}
             </section>
+        </div>
+    )
+}
+
+export default function Dashboard() {
+    useDocumentTitle(null)
+    const { user } = useAuth()
+    const me = useApiData(ME_URL)
+    // 기본 탭을 정하려면 내 팔로잉 수가 필요함. 공개 프로필 응답에만 수가 있어 내 번호로 한 번 더 부름.
+    const profile = useApiData(me.data?.id ? `/api/users/${me.data.id}` : null)
+    const [chosen, setChosen] = useState(readStoredTab)
+
+    const followingCount = profile.state === 'ready' ? profile.data.followingCount : null
+    // 저장된 선택이 없을 때만 팔로잉 수를 기다림. 나를 못 불러오면 인기 탭.
+    const waiting = chosen == null && me.state !== 'error' && profile.state === 'loading'
+    let tab = chosen
+    if (tab == null && !waiting) tab = followingCount > 0 ? 'friends' : 'popular'
+
+    const handleChange = (key) => {
+        setChosen(key)
+        storeTab(key)
+    }
+
+    return (
+        <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-8 md:px-6">
+            <h1 className="text-[28px] font-bold leading-tight text-mb-text [overflow-wrap:anywhere]">{user?.username}님의 기록</h1>
+
+            <Tabs
+                className="mt-6"
+                label="홈 피드"
+                idBase="home-feed"
+                value={tab}
+                onChange={handleChange}
+                items={HOME_TABS}
+            />
+
+            <div {...tabPanelProps('home-feed', tab ?? 'popular')} className="mt-6">
+                {waiting && <Skeleton height={176} borderRadius={8} count={2} className="mb-3" />}
+                {tab === 'friends' && (
+                    <div className="mx-auto max-w-[760px]">
+                        <FriendsFeed followingCount={followingCount} />
+                    </div>
+                )}
+                {tab === 'popular' && <PopularHome me={me} />}
+            </div>
         </div>
     )
 }

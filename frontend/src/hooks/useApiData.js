@@ -9,6 +9,8 @@ export function useApiData(url) {
     const [retryKey, setRetryKey] = useState(0)
 
     useEffect(() => {
+        // url이 없으면 선행 데이터를 기다리는 중이라 loading을 유지
+        if (!url) return undefined
         let active = true
         api.get(url)
             .then((response) => {
