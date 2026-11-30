@@ -1,0 +1,30 @@
+import { Link } from 'react-router-dom'
+import { Avatar, CoverArt, RatingStars } from '../ui'
+
+// 리뷰 하나를 곡 상세로 이어 주는 작은 카드. 카드 전체가 링크다.
+export default function ReviewTeaser({ review }) {
+    const author = review.username || '익명'
+    const to = review.songId ? `/songs/${review.songId}` : undefined
+    const body = (
+        <>
+            <div className="flex items-center gap-3">
+                <CoverArt src={review.songImageUrl} alt="" size={56} />
+                <div className="min-w-0">
+                    <p className="truncate font-semibold text-mb-text">{review.songTitle}</p>
+                    <p className="truncate text-sm text-mb-text-2">{review.songArtist}</p>
+                </div>
+            </div>
+            <RatingStars value={review.rating} size="sm" className="mt-3" />
+            {review.comment?.trim() && (
+                <p className="mt-1 line-clamp-2 text-mb-text">{review.comment}</p>
+            )}
+            <div className="mt-3 flex items-center gap-2 text-sm text-mb-text-2">
+                <Avatar name={author} size={24} />
+                <span className="truncate">{author}</span>
+            </div>
+        </>
+    )
+    const className = 'mb-lift block rounded-lg bg-mb-surface p-4'
+
+    return to ? <Link to={to} className={className}>{body}</Link> : <div className={className}>{body}</div>
+}

@@ -106,6 +106,19 @@ h1[tabindex='-1']:focus-visible {
 }
 .mb-press:active:not(:disabled) { transform: scale(0.94); }
 
+/* 랜딩 카드: 포인터 기기에서만 2px 올라가고 바탕이 surface-2로 바뀐다 */
+.mb-lift { transition: transform var(--mb-dur-2) var(--mb-ease-standard), background-color var(--mb-dur-2) var(--mb-ease-standard); }
+@media (hover: hover) {
+  .mb-lift:hover { transform: translateY(-2px); background-color: var(--mb-surface-2); }
+}
+
+/* 더 보기 화살표: 링크나 버튼에 올리거나 포커스하면 2px 오른쪽으로 */
+.mb-more-arrow { transition: transform var(--mb-dur-2) var(--mb-ease-standard); }
+@media (hover: hover) {
+  .mb-more:hover .mb-more-arrow { transform: translateX(2px); }
+}
+.mb-more:focus-visible .mb-more-arrow { transform: translateX(2px); }
+
 @keyframes mb-pop {
   from { transform: scale(0.72); }
   to { transform: none; }
@@ -329,6 +342,8 @@ dialog.mb-dialog[open].mb-dialog-closing::backdrop {
   .mb-drum-out, .mb-tip-out { animation: mb-step-fade-out var(--mb-dur-2) linear both; }
   .mb-drum-grow { animation: none; }
   .mb-press:active:not(:disabled) { transform: none; }
+  .mb-lift:hover, .mb-more:hover .mb-more-arrow, .mb-more:focus-visible .mb-more-arrow { transform: none; }
+  .mb-lift, .mb-more-arrow { transition: none; }
   .mb-tab-indicator[data-dir], .mb-seg-indicator[data-dir] { transition: none; }
   .mb-toast { animation: mb-step-fade var(--mb-dur-2) linear both; }
   .mb-toast[data-closing] { animation: mb-step-fade-out var(--mb-dur-2) linear both; }

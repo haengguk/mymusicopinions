@@ -1,9 +1,9 @@
 import { Button, EmptyState, ErrorNotice, ReviewCard, SectionHeader, Skeleton } from '../ui'
 
-export default function PopularReviewsSection({ reviews, state, onRetry }) {
+export default function PopularReviewsSection({ reviews, state, onRetry, title = '인기 리뷰' }) {
     return (
         <section>
-            <SectionHeader title="인기 리뷰" />
+            <SectionHeader title={title} />
             {state === 'error' && (
                 <div className="flex items-center gap-2">
                     <ErrorNotice>리뷰를 불러오지 못했습니다.</ErrorNotice>
