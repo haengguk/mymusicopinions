@@ -212,7 +212,7 @@ export default function ProfilePicks({ userId, editable = false }) {
                 </ol>
             )}
             {dialogIndex !== null && (
-                <PickDialog slot={dialogIndex + 1} takenKeys={takenKeys} onPick={handlePick} onClose={() => setDialogIndex(null)} />
+                <PickDialog title={`${dialogIndex + 1}번 칸에 넣기`} hint="최애로 걸 앨범이나 곡 이름을 입력하세요" takenKeys={takenKeys} onPick={handlePick} onClose={() => setDialogIndex(null)} />
             )}
         </section>
     )

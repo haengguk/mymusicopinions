@@ -4,6 +4,7 @@ export default function OwnerActions({
     confirming,
     loading,
     onEdit,
+    hideEdit = false,
     onRequestDelete,
     onConfirmDelete,
     onCancelDelete,
@@ -25,7 +26,7 @@ export default function OwnerActions({
 
     return (
         <span className="inline-flex items-center gap-1">
-            <Button variant="ghost" size="sm" onClick={onEdit}>수정</Button>
+            {!hideEdit && <Button variant="ghost" size="sm" onClick={onEdit}>수정</Button>}
             <Button variant="ghost" size="sm" onClick={onRequestDelete}>삭제</Button>
         </span>
     )

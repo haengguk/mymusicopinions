@@ -5,7 +5,7 @@ import { CoverArt, ErrorNotice, Skeleton } from '../ui'
 
 const CLOSE_MS = 150
 
-function ResultRow({ item, taken, onPick }) {
+function ResultRow({ item, taken, takenLabel, pickLabel, onPick }) {
     return (
         <li>
             <button
@@ -19,14 +19,16 @@ function ResultRow({ item, taken, onPick }) {
                     <span className="block truncate font-semibold text-mb-text">{item.title}</span>
                     <span className="block truncate text-sm text-mb-text-2">{item.sub}</span>
                 </span>
-                {taken && <span className="shrink-0 text-sm text-mb-text-2">이미 고름</span>}
+                {taken && <span className="shrink-0 text-sm text-mb-text-2">{takenLabel}</span>}
+                {!taken && pickLabel && <span className="shrink-0 text-sm font-semibold text-mb-accent-text">{pickLabel}</span>}
             </button>
         </li>
     )
 }
 
-// 열 때마다 새로 마운트한다. takenKeys는 이미 다른 칸에 있는 "SONG:번호" 형태의 키이다.
-export default function PickDialog({ slot, takenKeys, onPick, onClose }) {
+// 열 때마다 새로 마운트. takenKeys는 이미 담긴 "SONG:번호" 형태의 키.
+// pickLabel을 주면 고른 뒤에도 닫지 않고 이어서 고를 수 있는 목록으로 쓰며, notice는 그때 보일 오류 문구.
+export default function PickDialog({ title, hint = '앨범이나 곡 이름을 입력하세요', takenKeys, takenLabel = '이미 고름', pickLabel, notice, onPick, onClose }) {
     const dialogRef = useRef(null)
     const inputRef = useRef(null)
     const closeTimerRef = useRef(null)
@@ -83,7 +85,7 @@ export default function PickDialog({ slot, takenKeys, onPick, onClose }) {
         >
             <div className="flex max-h-[min(620px,calc(100dvh-48px))] flex-col max-md:h-full max-md:max-h-none">
                 <div className="flex items-center justify-between gap-2 pl-5 pr-2 pt-3">
-                    <h2 id="pick-dialog-title" className="min-w-0 truncate text-xl font-semibold">{slot}번 칸에 넣기</h2>
+                    <h2 id="pick-dialog-title" className="min-w-0 truncate text-xl font-semibold">{title}</h2>
                     <button
                         type="button"
                         onClick={requestClose}
@@ -109,7 +111,8 @@ export default function PickDialog({ slot, takenKeys, onPick, onClose }) {
                 </div>
 
                 <div className="min-h-[200px] flex-1 overflow-y-auto pb-2" aria-busy={stale || undefined}>
-                    {!trimmed && <p className="px-5 py-8 text-center text-mb-text-2">최애로 걸 앨범이나 곡 이름을 입력하세요</p>}
+                    {notice && <ErrorNotice className="px-5 pt-3">{notice}</ErrorNotice>}
+                    {!trimmed && <p className="px-5 py-8 text-center text-mb-text-2">{hint}</p>}
                     {loadingEmpty && (
                         <div className="space-y-3 px-4 py-4" aria-hidden="true">
                             {Array.from({ length: 3 }, (_, i) => <Skeleton key={i} height={40} borderRadius={4} />)}
@@ -125,7 +128,7 @@ export default function PickDialog({ slot, takenKeys, onPick, onClose }) {
                             <h3 className="px-5 pb-1 pt-3 text-sm font-semibold text-mb-text-2">{group.title}</h3>
                             <ul>
                                 {group.items.map((item) => (
-                                    <ResultRow key={item.key} item={item} taken={takenKeys.has(`${item.type}:${item.itunesId}`)} onPick={onPick} />
+                                    <ResultRow key={item.key} item={item} taken={takenKeys.has(`${item.type}:${item.itunesId}`)} takenLabel={takenLabel} pickLabel={pickLabel} onPick={onPick} />
                                 ))}
                             </ul>
                         </section>

@@ -23,6 +23,9 @@ const OnboardingPage = lazy(() => import('./pages/OnboardingPage'))
 const SongsPage = lazy(() => import('./pages/SongsPage'))
 const SongDetailPage = lazy(() => import('./pages/SongDetailPage'))
 const AlbumDetailPage = lazy(() => import('./pages/AlbumDetailPage'))
+const ListsPage = lazy(() => import('./pages/ListsPage'))
+const ListDetailPage = lazy(() => import('./pages/ListDetailPage'))
+const ListEditorPage = lazy(() => import('./pages/ListEditorPage'))
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'))
 const TermsPage = lazy(() => import('./pages/TermsPage'))
 
@@ -75,6 +78,24 @@ function App() {
             <Route path="/songs" element={<SongsPage />} />
             <Route path="/songs/:itunesTrackId" element={<SongDetailPage />} />
             <Route path="/albums/:itunesCollectionId" element={<AlbumDetailPage />} />
+            <Route path="/lists" element={<ListsPage />} />
+            <Route
+              path="/lists/new"
+              element={(
+                <ProtectedRoute>
+                  <ListEditorPage />
+                </ProtectedRoute>
+              )}
+            />
+            <Route path="/lists/:listId" element={<ListDetailPage />} />
+            <Route
+              path="/lists/:listId/edit"
+              element={(
+                <ProtectedRoute>
+                  <ListEditorPage />
+                </ProtectedRoute>
+              )}
+            />
             <Route path="/board" element={<BoardPage />} />
             <Route
               path="/board/write"

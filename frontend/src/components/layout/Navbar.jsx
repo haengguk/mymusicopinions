@@ -8,6 +8,7 @@ import CommandPalette from '../search/CommandPalette'
 
 const NAV_LINKS = [
     { name: '음악', path: '/songs' },
+    { name: '리스트', path: '/lists' },
     { name: '커뮤니티', path: '/board' },
 ]
 
