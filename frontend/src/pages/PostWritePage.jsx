@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Search } from 'lucide-react'
 import api from '../api/axios'
+import { useToast } from '../context/toastState'
 import { Button, Card, CoverArt, ErrorNotice, Skeleton, SubmitButton, Tabs } from '../components/ui'
 import { kick } from '../utils/kick'
 import { logError } from '../utils/logError'
@@ -23,6 +24,7 @@ const DONE_HOLD_MS = 500
 export default function PostWritePage() {
     useDocumentTitle('글쓰기')
     const navigate = useNavigate()
+    const toast = useToast()
     const location = useLocation()
 
     const [title, setTitle] = useState('')
@@ -118,6 +120,7 @@ export default function PostWritePage() {
             const res = await api.post('/api/board', payload)
             setStatus('done')
             holdTimerRef.current = setTimeout(() => {
+                toast('글을 등록했습니다')
                 if (res.data?.id) {
                     navigate(`/board/${res.data.id}`, { replace: true })
                 } else {

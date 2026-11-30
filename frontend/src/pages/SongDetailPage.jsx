@@ -3,6 +3,7 @@ import { Link, useParams, useLocation, useNavigate, useSearchParams } from 'reac
 import { ArrowLeft, Check, Link2 } from 'lucide-react'
 import api from '../api/axios'
 import { useAuth } from '../context/authState'
+import { useToast } from '../context/toastState'
 import RecommendPostsCard from '../components/song/RecommendPostsCard'
 import {
     ActionList,
@@ -131,6 +132,8 @@ export default function SongDetailPage() {
     const [dialog, setDialog] = useState(null)
     const [playing, setPlaying] = useState(false)
     const [copied, setCopied] = useState(false)
+    const toast = useToast()
+    const pendingToastRef = useRef('')
     const [reviewActionLoadingId, setReviewActionLoadingId] = useState(null)
     const audioRef = useRef(null)
     const copiedTimerRef = useRef(null)
@@ -375,6 +378,11 @@ export default function SongDetailPage() {
         try {
             await api.post(`/api/songs/${songId}/favorite`)
             setStatus((prev) => ({ ...prev, favorited: !prev.favorited }))
+            if (status.favorited) {
+                toast('보관함에서 뺐습니다')
+            } else {
+                toast('보관함에 추가했습니다', { action: { label: '보관함 보기', to: '/profile', state: { tab: 'favorites' } } })
+            }
         } catch (error) {
             logError('Favorite failed', error)
             setActionError({ key: 'panel', message: '보관함에 반영하지 못했습니다. 잠시 후 다시 시도해 주세요.' })
@@ -443,6 +451,7 @@ export default function SongDetailPage() {
             }
         }
         refreshAll()
+        pendingToastRef.current = '리뷰를 등록했습니다'
         return ''
     }
 
@@ -458,6 +467,7 @@ export default function SongDetailPage() {
         if (resolvedSongId) {
             Promise.allSettled([refreshStatus(resolvedSongId), refreshSummary(resolvedSongId)])
         }
+        pendingToastRef.current = '리뷰를 수정했습니다'
         return ''
     }
 
@@ -468,6 +478,7 @@ export default function SongDetailPage() {
             await api.delete(`/api/reviews/${reviewId}`)
             setReviews((prev) => prev.filter((review) => review.id !== reviewId))
             setStatus((prev) => ({ ...prev, reviewed: false, myReview: null }))
+            toast('리뷰를 삭제했습니다')
             if (resolvedSongId) {
                 await refreshSummary(resolvedSongId)
             }
@@ -781,7 +792,14 @@ export default function SongDetailPage() {
                             ? submitReviewEdit(dialog.review.id, rating, comment)
                             : submitNewReview(rating, comment)
                     )}
-                    onClose={() => setDialog(null)}
+                    onClose={() => {
+                        setDialog(null)
+                        // 모달이 닫힌 뒤에 띄워야 배경막 아래에 가려지지 않는다
+                        if (pendingToastRef.current) {
+                            toast(pendingToastRef.current)
+                            pendingToastRef.current = ''
+                        }
+                    }}
                 />
             )}
         </div>

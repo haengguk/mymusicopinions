@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../api/axios'
 import { useAuth } from '../../context/authState'
+import { useToast } from '../../context/toastState'
 import { Button, Card, ErrorNotice } from '../ui'
 import { logError } from '../../utils/logError'
 
@@ -10,6 +11,7 @@ const FIELD = 'mt-2 h-11 w-full rounded-lg border border-mb-input-border bg-mb-s
 export default function ProfileSettings({ bio: savedBio, onSaved }) {
     const navigate = useNavigate()
     const { logout } = useAuth()
+    const toast = useToast()
 
     const [bio, setBio] = useState(savedBio)
     const [currentPassword, setCurrentPassword] = useState('')
@@ -49,7 +51,7 @@ export default function ProfileSettings({ bio: savedBio, onSaved }) {
             setCurrentPassword('')
             setPassword('')
             setPasswordConfirm('')
-            setMessage({ type: 'success', text: '프로필을 저장했습니다.' })
+            toast('프로필을 저장했습니다')
         } catch (error) {
             logError('프로필 수정에 실패했습니다.', error)
             setMessage({ type: 'error', text: error.response?.data?.message || '프로필을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.' })
@@ -139,9 +141,6 @@ export default function ProfileSettings({ bio: savedBio, onSaved }) {
                 </fieldset>
 
                 {message.type === 'error' && <ErrorNotice className="mt-3">{message.text}</ErrorNotice>}
-                <p role="status" className={message.type === 'success' ? 'mt-3 text-sm text-mb-text' : 'sr-only'}>
-                    {message.type === 'success' ? message.text : ''}
-                </p>
 
                 <div className="mt-4 flex justify-end">
                     <Button type="submit" loading={saving}>{saving ? '저장 중' : '변경 저장'}</Button>

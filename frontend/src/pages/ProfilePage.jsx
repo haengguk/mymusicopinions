@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import api from '../api/axios'
+import { useToast } from '../context/toastState'
 import PostRows from '../components/profile/PostRows'
 import ProfileSettings from '../components/profile/ProfileSettings'
 import { Avatar, Button, CoverCard, EmptyState, ErrorNotice, ReviewCard, Skeleton, StatTriplet, Tabs, tabPanelProps } from '../components/ui'
@@ -55,7 +56,9 @@ export default function ProfilePage() {
     const [infoError, setInfoError] = useState(false)
     const [activityLoading, setActivityLoading] = useState(true)
     const [activityError, setActivityError] = useState('')
-    const [activeTab, setActiveTab] = useState('reviews')
+    const location = useLocation()
+    const toast = useToast()
+    const [activeTab, setActiveTab] = useState(() => (TAB_ITEMS.some((item) => item.key === location.state?.tab) ? location.state.tab : 'reviews'))
     const [myReviews, setMyReviews] = useState([])
     const [myPosts, setMyPosts] = useState([])
     const [myFavorites, setMyFavorites] = useState([])
@@ -111,6 +114,7 @@ export default function ProfilePage() {
 
             if (type === 'favorites') {
                 setMyFavorites((current) => current.filter((item) => item.id !== song.id))
+                toast('보관함에서 뺐습니다')
             } else {
                 setLikedSongs((current) => current.filter((item) => item.id !== song.id))
             }

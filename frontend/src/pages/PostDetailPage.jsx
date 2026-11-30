@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Heart } from 'lucide-react'
 import api from '../api/axios'
 import { useAuth } from '../context/authState'
+import { useToast } from '../context/toastState'
 import BoardSidebar from '../components/board/BoardSidebar'
 import { CATEGORY_STORAGE_KEY, SORT_STORAGE_KEY, readSavedSort, saveBoardFilter } from '../components/board/boardFilters'
 import OwnerActions from '../components/content/OwnerActions'
@@ -34,6 +35,7 @@ function LikeButton({ count, liked, onClick, label }) {
 export default function PostDetailPage() {
     const { postId } = useParams()
     const navigate = useNavigate()
+    const toast = useToast()
     const location = useLocation()
     const { user } = useAuth()
 
@@ -249,6 +251,7 @@ export default function PostDetailPage() {
             })
             setPost(res.data)
             setIsEditingPost(false)
+            toast('글을 수정했습니다')
         } catch (err) {
             logError(err)
             setPostError(err.response?.data?.message || '게시글 수정에 실패했습니다.')
@@ -262,6 +265,7 @@ export default function PostDetailPage() {
         setPostError('')
         try {
             await api.delete(`/api/board/${postId}`)
+            toast('글을 삭제했습니다')
             navigate('/board', { replace: true })
         } catch (err) {
             logError(err)
