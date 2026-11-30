@@ -1,6 +1,7 @@
 package com.example.mymusicopinion.controllers;
 
 import com.example.mymusicopinion.config.JwtUtil;
+import com.example.mymusicopinion.models.Follow;
 import com.example.mymusicopinion.models.Post;
 import com.example.mymusicopinion.models.PostComment;
 import com.example.mymusicopinion.models.Review;
@@ -12,6 +13,7 @@ import com.example.mymusicopinion.repositories.PostCommentRepository;
 import com.example.mymusicopinion.repositories.PostLikeRepository;
 import com.example.mymusicopinion.repositories.PostRepository;
 import com.example.mymusicopinion.repositories.ReviewLikeRepository;
+import com.example.mymusicopinion.repositories.FollowRepository;
 import com.example.mymusicopinion.repositories.ReviewRepository;
 import com.example.mymusicopinion.repositories.SongLikeRepository;
 import com.example.mymusicopinion.repositories.SongRepository;
@@ -81,6 +83,8 @@ class WithdrawalApiIntegrationTests {
     @Autowired
     private ReviewRepository reviewRepository;
     @Autowired
+    private FollowRepository followRepository;
+    @Autowired
     private PostRepository postRepository;
     @Autowired
     private PostCommentRepository postCommentRepository;
@@ -112,6 +116,7 @@ class WithdrawalApiIntegrationTests {
         songLikeRepository.deleteAllInBatch();
         favoriteRepository.deleteAllInBatch();
         postCommentRepository.deleteAllInBatch();
+        followRepository.deleteAllInBatch();
         reviewRepository.deleteAllInBatch();
         postRepository.deleteAllInBatch();
         songRepository.deleteAllInBatch();
@@ -180,6 +185,20 @@ class WithdrawalApiIntegrationTests {
         assertThat(favoriteRepository.findByUserIdOrderByIdDesc(leaver.getId())).isEmpty();
         // 다른 사용자의 좋아요 유지
         assertThat(songLikeRepository.existsBySongIdAndUserId(song.getId(), stayer.getId())).isTrue();
+    }
+
+    @Test
+    void 탈퇴하면_팔로우_관계가_양쪽_모두_사라진다() throws Exception {
+        User bystander = saveUser("bystander-" + SEQUENCE.incrementAndGet());
+        followRepository.save(new Follow(leaver, stayer));
+        followRepository.save(new Follow(stayer, leaver));
+        followRepository.save(new Follow(stayer, bystander));
+
+        withdraw(leaver, PASSWORD).andExpect(status().isNoContent());
+
+        assertThat(followRepository.findAll())
+                .extracting(follow -> follow.getFollower().getId() + ">" + follow.getFollowee().getId())
+                .containsExactly(stayer.getId() + ">" + bystander.getId());
     }
 
     @Test

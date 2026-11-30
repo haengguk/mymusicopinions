@@ -15,14 +15,21 @@ public class PublicUserResponseDto {
     private String bio;
     private long reviewCount;
     private long postCount;
+    private long followerCount;
+    private long followingCount;
+    private boolean followedByMe;
 
-    public static PublicUserResponseDto of(User user, long reviewCount, long postCount) {
+    public static PublicUserResponseDto of(User user, long reviewCount, long postCount,
+            long followerCount, long followingCount, boolean followedByMe) {
         PublicUserResponseDto dto = new PublicUserResponseDto();
         dto.setId(user.getId());
         dto.setUsername(user.getUsername());
         dto.setBio(user.getBio() != null ? user.getBio() : "");
         dto.setReviewCount(reviewCount);
         dto.setPostCount(postCount);
+        dto.setFollowerCount(followerCount);
+        dto.setFollowingCount(followingCount);
+        dto.setFollowedByMe(followedByMe);
         return dto;
     }
 }

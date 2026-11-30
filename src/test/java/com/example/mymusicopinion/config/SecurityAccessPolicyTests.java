@@ -1,12 +1,14 @@
 package com.example.mymusicopinion.config;
 
 import com.example.mymusicopinion.controllers.ArtistController;
+import com.example.mymusicopinion.controllers.FollowController;
 import com.example.mymusicopinion.controllers.MusicController;
 import com.example.mymusicopinion.controllers.PreferredGenreController;
 import com.example.mymusicopinion.controllers.ReviewController;
 import com.example.mymusicopinion.controllers.UserController;
 import com.example.mymusicopinion.services.SongService;
 import com.example.mymusicopinion.repositories.UserRepository;
+import com.example.mymusicopinion.services.FollowService;
 import com.example.mymusicopinion.services.MusicSearchService;
 import com.example.mymusicopinion.services.ReviewService;
 import com.example.mymusicopinion.services.UserService;
@@ -24,9 +26,11 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.Collections;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -38,6 +42,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         ArtistController.class,
         ReviewController.class,
         UserController.class,
+        FollowController.class,
         PreferredGenreController.class
 })
 @Import(SecurityConfig.class)
@@ -62,6 +67,8 @@ class SecurityAccessPolicyTests {
     private UserService userService;
     @MockitoBean
     private WithdrawalService withdrawalService;
+    @MockitoBean
+    private FollowService followService;
 
     @Test
     void 비로그인_사용자도_음악을_검색할_수_있다() throws Exception {
@@ -105,6 +112,25 @@ class SecurityAccessPolicyTests {
         mockMvc.perform(get("/api/users/1/reviews")).andExpect(status().isOk());
         mockMvc.perform(get("/api/users/1/posts")).andExpect(status().isOk());
         mockMvc.perform(get("/api/users/1/rating-stats")).andExpect(status().isOk());
+    }
+
+    @Test
+    void 팔로워와_팔로잉_목록은_로그인이_필요_없다() throws Exception {
+        when(followService.getFollowers(any(), anyInt(), anyInt(), any())).thenReturn(Page.empty());
+        when(followService.getFollowing(any(), anyInt(), anyInt(), any())).thenReturn(Page.empty());
+
+        mockMvc.perform(get("/api/users/1/followers")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/users/1/following")).andExpect(status().isOk());
+    }
+
+    @Test
+    void 팔로우와_언팔로우는_로그인이_필요하다() throws Exception {
+        mockMvc.perform(put("/api/users/1/follow"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+        mockMvc.perform(delete("/api/users/1/follow")).andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(followService);
     }
 
     @Test

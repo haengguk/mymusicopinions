@@ -70,8 +70,10 @@ public class UserController {
     }
 
     @GetMapping("/{userId}")
-    public ResponseEntity<PublicUserResponseDto> getPublicProfile(@PathVariable("userId") Long userId) {
-        return ResponseEntity.ok(userService.getPublicProfile(userId));
+    public ResponseEntity<PublicUserResponseDto> getPublicProfile(
+            @PathVariable("userId") Long userId,
+            @AuthenticationPrincipal AuthUser authUser) {
+        return ResponseEntity.ok(userService.getPublicProfile(userId, authUser == null ? null : authUser.id()));
     }
 
     @GetMapping("/{userId}/reviews")

@@ -17,6 +17,7 @@ import com.example.mymusicopinion.exceptions.ErrorCode;
 import com.example.mymusicopinion.models.PreferredGenre;
 import com.example.mymusicopinion.models.User;
 import com.example.mymusicopinion.repositories.FavoriteRepository;
+import com.example.mymusicopinion.repositories.FollowRepository;
 import com.example.mymusicopinion.repositories.SongLikeRepository;
 import com.example.mymusicopinion.repositories.PostRepository;
 import com.example.mymusicopinion.models.Review;
@@ -51,6 +52,7 @@ public class UserService {
     private final PostRepository postRepository;
     private final FavoriteRepository favoriteRepository;
     private final SongLikeRepository songLikeRepository;
+    private final FollowRepository followRepository;
 
     public UserService(
             UserRepository userRepository,
@@ -60,7 +62,8 @@ public class UserService {
             ReviewLikeRepository reviewLikeRepository,
             PostRepository postRepository,
             FavoriteRepository favoriteRepository,
-            SongLikeRepository songLikeRepository) {
+            SongLikeRepository songLikeRepository,
+            FollowRepository followRepository) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtUtil = jwtUtil;
@@ -69,6 +72,7 @@ public class UserService {
         this.postRepository = postRepository;
         this.favoriteRepository = favoriteRepository;
         this.songLikeRepository = songLikeRepository;
+        this.followRepository = followRepository;
     }
 
     public void signup(SignupRequestDto signupRequestDto) {
@@ -175,11 +179,16 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
-    public PublicUserResponseDto getPublicProfile(Long userId) {
+    public PublicUserResponseDto getPublicProfile(Long userId, Long viewerId) {
         User user = findActiveUser(userId);
+        boolean followedByMe = viewerId != null && !viewerId.equals(userId)
+                && followRepository.existsByFollowerIdAndFolloweeId(viewerId, userId);
         return PublicUserResponseDto.of(user,
                 reviewRepository.countByUserIdAndDeletedAtIsNull(userId),
-                postRepository.countByUserIdAndDeletedAtIsNull(userId));
+                postRepository.countByUserIdAndDeletedAtIsNull(userId),
+                followRepository.countFollowers(userId),
+                followRepository.countFollowing(userId),
+                followedByMe);
     }
 
     @Transactional(readOnly = true)
