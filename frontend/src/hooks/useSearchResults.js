@@ -39,6 +39,7 @@ const fromAlbum = (album) => {
     const year = album.releaseDate ? new Date(album.releaseDate).getFullYear() : null
     return {
         key: `c${album.collectionId}`,
+        itunesId: String(album.collectionId),
         to: `/albums/${album.collectionId}`,
         cover: album.artworkUrl100,
         title: album.collectionName,

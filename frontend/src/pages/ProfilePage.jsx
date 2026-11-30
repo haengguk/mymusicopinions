@@ -6,6 +6,7 @@ import FollowCounts from '../components/follow/FollowCounts'
 import FollowListDialog from '../components/follow/FollowListDialog'
 import RecentActivity from '../components/follow/RecentActivity'
 import PostRows from '../components/profile/PostRows'
+import ProfilePicks from '../components/profile/ProfilePicks'
 import ProfileSettings from '../components/profile/ProfileSettings'
 import RatingSummaryCard from '../components/profile/RatingSummaryCard'
 import { Avatar, Button, CoverCard, EmptyState, ErrorNotice, ReviewCard, Skeleton, StatTriplet, Tabs, tabPanelProps } from '../components/ui'
@@ -192,6 +193,8 @@ export default function ProfilePage() {
             </p>
 
             <StatTriplet items={stats} className="mt-6 rounded-lg bg-mb-surface py-4" />
+
+            <ProfilePicks userId={userInfo.id} editable />
 
             <RecentActivity userId={userInfo.id} />
 

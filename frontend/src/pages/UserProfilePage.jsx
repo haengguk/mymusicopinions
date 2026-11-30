@@ -8,6 +8,7 @@ import FollowListDialog from '../components/follow/FollowListDialog'
 import RecentActivity from '../components/follow/RecentActivity'
 import RatingSummaryCard from '../components/profile/RatingSummaryCard'
 import PostRows from '../components/profile/PostRows'
+import ProfilePicks from '../components/profile/ProfilePicks'
 import { Avatar, Button, EmptyState, ErrorNotice, ReviewCard, Skeleton, StatTriplet, Tabs, tabPanelProps } from '../components/ui'
 import { logError } from '../utils/logError'
 import { patchCachedUserSummary } from '../utils/userSummary'
@@ -114,6 +115,8 @@ function UserProfileView({ userId }) {
             </header>
 
             <StatTriplet items={stats} className="mt-6 rounded-lg bg-mb-surface py-4" />
+
+            <ProfilePicks userId={userId} />
 
             <RecentActivity userId={userId} />
 
