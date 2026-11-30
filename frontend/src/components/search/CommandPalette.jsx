@@ -57,7 +57,7 @@ export default function CommandPalette({ onClose }) {
     const [recents, setRecents] = useState(readRecentSearches)
     const [activeKey, setActiveKey] = useState(null)
     const trimmed = query.trim()
-    const { songs, artists, error, stale } = useSearchResults(query)
+    const { albums, songs, artists, error, stale } = useSearchResults(query)
 
     const options = useMemo(() => {
         if (!trimmed) {
@@ -70,6 +70,14 @@ export default function CommandPalette({ onClose }) {
             }))
         }
         const list = [
+            ...albums.map((album) => ({
+                key: album.key,
+                kind: 'album',
+                to: album.to,
+                label: album.title,
+                sub: album.sub,
+                lead: <CoverArt src={album.cover} alt="" size={40} />,
+            })),
             ...songs.map((song) => ({
                 key: song.key,
                 kind: 'song',
@@ -94,7 +102,7 @@ export default function CommandPalette({ onClose }) {
             },
         ]
         return list
-    }, [trimmed, recents, songs, artists])
+    }, [trimmed, recents, albums, songs, artists])
 
     const found = trimmed !== '' && !stale
     const activeIndex = Math.max(0, options.findIndex((option) => option.key === activeKey))
@@ -177,16 +185,17 @@ export default function CommandPalette({ onClose }) {
         }
     }
 
+    const showAlbums = albums.length > 0
     const showSongs = songs.length > 0
     const showArtists = artists.length > 0
-    const loadingEmpty = trimmed !== '' && stale && !showSongs && !showArtists
-    const noMatch = found && !error && !showSongs && !showArtists
+    const loadingEmpty = trimmed !== '' && stale && !showAlbums && !showSongs && !showArtists
+    const noMatch = found && !error && !showAlbums && !showSongs && !showArtists
     const status = !trimmed
         ? ''
         : stale ? '검색 중입니다'
             : error ? '검색하지 못했습니다'
-                : noMatch ? '맞는 곡이 없습니다'
-                    : `곡 ${songs.length}개, 아티스트 ${artists.length}명`
+                : noMatch ? '맞는 결과가 없습니다'
+                    : `앨범 ${albums.length}개, 곡 ${songs.length}개, 아티스트 ${artists.length}명`
 
     return (
         <dialog
@@ -213,11 +222,11 @@ export default function CommandPalette({ onClose }) {
                         aria-controls={LISTBOX_ID}
                         aria-autocomplete="list"
                         aria-activedescendant={active ? optionId(active.key) : undefined}
-                        aria-label="곡이나 아티스트 검색"
+                        aria-label="앨범, 곡, 아티스트 검색"
                         value={query}
                         onChange={(event) => setQuery(event.target.value)}
                         onKeyDown={handleKeyDown}
-                        placeholder="곡이나 아티스트 이름"
+                        placeholder="앨범, 곡, 아티스트 이름"
                         autoComplete="off"
                         spellCheck={false}
                         className="h-14 min-w-0 flex-1 bg-transparent text-base text-mb-text placeholder:text-mb-text-2 focus-visible:outline-none"
@@ -234,7 +243,7 @@ export default function CommandPalette({ onClose }) {
 
                 <div className="min-h-0 flex-1 overflow-y-auto md:max-h-[420px]">
                     {!trimmed && recents.length === 0 && (
-                        <p className="px-4 py-8 text-center text-mb-text-2">곡이나 아티스트 이름을 입력하세요</p>
+                        <p className="px-4 py-8 text-center text-mb-text-2">앨범, 곡, 아티스트 이름을 입력하세요</p>
                     )}
                     {loadingEmpty && (
                         <div className="space-y-3 px-4 py-4" aria-hidden="true">
@@ -242,7 +251,7 @@ export default function CommandPalette({ onClose }) {
                         </div>
                     )}
                     {noMatch && (
-                        <p className="px-4 pt-4 text-mb-text-2">‘{trimmed}’와 맞는 곡이 없습니다</p>
+                        <p className="px-4 pt-4 text-mb-text-2">‘{trimmed}’와 맞는 결과가 없습니다</p>
                     )}
                     {found && error && <ErrorNotice className="px-4 pt-4">검색하지 못했습니다. 잠시 뒤 다시 시도해 주세요.</ErrorNotice>}
 
@@ -287,6 +296,7 @@ export default function CommandPalette({ onClose }) {
                         {trimmed && (
                             <>
                                 {[
+                                    { id: 'palette-albums', title: '앨범', kind: 'album' },
                                     { id: 'palette-songs', title: '곡', kind: 'song' },
                                     { id: 'palette-artists', title: '아티스트', kind: 'artist' },
                                 ].map((group) => {

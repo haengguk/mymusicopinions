@@ -32,6 +32,7 @@ function AlbumGrid({ albums }) {
             {albums.map((album) => (
                 <CoverCard
                     key={album.collectionId}
+                    to={`/albums/${album.collectionId}`}
                     cover={albumCover(album)}
                     title={album.collectionName}
                     artist={albumYear(album) ? String(albumYear(album)) : undefined}

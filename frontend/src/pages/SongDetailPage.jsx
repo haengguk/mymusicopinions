@@ -4,7 +4,9 @@ import { ArrowLeft, Check, Link2 } from 'lucide-react'
 import api from '../api/axios'
 import { useAuth } from '../context/authState'
 import { useToast } from '../context/toastState'
+import AlbumTracklist from '../components/song/AlbumTracklist'
 import RecommendPostsCard from '../components/song/RecommendPostsCard'
+import { useApiData } from '../hooks/useApiData'
 import {
     ActionList,
     AppleMusicLink,
@@ -154,6 +156,10 @@ export default function SongDetailPage() {
     useEffect(() => () => window.clearTimeout(copiedTimerRef.current), [])
     const [searchParams, setSearchParams] = useSearchParams()
     const tab = searchParams.get('tab') === 'reviews' ? 'reviews' : 'home'
+    // 저장된 곡은 itunesCollectionId, iTunes 조회 결과는 collectionId로 온다.
+    const collectionId = songInfo?.itunesCollectionId || songInfo?.collectionId || null
+    const albumLink = collectionId ? `/albums/${collectionId}` : null
+    const album = useApiData(albumLink ? `/api/albums/${collectionId}` : null)
 
     const changeTab = (key) => {
         setSearchParams(key === 'reviews' ? { tab: 'reviews' } : {}, { replace: true })
@@ -667,13 +673,21 @@ export default function SongDetailPage() {
 
             <header className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
                 <div className="flex gap-4 sm:gap-6">
-                    <CoverArt src={artworkUrl} alt={`${songInfo.trackName || '곡'} 커버`} className="h-[120px] w-[120px] sm:h-[200px] sm:w-[200px]" />
+                    {albumLink ? (
+                        <Link to={albumLink} aria-label={`${songInfo.collectionName || '앨범'} 앨범 보기`} className="shrink-0 self-start rounded">
+                            <CoverArt src={artworkUrl} alt="" className="h-[120px] w-[120px] sm:h-[200px] sm:w-[200px]" />
+                        </Link>
+                    ) : (
+                        <CoverArt src={artworkUrl} alt={`${songInfo.trackName || '곡'} 커버`} className="h-[120px] w-[120px] sm:h-[200px] sm:w-[200px]" />
+                    )}
                     <div className="min-w-0 self-center lg:self-end">
                         <h1 className="text-[28px] font-bold leading-tight text-mb-text sm:text-[40px]">
                             {songInfo.trackName || '제목 정보 없음'}
                         </h1>
                         {songInfo.collectionName && (
-                            <p className="mt-1 text-mb-text-2">{songInfo.collectionName} 수록</p>
+                            <p className="mt-1 text-mb-text-2">
+                                {albumLink ? <Link to={albumLink} className="rounded hover:underline">{songInfo.collectionName} 수록</Link> : `${songInfo.collectionName} 수록`}
+                            </p>
                         )}
                         {songInfo.artistName && (
                             <Link
@@ -747,7 +761,7 @@ export default function SongDetailPage() {
                                 <InfoGrid
                                     className="mt-4"
                                     items={[
-                                        { label: '앨범', value: songInfo.collectionName },
+                                        { label: '앨범', value: albumLink && songInfo.collectionName ? <Link to={albumLink} className="rounded text-mb-accent-text hover:underline">{songInfo.collectionName}</Link> : songInfo.collectionName },
                                         { label: '아티스트', value: songInfo.artistName },
                                         { label: '발매 연도', value: formatYear(songInfo.releaseDate) },
                                         { label: '장르', value: songInfo.primaryGenreName },
@@ -757,6 +771,12 @@ export default function SongDetailPage() {
                                 />
                             </Card>
                         </section>
+
+                        {album.data?.tracks?.length > 0 && (
+                            <div className="mt-8">
+                                <AlbumTracklist tracks={album.data.tracks} currentTrackId={itunesTrackId} />
+                            </div>
+                        )}
 
                         <section className="mt-8">
                             <SectionHeader title="인기 리뷰" onMore={() => changeTab('reviews')} />

@@ -15,6 +15,7 @@ const TYPE_ITEMS = [
 const PAGE_SIZE = 24
 const NO_RESULTS = []
 const GRID = 'grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-6'
+const POPULAR_ALBUM_COUNT = 6
 
 const toSearchTrack = (track) => ({
     key: track.trackId,
@@ -65,6 +66,7 @@ ${query.trim()}`
     const [resultState, setResultState] = useState({ key: '', results: [], error: false })
     const [recent, setRecent] = useState([])
     const [recentState, setRecentState] = useState('loading')
+    const [popularAlbums, setPopularAlbums] = useState({ state: 'loading', items: [] })
     const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE)
     const debounceRef = useRef(null)
 
@@ -114,6 +116,23 @@ ${query.trim()}`
         }
 
         loadRecent()
+        return () => { active = false }
+    }, [])
+
+    useEffect(() => {
+        let active = true
+
+        const loadPopularAlbums = async () => {
+            try {
+                const response = await api.get('/api/albums/popular', { params: { limit: POPULAR_ALBUM_COUNT } })
+                if (active) setPopularAlbums({ state: 'ready', items: response.data })
+            } catch (popularError) {
+                logError('Failed to fetch popular albums', popularError)
+                if (active) setPopularAlbums({ state: 'error', items: [] })
+            }
+        }
+
+        loadPopularAlbums()
         return () => { active = false }
     }, [])
 
@@ -189,6 +208,28 @@ ${query.trim()}`
                 ) : !hasQuery && type === 'artist' ? (
                     <EmptyState title="아티스트 이름을 검색해 보세요" description="검색창에 이름을 입력하면 결과가 여기에 나타납니다." />
                 ) : !hasQuery ? (
+                    <>
+                    {popularAlbums.state === 'loading' && (
+                        <section className="mb-8" aria-label="인기 앨범"><SkeletonGrid count={6} /></section>
+                    )}
+                    {popularAlbums.state === 'ready' && popularAlbums.items.length > 0 && (
+                        <section className="mb-8" aria-labelledby="popular-albums-heading">
+                            <h2 id="popular-albums-heading" className="mb-3 text-xl font-semibold">인기 앨범</h2>
+                            <div className={GRID}>
+                                {popularAlbums.items.map((album) => (
+                                    <CoverCard
+                                        key={album.itunesCollectionId}
+                                        to={`/albums/${album.itunesCollectionId}`}
+                                        cover={album.imageUrl?.replace('100x100', '300x300')}
+                                        title={album.title}
+                                        artist={album.artist}
+                                        averageRating={album.averageRating}
+                                        reviewCount={album.reviewCount}
+                                    />
+                                ))}
+                            </div>
+                        </section>
+                    )}
                     <section>
                         <h2 className="mb-3 text-xl font-semibold">최근 평가된 곡</h2>
                         {recentState === 'loading' && <SkeletonGrid count={6} />}
@@ -205,6 +246,7 @@ ${query.trim()}`
                             </div>
                         )}
                     </section>
+                    </>
                 ) : loading ? (
                     <SkeletonGrid count={12} />
                 ) : error ? (
