@@ -7,6 +7,7 @@ import { useToast } from '../context/toastState'
 import BoardSidebar from '../components/board/BoardSidebar'
 import { CATEGORY_STORAGE_KEY, SORT_STORAGE_KEY, readSavedSort, saveBoardFilter } from '../components/board/boardFilters'
 import OwnerActions from '../components/content/OwnerActions'
+import ReportButton from '../components/content/ReportButton'
 import useGoWrite from '../hooks/useGoWrite'
 import { Avatar, Button, Card, CoverArt, EmptyState, ErrorNotice, LikeIcon, RollingNumber, Skeleton, UserLink } from '../components/ui'
 import { formatDateTime } from '../utils/formatDate'
@@ -438,6 +439,7 @@ export default function PostDetailPage() {
                                             onCancelDelete={() => setConfirmPostDelete(false)}
                                         />
                                     )}
+                                    {!isPostOwner && <ReportButton targetType="POST" targetId={post.id} />}
                                 </div>
                                 <ErrorNotice className="mt-2">{postError}</ErrorNotice>
                             </>
@@ -535,6 +537,9 @@ export default function PostDetailPage() {
                                                             onConfirmDelete={() => handleDeleteComment(comment.id)}
                                                             onCancelDelete={() => setConfirmCommentDeleteId(null)}
                                                         />
+                                                    )}
+                                                    {!comment.pending && user?.username !== comment.username && (
+                                                        <ReportButton targetType="POST_COMMENT" targetId={comment.id} />
                                                     )}
                                                 </div>
                                             </>

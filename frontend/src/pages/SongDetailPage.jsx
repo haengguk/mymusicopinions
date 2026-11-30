@@ -627,6 +627,7 @@ export default function SongDetailPage() {
             id={id}
             review={review}
             isOwner={Boolean(user) && user.username === review.username}
+            reportable
             busy={reviewActionLoadingId === review.id}
             error={actionError?.key === review.id ? actionError.message : ''}
             onToggleLike={guarded(() => handleToggleReviewLike(review.id))}

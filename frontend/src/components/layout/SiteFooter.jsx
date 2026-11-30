@@ -1,12 +1,18 @@
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/authState'
 import { SITE_FULL_NAME, SITE_NAME } from '../../brand'
+import { OPERATOR, operatorValue } from '../../legal/operator'
 
 const LINKS = [
     { name: '음악', to: '/songs' },
     { name: '커뮤니티', to: '/board' },
 ]
 const LOGIN_LINK = { name: '로그인', to: '/login' }
+const LEGAL_LINKS = [
+    { name: '개인정보처리방침', to: '/privacy' },
+    { name: '이용약관', to: '/terms' },
+]
+const LINK_CLASS = 'inline-flex h-11 items-center rounded px-2 font-semibold hover:text-mb-text'
 
 export default function SiteFooter() {
     const { pathname } = useLocation()
@@ -20,15 +26,21 @@ export default function SiteFooter() {
                 <div>
                     <p className="text-base font-extrabold text-mb-text">{SITE_NAME}</p>
                     <p className="mt-1">곡 정보·앨범 이미지·미리듣기는 Apple에서 제공합니다.</p>
+                    <p>권리 침해 신고: {operatorValue(OPERATOR.rightsContactEmail, '연락처')}</p>
                     <p>&copy; 2026 {SITE_FULL_NAME}</p>
                 </div>
                 <nav aria-label="바로가기">
-                    <ul className="flex gap-x-2">
+                    <ul className="flex flex-wrap gap-x-2">
                         {links.map((link) => (
                             <li key={link.to}>
-                                <Link to={link.to} className="inline-flex h-11 items-center rounded px-2 font-semibold hover:text-mb-text">
-                                    {link.name}
-                                </Link>
+                                <Link to={link.to} className={LINK_CLASS}>{link.name}</Link>
+                            </li>
+                        ))}
+                    </ul>
+                    <ul className="flex flex-wrap gap-x-2">
+                        {LEGAL_LINKS.map((link) => (
+                            <li key={link.to}>
+                                <Link to={link.to} className={LINK_CLASS}>{link.name}</Link>
                             </li>
                         ))}
                     </ul>

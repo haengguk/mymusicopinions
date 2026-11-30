@@ -4,6 +4,7 @@ import { AuthProvider } from './context/AuthContext'
 import { useAuth } from './context/authState'
 import { ToastProvider } from './context/ToastProvider'
 import Navbar from './components/layout/Navbar'
+import SiteFooter from './components/layout/SiteFooter'
 import RouteFocus from './components/layout/RouteFocus'
 import Skeleton, { SkeletonTheme } from 'react-loading-skeleton'
 import 'react-loading-skeleton/dist/skeleton.css'
@@ -21,6 +22,8 @@ const ArtistPage = lazy(() => import('./pages/ArtistPage'))
 const OnboardingPage = lazy(() => import('./pages/OnboardingPage'))
 const SongsPage = lazy(() => import('./pages/SongsPage'))
 const SongDetailPage = lazy(() => import('./pages/SongDetailPage'))
+const PrivacyPage = lazy(() => import('./pages/PrivacyPage'))
+const TermsPage = lazy(() => import('./pages/TermsPage'))
 
 // 화면 조각을 받는 동안 보여 주는 자리표시자
 function RouteFallback() {
@@ -100,9 +103,12 @@ function App() {
             />
             <Route path="/users/:userId" element={<UserProfilePage />} />
             <Route path="/artists/:artistName" element={<ArtistPage />} />
+            <Route path="/privacy" element={<PrivacyPage />} />
+            <Route path="/terms" element={<TermsPage />} />
           </Routes>
           </Suspense>
           </main>
+          <SiteFooter />
         </div>
       </SkeletonTheme>
       </ToastProvider>

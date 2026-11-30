@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LoaderCircle, ThumbsUp } from 'lucide-react'
+import ReportButton from '../content/ReportButton'
 import Avatar from './Avatar'
 import Button from './Button'
 import CoverArt from './CoverArt'
@@ -34,6 +35,7 @@ export default function ReviewCard({
     songArtist,
     songCover,
     isOwner = false,
+    reportable = false,
     busy = false,
     error = '',
     onToggleLike,
@@ -89,6 +91,8 @@ export default function ReviewCard({
                         도움돼요 {review.likeCount || 0}
                     </span>
                 )}
+
+                {reportable && !isOwner && <ReportButton targetType="REVIEW" targetId={review.id} />}
 
                 {isOwner && (
                     confirming ? (
