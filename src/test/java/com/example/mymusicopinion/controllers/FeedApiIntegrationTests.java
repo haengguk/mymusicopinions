@@ -115,7 +115,7 @@ class FeedApiIntegrationTests {
                 .andExpect(jsonPath("$.items[1].type").value("REVIEW"))
                 .andExpect(jsonPath("$.items[1].actor.id").value(alice.getId()))
                 .andExpect(jsonPath("$.items[1].review.id").value(aliceReview))
-                .andExpect(jsonPath("$.items[1].review.rating").value(4))
+                .andExpect(jsonPath("$.items[1].review.rating").value(4.0))
                 .andExpect(jsonPath("$.items[1].review.liked").value(false))
                 .andExpect(jsonPath("$.items[1].review.song.title").exists())
                 .andExpect(jsonPath("$.items[1].post").doesNotExist());
@@ -234,12 +234,12 @@ class FeedApiIntegrationTests {
         long review = createReview(aliceToken);
         authorized(put("/api/reviews/" + review),
                 aliceToken, """
-                {"rating":2,"comment":"고친 감상"}
+                {"rating":2.5,"comment":"고친 감상"}
                 """).andExpect(status().isOk());
 
         authorized(get("/api/feed"), viewerToken)
                 .andExpect(jsonPath("$.items", hasSize(1)))
-                .andExpect(jsonPath("$.items[0].review.rating").value(2))
+                .andExpect(jsonPath("$.items[0].review.rating").value(2.5))
                 .andExpect(jsonPath("$.items[0].review.comment").value("고친 감상"));
     }
 

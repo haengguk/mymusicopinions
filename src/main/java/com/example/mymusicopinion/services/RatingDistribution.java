@@ -1,27 +1,32 @@
 package com.example.mymusicopinion.services;
 
+import com.example.mymusicopinion.dto.RatingBucketDto;
+import com.example.mymusicopinion.models.RatingScale;
 import com.example.mymusicopinion.repositories.RatingCount;
 
-import java.util.LinkedHashMap;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
-// 곡 평점 요약과 내 평점 통계가 같은 집계 규칙을 쓰도록 모은다.
-record RatingDistribution(Map<Integer, Long> counts, long total, double average) {
+// 곡 평점 요약과 내 평점 통계가 같은 집계 규칙을 쓰도록 모음
+record RatingDistribution(List<RatingBucketDto> buckets, long total, double average) {
 
-    private static final int MIN_RATING = 1;
-    private static final int MAX_RATING = 5;
+    private static final int MIN_HALF = 1;
+    private static final int MAX_HALF = 10;
 
+    // 0.5점~5.0점 10칸을 항상 오름차순으로 채움
     static RatingDistribution from(List<RatingCount> rows) {
-        Map<Integer, Long> counts = new LinkedHashMap<>();
-        for (int rating = MIN_RATING; rating <= MAX_RATING; rating++) {
-            counts.put(rating, 0L);
-        }
-        rows.forEach(row -> counts.put((int) row.rating(), row.count()));
+        long[] counts = new long[MAX_HALF + 1];
+        rows.forEach(row -> counts[row.ratingHalf()] = row.count());
 
-        long total = counts.values().stream().mapToLong(Long::longValue).sum();
-        long ratingSum = counts.entrySet().stream().mapToLong(entry -> entry.getKey() * entry.getValue()).sum();
-        double average = total == 0 ? 0.0 : Math.round((double) ratingSum / total * 10.0) / 10.0;
-        return new RatingDistribution(counts, total, average);
+        List<RatingBucketDto> buckets = new ArrayList<>();
+        long total = 0;
+        long halfSum = 0;
+        for (int half = MIN_HALF; half <= MAX_HALF; half++) {
+            buckets.add(new RatingBucketDto(RatingScale.fromHalf(half), counts[half]));
+            total += counts[half];
+            halfSum += half * counts[half];
+        }
+        double average = total == 0 ? 0.0 : Math.round((double) halfSum / total / 2 * 10.0) / 10.0;
+        return new RatingDistribution(buckets, total, average);
     }
 }

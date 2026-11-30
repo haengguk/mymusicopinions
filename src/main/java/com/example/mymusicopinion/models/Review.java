@@ -5,6 +5,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
@@ -21,7 +22,9 @@ public class Review {
     @JoinColumn(name = "song_id")
     private Song song;
 
-    private byte rating;
+    @Column(name = "rating_half", nullable = false)
+    private byte ratingHalf;
+
     private String comment;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -44,8 +47,16 @@ public class Review {
         return user != null && userId != null && user.getId().equals(userId);
     }
 
-    public void update(byte rating, String comment) {
-        this.rating = rating;
+    public BigDecimal getRating() {
+        return RatingScale.fromHalf(ratingHalf);
+    }
+
+    public void setRating(BigDecimal rating) {
+        this.ratingHalf = RatingScale.toHalf(rating);
+    }
+
+    public void update(BigDecimal rating, String comment) {
+        setRating(rating);
         this.comment = comment;
     }
 

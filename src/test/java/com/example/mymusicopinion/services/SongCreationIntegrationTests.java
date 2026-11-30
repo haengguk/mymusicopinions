@@ -31,6 +31,7 @@ import org.springframework.transaction.IllegalTransactionStateException;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -243,7 +244,7 @@ class SongCreationIntegrationTests {
     private ReviewRequestDto reviewRequest(long trackId) {
         ReviewRequestDto request = new ReviewRequestDto();
         request.setItunesTrackId(trackId);
-        request.setRating(4);
+        request.setRating(BigDecimal.valueOf(4));
         request.setComment("리뷰");
         return request;
     }

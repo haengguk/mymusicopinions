@@ -27,6 +27,9 @@ import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.everyItem;
+import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -73,19 +76,16 @@ class SongDetailApiIntegrationTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.reviewCount").value(0))
                 .andExpect(jsonPath("$.averageRating").value(0.0))
-                .andExpect(jsonPath("$.counts.1").value(0))
-                .andExpect(jsonPath("$.counts.2").value(0))
-                .andExpect(jsonPath("$.counts.3").value(0))
-                .andExpect(jsonPath("$.counts.4").value(0))
-                .andExpect(jsonPath("$.counts.5").value(0));
+                .andExpect(jsonPath("$.distribution", hasSize(10)))
+                .andExpect(jsonPath("$.distribution[*].count", everyItem(is(0))));
     }
 
     @Test
     void 평점_분포와_평균을_계산한다() throws Exception {
         long trackId = SEQUENCE.incrementAndGet();
-        long firstReviewId = createReview(firstToken, trackId, 3);
+        long firstReviewId = createReview(firstToken, trackId, 3.5);
         createReview(secondToken, trackId, 5);
-        createReview(thirdToken, trackId, 5);
+        createReview(thirdToken, trackId, 4.5);
         long songId = songIdOf(firstToken, firstReviewId);
 
         mockMvc.perform(get("/api/songs/" + songId + "/ratings"))
@@ -93,11 +93,14 @@ class SongDetailApiIntegrationTests {
                 .andExpect(jsonPath("$.songId").value(songId))
                 .andExpect(jsonPath("$.reviewCount").value(3))
                 .andExpect(jsonPath("$.averageRating").value(4.3))
-                .andExpect(jsonPath("$.counts.1").value(0))
-                .andExpect(jsonPath("$.counts.2").value(0))
-                .andExpect(jsonPath("$.counts.3").value(1))
-                .andExpect(jsonPath("$.counts.4").value(0))
-                .andExpect(jsonPath("$.counts.5").value(2));
+                .andExpect(jsonPath("$.distribution", hasSize(10)))
+                .andExpect(jsonPath("$.distribution[0].rating").value(0.5))
+                .andExpect(jsonPath("$.distribution[5].count").value(0))
+                .andExpect(jsonPath("$.distribution[6].rating").value(3.5))
+                .andExpect(jsonPath("$.distribution[6].count").value(1))
+                .andExpect(jsonPath("$.distribution[8].count").value(1))
+                .andExpect(jsonPath("$.distribution[9].rating").value(5.0))
+                .andExpect(jsonPath("$.distribution[9].count").value(1));
     }
 
     @Test
@@ -113,8 +116,8 @@ class SongDetailApiIntegrationTests {
         mockMvc.perform(get("/api/songs/" + songId + "/ratings"))
                 .andExpect(jsonPath("$.reviewCount").value(1))
                 .andExpect(jsonPath("$.averageRating").value(5.0))
-                .andExpect(jsonPath("$.counts.3").value(0))
-                .andExpect(jsonPath("$.counts.5").value(1));
+                .andExpect(jsonPath("$.distribution[5].count").value(0))
+                .andExpect(jsonPath("$.distribution[9].count").value(1));
     }
 
     @Test
@@ -203,7 +206,7 @@ class SongDetailApiIntegrationTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.reviewed").value(true))
                 .andExpect(jsonPath("$.myReview.id").value(reviewId))
-                .andExpect(jsonPath("$.myReview.rating").value(4));
+                .andExpect(jsonPath("$.myReview.rating").value(4.0));
 
         authorized(delete("/api/reviews/" + reviewId), firstToken, null)
                 .andExpect(status().isNoContent());
@@ -238,9 +241,9 @@ class SongDetailApiIntegrationTests {
         return jwtUtil.createJwtToken(user.getId());
     }
 
-    private long createReview(String token, long itunesTrackId, int rating) throws Exception {
+    private long createReview(String token, long itunesTrackId, double rating) throws Exception {
         JsonNode body = json(authorized(post("/api/reviews"), token, """
-                {"itunesTrackId":%d,"title":"Test Song","artist":"Test Artist","rating":%d,"comment":"감상"}
+                {"itunesTrackId":%d,"title":"Test Song","artist":"Test Artist","rating":%s,"comment":"감상"}
                 """.formatted(itunesTrackId, rating))
                 .andExpect(status().isCreated()));
         return body.get("id").asLong();

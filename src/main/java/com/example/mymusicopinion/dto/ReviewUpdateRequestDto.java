@@ -1,17 +1,19 @@
 package com.example.mymusicopinion.dto;
 
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
+import com.example.mymusicopinion.validation.HalfStarRating;
+import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
+
+import java.math.BigDecimal;
 
 @Getter
 @Setter
 public class ReviewUpdateRequestDto {
 
-    @Min(1)
-    @Max(5)
-    private int rating;
+    @NotNull
+    @HalfStarRating
+    private BigDecimal rating;
 
     private String comment;
 }

@@ -72,25 +72,25 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     List<Review> findByUserIdAndDeletedAtIsNullOrderByCreatedAtDesc(Long userId);
 
     @Query("""
-            select new com.example.mymusicopinion.repositories.ReviewStats(count(review), avg(review.rating))
+            select new com.example.mymusicopinion.repositories.ReviewStats(count(review), avg(review.ratingHalf))
             from Review review
             where review.song.id = :songId and review.deletedAt is null
             """)
     ReviewStats findStatsBySongId(@Param("songId") Long songId);
 
     @Query("""
-            select new com.example.mymusicopinion.repositories.RatingCount(review.rating, count(review))
+            select new com.example.mymusicopinion.repositories.RatingCount(review.ratingHalf, count(review))
             from Review review
             where review.song.id = :songId and review.deletedAt is null
-            group by review.rating
+            group by review.ratingHalf
             """)
     List<RatingCount> countRatingsBySongId(@Param("songId") Long songId);
 
     @Query("""
-            select new com.example.mymusicopinion.repositories.RatingCount(review.rating, count(review))
+            select new com.example.mymusicopinion.repositories.RatingCount(review.ratingHalf, count(review))
             from Review review
             where review.user.id = :userId and review.deletedAt is null
-            group by review.rating
+            group by review.ratingHalf
             """)
     List<RatingCount> countRatingsByUserId(@Param("userId") Long userId);
 }

@@ -30,6 +30,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.math.BigDecimal;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -130,14 +131,14 @@ class OwnershipAuthorizationTests {
         User owner = user(1L);
         Review review = review(20L, owner);
         ReviewUpdateRequestDto request = new ReviewUpdateRequestDto();
-        request.setRating(4);
+        request.setRating(BigDecimal.valueOf(4));
         request.setComment("수정한 리뷰");
         when(reviewRepository.findByIdAndDeletedAtIsNull(20L)).thenReturn(Optional.of(review));
         when(reviewRepository.findByIdForUpdate(20L)).thenReturn(Optional.of(review));
 
         ReviewResponseDto result = reviewService.updateReview(20L, request, owner.getId());
 
-        assertThat(result.getRating()).isEqualTo((byte) 4);
+        assertThat(result.getRating()).isEqualByComparingTo("4");
         assertThat(result.getComment()).isEqualTo("수정한 리뷰");
         verify(songService).updateSongStats(30L);
     }
@@ -224,7 +225,7 @@ class OwnershipAuthorizationTests {
         when(reviewRepository.findByIdForUpdate(20L)).thenReturn(Optional.of(review));
 
         ReviewUpdateRequestDto request = new ReviewUpdateRequestDto();
-        request.setRating(1);
+        request.setRating(BigDecimal.valueOf(1));
         assertThatThrownBy(() -> reviewService.updateReview(20L, request, other.getId()))
                 .isInstanceOf(BusinessException.class)
                 .hasFieldOrPropertyWithValue("errorCode", ErrorCode.FORBIDDEN);

@@ -70,7 +70,7 @@ public class ReviewService {
 
         Review review = new Review();
         review.setSong(song);
-        review.setRating((byte) reviewRequestDto.getRating());
+        review.setRating(reviewRequestDto.getRating());
         review.setComment(reviewRequestDto.getComment());
         review.setUser(user);
 
@@ -107,7 +107,7 @@ public class ReviewService {
 
         validateWriter(updateReview, userId);
 
-        updateReview.update((byte) reviewRequestDto.getRating(), reviewRequestDto.getComment());
+        updateReview.update(reviewRequestDto.getRating(), reviewRequestDto.getComment());
 
         songService.updateSongStats(updateReview.getSong().getId());
         return ReviewResponseDto.from(updateReview, findLikedReviewIds(userId, List.of(updateReview)).contains(id));

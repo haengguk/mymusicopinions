@@ -31,6 +31,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
@@ -116,7 +117,7 @@ class QueryCountIntegrationTests {
             Review review = new Review();
             review.setSong(song);
             review.setUser(index == 0 ? viewer : author);
-            review.setRating((byte) 4);
+            review.setRating(BigDecimal.valueOf(4));
             review.setComment("리뷰");
             reviewRepository.save(review);
 
@@ -146,7 +147,7 @@ class QueryCountIntegrationTests {
             Review review = new Review();
             review.setSong(firstSong);
             review.setUser(authors.get(index));
-            review.setRating((byte) 3);
+            review.setRating(BigDecimal.valueOf(3));
             review.setComment("같은 곡 리뷰");
             reviewRepository.save(review);
         }

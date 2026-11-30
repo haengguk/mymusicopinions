@@ -80,8 +80,9 @@ public class DataInitializer implements CommandLineRunner {
             new SeedUser("소리수집가", "처음 듣는 노래에 별점 매기는 게 취미입니다.",
                     PreferredGenre.ALTERNATIVE, PreferredGenre.POP));
 
-    // 별점을 5점 쪽에 조금 더 싣되 낮은 점수도 나오도록 한 가중 분포
-    private static final byte[] RATING_POOL = { 5, 5, 5, 5, 5, 4, 4, 4, 4, 4, 4, 3, 3, 3, 2, 2, 1 };
+    // 반 단위 정수(3.5점 = 7). 5점 쪽에 조금 더 싣되 반 별과 낮은 점수도 나오도록 한 가중 분포
+    private static final byte[] RATING_HALF_POOL = {
+            10, 10, 10, 10, 9, 9, 9, 8, 8, 8, 8, 8, 7, 7, 7, 6, 6, 5, 5, 4, 4, 3, 2, 1 };
 
     private static final String[][] COMMENTS_BY_RATING = {
             {},
@@ -269,14 +270,14 @@ public class DataInitializer implements CommandLineRunner {
             Collections.shuffle(candidates, random);
             int reviewerCount = 2 + random.nextInt(5);
             for (User reviewer : candidates.subList(0, reviewerCount)) {
-                byte rating = RATING_POOL[random.nextInt(RATING_POOL.length)];
+                byte ratingHalf = RATING_HALF_POOL[random.nextInt(RATING_HALF_POOL.length)];
                 Review review = new Review();
                 review.setUser(reviewer);
                 review.setSong(song);
-                review.setRating(rating);
+                review.setRatingHalf(ratingHalf);
                 // 별점만 남기는 리뷰도 섞는다.
                 if (random.nextInt(5) != 0) {
-                    String[] pool = COMMENTS_BY_RATING[rating];
+                    String[] pool = COMMENTS_BY_RATING[(ratingHalf + 1) / 2];
                     review.setComment(pool[random.nextInt(pool.length)]);
                 }
                 review.setCreatedAt(LocalDateTime.now()

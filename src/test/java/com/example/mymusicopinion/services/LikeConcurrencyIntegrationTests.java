@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -127,7 +128,7 @@ class LikeConcurrencyIntegrationTests {
         Review review = new Review();
         review.setSong(song);
         review.setUser(users.get(0));
-        review.setRating((byte) 5);
+        review.setRating(BigDecimal.valueOf(5));
         review.setComment("리뷰");
         review = reviewRepository.save(review);
         Long reviewId = review.getId();

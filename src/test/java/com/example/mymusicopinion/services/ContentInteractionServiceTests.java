@@ -30,6 +30,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.math.BigDecimal;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -154,13 +155,13 @@ class ContentInteractionServiceTests {
         assertThat(result.isLiked()).isTrue();
         assertThat(result.isFavorited()).isFalse();
         assertThat(result.isReviewed()).isTrue();
-        assertThat(result.getMyReview().getRating()).isEqualTo((byte) 4);
+        assertThat(result.getMyReview().getRating()).isEqualByComparingTo("4");
     }
 
     @Test
     void 리뷰_통계는_개수와_소수점_첫째자리_평균을_저장한다() {
         when(songRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(song));
-        when(reviewRepository.findStatsBySongId(10L)).thenReturn(new ReviewStats(3L, 14.0 / 3));
+        when(reviewRepository.findStatsBySongId(10L)).thenReturn(new ReviewStats(3L, 28.0 / 3));
 
         songService.updateSongStats(10L);
 
@@ -227,7 +228,7 @@ class ContentInteractionServiceTests {
     private Review review(byte rating) {
         Review review = new Review();
         review.setSong(song);
-        review.setRating(rating);
+        review.setRating(BigDecimal.valueOf(rating));
         return review;
     }
 }

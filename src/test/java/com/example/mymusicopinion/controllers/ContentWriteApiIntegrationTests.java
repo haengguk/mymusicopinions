@@ -66,10 +66,10 @@ class ContentWriteApiIntegrationTests {
         long reviewId = createReview(SEQUENCE.incrementAndGet(), 2);
 
         authorized(put("/api/reviews/" + reviewId), """
-                {"rating":5,"comment":"다시 들으니 좋다"}
+                {"rating":4.5,"comment":"다시 들으니 좋다"}
                 """)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.rating").value(5))
+                .andExpect(jsonPath("$.rating").value(4.5))
                 .andExpect(jsonPath("$.comment").value("다시 들으니 좋다"))
                 .andExpect(jsonPath("$.username").value(author.getUsername()));
     }

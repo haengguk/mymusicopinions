@@ -113,7 +113,7 @@ public class UserService {
 
     private MyRatingStatsResponseDto ratingStatsOf(Long userId) {
         RatingDistribution distribution = RatingDistribution.from(reviewRepository.countRatingsByUserId(userId));
-        return new MyRatingStatsResponseDto(distribution.total(), distribution.average(), distribution.counts());
+        return new MyRatingStatsResponseDto(distribution.total(), distribution.average(), distribution.buckets());
     }
 
     @Transactional(readOnly = true)

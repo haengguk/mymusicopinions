@@ -36,6 +36,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -330,7 +331,7 @@ class WithdrawalApiIntegrationTests {
         Review review = new Review();
         review.setUser(author);
         review.setSong(target);
-        review.setRating((byte) rating);
+        review.setRating(BigDecimal.valueOf(rating));
         review.setComment("리뷰");
         return reviewRepository.save(review);
     }

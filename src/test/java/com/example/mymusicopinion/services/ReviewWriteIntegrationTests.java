@@ -20,6 +20,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.dao.DataIntegrityViolationException;
 
+import java.math.BigDecimal;
 import java.util.concurrent.atomic.AtomicLong;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -55,12 +56,12 @@ class ReviewWriteIntegrationTests {
         ReviewResponseDto review = reviewService.addReview(reviewRequest(SEQUENCE.incrementAndGet(), 2), author.getId());
 
         ReviewUpdateRequestDto update = new ReviewUpdateRequestDto();
-        update.setRating(5);
+        update.setRating(BigDecimal.valueOf(5));
         update.setComment("다시 들으니 더 좋다");
         reviewService.updateReview(review.getId(), update, author.getId());
 
         Review reloaded = reviewRepository.findById(review.getId()).orElseThrow();
-        assertThat(reloaded.getRating()).isEqualTo((byte) 5);
+        assertThat(reloaded.getRating()).isEqualByComparingTo("5");
         assertThat(reloaded.getComment()).isEqualTo("다시 들으니 더 좋다");
 
         Song song = songRepository.findById(review.getSongId()).orElseThrow();
@@ -114,7 +115,7 @@ class ReviewWriteIntegrationTests {
         Review duplicate = new Review();
         duplicate.setSong(songRepository.findById(first.getSongId()).orElseThrow());
         duplicate.setUser(author);
-        duplicate.setRating((byte) 1);
+        duplicate.setRating(BigDecimal.valueOf(1));
 
         assertThatThrownBy(() -> reviewRepository.saveAndFlush(duplicate))
                 .isInstanceOf(DataIntegrityViolationException.class);
@@ -125,7 +126,7 @@ class ReviewWriteIntegrationTests {
         request.setItunesTrackId(itunesTrackId);
         request.setTitle("Test Song " + itunesTrackId);
         request.setArtist("Test Artist");
-        request.setRating(rating);
+        request.setRating(BigDecimal.valueOf(rating));
         request.setComment("첫 감상");
         return request;
     }

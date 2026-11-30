@@ -13,8 +13,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import java.math.BigDecimal;
 import java.util.concurrent.atomic.AtomicLong;
 
+import static org.hamcrest.Matchers.everyItem;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -36,37 +40,38 @@ class MyRatingStatsApiIntegrationTests {
     private ReviewRepository reviewRepository;
 
     @Test
-    void 평가가_없으면_개수와_평균이_0이고_분포는_1부터_5까지_0으로_채운다() throws Exception {
+    void 평가가_없으면_개수와_평균이_0이고_분포는_반점부터_5점까지_10칸을_0으로_채운다() throws Exception {
         User user = saveUser();
 
         stats(user)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.count").value(0))
                 .andExpect(jsonPath("$.average").value(0.0))
-                .andExpect(jsonPath("$.distribution.1").value(0))
-                .andExpect(jsonPath("$.distribution.2").value(0))
-                .andExpect(jsonPath("$.distribution.3").value(0))
-                .andExpect(jsonPath("$.distribution.4").value(0))
-                .andExpect(jsonPath("$.distribution.5").value(0));
+                .andExpect(jsonPath("$.distribution", hasSize(10)))
+                .andExpect(jsonPath("$.distribution[0].rating").value(0.5))
+                .andExpect(jsonPath("$.distribution[9].rating").value(5.0))
+                .andExpect(jsonPath("$.distribution[*].count", everyItem(is(0))));
     }
 
     @Test
     void 내_리뷰만_모아_평균은_소수_첫째_자리로_반올림하고_삭제한_리뷰는_뺀다() throws Exception {
         User user = saveUser();
         User other = saveUser();
-        saveReview(user, 5, false);
-        saveReview(user, 4, false);
-        saveReview(user, 4, false);
-        saveReview(user, 1, true);
-        saveReview(other, 2, false);
+        saveReview(user, "5", false);
+        saveReview(user, "4.5", false);
+        saveReview(user, "4.5", false);
+        saveReview(user, "1", true);
+        saveReview(other, "2", false);
 
         stats(user)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.count").value(3))
-                .andExpect(jsonPath("$.average").value(4.3))
-                .andExpect(jsonPath("$.distribution.1").value(0))
-                .andExpect(jsonPath("$.distribution.4").value(2))
-                .andExpect(jsonPath("$.distribution.5").value(1));
+                .andExpect(jsonPath("$.average").value(4.7))
+                .andExpect(jsonPath("$.distribution[0].count").value(0))
+                .andExpect(jsonPath("$.distribution[7].count").value(0))
+                .andExpect(jsonPath("$.distribution[8].rating").value(4.5))
+                .andExpect(jsonPath("$.distribution[8].count").value(2))
+                .andExpect(jsonPath("$.distribution[9].count").value(1));
     }
 
     @Test
@@ -79,16 +84,17 @@ class MyRatingStatsApiIntegrationTests {
     void 공개_통계는_로그인_없이_해당_사용자의_평가만_집계한다() throws Exception {
         User user = saveUser();
         User other = saveUser();
-        saveReview(user, 5, false);
-        saveReview(user, 3, false);
-        saveReview(other, 1, false);
+        saveReview(user, "5", false);
+        saveReview(user, "3.5", false);
+        saveReview(other, "1", false);
 
         mockMvc.perform(get("/api/users/" + user.getId() + "/rating-stats"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.count").value(2))
-                .andExpect(jsonPath("$.average").value(4.0))
-                .andExpect(jsonPath("$.distribution.3").value(1))
-                .andExpect(jsonPath("$.distribution.5").value(1));
+                .andExpect(jsonPath("$.average").value(4.3))
+                .andExpect(jsonPath("$.distribution[6].rating").value(3.5))
+                .andExpect(jsonPath("$.distribution[6].count").value(1))
+                .andExpect(jsonPath("$.distribution[9].count").value(1));
     }
 
     @Test
@@ -106,7 +112,7 @@ class MyRatingStatsApiIntegrationTests {
         return userRepository.save(new User("rating-stats-" + SEQUENCE.incrementAndGet(), "encoded"));
     }
 
-    private void saveReview(User user, int rating, boolean deleted) {
+    private void saveReview(User user, String rating, boolean deleted) {
         long sequence = SEQUENCE.incrementAndGet();
         Song song = new Song();
         song.setItunesTrackId(sequence);
@@ -115,7 +121,7 @@ class MyRatingStatsApiIntegrationTests {
         Review review = new Review();
         review.setUser(user);
         review.setSong(songRepository.save(song));
-        review.setRating((byte) rating);
+        review.setRating(new BigDecimal(rating));
         if (deleted) {
             review.markDeleted();
         }

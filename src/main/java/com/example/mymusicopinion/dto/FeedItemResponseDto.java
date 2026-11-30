@@ -5,6 +5,7 @@ import com.example.mymusicopinion.models.ActivityType;
 import com.example.mymusicopinion.models.Post;
 import com.example.mymusicopinion.models.Review;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 // 피드와 프로필 최근 활동의 한 항목. 유형에 맞는 review 또는 post 한쪽만 값을 가짐
@@ -21,7 +22,7 @@ public record FeedItemResponseDto(
 
     public record ReviewSummary(
             Long id,
-            byte rating,
+            BigDecimal rating,
             String comment,
             int likeCount,
             boolean liked,

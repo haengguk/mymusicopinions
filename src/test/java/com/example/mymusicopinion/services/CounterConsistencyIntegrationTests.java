@@ -28,6 +28,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -162,7 +163,7 @@ class CounterConsistencyIntegrationTests {
             if (index % 2 == 0) {
                 actions.add(() -> {
                     ReviewUpdateRequestDto update = new ReviewUpdateRequestDto();
-                    update.setRating(5);
+                    update.setRating(BigDecimal.valueOf(5));
                     update.setComment("수정");
                     return reviewService.updateReview(reviewId, update, user.getId());
                 });
@@ -191,7 +192,7 @@ class CounterConsistencyIntegrationTests {
         request.setItunesTrackId(itunesTrackId);
         request.setTitle("카운터 테스트 곡");
         request.setArtist("테스트 아티스트");
-        request.setRating(rating);
+        request.setRating(BigDecimal.valueOf(rating));
         request.setComment("리뷰");
         return request;
     }

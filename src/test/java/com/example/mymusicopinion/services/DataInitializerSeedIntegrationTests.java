@@ -73,7 +73,8 @@ class DataInitializerSeedIntegrationTests {
         List<Review> reviews = reviewRepository.findAll().stream()
                 .filter(review -> seededUserIds.contains(review.getUser().getId()))
                 .toList();
-        assertThat(reviews).extracting(Review::getRating).contains((byte) 5).containsAnyOf((byte) 1, (byte) 2);
+        assertThat(reviews).extracting(Review::getRatingHalf).contains((byte) 10).containsAnyOf((byte) 1, (byte) 2, (byte) 3);
+        assertThat(reviews).extracting(Review::getRatingHalf).anyMatch(half -> half % 2 == 1);
         assertThat(reviews).extracting(Review::getComment)
                 .filteredOn(comment -> comment != null)
                 .isNotEmpty()

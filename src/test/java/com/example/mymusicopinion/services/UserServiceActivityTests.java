@@ -30,6 +30,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
@@ -199,7 +200,7 @@ class UserServiceActivityTests {
         review.setId(20L);
         review.setUser(user);
         review.setSong(song);
-        review.setRating((byte) 4);
+        review.setRating(BigDecimal.valueOf(4));
         review.setComment("좋은 곡");
         when(reviewRepository.findByUserIdAndDeletedAtIsNullOrderByCreatedAtDesc(user.getId())).thenReturn(List.of(review));
 

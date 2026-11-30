@@ -1,9 +1,9 @@
 package com.example.mymusicopinion.dto;
 
-import java.util.Map;
+import java.util.List;
 
 public record MyRatingStatsResponseDto(
         long count,
         double average,
-        Map<Integer, Long> distribution) {
+        List<RatingBucketDto> distribution) {
 }

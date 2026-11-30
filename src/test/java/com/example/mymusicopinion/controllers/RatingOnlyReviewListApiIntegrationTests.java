@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
@@ -98,7 +99,7 @@ class RatingOnlyReviewListApiIntegrationTests {
         Review review = new Review();
         review.setUser(user);
         review.setSong(song);
-        review.setRating((byte) 4);
+        review.setRating(BigDecimal.valueOf(4));
         review.setComment(comment);
         return reviewRepository.save(review);
     }
