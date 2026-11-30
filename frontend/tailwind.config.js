@@ -20,6 +20,7 @@ export default {
           "accent-soft": "var(--mb-accent-soft)",
           "accent-text": "var(--mb-accent-text)",
           star: "var(--mb-star)",
+          "star-edge": "var(--mb-star-edge)",
           danger: "var(--mb-danger)",
         },
       }

@@ -44,7 +44,7 @@ export default function RatingInput({ value = 0, onChange, size = 32, disabled =
                         key={popped.n === n ? popped.tick : 'idle'}
                         aria-hidden="true"
                         style={{ width: size, height: size, transitionDelay: n <= shown ? `${(n - 1) * FILL_STEP_MS}ms` : '0ms' }}
-                        className={`transition-colors duration-100 ${popped.n === n && popped.tick > 0 ? 'mb-star-pop' : ''} ${n <= shown ? 'fill-mb-star text-mb-star' : 'fill-transparent text-mb-text-2'}`}
+                        className={`transition-colors duration-100 ${popped.n === n && popped.tick > 0 ? 'mb-star-pop' : ''} ${n <= shown ? 'fill-mb-star text-mb-star-edge' : 'fill-transparent text-mb-text-2'}`}
                     />
                 </label>
             ))}

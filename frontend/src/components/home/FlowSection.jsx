@@ -8,7 +8,7 @@ import PostRow from '../board/PostRow'
 
 function Step({ title, description, children }) {
     return (
-        <li className="flex flex-col">
+        <li className="flex min-w-0 flex-col">
             <h3 className="text-lg font-semibold text-mb-text">{title}</h3>
             <p className="mt-1 text-mb-text-2">{description}</p>
             <div className="mt-4 flex-1">{children}</div>
@@ -45,7 +45,7 @@ export default function FlowSection({ song, review, post, loading }) {
     return (
         <section aria-labelledby="flow-title">
             <h2 id="flow-title" className="mb-4 text-xl font-semibold text-mb-text">이렇게 씁니다</h2>
-            <ol className="grid gap-8 md:grid-cols-3 md:gap-6">
+            <ol className="grid grid-cols-1 gap-8 md:grid-cols-3 md:gap-6">
                 <Step title="찾기" description="iTunes에서 곡과 아티스트를 검색합니다.">
                     {loading ? (
                         <Skeleton height={72} borderRadius={8} />
@@ -71,7 +71,7 @@ export default function FlowSection({ song, review, post, loading }) {
                             <Link to={`/songs/${review.songId}`} className="mt-3 block rounded hover:underline">
                                 <span className="block truncate font-semibold text-mb-text">{review.songTitle}</span>
                                 <span className="mt-0.5 flex items-center gap-1 text-sm text-mb-text-2">
-                                    <Star className="h-3.5 w-3.5 fill-mb-star text-mb-star" aria-hidden="true" />
+                                    <Star className="h-3.5 w-3.5 fill-mb-star text-mb-star-edge" aria-hidden="true" />
                                     <b className="font-semibold text-mb-text">{Number(summary.averageRating || 0).toFixed(1)}</b>
                                     <span> · 리뷰 {summary.reviewCount}</span>
                                 </span>

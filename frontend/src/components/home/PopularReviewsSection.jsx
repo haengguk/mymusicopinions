@@ -11,7 +11,7 @@ export default function PopularReviewsSection({ reviews, state, onRetry, title =
                 </div>
             )}
             {state === 'loading' && (
-                <div className="grid gap-4 md:grid-cols-3" aria-busy="true">
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-3" aria-busy="true">
                     {Array.from({ length: 3 }, (_, i) => <Skeleton key={i} height={300} borderRadius={8} />)}
                 </div>
             )}
@@ -19,7 +19,7 @@ export default function PopularReviewsSection({ reviews, state, onRetry, title =
                 <EmptyState title="아직 리뷰가 없습니다" description="마음에 남은 곡에 첫 리뷰를 써 보세요." actionLabel="곡 찾기" actionTo="/songs" />
             )}
             {state === 'ready' && reviews.length > 0 && (
-                <div className="grid items-start gap-4 md:grid-cols-3">
+                <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-3">
                     {reviews.map((review) => (
                         <ReviewCard
                             key={review.id}

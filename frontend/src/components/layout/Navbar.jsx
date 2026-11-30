@@ -45,6 +45,18 @@ export default function Navbar() {
     const setUserMenuOpen = (next) => setUserMenuPath((prev) => ((typeof next === 'function' ? next(prev === location.pathname) : next) ? location.pathname : null))
     const userMenuRef = useRef(null)
     const userMenuButtonRef = useRef(null)
+    const sheetButtonRef = useRef(null)
+
+    useEffect(() => {
+        if (!sheetOpen) return undefined
+        const onKeyDown = (event) => {
+            if (event.key !== 'Escape') return
+            setSheetPath(null)
+            sheetButtonRef.current?.focus()
+        }
+        document.addEventListener('keydown', onKeyDown)
+        return () => document.removeEventListener('keydown', onKeyDown)
+    }, [sheetOpen])
 
     useEffect(() => {
         if (!userMenuOpen) return undefined
@@ -107,7 +119,7 @@ export default function Navbar() {
                                 type="button"
                                 onClick={() => setUserMenuOpen((open) => !open)}
                                 aria-expanded={userMenuOpen}
-                                aria-controls="user-menu"
+                                aria-controls={userMenuOpen ? 'user-menu' : undefined}
                                 className="flex items-center gap-2 rounded-lg py-1 pl-1 pr-3 hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px]"
                             >
                                 <Avatar name={user.username} size={32} />
@@ -143,6 +155,7 @@ export default function Navbar() {
                         <Search className="h-5 w-5" aria-hidden="true" />
                     </button>
                     <button
+                        ref={sheetButtonRef}
                         type="button"
                         onClick={() => setSheetOpen((open) => !open)}
                         aria-label={sheetOpen ? '메뉴 닫기' : '메뉴 열기'}

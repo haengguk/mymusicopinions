@@ -16,6 +16,7 @@
       "cobalt-link": { "role": "primary", "displayName": "코발트 링크", "canonical": "#0066b0", "tonalRamp": ["#002a49", "#00406f", "#0066b0", "#0077cc", "#3d95d9", "#7db6e6", "#bcd9f1", "#e6f2fb"] },
       "cobalt-wash": { "role": "primary", "displayName": "코발트 워시", "canonical": "#e6f2fb", "tonalRamp": ["#002a49", "#00406f", "#005a9e", "#0077cc", "#3d95d9", "#7db6e6", "#bcd9f1", "#e6f2fb"] },
       "star-amber": { "role": "secondary", "displayName": "별 앰버", "canonical": "#f5a800", "tonalRamp": ["#5c3f00", "#8a5e00", "#b87f00", "#f5a800", "#f8bd3d", "#fbd075", "#fde6b0", "#fef5dc"] },
+      "star-edge": { "role": "secondary", "displayName": "별 외곽선", "canonical": "#b87e00", "tonalRamp": ["#5c3f00", "#8a5e00", "#b87e00", "#f5a800", "#f8bd3d", "#fbd075", "#fde6b0", "#fef5dc"] },
       "alert-red": { "role": "semantic", "displayName": "경고 레드", "canonical": "#c62828", "tonalRamp": ["#3d0a0a", "#6a1414", "#962020", "#c62828", "#d95f5f", "#e89494", "#f3c6c6", "#fbeaea"] }
     },
     "typographyMeta": {

@@ -14,6 +14,7 @@ colors:
   cobalt-link: "#0066b0"
   cobalt-wash: "#e6f2fb"
   star-amber: "#f5a800"
+  star-edge: "#b87e00"
   alert-red: "#c62828"
 typography:
   display:
@@ -169,6 +170,7 @@ components:
 
 ### Secondary
 - **별 앰버** (star-amber, `--mb-star`): 별점 채움, 평점 분포 막대, 커버 카드의 작은 별. 별과 분포 외에는 쓰지 않는다.
+- **별 외곽선** (star-edge, `--mb-star-edge`): 채운 별의 외곽선(`fill-mb-star text-mb-star-edge`). 앰버 면만으로는 흰 바탕과 대비가 2.0:1이라 별 모양이 3:1(WCAG 1.4.11)을 넘도록 진한 앰버 선을 두른다. 강조색이 아니며 별 외곽선 외에는 쓰지 않는다.
 
 ### Neutral
 - **페이지 회색** (page-gray, `--mb-bg`): 페이지 바탕, 상단 검색 입력 바탕, 스크롤바 트랙.

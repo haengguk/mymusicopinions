@@ -10,7 +10,7 @@ export default function RatingStars({ value = 0, size = 'md', className = '' }) 
                 <Star
                     key={n}
                     aria-hidden="true"
-                    className={`${SIZES[size]} ${n <= rounded ? 'fill-mb-star text-mb-star' : 'fill-mb-border text-mb-border'}`}
+                    className={`${SIZES[size]} ${n <= rounded ? 'fill-mb-star text-mb-star-edge' : 'fill-mb-border text-mb-border'}`}
                 />
             ))}
         </span>

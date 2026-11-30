@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Star } from 'lucide-react'
 
 const TIP_PADDING = 16
@@ -48,6 +48,27 @@ export default function RatingHistogram({ distribution, className = '' }) {
         tipEl.style.bottom = `${column.firstElementChild.offsetHeight + TIP_GAP}px`
     }, [tip, summary])
 
+    // 터치는 hover가 없으므로 탭으로 툴팁 토글. 포커스가 pointerdown 직후 툴팁을 먼저 띄우므로 눌리기 전 상태를 기록
+    const touchRef = useRef({ touch: false, wasShown: false })
+    const handlePointerDown = (event, index) => {
+        touchRef.current = { touch: event.pointerType === 'touch', wasShown: tip.visible && tip.index === index }
+    }
+    const handleClick = (index) => {
+        if (!touchRef.current.touch) return
+        if (touchRef.current.wasShown) hide()
+        else show(index)
+    }
+
+    // 히스토그램 바깥을 탭하면 툴팁 숨김
+    useEffect(() => {
+        if (!tip.visible) return undefined
+        const onOutside = (event) => {
+            if (!wrapRef.current?.contains(event.target)) hide()
+        }
+        document.addEventListener('pointerdown', onOutside)
+        return () => document.removeEventListener('pointerdown', onOutside)
+    }, [tip.visible])
+
     const dir = tip.previous !== null && tip.index < tip.previous ? -1 : 1
 
     return (
@@ -67,6 +88,8 @@ export default function RatingHistogram({ distribution, className = '' }) {
                             tabIndex={interactive ? 0 : undefined}
                             aria-label={interactive ? `${i + 1}점 ${count}명` : undefined}
                             onPointerEnter={interactive ? (event) => { if (event.pointerType !== 'touch') show(i) } : undefined}
+                            onPointerDown={interactive ? (event) => handlePointerDown(event, i) : undefined}
+                            onClick={interactive ? () => handleClick(i) : undefined}
                             onFocus={interactive ? () => show(i) : undefined}
                             className="flex h-full flex-1 items-end rounded-t"
                         >

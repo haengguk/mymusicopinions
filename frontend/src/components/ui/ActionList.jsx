@@ -13,7 +13,7 @@ export default function ActionList({ items, className = '' }) {
                 return (
                     <li key={item.key}>
                         {item.to ? (
-                            <Link to={item.to} className={classes}>{item.label}</Link>
+                            <Link to={item.to} className={classes}><span>{item.label}</span></Link>
                         ) : (
                             <button
                                 type="button"
@@ -29,7 +29,8 @@ export default function ActionList({ items, className = '' }) {
                                         <LikeIcon icon={Check} liked={item.active} hideWhenOff className="h-4 w-4" />
                                     </span>
                                 )}
-                                {item.label}
+                                {/* flex 항목은 앞뒤 공백이 접히므로 라벨을 하나의 요소로 묶음 */}
+                                <span>{item.label}</span>
                             </button>
                         )}
                     </li>
