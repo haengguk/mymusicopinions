@@ -5,6 +5,7 @@ import { useToast } from '../context/toastState'
 import FollowCounts from '../components/follow/FollowCounts'
 import FollowListDialog from '../components/follow/FollowListDialog'
 import RecentActivity from '../components/follow/RecentActivity'
+import UserLists from '../components/lists/UserLists'
 import PostRows from '../components/profile/PostRows'
 import ProfilePicks from '../components/profile/ProfilePicks'
 import ProfileSettings from '../components/profile/ProfileSettings'
@@ -18,6 +19,7 @@ const TAB_ITEMS = [
     { key: 'liked', label: '좋아요한 곡' },
     { key: 'favorites', label: '보관함' },
     { key: 'posts', label: '게시글' },
+    { key: 'lists', label: '리스트' },
     { key: 'settings', label: '설정' },
 ]
 
@@ -201,14 +203,14 @@ export default function ProfilePage() {
             <Tabs className="mt-6" label="내 활동" idBase="my-activity" value={activeTab} onChange={setActiveTab} items={TAB_ITEMS} />
 
             <div {...tabPanelProps('my-activity', activeTab)} ref={panelRef} tabIndex={-1} className="mt-6 outline-none">
-                {activeTab !== 'settings' && activityError && (
+                {activeTab !== 'settings' && activeTab !== 'lists' && activityError && (
                     <div className="mb-4 flex items-center gap-2">
                         <ErrorNotice>{activityError}</ErrorNotice>
                         <Button variant="ghost" className="h-11 px-3" onClick={fetchMyActivity}>다시 불러오기</Button>
                     </div>
                 )}
 
-                {activeTab !== 'settings' && activityLoading && (
+                {activeTab !== 'settings' && activeTab !== 'lists' && activityLoading && (
                     <div className="space-y-3" aria-busy="true">
                         <Skeleton height={140} borderRadius={8} count={2} />
                     </div>
@@ -266,6 +268,8 @@ export default function ProfilePage() {
                         empty={<EmptyState title="작성한 게시글이 없습니다" description="커뮤니티에 첫 글을 남겨 보세요." actionLabel="글쓰기" actionTo="/board/write" />}
                     />
                 )}
+
+                {activeTab === 'lists' && <UserLists userId={userInfo.id} mine />}
 
                 {activeTab === 'settings' && (
                     <ProfileSettings

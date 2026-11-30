@@ -3,6 +3,7 @@ import { MessageSquare, ThumbsUp } from 'lucide-react'
 import { formatDate } from '../../utils/formatDate'
 import { Avatar, CoverArt, ExpandableComment, RatingStars, UserLink } from '../ui'
 import { reviewSubject } from '../../utils/reviewSubject'
+import ListCard from '../lists/ListCard'
 
 const largeCover = (song) => song?.imageUrl?.replace('100x100', '200x200')
 
@@ -78,8 +79,25 @@ function PostItem({ item }) {
     )
 }
 
+function ListItem({ item }) {
+    const { actor, list } = item
+    return (
+        <article className="rounded-lg bg-mb-surface p-4">
+            <Actor actor={actor} verb="리스트를 만들었어요" />
+            <div className="-ml-3 mt-2 max-w-[372px]">
+                <ListCard list={list} />
+            </div>
+            <Meta createdAt={item.createdAt}>
+                <span className="inline-flex items-center gap-1.5"><ThumbsUp className="h-4 w-4" aria-hidden="true" />좋아요 {list.likeCount}</span>
+                <span className="inline-flex items-center gap-1.5"><MessageSquare className="h-4 w-4" aria-hidden="true" />댓글 {list.commentCount}</span>
+            </Meta>
+        </article>
+    )
+}
+
 export default function FeedItem({ item }) {
     if (item.type === 'REVIEW' && item.review) return <ReviewItem item={item} />
     if (item.type === 'POST' && item.post) return <PostItem item={item} />
+    if (item.type === 'LIST' && item.list) return <ListItem item={item} />
     return null
 }
