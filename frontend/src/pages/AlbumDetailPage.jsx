@@ -30,6 +30,8 @@ import {
     tabPanelProps,
 } from '../components/ui'
 import AlbumTracklist from '../components/song/AlbumTracklist'
+import AddToListDialog from '../components/lists/AddToListDialog'
+import RelatedLists from '../components/lists/RelatedLists'
 import { logError } from '../utils/logError'
 import { formatRating } from '../utils/rating'
 
@@ -88,6 +90,7 @@ export default function AlbumDetailPage() {
     const list = usePagedList(`/api/albums/${itunesCollectionId}/reviews?sort=${reviewSort}`, REVIEW_PAGE_SIZE)
 
     const [dialog, setDialog] = useState(null)
+    const [listDialogOpen, setListDialogOpen] = useState(false)
     const [copied, setCopied] = useState(false)
     const [busyId, setBusyId] = useState(null)
     const [actionError, setActionError] = useState(null)
@@ -240,8 +243,17 @@ export default function AlbumDetailPage() {
             : { label: '내 평점', value: null },
     ]
 
+    const openListDialog = () => {
+        if (!user) {
+            requireLogin()
+            return
+        }
+        setListDialogOpen(true)
+    }
+
     const actionItems = [
         { key: 'write', label: writeLabel, onClick: openReviewDialog },
+        { key: 'addToList', label: '리스트에 추가', onClick: openListDialog },
         {
             key: 'copy',
             label: <SwapText>{copied ? '복사됨' : '링크 복사'}</SwapText>,
@@ -390,6 +402,8 @@ export default function AlbumDetailPage() {
                                 </div>
                             )}
                         </section>
+
+                        <RelatedLists key={itunesCollectionId} url={`/api/albums/${itunesCollectionId}/lists?size=3`} heading="이 앨범이 담긴 리스트" />
                     </div>
                 </div>
             ) : (
@@ -415,6 +429,15 @@ export default function AlbumDetailPage() {
                         </div>
                     )}
                 </div>
+            )}
+
+            {listDialogOpen && (
+                <AddToListDialog
+                    type="ALBUM"
+                    itunesId={Number(itunesCollectionId)}
+                    targetTitle={data.title}
+                    onClose={() => setListDialogOpen(false)}
+                />
             )}
 
             {dialog && (

@@ -6,6 +6,8 @@ import { useAuth } from '../context/authState'
 import { useToast } from '../context/toastState'
 import AlbumTracklist from '../components/song/AlbumTracklist'
 import RecommendPostsCard from '../components/song/RecommendPostsCard'
+import AddToListDialog from '../components/lists/AddToListDialog'
+import RelatedLists from '../components/lists/RelatedLists'
 import { useApiData } from '../hooks/useApiData'
 import {
     ActionList,
@@ -146,6 +148,7 @@ export default function SongDetailPage() {
     const [videoId, setVideoId] = useState(null)
     const [reviewSort, setReviewSort] = useState('latest')
     const [dialog, setDialog] = useState(null)
+    const [listDialogOpen, setListDialogOpen] = useState(false)
     const [playing, setPlaying] = useState(false)
     const [copied, setCopied] = useState(false)
     const toast = useToast()
@@ -611,8 +614,17 @@ export default function SongDetailPage() {
         }
     }
 
+    const openListDialog = () => {
+        if (!user) {
+            requireLogin()
+            return
+        }
+        setListDialogOpen(true)
+    }
+
     const actionItems = [
         { key: 'write', label: writeLabel, onClick: openReviewDialog },
+        { key: 'addToList', label: '리스트에 추가', onClick: openListDialog },
         { key: 'like', label: <>좋아요 <RollingNumber value={likeCount} /></>, onClick: guarded(handleToggleLike), active: status.liked, disabled: isUnsavedSong || songLoadError },
         { key: 'favorite', label: status.favorited ? '보관 중' : '보관함에 추가', onClick: guarded(handleToggleFavorite), active: status.favorited, disabled: isUnsavedSong || songLoadError },
         songInfo.previewUrl
@@ -788,6 +800,8 @@ export default function SongDetailPage() {
                             )}
                         </section>
 
+                        <RelatedLists key={resolvedSongId || 'none'} url={resolvedSongId ? `/api/songs/${resolvedSongId}/lists?size=3` : null} heading="이 곡이 담긴 리스트" />
+
                         {videoId && (
                             <section className="mt-8">
                                 <SectionHeader title="연결된 영상" />
@@ -827,6 +841,15 @@ export default function SongDetailPage() {
                         {listState !== 'error' && otherReviews.map((review) => renderReview(review))}
                     </div>
                 </div>
+            )}
+
+            {listDialogOpen && (
+                <AddToListDialog
+                    type="SONG"
+                    itunesId={Number(itunesTrackId)}
+                    targetTitle={songInfo.trackName}
+                    onClose={() => setListDialogOpen(false)}
+                />
             )}
 
             {dialog && (
