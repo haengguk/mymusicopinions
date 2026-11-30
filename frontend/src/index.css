@@ -112,6 +112,24 @@ h1[tabindex='-1']:focus-visible {
   .mb-lift:hover { transform: translateY(-2px); background-color: var(--mb-surface-2); }
 }
 
+/* 검색 팔레트 활성 행: 배경 하나가 settle 스프링으로 행 사이를 옮겨 다닌다 */
+.mb-cmd-active {
+  transition: transform var(--mb-spring-settle-time) var(--mb-spring-settle), height var(--mb-spring-settle-time) var(--mb-spring-settle);
+}
+.mb-kbd {
+  display: inline-block;
+  min-width: 1.5rem;
+  padding: 0 0.375rem;
+  border: 1px solid var(--mb-border);
+  border-radius: 4px;
+  background: var(--mb-surface-2);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.375rem;
+  text-align: center;
+  color: var(--mb-text-2);
+}
+
 /* 더 보기 화살표: 링크나 버튼에 올리거나 포커스하면 2px 오른쪽으로 */
 .mb-more-arrow { transition: transform var(--mb-dur-2) var(--mb-ease-standard); }
 @media (hover: hover) {
@@ -344,6 +362,7 @@ dialog.mb-dialog[open].mb-dialog-closing::backdrop {
   .mb-press:active:not(:disabled) { transform: none; }
   .mb-lift:hover, .mb-more:hover .mb-more-arrow, .mb-more:focus-visible .mb-more-arrow { transform: none; }
   .mb-lift, .mb-more-arrow { transition: none; }
+  .mb-cmd-active { transition: none; }
   .mb-tab-indicator[data-dir], .mb-seg-indicator[data-dir] { transition: none; }
   .mb-toast { animation: mb-step-fade var(--mb-dur-2) linear both; }
   .mb-toast[data-closing] { animation: mb-step-fade-out var(--mb-dur-2) linear both; }

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useLocation } from 'react-router-dom'
 import { LogOut, Menu, Search, User, X } from 'lucide-react'
 import { SITE_NAME } from '../../brand'
 import { useAuth } from '../../context/authState'
 import { Avatar, Button } from '../ui'
+import CommandPalette from '../search/CommandPalette'
 
 const NAV_LINKS = [
     { name: '음악', path: '/songs' },
@@ -13,40 +14,36 @@ const NAV_LINKS = [
 const menuLinkClass = ({ isActive }) =>
     `text-[15px] ${isActive ? 'font-semibold text-mb-text' : 'font-semibold text-mb-text-2 hover:text-mb-text'}`
 
-function SearchField({ query, onChange, onSubmit, inputRef, className = '' }) {
+const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
+
+function SearchTrigger({ onOpen }) {
     return (
-        <form role="search" aria-label="사이트 검색" onSubmit={onSubmit} className={`relative ${className}`}>
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-mb-text-2" aria-hidden="true" />
-            <input
-                ref={inputRef}
-                type="search"
-                value={query}
-                onChange={(event) => onChange(event.target.value)}
-                placeholder="곡, 아티스트 검색"
-                aria-label="곡, 아티스트 검색"
-                className="h-10 w-full rounded-lg bg-mb-bg pl-9 pr-3 text-[15px] text-mb-text placeholder:text-mb-text-2"
-            />
-        </form>
+        <button
+            type="button"
+            onClick={onOpen}
+            aria-haspopup="dialog"
+            aria-keyshortcuts="Control+K Meta+K"
+            className="hidden h-10 w-[280px] items-center gap-2 rounded-lg bg-mb-bg px-3 text-left text-[15px] text-mb-text-2 hover:text-mb-text md:flex"
+        >
+            <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="flex-1 truncate">곡, 아티스트 검색</span>
+            <kbd className="mb-kbd bg-mb-surface" aria-hidden="true">{isMac ? '⌘K' : 'Ctrl K'}</kbd>
+        </button>
     )
 }
 
 export default function Navbar() {
     const { user, logout } = useAuth()
     const location = useLocation()
-    const navigate = useNavigate()
     // 열린 시점의 경로를 함께 저장해 페이지를 옮기면 자동으로 닫힌 상태가 된다
     const [sheetPath, setSheetPath] = useState(null)
-    const [searchPath, setSearchPath] = useState(null)
+    const [paletteOpen, setPaletteOpen] = useState(false)
     const [userMenuPath, setUserMenuPath] = useState(null)
     const sheetOpen = sheetPath === location.pathname
-    const searchOpen = searchPath === location.pathname
     const userMenuOpen = userMenuPath === location.pathname
     const setSheetOpen = (next) => setSheetPath((prev) => ((typeof next === 'function' ? next(prev === location.pathname) : next) ? location.pathname : null))
-    const setSearchOpen = (next) => setSearchPath(next ? location.pathname : null)
     const setUserMenuOpen = (next) => setUserMenuPath((prev) => ((typeof next === 'function' ? next(prev === location.pathname) : next) ? location.pathname : null))
-    const [query, setQuery] = useState('')
     const userMenuRef = useRef(null)
-    const mobileSearchRef = useRef(null)
     const userMenuButtonRef = useRef(null)
 
     useEffect(() => {
@@ -66,16 +63,14 @@ export default function Navbar() {
     }, [userMenuOpen])
 
     useEffect(() => {
-        if (searchOpen) mobileSearchRef.current?.focus()
-    }, [searchOpen])
-
-    const submitSearch = (event) => {
-        event.preventDefault()
-        const trimmed = query.trim()
-        if (!trimmed) return
-        navigate(`/songs?q=${encodeURIComponent(trimmed)}&type=song`)
-        setSearchOpen(false)
-    }
+        const onKeyDown = (event) => {
+            if (event.key.toLowerCase() !== 'k' || !(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) return
+            event.preventDefault()
+            setPaletteOpen(true)
+        }
+        document.addEventListener('keydown', onKeyDown)
+        return () => document.removeEventListener('keydown', onKeyDown)
+    }, [])
 
     const handleLogout = () => {
         setUserMenuOpen(false)
@@ -86,24 +81,11 @@ export default function Navbar() {
     return (
         <header className="sticky top-0 z-50 border-b border-mb-border bg-mb-surface">
             <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-4 px-4 md:px-6">
-                {searchOpen ? (
-                    <div className="flex flex-1 items-center gap-2 md:hidden">
-                        <SearchField query={query} onChange={setQuery} onSubmit={submitSearch} inputRef={mobileSearchRef} className="flex-1" />
-                        <button
-                            type="button"
-                            onClick={() => setSearchOpen(false)}
-                            aria-label="검색 닫기"
-                            className="flex h-11 w-11 items-center justify-center rounded-lg text-mb-text-2 hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px]"
-                        >
-                            <X className="h-5 w-5" aria-hidden="true" />
-                        </button>
-                    </div>
-                ) : null}
-                <Link to="/" className={`text-xl font-extrabold text-mb-text md:mr-2 ${searchOpen ? 'max-md:hidden' : ''}`} aria-label={`${SITE_NAME} 홈`}>
+                <Link to="/" className={`text-xl font-extrabold text-mb-text md:mr-2`} aria-label={`${SITE_NAME} 홈`}>
                     {SITE_NAME}
                 </Link>
 
-                <SearchField query={query} onChange={setQuery} onSubmit={submitSearch} className="hidden w-[280px] md:block" />
+                <SearchTrigger onOpen={() => setPaletteOpen(true)} />
 
                 <nav aria-label="주요 메뉴" className="hidden items-center gap-6 md:flex">
                     {NAV_LINKS.map((link) => (
@@ -150,28 +132,29 @@ export default function Navbar() {
                     )}
                 </div>
 
-                {!searchOpen && (
-                    <div className="ml-auto flex items-center gap-1 md:hidden">
-                        <button
-                            type="button"
-                            onClick={() => setSearchOpen(true)}
-                            aria-label="검색"
-                            className="flex h-11 w-11 items-center justify-center rounded-lg text-mb-text hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px]"
-                        >
-                            <Search className="h-5 w-5" aria-hidden="true" />
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setSheetOpen((open) => !open)}
-                            aria-label={sheetOpen ? '메뉴 닫기' : '메뉴 열기'}
-                            aria-expanded={sheetOpen}
-                            className="flex h-11 w-11 items-center justify-center rounded-lg text-mb-text hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px]"
-                        >
-                            {sheetOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
-                        </button>
-                    </div>
-                )}
+                <div className="ml-auto flex items-center gap-1 md:hidden">
+                    <button
+                        type="button"
+                        onClick={() => setPaletteOpen(true)}
+                        aria-label="검색"
+                        aria-haspopup="dialog"
+                        className="flex h-11 w-11 items-center justify-center rounded-lg text-mb-text hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px]"
+                    >
+                        <Search className="h-5 w-5" aria-hidden="true" />
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setSheetOpen((open) => !open)}
+                        aria-label={sheetOpen ? '메뉴 닫기' : '메뉴 열기'}
+                        aria-expanded={sheetOpen}
+                        className="flex h-11 w-11 items-center justify-center rounded-lg text-mb-text hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px]"
+                    >
+                        {sheetOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
+                    </button>
+                </div>
             </div>
+
+            {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} />}
 
             {sheetOpen && (
                 <nav aria-label="모바일 메뉴" className="border-t border-mb-border bg-mb-surface px-4 py-2 md:hidden">
