@@ -11,6 +11,7 @@ import com.example.mymusicopinion.controllers.MusicListCommentController;
 import com.example.mymusicopinion.controllers.MusicListController;
 import com.example.mymusicopinion.controllers.PreferredGenreController;
 import com.example.mymusicopinion.controllers.ProfilePickController;
+import com.example.mymusicopinion.controllers.RankingController;
 import com.example.mymusicopinion.controllers.ReviewController;
 import com.example.mymusicopinion.controllers.UserController;
 import com.example.mymusicopinion.security.AuthUser;
@@ -25,6 +26,7 @@ import com.example.mymusicopinion.services.MusicListItemService;
 import com.example.mymusicopinion.services.MusicListService;
 import com.example.mymusicopinion.services.MusicSearchService;
 import com.example.mymusicopinion.services.ProfilePickService;
+import com.example.mymusicopinion.services.RankingService;
 import com.example.mymusicopinion.services.ReviewService;
 import com.example.mymusicopinion.services.UserService;
 import com.example.mymusicopinion.services.WithdrawalService;
@@ -69,7 +71,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         PreferredGenreController.class,
         ProfilePickController.class,
         MusicListController.class,
-        MusicListCommentController.class
+        MusicListCommentController.class,
+        RankingController.class
 })
 @Import(SecurityConfig.class)
 class SecurityAccessPolicyTests {
@@ -109,6 +112,8 @@ class SecurityAccessPolicyTests {
     private MusicListItemService musicListItemService;
     @MockitoBean
     private MusicListCommentService musicListCommentService;
+    @MockitoBean
+    private RankingService rankingService;
 
     @Test
     void 비로그인_사용자도_음악을_검색할_수_있다() throws Exception {
@@ -330,6 +335,22 @@ class SecurityAccessPolicyTests {
         mockMvc.perform(delete("/api/lists/1/comments/1")).andExpect(status().isUnauthorized());
 
         verifyNoInteractions(musicListService, musicListItemService, musicListCommentService);
+    }
+
+    @Test
+    void 비로그인_사용자도_커뮤니티_순위를_조회할_수_있다() throws Exception {
+        mockMvc.perform(get("/api/rankings").param("type", "ALBUM")).andExpect(status().isOk());
+
+        verify(rankingService).getRankings(eq("ALBUM"), any(), any(), any(), anyInt(), anyInt());
+    }
+
+    @Test
+    void 순위_조회_외의_메서드는_로그인이_필요하다() throws Exception {
+        mockMvc.perform(post("/api/rankings")).andExpect(status().isUnauthorized());
+        mockMvc.perform(put("/api/rankings")).andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/rankings")).andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(rankingService);
     }
 
     @Test

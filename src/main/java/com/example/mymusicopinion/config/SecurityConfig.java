@@ -99,6 +99,7 @@ public class SecurityConfig {
                         "/api/lists/{listId:[0-9]+}",
                         "/api/lists/{listId:[0-9]+}/comments")
                 .permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/rankings").permitAll()
                 .requestMatchers("/error").permitAll()
                 .anyRequest().authenticated());
 
