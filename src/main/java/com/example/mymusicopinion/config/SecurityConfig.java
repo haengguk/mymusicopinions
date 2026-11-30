@@ -87,6 +87,7 @@ public class SecurityConfig {
                         "/api/users/{userId:[0-9]+}/reviews",
                         "/api/users/{userId:[0-9]+}/rating-stats",
                         "/api/users/{userId:[0-9]+}/posts",
+                        "/api/users/{userId:[0-9]+}/picks",
                         "/api/users/{userId:[0-9]+}/followers",
                         "/api/users/{userId:[0-9]+}/following",
                         "/api/users/{userId:[0-9]+}/activities")

@@ -8,6 +8,7 @@ import com.example.mymusicopinion.controllers.FollowSuggestionController;
 import com.example.mymusicopinion.dto.FeedPageResponseDto;
 import com.example.mymusicopinion.controllers.MusicController;
 import com.example.mymusicopinion.controllers.PreferredGenreController;
+import com.example.mymusicopinion.controllers.ProfilePickController;
 import com.example.mymusicopinion.controllers.ReviewController;
 import com.example.mymusicopinion.controllers.UserController;
 import com.example.mymusicopinion.security.AuthUser;
@@ -18,6 +19,7 @@ import com.example.mymusicopinion.services.FeedService;
 import com.example.mymusicopinion.services.FollowService;
 import com.example.mymusicopinion.services.FollowSuggestionService;
 import com.example.mymusicopinion.services.MusicSearchService;
+import com.example.mymusicopinion.services.ProfilePickService;
 import com.example.mymusicopinion.services.ReviewService;
 import com.example.mymusicopinion.services.UserService;
 import com.example.mymusicopinion.services.WithdrawalService;
@@ -59,7 +61,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         FollowController.class,
         FeedController.class,
         FollowSuggestionController.class,
-        PreferredGenreController.class
+        PreferredGenreController.class,
+        ProfilePickController.class
 })
 @Import(SecurityConfig.class)
 class SecurityAccessPolicyTests {
@@ -91,6 +94,8 @@ class SecurityAccessPolicyTests {
     private FeedService feedService;
     @MockitoBean
     private FollowSuggestionService followSuggestionService;
+    @MockitoBean
+    private ProfilePickService profilePickService;
 
     @Test
     void 비로그인_사용자도_음악을_검색할_수_있다() throws Exception {
@@ -174,6 +179,20 @@ class SecurityAccessPolicyTests {
         mockMvc.perform(get("/api/users/1/reviews")).andExpect(status().isOk());
         mockMvc.perform(get("/api/users/1/posts")).andExpect(status().isOk());
         mockMvc.perform(get("/api/users/1/rating-stats")).andExpect(status().isOk());
+    }
+
+    @Test
+    void 최애_조회는_로그인이_필요_없고_교체는_로그인이_필요하다() throws Exception {
+        when(profilePickService.getPicks(any())).thenReturn(List.of());
+
+        mockMvc.perform(get("/api/users/1/picks")).andExpect(status().isOk());
+        mockMvc.perform(put("/api/users/me/picks")
+                        .contentType("application/json")
+                        .content("[]"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+
+        verify(profilePickService, never()).replacePicks(any(), any());
     }
 
     @Test

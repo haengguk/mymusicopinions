@@ -13,6 +13,7 @@ import com.example.mymusicopinion.repositories.PostCommentLikeRepository;
 import com.example.mymusicopinion.repositories.PostCommentRepository;
 import com.example.mymusicopinion.repositories.PostLikeRepository;
 import com.example.mymusicopinion.repositories.PostRepository;
+import com.example.mymusicopinion.repositories.ProfilePickRepository;
 import com.example.mymusicopinion.repositories.ReviewLikeRepository;
 import com.example.mymusicopinion.repositories.ReviewRepository;
 import com.example.mymusicopinion.repositories.SongLikeRepository;
@@ -44,6 +45,7 @@ public class WithdrawalService {
     private final PostCommentLikeRepository postCommentLikeRepository;
     private final FavoriteRepository favoriteRepository;
     private final FollowRepository followRepository;
+    private final ProfilePickRepository profilePickRepository;
 
     public WithdrawalService(
             UserRepository userRepository,
@@ -57,7 +59,8 @@ public class WithdrawalService {
             PostLikeRepository postLikeRepository,
             PostCommentLikeRepository postCommentLikeRepository,
             FavoriteRepository favoriteRepository,
-            FollowRepository followRepository) {
+            FollowRepository followRepository,
+            ProfilePickRepository profilePickRepository) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.songRepository = songRepository;
@@ -70,6 +73,7 @@ public class WithdrawalService {
         this.postCommentLikeRepository = postCommentLikeRepository;
         this.favoriteRepository = favoriteRepository;
         this.followRepository = followRepository;
+        this.profilePickRepository = profilePickRepository;
     }
 
     // 곡 통계 정합성을 위해 작성한 리뷰·게시글·댓글은 유지하고 "탈퇴한 사용자"로 표시
@@ -102,6 +106,7 @@ public class WithdrawalService {
         favoriteRepository.deleteAllByUserId(userId);
         // 탈퇴자는 팔로워·팔로잉 어느 쪽에서도 보이지 않도록 양쪽 관계 삭제
         followRepository.deleteAllByUserId(userId);
+        profilePickRepository.deleteAllByUserId(userId);
 
         // 삭제 처리된 리뷰·게시글·댓글은 조회 제외 대상이라 카운터 차감 불필요
         user.withdraw(passwordEncoder.encode(UUID.randomUUID().toString()));
