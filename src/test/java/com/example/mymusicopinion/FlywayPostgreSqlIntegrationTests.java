@@ -40,12 +40,12 @@ class FlywayPostgreSqlIntegrationTests {
         Integer success = jdbcTemplate.queryForObject("""
                 SELECT COUNT(*)
                 FROM flyway_schema_history
-                WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8') AND success = TRUE
+                WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8', '9', '10') AND success = TRUE
                 """, Integer.class);
 
-        assertThat(success).isEqualTo(8);
+        assertThat(success).isEqualTo(10);
         assertThat(flyway.info().current()).isNotNull();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("8");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("10");
     }
 
     @Test
@@ -76,6 +76,77 @@ class FlywayPostgreSqlIntegrationTests {
                 """, String.class);
 
         assertThat(nullable).isEqualTo("YES");
+    }
+
+    @Test
+    void 곡_카탈로그_열은_기본값_ACTIVE와_조회_출처를_담는다() {
+        List<String> columns = jdbcTemplate.queryForList("""
+                SELECT column_name || ':' || is_nullable
+                FROM information_schema.columns
+                WHERE table_name = 'songs'
+                  AND column_name IN ('itunes_artist_id', 'itunes_collection_id', 'store_url', 'store_country',
+                                      'catalog_status', 'metadata_checked_at')
+                ORDER BY column_name
+                """, String.class);
+        String statusDefault = jdbcTemplate.queryForObject("""
+                SELECT column_default FROM information_schema.columns
+                WHERE table_name = 'songs' AND column_name = 'catalog_status'
+                """, String.class);
+
+        assertThat(columns).containsExactly(
+                "catalog_status:NO",
+                "itunes_artist_id:YES",
+                "itunes_collection_id:YES",
+                "metadata_checked_at:YES",
+                "store_country:YES",
+                "store_url:YES");
+        assertThat(statusDefault).contains("ACTIVE");
+    }
+
+    @Test
+    void 기존_곡_행은_마이그레이션_뒤_ACTIVE로_남고_알_수_없는_상태_값은_거절된다() {
+        assertThatCode(() -> jdbcTemplate.update("""
+                INSERT INTO songs (release_year, like_count, average_rating, review_count, catalog_status)
+                VALUES (2000, 0, 0, 0, 'DELETED')
+                """)).hasMessageContaining("ck_songs_catalog_status");
+    }
+
+    @Test
+    void 차트_항목은_국가_종류_순위가_유니크하다() {
+        List<String> uniqueColumns = jdbcTemplate.queryForList("""
+                SELECT string_agg(kcu.column_name, ',' ORDER BY kcu.ordinal_position)
+                FROM information_schema.table_constraints tc
+                JOIN information_schema.key_column_usage kcu
+                  ON tc.constraint_schema = kcu.constraint_schema
+                 AND tc.constraint_name = kcu.constraint_name
+                WHERE tc.table_name = 'chart_entries' AND tc.constraint_type = 'UNIQUE'
+                GROUP BY tc.constraint_name
+                """, String.class);
+
+        assertThat(uniqueColumns).containsExactly("country,chart_type,rank");
+    }
+
+    @Test
+    void 아티스트는_iTunes_ID가_유니크하고_사진_상태는_정해진_값만_받는다() {
+        List<String> uniqueColumns = jdbcTemplate.queryForList("""
+                SELECT string_agg(kcu.column_name, ',' ORDER BY kcu.ordinal_position)
+                FROM information_schema.table_constraints tc
+                JOIN information_schema.key_column_usage kcu
+                  ON tc.constraint_schema = kcu.constraint_schema
+                 AND tc.constraint_name = kcu.constraint_name
+                WHERE tc.table_name = 'artists' AND tc.constraint_type = 'UNIQUE'
+                GROUP BY tc.constraint_name
+                """, String.class);
+        String statusDefault = jdbcTemplate.queryForObject("""
+                SELECT column_default FROM information_schema.columns
+                WHERE table_name = 'artists' AND column_name = 'image_status'
+                """, String.class);
+
+        assertThat(uniqueColumns).containsExactly("itunes_artist_id");
+        assertThat(statusDefault).contains("PENDING");
+        assertThatCode(() -> jdbcTemplate.update("""
+                INSERT INTO artists (itunes_artist_id, name, image_status) VALUES (-1, '검증', 'BROKEN')
+                """)).hasMessageContaining("ck_artists_image_status");
     }
 
     @Test

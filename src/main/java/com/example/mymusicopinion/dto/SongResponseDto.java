@@ -1,5 +1,6 @@
 package com.example.mymusicopinion.dto;
 
+import com.example.mymusicopinion.models.CatalogStatus;
 import com.example.mymusicopinion.models.Song;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -16,8 +17,12 @@ public class SongResponseDto {
     private String album;
     private String imageUrl;
     private String genre;
+    private Long itunesArtistId;
     private int releaseYear;
     private Integer durationMs;
+    // Apple 배지가 연결할 스토어 곡 페이지. 아직 알 수 없거나 스토어에서 내려간 곡이면 null
+    private String storeUrl;
+    private CatalogStatus catalogStatus = CatalogStatus.ACTIVE;
     private int likeCount;
     private double averageRating;
     private int reviewCount;
@@ -29,8 +34,11 @@ public class SongResponseDto {
         dto.setTitle(song.getTitle());
         dto.setArtist(song.getArtist());
         dto.setAlbum(song.getAlbum());
-        dto.setImageUrl(song.getImageUrl());
+        dto.setImageUrl(song.visibleImageUrl());
+        dto.setStoreUrl(song.isActive() ? song.getStoreUrl() : null);
+        dto.setCatalogStatus(song.getCatalogStatus());
         dto.setGenre(song.getGenre());
+        dto.setItunesArtistId(song.getItunesArtistId());
         dto.setReleaseYear(song.getReleaseYear());
         dto.setDurationMs(song.getDurationMs());
         dto.setLikeCount(song.getLikeCount());

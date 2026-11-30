@@ -8,6 +8,7 @@ import com.example.mymusicopinion.dto.SongResponseDto;
 import com.example.mymusicopinion.dto.SongStatusResponseDto;
 import com.example.mymusicopinion.exceptions.BusinessException;
 import com.example.mymusicopinion.exceptions.ErrorCode;
+import com.example.mymusicopinion.models.CatalogStatus;
 import com.example.mymusicopinion.models.Favorite;
 import com.example.mymusicopinion.models.PreferredGenre;
 import com.example.mymusicopinion.models.Song;
@@ -38,6 +39,8 @@ import java.util.Optional;
 public class SongService {
     private static final int MAX_GENRES = 50;
     private static final int TOP_TRACK_LIMIT = 10;
+    // 목록과 검색에는 스토어에 있는 곡만 보여 준다.
+    private static final CatalogStatus ACTIVE = CatalogStatus.ACTIVE;
 
     private final SongRepository songRepository;
     private final SongLikeRepository songLikeRepository;
@@ -95,23 +98,27 @@ public class SongService {
     public Optional<SongResponseDto> getSongResponseByItunesId(Long itunesTrackId) {
         return songRepository.findByItunesTrackId(itunesTrackId)
                 .map(SongResponseDto::from)
-                .or(() -> musicSearchService.lookupTrack(itunesTrackId)
-                        .map(result -> SongResponseDto.from(result.toSong())));
+                .or(() -> musicSearchService.lookupTrack(itunesTrackId).map(result -> {
+                    SongResponseDto response = SongResponseDto.from(result.toSong());
+                    response.setStoreUrl(result.getTrackViewUrl());
+                    return response;
+                }));
     }
 
     public Page<SongResponseDto> getSongs(Pageable pageable, boolean onlyReviewed) {
         if (onlyReviewed) {
-            return songRepository.findByReviewCountGreaterThan(0, pageable).map(SongResponseDto::from);
+            return songRepository.findByReviewCountGreaterThanAndCatalogStatus(0, ACTIVE, pageable)
+                    .map(SongResponseDto::from);
         }
-        return songRepository.findAll(pageable).map(SongResponseDto::from);
+        return songRepository.findByCatalogStatus(ACTIVE, pageable).map(SongResponseDto::from);
     }
 
     public Page<SongResponseDto> searchByTitle(String title, Pageable pageable) {
-        return songRepository.findByTitleContainingIgnoreCase(title, pageable).map(SongResponseDto::from);
+        return songRepository.findByTitleContainingIgnoreCaseAndCatalogStatus(title, ACTIVE, pageable).map(SongResponseDto::from);
     }
 
     public Page<SongResponseDto> searchByArtist(String artist, Pageable pageable) {
-        return songRepository.findByArtistContainingIgnoreCase(artist, pageable).map(SongResponseDto::from);
+        return songRepository.findByArtistContainingIgnoreCaseAndCatalogStatus(artist, ACTIVE, pageable).map(SongResponseDto::from);
     }
 
     // 첫 페이지가 모자라면 장르 무관 인기 곡으로 채운다. 둘째 페이지부터는 채우지 않아 페이지 경계를 단순하게 유지한다.
@@ -122,7 +129,9 @@ public class SongService {
             List<Song> songs = reviewerId == null
                     ? songRepository.findPopular(pageable)
                     : songRepository.findPopularNotReviewedBy(reviewerId, pageable);
-            long total = reviewerId == null ? songRepository.count() : songRepository.countNotReviewedBy(reviewerId);
+            long total = reviewerId == null
+                    ? songRepository.countByCatalogStatus(ACTIVE)
+                    : songRepository.countNotReviewedBy(reviewerId);
             return new PageImpl<>(songs.stream().map(SongResponseDto::from).toList(), pageable, total);
         }
 
@@ -160,13 +169,14 @@ public class SongService {
     }
 
     public Page<SongResponseDto> searchByGenre(String genre, Pageable pageable) {
-        return songRepository.findByGenreIgnoreCase(genre, pageable).map(SongResponseDto::from);
+        return songRepository.findByGenreIgnoreCaseAndCatalogStatus(genre, ACTIVE, pageable).map(SongResponseDto::from);
     }
 
     // 같은 곡의 다른 판이 여러 번 나오지 않도록, 후보를 넉넉히 읽어 묶은 뒤 상위 곡만 돌려준다.
     public List<SongResponseDto> getTopTracksByArtist(String artistName) {
         List<Song> candidates = songRepository
-                .findTop50ByArtistContainingIgnoreCaseOrderByAverageRatingDescReviewCountDescIdAsc(artistName);
+                .findTop50ByArtistContainingIgnoreCaseAndCatalogStatusOrderByAverageRatingDescReviewCountDescIdAsc(
+                        artistName, ACTIVE);
         return SongDuplicates.representatives(candidates).stream()
                 .limit(TOP_TRACK_LIMIT)
                 .map(SongResponseDto::from)
@@ -174,7 +184,8 @@ public class SongService {
     }
 
     public ArtistStatsResponseDto getArtistStats(String artistName) {
-        List<Song> songs = songRepository.findByArtistContainingIgnoreCaseAndReviewCountGreaterThan(artistName, 0);
+        List<Song> songs = songRepository
+                .findByArtistContainingIgnoreCaseAndReviewCountGreaterThanAndCatalogStatus(artistName, 0, ACTIVE);
         long reviewCount = songs.stream().mapToLong(Song::getReviewCount).sum();
         double ratingSum = songs.stream().mapToDouble(song -> song.getAverageRating() * song.getReviewCount()).sum();
         double average = reviewCount == 0 ? 0.0 : Math.round(ratingSum / reviewCount * 10.0) / 10.0;

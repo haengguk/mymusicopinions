@@ -5,6 +5,7 @@ import com.example.mymusicopinion.dto.PostRequestDto;
 import com.example.mymusicopinion.dto.ReviewRequestDto;
 import com.example.mymusicopinion.exceptions.BusinessException;
 import com.example.mymusicopinion.exceptions.ErrorCode;
+import com.example.mymusicopinion.models.CatalogStatus;
 import com.example.mymusicopinion.models.PostCategory;
 import com.example.mymusicopinion.models.Song;
 import com.example.mymusicopinion.models.User;
@@ -115,6 +116,22 @@ class SongCreationIntegrationTests {
         assertThat(song.getTitle()).isEqualTo("Test Song " + trackId);
         assertThat(song.getArtist()).isEqualTo("Test Artist");
         assertThat(song.getReleaseYear()).isEqualTo(2020);
+    }
+
+    @Test
+    void 새_곡은_아티스트_앨범_ID와_스토어_정보를_함께_저장한다() {
+        long trackId = SEQUENCE.incrementAndGet();
+        User user = createUsers(1).get(0);
+
+        reviewService.addReview(reviewRequest(trackId), user.getId());
+
+        Song song = songRepository.findByItunesTrackId(trackId).orElseThrow();
+        assertThat(song.getItunesArtistId()).isEqualTo(777L);
+        assertThat(song.getItunesCollectionId()).isEqualTo(888L);
+        assertThat(song.getStoreUrl()).isEqualTo("https://music.apple.com/kr/album/test/888?i=" + trackId);
+        assertThat(song.getStoreCountry()).isEqualTo("KR");
+        assertThat(song.getCatalogStatus()).isEqualTo(CatalogStatus.ACTIVE);
+        assertThat(song.getMetadataCheckedAt()).isNotNull();
     }
 
     @Test

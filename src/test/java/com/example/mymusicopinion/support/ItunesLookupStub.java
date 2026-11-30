@@ -22,6 +22,9 @@ public final class ItunesLookupStub {
             result.setTrackName("Test Song " + trackId);
             result.setArtistName("Test Artist");
             result.setCollectionName("Test Album");
+            result.setArtistId(777L);
+            result.setCollectionId(888L);
+            result.setTrackViewUrl("https://music.apple.com/kr/album/test/888?i=" + trackId);
             result.setPrimaryGenreName("Pop");
             result.setReleaseDate("2020-05-01T07:00:00Z");
             result.setTrackTimeMillis(215_000L);

@@ -5,7 +5,10 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import org.springframework.beans.BeanUtils;
 import lombok.Data;
 
+import java.net.URI;
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Locale;
 
 @Data
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -28,6 +31,7 @@ public class ItunesResponseDto {
         private String trackName;
         private String artworkUrl100; // 100x100 앨범 이미지
         private String previewUrl; // 30초 미리듣기 주소
+        private String trackViewUrl; // Apple 스토어 곡 페이지 주소
         private String releaseDate;
         private String primaryGenreName;
         private Long trackTimeMillis;
@@ -53,7 +57,29 @@ public class ItunesResponseDto {
             song.setGenre(primaryGenreName != null ? primaryGenreName : "Pop");
             song.setReleaseYear(parseReleaseYear());
             song.setDurationMs(toDurationMs());
+            song.setItunesArtistId(artistId);
+            song.setItunesCollectionId(collectionId);
+            song.setStoreUrl(trackViewUrl);
+            song.setStoreCountry(storeCountry());
+            song.setMetadataCheckedAt(LocalDateTime.now());
             return song;
+        }
+
+        // 스토어 주소의 첫 경로(music.apple.com/kr/...)가 곡을 가져온 스토어다. 알 수 없으면 null
+        public String storeCountry() {
+            if (trackViewUrl == null) {
+                return null;
+            }
+            try {
+                String path = URI.create(trackViewUrl).getPath();
+                String[] segments = path == null ? new String[0] : path.split("/");
+                if (segments.length > 1 && segments[1].matches("[A-Za-z]{2}")) {
+                    return segments[1].toUpperCase(Locale.ROOT);
+                }
+            } catch (IllegalArgumentException e) {
+                return null;
+            }
+            return null;
         }
 
         // 0이나 int 범위를 넘는 값은 잘못된 응답으로 보고 저장하지 않는다.

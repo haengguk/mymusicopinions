@@ -14,6 +14,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 // iTunes 호출만 담당한다. 반환값은 캐시에 보관되므로 호출자는 수정하지 않고 복사해서 써야 한다.
 @Component
@@ -22,6 +23,8 @@ public class ItunesClient {
     private static final String SERVICE_NAME = "iTunes";
     private static final int SEARCH_LIMIT = 50;
     private static final int ALBUM_LIMIT = 10;
+    // lookup 한 번에 묶어 보내는 ID 수
+    public static final int LOOKUP_BATCH_SIZE = 50;
 
     private final RestClient restClient;
 
@@ -85,6 +88,28 @@ public class ItunesClient {
             return track;
         }
         return lookupInStore(trackId, "KR");
+    }
+
+    // 배치 전용이다. 호출 제한(Retry-After)을 호출자가 처리할 수 있도록 HTTP 오류를 감싸지 않고 그대로 던진다.
+    public List<ItunesResultDto> lookupMany(List<Long> ids, String country) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        if (ids.size() > LOOKUP_BATCH_SIZE) {
+            throw new IllegalArgumentException("한 번에 조회할 수 있는 곡은 " + LOOKUP_BATCH_SIZE + "개까지입니다.");
+        }
+        String joined = ids.stream().map(String::valueOf).collect(Collectors.joining(","));
+        ItunesResponseDto response = restClient.get()
+                .uri(uriBuilder -> {
+                    uriBuilder.path("/lookup").queryParam("id", joined);
+                    if (country != null) {
+                        uriBuilder.queryParam("country", country);
+                    }
+                    return uriBuilder.build();
+                })
+                .retrieve()
+                .body(ItunesResponseDto.class);
+        return resultsOf(response);
     }
 
     private Optional<ItunesResultDto> lookupInStore(Long trackId, String country) {

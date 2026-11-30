@@ -33,7 +33,7 @@ public class BoardResponseDto {
 
         if (post.getSong() != null) {
             dto.setSongTitle(post.getSong().getTitle());
-            dto.setSongImageUrl(post.getSong().getImageUrl());
+            dto.setSongImageUrl(post.getSong().visibleImageUrl());
         }
 
         return dto;

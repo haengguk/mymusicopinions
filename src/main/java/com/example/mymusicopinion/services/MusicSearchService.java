@@ -1,8 +1,13 @@
 package com.example.mymusicopinion.services;
 
+import com.example.mymusicopinion.dto.ArtistProfileResponseDto;
 import com.example.mymusicopinion.dto.ItunesResponseDto.ItunesResultDto;
+import com.example.mymusicopinion.models.Artist;
+import com.example.mymusicopinion.models.ArtistImageStatus;
 import com.example.mymusicopinion.models.Song;
+import com.example.mymusicopinion.repositories.ArtistRepository;
 import com.example.mymusicopinion.repositories.SongRepository;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 import java.util.Collections;
@@ -18,10 +23,13 @@ public class MusicSearchService {
 
     private final ItunesClient itunesClient;
     private final SongRepository songRepository;
+    private final ArtistRepository artistRepository;
 
-    public MusicSearchService(ItunesClient itunesClient, SongRepository songRepository) {
+    public MusicSearchService(ItunesClient itunesClient, SongRepository songRepository,
+            ArtistRepository artistRepository) {
         this.itunesClient = itunesClient;
         this.songRepository = songRepository;
+        this.artistRepository = artistRepository;
     }
 
     public Optional<ItunesResultDto> lookupTrack(Long trackId) {
@@ -67,5 +75,19 @@ public class MusicSearchService {
                         (ItunesResultDto album) -> album.getReleaseDate() != null ? album.getReleaseDate() : "")
                         .reversed())
                 .toList();
+    }
+
+    // iTunes 아티스트 ID를 알면 그 ID로, 모르면 같은 이름의 곡이 가장 많은 ID로 찾는다. 사진은 FOUND일 때만 내려 준다.
+    public ArtistProfileResponseDto getArtistProfile(String artistName, Long itunesArtistId) {
+        Long artistId = itunesArtistId != null ? itunesArtistId : songRepository
+                .findArtistIdsByExactName(artistName, PageRequest.of(0, 1)).stream().findFirst().orElse(null);
+        if (artistId == null) {
+            return ArtistProfileResponseDto.withoutImage(null, artistName);
+        }
+        Optional<Artist> artist = artistRepository.findByItunesArtistId(artistId);
+        if (artist.isEmpty() || artist.get().getImageStatus() != ArtistImageStatus.FOUND) {
+            return ArtistProfileResponseDto.withoutImage(artistId, artist.map(Artist::getName).orElse(artistName));
+        }
+        return ArtistProfileResponseDto.from(artist.get());
     }
 }

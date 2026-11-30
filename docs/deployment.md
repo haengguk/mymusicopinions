@@ -84,9 +84,27 @@ Cloudflare Pages, Render, Neon PostgreSQL이며 실제 배포 전에는 각 서�
 | `YOUTUBE_API_KEY` | 빈 값 허용 | YouTube 검색을 사용할 때만 설정 |
 | `APP_CORS_ALLOWED_ORIGIN_PATTERNS` | `https://PROJECT.pages.dev` | 실제 프론트엔드 Origin |
 | `APP_SEED_ENABLED` | `false` | 운영 시드 차단 |
+| `APP_CATALOG_SYNC_ENABLED` | `false` | Apple 차트 동기화 배치. 켜면 매일 04:00(KST)에 KR·US 인기 곡·앨범을 수집한다 |
+| `APP_CATALOG_SYNC_COUNTRIES` | `KR,US` | 차트를 받을 국가. 기본값이면 생략 |
+| `APP_CATALOG_SYNC_CHART_LIMIT` | `100` | 차트 하나당 곡·앨범 수(최대 200). 기본값이면 생략 |
+| `APP_CATALOG_SYNC_CHART_CRON` | `0 0 4 * * *` | 차트 동기화 시각(Asia/Seoul). 기본값이면 생략 |
+| `WIKIMEDIA_USER_AGENT` | `앱이름/버전 (https://SITE_OR_CONTACT) rest-client` 자리표시자 | 아티스트 사진 수집용 User-Agent. 위키미디어 정책상 연락처(사이트 주소 또는 이메일)를 넣고, 비우면 사진 수집을 건너뛴다 |
+| `APP_CATALOG_SYNC_ARTIST_IMAGE_CRON` | `0 0 5 * * *` | 아티스트 사진 수집 시각(Asia/Seoul). 기본값이면 생략 |
+| `APP_CATALOG_SYNC_REVALIDATE_CRON` | `0 30 4 * * *` | 저장한 곡 재검증 시각(Asia/Seoul). 기본값이면 생략 |
+| `APP_CATALOG_SYNC_REVALIDATE_MAX_CALLS` | `10` | 재검증 한 번에 보낼 iTunes 조회 횟수 상한(호출 하나당 최대 50곡). 기본값이면 생략 |
 | `JAVA_TOOL_OPTIONS` | `-Xms128m -Xmx320m -XX:MaxMetaspaceSize=128m` | 512MB 인스턴스 메모리 제한 |
 | `DB_POOL_MAX_SIZE` | `5` | HikariCP 최대 연결 수 |
 | `DB_POOL_MIN_IDLE` | `0` | 유휴 연결 최소 수 |
+
+카탈로그 배치는 인스턴스 안의 `@Scheduled`로 돈다. 무료 인스턴스가 절전 중이면 예약 시각에 실행되지 않고,
+인스턴스를 여러 개 띄우면 각각 실행되므로 상시 실행되는 인스턴스 하나에서만 켠다.
+배치는 iTunes에 호출 사이 3초 이상 간격을 두고, 호출 제한(429)을 받으면 `Retry-After`를 따르며
+없으면 5초부터 두 배씩 늘려 다시 시도한다. 실패한 차트는 기존 값을 그대로 둔다.
+
+재검증은 확인한 지 오래된 곡부터 다시 조회해 정보를 갱신하고, 스토어에 더 없는 곡은 `UNAVAILABLE`로 바꿔
+목록·검색·차트에서 숨긴다(리뷰와 좋아요는 그대로 두고, 곡 상세는 이미지와 스토어 링크만 숨긴 채 열린다).
+조회 결과가 통째로 비면 일시 장애로 보고 상태를 바꾸지 않는다. 권리자나 Apple 요청으로 내릴 곡은
+`songs.catalog_status`를 `REMOVED`로 직접 갱신하며, 재검증은 `REMOVED` 곡을 다시 살리지 않는다.
 
 JWT 키는 로컬에서 다음과 같이 만들 수 있다. 출력값은 비밀 관리 화면에만 등록한다.
 

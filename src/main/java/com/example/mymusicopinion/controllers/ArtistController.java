@@ -1,5 +1,6 @@
 package com.example.mymusicopinion.controllers;
 
+import com.example.mymusicopinion.dto.ArtistProfileResponseDto;
 import com.example.mymusicopinion.dto.ArtistStatsResponseDto;
 import com.example.mymusicopinion.dto.ItunesResponseDto;
 import com.example.mymusicopinion.dto.SongResponseDto;
@@ -8,6 +9,7 @@ import com.example.mymusicopinion.services.SongService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -23,6 +25,13 @@ public class ArtistController {
     public ArtistController(MusicSearchService musicSearchService, SongService songService) {
         this.musicSearchService = musicSearchService;
         this.songService = songService;
+    }
+
+    @GetMapping("/{artistName}/profile")
+    public ResponseEntity<ArtistProfileResponseDto> getArtistProfile(
+            @PathVariable("artistName") String artistName,
+            @RequestParam(name = "artistId", required = false) Long artistId) {
+        return ResponseEntity.ok(musicSearchService.getArtistProfile(artistName, artistId));
     }
 
     @GetMapping("/{artistName}/albums")

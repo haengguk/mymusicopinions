@@ -47,7 +47,7 @@ public interface PostRepository extends JpaRepository<Post, Long> {
             select new com.example.mymusicopinion.dto.RecommendedSongResponseDto(
                 song.id, song.itunesTrackId, song.title, song.artist, song.imageUrl, count(post))
             from Post post join post.song song
-            where post.category = :category and post.deletedAt is null
+            where post.category = :category and post.deletedAt is null and song.catalogStatus = ACTIVE
             group by song.id, song.itunesTrackId, song.title, song.artist, song.imageUrl
             order by count(post) desc, max(post.createdAt) desc, song.id desc
             """)

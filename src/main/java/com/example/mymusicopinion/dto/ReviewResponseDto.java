@@ -51,7 +51,7 @@ public class ReviewResponseDto {
             dto.setSongItunesTrackId(review.getSong().getItunesTrackId());
             dto.setSongTitle(review.getSong().getTitle());
             dto.setSongArtist(review.getSong().getArtist());
-            dto.setSongImageUrl(review.getSong().getImageUrl());
+            dto.setSongImageUrl(review.getSong().visibleImageUrl());
         }
         return dto;
     }

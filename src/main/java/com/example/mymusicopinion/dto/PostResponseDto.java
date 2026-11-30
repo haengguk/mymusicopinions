@@ -51,7 +51,7 @@ public class PostResponseDto {
             dto.setSongId(post.getSong().getId());
             dto.setSongTitle(post.getSong().getTitle());
             dto.setSongArtist(post.getSong().getArtist());
-            dto.setSongImageUrl(post.getSong().getImageUrl());
+            dto.setSongImageUrl(post.getSong().visibleImageUrl());
         }
         return dto;
     }
