@@ -20,3 +20,14 @@ export function loadUserSummary(userId) {
     pending.set(key, request)
     return request
 }
+
+// 팔로우 상태가 바뀌면 캐시된 요약도 맞춰 미리보기가 옛 값을 보이지 않게 함
+export function patchCachedUserSummary(userId, patch) {
+    const key = String(userId)
+    if (cache.has(key)) cache.set(key, { ...cache.get(key), ...patch })
+}
+
+// 로그인·로그아웃이 바뀌면 followedByMe가 달라지므로 비움
+export function clearUserSummaryCache() {
+    cache.clear()
+}

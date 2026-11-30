@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
-import { loadUserSummary, readCachedUserSummary } from '../../utils/userSummary'
+import { loadUserSummary, patchCachedUserSummary, readCachedUserSummary } from '../../utils/userSummary'
+import FollowButton from '../follow/FollowButton'
 import Avatar from './Avatar'
 import Skeleton from './Skeleton'
 
@@ -50,6 +51,14 @@ export default function UserPreview({ anchorRef, userId, username, to, onPointer
 
     const bio = summary?.bio?.trim()
 
+    // 낙관적 갱신과 되돌림 모두 카드 숫자와 캐시에 반영
+    const handleFollowChange = (next) => {
+        const delta = next ? 1 : -1
+        setSummary((prev) => (prev ? { ...prev, followedByMe: next, followerCount: Math.max(0, prev.followerCount + delta) } : prev))
+        const cached = readCachedUserSummary(userId)
+        if (cached) patchCachedUserSummary(userId, { followedByMe: next, followerCount: Math.max(0, cached.followerCount + delta) })
+    }
+
     return createPortal(
         <div
             ref={cardRef}
@@ -68,16 +77,29 @@ export default function UserPreview({ anchorRef, userId, username, to, onPointer
             </div>
             <p className="mt-3 flex h-5 items-center text-sm text-mb-text-2">
                 {summary ? (
-                    <>리뷰 {summary.reviewCount} · 글 {summary.postCount}</>
+                    <>리뷰 {summary.reviewCount} · 글 {summary.postCount} · 팔로워 {summary.followerCount}</>
                 ) : failed ? (
                     '활동 정보를 불러오지 못했습니다'
                 ) : (
                     <Skeleton width={96} height={14} />
                 )}
             </p>
-            <Link to={to} tabIndex={-1} className="mt-3 inline-block rounded text-sm font-semibold text-mb-accent-text hover:underline">
-                프로필 보기
-            </Link>
+            <div className="mt-3 flex items-center justify-between gap-2">
+                <Link to={to} tabIndex={-1} className="rounded text-sm font-semibold text-mb-accent-text hover:underline">
+                    프로필 보기
+                </Link>
+                {summary && (
+                    <FollowButton
+                        userId={userId}
+                        username={username}
+                        followed={summary.followedByMe}
+                        emphasis="quiet"
+                        size="sm"
+                        tabIndex={-1}
+                        onChange={handleFollowChange}
+                    />
+                )}
+            </div>
         </div>,
         document.body,
     )

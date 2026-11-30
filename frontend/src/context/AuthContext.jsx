@@ -6,6 +6,7 @@ import {
     loadStoredUser,
     saveStoredAuth,
 } from '../utils/authStorage'
+import { clearUserSummaryCache } from '../utils/userSummary'
 import { AuthContext } from './authState'
 
 export const AuthProvider = ({ children }) => {
@@ -32,11 +33,13 @@ export const AuthProvider = ({ children }) => {
 
     const login = (token, username) => {
         saveStoredAuth(token, username)
+        clearUserSummaryCache()
         setUser({ username })
     }
 
     const logout = () => {
         clearStoredAuth()
+        clearUserSummaryCache()
         setUser(null)
     }
 

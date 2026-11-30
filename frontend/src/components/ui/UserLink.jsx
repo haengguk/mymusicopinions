@@ -12,7 +12,8 @@ let closeActive = null
 
 // 본인은 내 프로필로, 탈퇴했거나 번호가 없는 작성자는 링크 없이 그린다.
 // 마우스를 올리거나 키보드로 포커스하면 미리보기 카드를 연다. 터치는 열지 않고 바로 이동한다.
-export default function UserLink({ userId, username, className = '', children }) {
+// 대화상자 안에서는 카드가 최상위 레이어 뒤에 가려지므로 preview={false}로 끈다.
+export default function UserLink({ userId, username, className = '', preview = true, children }) {
     const { user } = useAuth()
     const anchorRef = useRef(null)
     const openTimer = useRef(0)
@@ -93,15 +94,15 @@ export default function UserLink({ userId, username, className = '', children })
                 ref={anchorRef}
                 to={to}
                 className={`rounded ${className}`}
-                onPointerEnter={handleEnter}
-                onPointerLeave={handleLeave}
-                onFocus={handleFocus}
-                onBlur={handleBlur}
+                onPointerEnter={preview ? handleEnter : undefined}
+                onPointerLeave={preview ? handleLeave : undefined}
+                onFocus={preview ? handleFocus : undefined}
+                onBlur={preview ? handleBlur : undefined}
                 onClick={close}
             >
                 {children}
             </Link>
-            {open && (
+            {open && preview && (
                 <UserPreview
                     anchorRef={anchorRef}
                     userId={userId}

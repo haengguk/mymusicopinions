@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import api from '../api/axios'
 import { useToast } from '../context/toastState'
+import FollowCounts from '../components/follow/FollowCounts'
+import FollowListDialog from '../components/follow/FollowListDialog'
+import RecentActivity from '../components/follow/RecentActivity'
 import PostRows from '../components/profile/PostRows'
 import ProfileSettings from '../components/profile/ProfileSettings'
 import RatingSummaryCard from '../components/profile/RatingSummaryCard'
@@ -52,7 +55,9 @@ function SongGrid({ items, emptyTitle, emptyDescription, actionLabel, removingId
 
 export default function ProfilePage() {
     useDocumentTitle('내 프로필')
-    const [userInfo, setUserInfo] = useState({ username: '', bio: '' })
+    const [userInfo, setUserInfo] = useState({ id: null, username: '', bio: '' })
+    const [followCounts, setFollowCounts] = useState({ followerCount: null, followingCount: null })
+    const [followDialog, setFollowDialog] = useState(null)
     const [loading, setLoading] = useState(true)
     const [infoError, setInfoError] = useState(false)
     const [activityLoading, setActivityLoading] = useState(true)
@@ -71,7 +76,11 @@ export default function ProfilePage() {
         setInfoError(false)
         try {
             const response = await api.get('/api/users/me')
-            setUserInfo({ username: response.data.username, bio: response.data.bio || '' })
+            setUserInfo({ id: response.data.id, username: response.data.username, bio: response.data.bio || '' })
+            // 팔로워·팔로잉 수는 공개 프로필 응답에만 있음. 실패해도 프로필은 보여 주고 수만 '—'
+            api.get(`/api/users/${response.data.id}`)
+                .then((profile) => setFollowCounts({ followerCount: profile.data.followerCount, followingCount: profile.data.followingCount }))
+                .catch((countError) => logError('팔로우 수를 불러오지 못했습니다.', countError))
         } catch (error) {
             logError('내 정보를 불러오지 못했습니다.', error)
             setInfoError(true)
@@ -169,6 +178,7 @@ export default function ProfilePage() {
                     <p className="mt-1 max-w-[68ch] text-[15px] leading-relaxed text-mb-text-2 [overflow-wrap:anywhere]">
                         {userInfo.bio || '아직 소개글이 없습니다.'}
                     </p>
+                    <FollowCounts {...followCounts} onOpen={setFollowDialog} />
                 </div>
                 <Button variant="secondary" className="self-start" onClick={() => {
                     setActiveTab('settings')
@@ -176,12 +186,14 @@ export default function ProfilePage() {
                 }}>프로필 수정</Button>
             </header>
 
-            <p className="mt-4 flex flex-wrap gap-x-4 text-[15px]">
+            <p className="mt-2 flex flex-wrap gap-x-4 text-[15px]">
                 <Link to="/welcome/3" className="inline-flex h-11 items-center font-semibold text-mb-accent-text hover:underline">선호 장르 바꾸기</Link>
-                <Link to="/welcome/5" className="inline-flex h-11 items-center font-semibold text-mb-accent-text hover:underline">MMO 둘러보기 다시 보기</Link>
+                <Link to="/welcome/6" className="inline-flex h-11 items-center font-semibold text-mb-accent-text hover:underline">MMO 둘러보기 다시 보기</Link>
             </p>
 
             <StatTriplet items={stats} className="mt-6 rounded-lg bg-mb-surface py-4" />
+
+            <RecentActivity userId={userInfo.id} />
 
             <Tabs className="mt-6" label="내 활동" idBase="my-activity" value={activeTab} onChange={setActiveTab} items={TAB_ITEMS} />
 
@@ -259,6 +271,17 @@ export default function ProfilePage() {
                     />
                 )}
             </div>
+
+            {followDialog && (
+                <FollowListDialog
+                    userId={userInfo.id}
+                    username={userInfo.username}
+                    initialTab={followDialog}
+                    mine
+                    onMyFollowingChange={(delta) => setFollowCounts((current) => ({ ...current, followingCount: Math.max(0, (current.followingCount ?? 0) + delta) }))}
+                    onClose={() => setFollowDialog(null)}
+                />
+            )}
         </div>
     )
 }

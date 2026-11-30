@@ -1,0 +1,77 @@
+import { Link } from 'react-router-dom'
+import { MessageSquareText, ThumbsUp } from 'lucide-react'
+import { useCursorList } from '../../hooks/useCursorList'
+import { Button, CoverArt, EmptyState, ErrorNotice, RatingStars, SectionHeader, Skeleton } from '../ui'
+
+const PAGE_SIZE = 12
+const GRID = 'grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6'
+
+// 곡 상세 주소는 itunesTrackId를 쓰고, 없으면 내부 번호로 대체
+const songPath = (song) => (song ? `/songs/${song.itunesTrackId || song.id}` : null)
+
+function ActivityTile({ item }) {
+    const isReview = item.type === 'REVIEW'
+    const detail = isReview ? item.review : item.post
+    const song = detail.song
+    const to = isReview ? songPath(song) : `/board/${detail.id}`
+    const title = isReview ? song?.title : detail.title
+    const label = isReview
+        ? `${song?.title ?? '곡'}, ${detail.rating}점 평가${detail.comment?.trim() ? ', 리뷰 있음' : ''}`
+        : `추천글 ${detail.title}`
+
+    return (
+        <li className="min-w-0">
+            <Link to={to} aria-label={label} title={title} className="block rounded">
+                <CoverArt src={song?.imageUrl?.replace('100x100', '300x300')} alt="" className="w-full" />
+                <span className="mt-1.5 flex h-5 items-center justify-between gap-1 text-mb-text-2" aria-hidden="true">
+                    {isReview ? (
+                        <>
+                            <RatingStars value={detail.rating} size="sm" />
+                            {detail.comment?.trim() && <MessageSquareText className="h-4 w-4 shrink-0" />}
+                        </>
+                    ) : (
+                        <span className="inline-flex items-center gap-1 text-sm"><ThumbsUp className="h-4 w-4" />추천글</span>
+                    )}
+                </span>
+            </Link>
+        </li>
+    )
+}
+
+// 프로필의 최근 활동. 활동은 표지와 별점으로 줄여 보이고, 리뷰 본문이 있으면 말풍선 아이콘이 붙음.
+export default function RecentActivity({ userId }) {
+    const list = useCursorList(`/api/users/${userId}/activities`, PAGE_SIZE)
+
+    return (
+        <section className="mt-6" aria-busy={list.state === 'loading'}>
+            <SectionHeader title="최근 활동" />
+            {list.state === 'loading' && (
+                <div className={GRID}>
+                    {Array.from({ length: 6 }, (_, i) => (
+                        <Skeleton key={i} height="auto" borderRadius={4} style={{ aspectRatio: '1 / 1' }} />
+                    ))}
+                </div>
+            )}
+            {list.state === 'error' && (
+                <div className="flex items-center gap-2">
+                    <ErrorNotice>최근 활동을 불러오지 못했습니다.</ErrorNotice>
+                    <Button variant="ghost" className="h-11 px-3" onClick={list.retry}>다시 시도</Button>
+                </div>
+            )}
+            {list.state === 'ready' && list.items.length === 0 && (
+                <EmptyState title="아직 활동이 없습니다" description="리뷰나 추천글을 남기면 여기에 쌓입니다." />
+            )}
+            {list.state === 'ready' && list.items.length > 0 && (
+                <ul className={GRID}>
+                    {list.items.map((item) => <ActivityTile key={item.activityId} item={item} />)}
+                </ul>
+            )}
+            {list.moreError && <ErrorNotice className="mt-3">더 불러오지 못했습니다. 다시 시도해 주세요.</ErrorNotice>}
+            {list.hasMore && (
+                <div className="mt-4 flex justify-center">
+                    <Button variant="secondary" loading={list.loadingMore} onClick={list.loadMore}>더 보기</Button>
+                </div>
+            )}
+        </section>
+    )
+}

@@ -2,49 +2,22 @@ import { useEffect, useState } from 'react'
 import { Navigate, useParams } from 'react-router-dom'
 import api from '../api/axios'
 import { useAuth } from '../context/authState'
+import FollowButton from '../components/follow/FollowButton'
+import FollowCounts from '../components/follow/FollowCounts'
+import FollowListDialog from '../components/follow/FollowListDialog'
+import RecentActivity from '../components/follow/RecentActivity'
 import RatingSummaryCard from '../components/profile/RatingSummaryCard'
 import PostRows from '../components/profile/PostRows'
 import { Avatar, Button, EmptyState, ErrorNotice, ReviewCard, Skeleton, StatTriplet, Tabs, tabPanelProps } from '../components/ui'
 import { logError } from '../utils/logError'
+import { patchCachedUserSummary } from '../utils/userSummary'
+import { usePagedList } from '../hooks/usePagedList'
 import useDocumentTitle from '../hooks/useDocumentTitle'
 
 const TAB_ITEMS = [
     { key: 'reviews', label: '리뷰' },
     { key: 'posts', label: '게시글' },
 ]
-
-const PAGE_SIZE = 10
-
-// 공개 목록을 페이지 단위로 불러와 이어 붙인다.
-function usePagedList(url) {
-    const [state, setState] = useState({ items: [], page: 0, last: true, loading: true, error: false })
-
-    const load = (page) => api.get(url, { params: { page, size: PAGE_SIZE } })
-        .then((response) => {
-            setState((prev) => ({
-                items: page === 0 ? response.data.content : [...prev.items, ...response.data.content],
-                page,
-                last: response.data.last,
-                loading: false,
-                error: false,
-            }))
-        })
-        .catch((error) => {
-            logError('목록을 불러오지 못했습니다.', error)
-            setState((prev) => ({ ...prev, loading: false, error: true }))
-        })
-
-    useEffect(() => {
-        load(0)
-    }, [url]) // eslint-disable-line react-hooks/exhaustive-deps
-
-    const start = (page) => {
-        setState((prev) => ({ ...prev, loading: true, error: false }))
-        load(page)
-    }
-
-    return { ...state, reload: () => start(0), loadMore: () => start(state.page + 1) }
-}
 
 // 사용자가 바뀌면 상태를 새로 시작하도록 번호를 key로 쓴다.
 export default function UserProfilePage() {
@@ -58,6 +31,7 @@ function UserProfileView({ userId }) {
     useDocumentTitle(profile?.username || '프로필')
     const [status, setStatus] = useState('loading')
     const [activeTab, setActiveTab] = useState('reviews')
+    const [followDialog, setFollowDialog] = useState(null)
     const reviews = usePagedList(`/api/users/${userId}/reviews`)
     const posts = usePagedList(`/api/users/${userId}/posts`)
 
@@ -109,6 +83,16 @@ function UserProfileView({ userId }) {
     ]
     const list = activeTab === 'reviews' ? reviews : posts
 
+    // 버튼의 낙관적 갱신과 되돌림에 맞춰 팔로워 수와 상태를 함께 바꿈
+    const handleFollowChange = (next) => {
+        setProfile((current) => ({
+            ...current,
+            followedByMe: next,
+            followerCount: Math.max(0, current.followerCount + (next ? 1 : -1)),
+        }))
+        patchCachedUserSummary(userId, { followedByMe: next })
+    }
+
     return (
         <div className="mx-auto max-w-[960px] px-4 pb-16 pt-8 md:px-6">
             <header className="flex flex-col gap-4 sm:flex-row sm:items-center">
@@ -118,10 +102,20 @@ function UserProfileView({ userId }) {
                     <p className="mt-1 max-w-[68ch] text-[15px] leading-relaxed text-mb-text-2 [overflow-wrap:anywhere]">
                         {profile.bio || '아직 소개글이 없습니다.'}
                     </p>
+                    <FollowCounts followerCount={profile.followerCount} followingCount={profile.followingCount} onOpen={setFollowDialog} />
                 </div>
+                <FollowButton
+                    userId={profile.id}
+                    username={profile.username}
+                    followed={profile.followedByMe}
+                    onChange={handleFollowChange}
+                    className="self-start"
+                />
             </header>
 
             <StatTriplet items={stats} className="mt-6 rounded-lg bg-mb-surface py-4" />
+
+            <RecentActivity userId={userId} />
 
             <Tabs className="mt-6" label={`${profile.username}의 활동`} idBase="user-activity" value={activeTab} onChange={setActiveTab} items={TAB_ITEMS} />
 
@@ -176,6 +170,15 @@ function UserProfileView({ userId }) {
                     </div>
                 )}
             </div>
+
+            {followDialog && (
+                <FollowListDialog
+                    userId={profile.id}
+                    username={profile.username}
+                    initialTab={followDialog}
+                    onClose={() => setFollowDialog(null)}
+                />
+            )}
         </div>
     )
 }
