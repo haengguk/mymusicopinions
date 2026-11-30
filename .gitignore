@@ -56,3 +56,6 @@ src/main/resources/application-*.local.properties
 /docs/plan/
 /docs/qa/
 /docs/velog/
+
+# Claude Code 로컬 설정
+/.claude/
