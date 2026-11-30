@@ -1,0 +1,85 @@
+package com.example.mymusicopinion.services;
+
+import com.example.mymusicopinion.dto.ReportRequestDto;
+import com.example.mymusicopinion.dto.ReportResponseDto;
+import com.example.mymusicopinion.exceptions.BusinessException;
+import com.example.mymusicopinion.exceptions.ErrorCode;
+import com.example.mymusicopinion.models.Report;
+import com.example.mymusicopinion.models.ReportTargetType;
+import com.example.mymusicopinion.repositories.PostCommentRepository;
+import com.example.mymusicopinion.repositories.PostRepository;
+import com.example.mymusicopinion.repositories.ReportRepository;
+import com.example.mymusicopinion.repositories.ReviewRepository;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class ReportService {
+
+    private static final String DUPLICATE_MESSAGE = "이미 신고한 콘텐츠입니다.";
+
+    private final ReportRepository reportRepository;
+    private final ReviewRepository reviewRepository;
+    private final PostRepository postRepository;
+    private final PostCommentRepository postCommentRepository;
+
+    public ReportService(
+            ReportRepository reportRepository,
+            ReviewRepository reviewRepository,
+            PostRepository postRepository,
+            PostCommentRepository postCommentRepository) {
+        this.reportRepository = reportRepository;
+        this.reviewRepository = reviewRepository;
+        this.postRepository = postRepository;
+        this.postCommentRepository = postCommentRepository;
+    }
+
+    @Transactional
+    public ReportResponseDto report(ReportRequestDto request, Long reporterId) {
+        ReportTargetType targetType = request.targetType();
+        Long targetId = request.targetId();
+        verifyReportable(targetType, targetId, reporterId);
+
+        if (reportRepository.existsByReporterIdAndTargetTypeAndTargetId(reporterId, targetType, targetId)) {
+            throw new BusinessException(ErrorCode.CONFLICT, DUPLICATE_MESSAGE);
+        }
+
+        Report report = new Report(reporterId, targetType, targetId, request.reason(), normalize(request.details()));
+        try {
+            return ReportResponseDto.from(reportRepository.saveAndFlush(report));
+        } catch (DataIntegrityViolationException e) {
+            // 동시에 들어온 중복 신고는 위 확인을 통과하므로 유니크 제약 위반으로 판별한다.
+            throw new BusinessException(ErrorCode.CONFLICT, DUPLICATE_MESSAGE);
+        }
+    }
+
+    private void verifyReportable(ReportTargetType targetType, Long targetId, Long reporterId) {
+        boolean ownContent = switch (targetType) {
+            case REVIEW -> reviewRepository.findByIdAndDeletedAtIsNull(targetId)
+                    .orElseThrow(this::notFound)
+                    .isWrittenBy(reporterId);
+            case POST -> postRepository.findByIdAndDeletedAtIsNull(targetId)
+                    .orElseThrow(this::notFound)
+                    .isWrittenBy(reporterId);
+            case POST_COMMENT -> postCommentRepository.findByIdAndDeletedAtIsNull(targetId)
+                    .orElseThrow(this::notFound)
+                    .isWrittenBy(reporterId);
+        };
+        if (ownContent) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "내가 쓴 콘텐츠는 신고할 수 없습니다.");
+        }
+    }
+
+    private BusinessException notFound() {
+        return new BusinessException(ErrorCode.NOT_FOUND, "신고할 콘텐츠를 찾을 수 없습니다.");
+    }
+
+    private String normalize(String details) {
+        if (details == null) {
+            return null;
+        }
+        String trimmed = details.trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+}

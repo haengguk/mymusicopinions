@@ -40,12 +40,12 @@ class FlywayPostgreSqlIntegrationTests {
         Integer success = jdbcTemplate.queryForObject("""
                 SELECT COUNT(*)
                 FROM flyway_schema_history
-                WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8', '9', '10') AND success = TRUE
+                WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11') AND success = TRUE
                 """, Integer.class);
 
-        assertThat(success).isEqualTo(10);
+        assertThat(success).isEqualTo(11);
         assertThat(flyway.info().current()).isNotNull();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("10");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("11");
     }
 
     @Test
@@ -147,6 +147,25 @@ class FlywayPostgreSqlIntegrationTests {
         assertThatCode(() -> jdbcTemplate.update("""
                 INSERT INTO artists (itunes_artist_id, name, image_status) VALUES (-1, '검증', 'BROKEN')
                 """)).hasMessageContaining("ck_artists_image_status");
+    }
+
+    @Test
+    void 신고는_사용자_대상_조합이_유니크하고_종류_사유_상태는_정해진_값만_받는다() {
+        List<String> uniqueColumns = jdbcTemplate.queryForList("""
+                SELECT string_agg(kcu.column_name, ',' ORDER BY kcu.ordinal_position)
+                FROM information_schema.table_constraints tc
+                JOIN information_schema.key_column_usage kcu
+                  ON tc.constraint_schema = kcu.constraint_schema
+                 AND tc.constraint_name = kcu.constraint_name
+                WHERE tc.table_name = 'reports' AND tc.constraint_type = 'UNIQUE'
+                GROUP BY tc.constraint_name
+                """, String.class);
+
+        assertThat(uniqueColumns).containsExactly("reporter_id,target_type,target_id");
+        assertThatCode(() -> jdbcTemplate.update("""
+                INSERT INTO reports (reporter_id, target_type, target_id, reason, created_at)
+                VALUES (-1, 'SONG', 1, 'SPAM', now())
+                """)).hasMessageContaining("ck_reports_target_type");
     }
 
     @Test
