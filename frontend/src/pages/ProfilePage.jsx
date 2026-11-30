@@ -4,6 +4,7 @@ import api from '../api/axios'
 import { useToast } from '../context/toastState'
 import PostRows from '../components/profile/PostRows'
 import ProfileSettings from '../components/profile/ProfileSettings'
+import RatingSummaryCard from '../components/profile/RatingSummaryCard'
 import { Avatar, Button, CoverCard, EmptyState, ErrorNotice, ReviewCard, Skeleton, StatTriplet, Tabs, tabPanelProps } from '../components/ui'
 import { logError } from '../utils/logError'
 import useDocumentTitle from '../hooks/useDocumentTitle'
@@ -200,6 +201,8 @@ export default function ProfilePage() {
 
                 {activeTab === 'reviews' && !activityLoading && (
                     myReviews.length > 0 ? (
+                        <>
+                        <RatingSummaryCard url="/api/users/me/rating-stats" className="mb-4" />
                         <ul className="space-y-3">
                             {myReviews.map((review) => (
                                 <li key={review.id}>
@@ -214,6 +217,7 @@ export default function ProfilePage() {
                                 </li>
                             ))}
                         </ul>
+                        </>
                     ) : (
                         <EmptyState title="작성한 리뷰가 없습니다" description="곡을 찾아 첫 평점과 리뷰를 남겨 보세요." actionLabel="곡 찾기" actionTo="/songs" />
                     )

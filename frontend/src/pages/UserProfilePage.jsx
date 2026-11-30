@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Navigate, useParams } from 'react-router-dom'
 import api from '../api/axios'
 import { useAuth } from '../context/authState'
+import RatingSummaryCard from '../components/profile/RatingSummaryCard'
 import PostRows from '../components/profile/PostRows'
 import { Avatar, Button, EmptyState, ErrorNotice, ReviewCard, Skeleton, StatTriplet, Tabs, tabPanelProps } from '../components/ui'
 import { logError } from '../utils/logError'
@@ -134,6 +135,8 @@ function UserProfileView({ userId }) {
 
                 {activeTab === 'reviews' && !(reviews.loading && reviews.items.length === 0) && !(reviews.error && reviews.items.length === 0) && (
                     reviews.items.length > 0 ? (
+                        <>
+                        <RatingSummaryCard url={`/api/users/${userId}/rating-stats`} className="mb-4" />
                         <ul className="space-y-3">
                             {reviews.items.map((review) => (
                                 <li key={review.id}>
@@ -148,6 +151,7 @@ function UserProfileView({ userId }) {
                                 </li>
                             ))}
                         </ul>
+                        </>
                     ) : (
                         <EmptyState title="작성한 리뷰가 없습니다" description="아직 남긴 리뷰가 없는 사용자입니다." />
                     )
