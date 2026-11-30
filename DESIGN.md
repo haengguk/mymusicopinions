@@ -324,7 +324,7 @@ components:
 - **SectionHeader:** 20px/600 제목, 링크·버튼이면 오른쪽에 `ChevronRight`가 붙고 `aria-label`은 '제목 더 보기'.
 - **EmptyState:** 서피스 카드, 세로 패딩 40px 가운데 정렬, 제목 600 + 설명 14px 뮤트 + 선택적 Primary 버튼.
 - **ErrorNotice:** 14px 경고 레드 `<p role="alert">`, 내용이 없으면 렌더하지 않는다.
-- **Skeleton:** `react-loading-skeleton`, 기본색 #e9ebee / 하이라이트 #f5f6f8(`App.jsx`의 `SkeletonTheme`). 카드 자리는 8px 라운드로 맞춘다.
+- **Skeleton:** `react-loading-skeleton`, 기본색 #e9ebee / 하이라이트 #f5f6f8(`App.jsx`의 `SkeletonTheme`). 카드 자리는 8px 라운드로 맞춘다. 애니메이션 끔(정적).
 
 ## Screens
 

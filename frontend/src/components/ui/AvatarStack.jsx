@@ -54,7 +54,7 @@ export default function AvatarStack({ songId, refreshKey, className = '' }) {
                     const to = user?.username === person.username ? '/profile' : `/users/${person.userId}`
                     const face = <Avatar name={person.username} size={28} className="ring-2 ring-mb-bg" />
                     return (
-                        <li key={person.userId ?? `${person.username}-${index}`} className={`mb-stack-item relative ${index > 0 ? '-ml-2' : ''}`}>
+                        <li key={person.userId ?? `${person.username}-${index}`} className={`mb-stack-item relative ${index > 0 ? '-ml-2 [@media(pointer:coarse)]:-ml-1' : ''}`}>
                             {linked ? (
                                 <Link to={to} aria-label={`${person.username} 프로필`} className="block rounded-full">{face}</Link>
                             ) : (

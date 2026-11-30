@@ -29,6 +29,7 @@ export default function RatingHistogram({ distribution, className = '' }) {
             ? current
             : { index, previous: current.visible ? current.index : null, tick: current.tick + 1, visible: true }
     ))
+    const [tabIndex, setTabIndex] = useState(0)
     const hide = () => setTip((current) => (current.visible ? { ...current, visible: false } : current))
 
     useLayoutEffect(() => {
@@ -48,6 +49,23 @@ export default function RatingHistogram({ distribution, className = '' }) {
         tipEl.style.right = `${available - left - width}px`
         tipEl.style.bottom = `${column.firstElementChild.offsetHeight + TIP_GAP}px`
     }, [tip, summary])
+
+    const handleKeyDown = (event, index) => {
+        if (event.key === 'Escape') {
+            hide()
+            return
+        }
+        const last = counts.length - 1
+        const target = {
+            ArrowRight: Math.min(index + 1, last),
+            ArrowLeft: Math.max(index - 1, 0),
+            Home: 0,
+            End: last,
+        }[event.key]
+        if (target === undefined) return
+        event.preventDefault()
+        columnRefs.current[target]?.focus()
+    }
 
     // 터치는 hover가 없으므로 탭으로 툴팁 토글. 포커스가 pointerdown 직후 툴팁을 먼저 띄우므로 눌리기 전 상태를 기록
     const touchRef = useRef({ touch: false, wasShown: false })
@@ -80,18 +98,19 @@ export default function RatingHistogram({ distribution, className = '' }) {
                 onPointerLeave={(event) => { if (event.pointerType !== 'touch') hide() }}
                 onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) hide() }}
             >
-                <div className="flex h-24 items-end gap-1" role="group" aria-label={summary}>
+                <div className="flex h-24 items-end gap-1" role="list" aria-label={summary}>
                     {counts.map((count, i) => (
                         <div
                             key={i}
                             ref={(node) => { columnRefs.current[i] = node }}
-                            role={interactive ? 'img' : undefined}
-                            tabIndex={interactive ? 0 : undefined}
-                            aria-label={interactive ? `${formatRating(RATING_VALUES[i])}점 ${count}명` : undefined}
+                            role="listitem"
+                            tabIndex={interactive ? (i === tabIndex ? 0 : -1) : undefined}
+                            aria-label={`${formatRating(RATING_VALUES[i])}점 ${count}명`}
                             onPointerEnter={interactive ? (event) => { if (event.pointerType !== 'touch') show(i) } : undefined}
                             onPointerDown={interactive ? (event) => handlePointerDown(event, i) : undefined}
                             onClick={interactive ? () => handleClick(i) : undefined}
-                            onFocus={interactive ? () => show(i) : undefined}
+                            onFocus={interactive ? () => { setTabIndex(i); show(i) } : undefined}
+                            onKeyDown={interactive ? (event) => handleKeyDown(event, i) : undefined}
                             className="flex h-full flex-1 items-end rounded-t"
                         >
                             <div
