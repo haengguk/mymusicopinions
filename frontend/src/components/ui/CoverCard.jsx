@@ -3,7 +3,7 @@ import { Star } from 'lucide-react'
 import CoverArt from './CoverArt'
 
 // reviewCount가 undefined면 통계 줄을 그리지 않고, 0이면 "리뷰 없음"을 보여 준다.
-export default function CoverCard({ to, state, cover, title, artist, averageRating, reviewCount }) {
+export default function CoverCard({ to, state, cover, title, artist, averageRating, reviewCount, footer }) {
     const body = (
         <>
             <CoverArt src={cover} alt="" className="w-full" />
@@ -19,6 +19,7 @@ export default function CoverCard({ to, state, cover, title, artist, averageRati
                     ) : '리뷰 없음'}
                 </p>
             )}
+            {footer}
         </>
     )
 

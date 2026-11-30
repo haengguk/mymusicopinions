@@ -2,12 +2,19 @@ import { Button, CoverCard, EmptyState, ErrorNotice, SectionHeader, Skeleton } f
 
 const GRID = 'grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-6'
 
-export default function RecentSongsSection({ songs, state, onRetry }) {
+export default function RecentSongsSection({
+    songs,
+    state,
+    onRetry,
+    title = '최근 평가된 곡',
+    emptyTitle = '아직 평가된 곡이 없습니다',
+    emptyDescription = '곡을 찾아 첫 리뷰를 남겨 보세요.',
+}) {
     const shown = songs.slice(0, 6)
 
     return (
         <section>
-            <SectionHeader title="최근 평가된 곡" to="/songs" />
+            <SectionHeader title={title} to="/songs" />
             {state === 'error' && (
                 <div className="flex items-center gap-2">
                     <ErrorNotice>곡 목록을 불러오지 못했습니다.</ErrorNotice>
@@ -26,7 +33,7 @@ export default function RecentSongsSection({ songs, state, onRetry }) {
                 </div>
             )}
             {state === 'ready' && shown.length === 0 && (
-                <EmptyState title="아직 평가된 곡이 없습니다" description="곡을 찾아 첫 리뷰를 남겨 보세요." actionLabel="곡 찾기" actionTo="/songs" />
+                <EmptyState title={emptyTitle} description={emptyDescription} actionLabel="곡 찾기" actionTo="/songs" />
             )}
             {state === 'ready' && shown.length > 0 && (
                 <div className={GRID}>

@@ -1,15 +1,25 @@
+import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { Heart, MessageSquare } from 'lucide-react'
 import { Card, EmptyState, ErrorNotice, SectionHeader, Skeleton } from '../components/ui'
 import RecentSongsSection from '../components/home/RecentSongsSection'
 import PopularReviewsSection from '../components/home/PopularReviewsSection'
+import MyRecentReviewsSection from '../components/home/MyRecentReviewsSection'
+import { useAuth } from '../context/authState'
+import { useApiData } from '../hooks/useApiData'
 import { useApiList } from '../hooks/useApiList'
 import { useScrollRestoration } from '../hooks/useScrollRestoration'
 import useDocumentTitle from '../hooks/useDocumentTitle'
 
-const RECENT_URL = '/api/songs?hasReviews=true&size=12&sort=id,desc'
+const MY_REVIEWS_URL = '/api/users/me/reviews'
+const ME_URL = '/api/users/me'
+const POPULAR_URL = '/api/songs/popular?size=12&excludeReviewed=true'
 const REVIEWS_URL = '/api/reviews?size=3&sort=likeCount,desc'
 const POSTS_URL = '/api/board?size=5&sort=createdAt,desc'
+const RECENT_REVIEW_COUNT = 6
+
+// 내 리뷰 API는 전체 목록을 최신순으로 주므로 앞의 여섯 개만 쓴다.
+const latestSix = (reviews) => reviews.slice(0, RECENT_REVIEW_COUNT)
 // 테스트용 데이터가 섞이지 않도록 iTunes ID가 있는 곡만 쓴다.
 const onlyItunes = (songs) => songs.filter((song) => song.itunesTrackId)
 
@@ -21,18 +31,47 @@ const formatDate = (value) => {
 
 export default function Dashboard() {
     useDocumentTitle(null)
-    const songs = useApiList(RECENT_URL, onlyItunes)
+    const { user } = useAuth()
+    const mine = useApiList(MY_REVIEWS_URL, latestSix)
+    const me = useApiData(ME_URL)
     const reviews = useApiList(REVIEWS_URL)
     const posts = useApiList(POSTS_URL)
 
+    // 선호 장르를 알아야 추천 곡을 부를 수 있다. 장르를 못 불러오면 장르 없이 인기 곡을 보여 준다.
+    const popularUrl = useMemo(() => {
+        if (me.state === 'loading') return null
+        const codes = me.state === 'ready' ? me.data?.preferredGenres || [] : []
+        return codes.reduce((url, code) => `${url}&genres=${encodeURIComponent(code)}`, POPULAR_URL)
+    }, [me.state, me.data])
+    const songs = useApiList(popularUrl, onlyItunes)
+
     // 상세 화면에서 돌아왔을 때 이전 스크롤 위치를 복원한다.
-    const allLoaded = [songs, reviews, posts].every((result) => result.state !== 'loading')
+    const allLoaded = [mine, songs, reviews, posts].every((result) => result.state !== 'loading')
     useScrollRestoration('dashboard_scroll', songs.items, allLoaded)
+
+    const noReviews = mine.state === 'ready' && mine.items.length === 0
+
+    const popularSongs = (
+        <RecentSongsSection
+            title="아직 평가하지 않은 인기 곡"
+            emptyTitle="평가할 인기 곡을 모두 평가했습니다"
+            emptyDescription="곡을 직접 찾아 새로운 리뷰를 남겨 보세요."
+            songs={songs.items}
+            state={songs.state}
+            onRetry={songs.retry}
+        />
+    )
 
     return (
         <div className="mx-auto max-w-[1200px] space-y-12 px-4 pb-16 pt-8 md:px-6">
-            <h1 className="sr-only">홈</h1>
-            <RecentSongsSection songs={songs.items} state={songs.state} onRetry={songs.retry} />
+            <h1 className="text-[28px] font-bold leading-tight text-mb-text [overflow-wrap:anywhere]">{user?.username}님의 기록</h1>
+
+            {noReviews && (
+                <EmptyState title="첫 평가를 남겨 보세요" description="마음에 남은 곡에 별점 하나와 한 줄을 남기면 여기에 기록이 쌓입니다." actionLabel="곡 찾기" actionTo="/songs" />
+            )}
+            {noReviews && popularSongs}
+            {!noReviews && <MyRecentReviewsSection reviews={mine.items} state={mine.state} onRetry={mine.retry} />}
+            {!noReviews && popularSongs}
             <PopularReviewsSection reviews={reviews.items} state={reviews.state} onRetry={reviews.retry} />
 
             <section>
