@@ -3,8 +3,10 @@ import { Link, NavLink, useLocation } from 'react-router-dom'
 import { LogOut, Menu, Search, User, X } from 'lucide-react'
 import { SITE_NAME } from '../../brand'
 import { useAuth } from '../../context/authState'
+import useUnreadCount from '../../hooks/useUnreadCount'
 import { Avatar, Button } from '../ui'
 import CommandPalette from '../search/CommandPalette'
+import NotificationBell from './NotificationBell'
 
 const NAV_LINKS = [
     { name: '음악', path: '/songs' },
@@ -35,6 +37,7 @@ function SearchTrigger({ onOpen }) {
 
 export default function Navbar() {
     const { user, logout } = useAuth()
+    const unreadCount = useUnreadCount()
     const location = useLocation()
     // 열린 시점의 경로를 함께 저장해 페이지를 옮기면 자동으로 닫힌 상태가 된다
     const [sheetPath, setSheetPath] = useState(null)
@@ -110,6 +113,8 @@ export default function Navbar() {
 
                 <div className="ml-auto hidden items-center gap-2 md:flex">
                     {user ? (
+                        <>
+                        <NotificationBell count={unreadCount} />
                         <div
                             ref={userMenuRef}
                             className="relative"
@@ -137,6 +142,7 @@ export default function Navbar() {
                                 </div>
                             )}
                         </div>
+                        </>
                     ) : (
                         <>
                             <Button variant="secondary" to="/login">로그인</Button>
@@ -155,6 +161,7 @@ export default function Navbar() {
                     >
                         <Search className="h-5 w-5" aria-hidden="true" />
                     </button>
+                    {user && <NotificationBell count={unreadCount} />}
                     <button
                         ref={sheetButtonRef}
                         type="button"
