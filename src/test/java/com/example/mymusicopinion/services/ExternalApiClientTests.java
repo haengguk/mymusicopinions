@@ -1,6 +1,7 @@
 package com.example.mymusicopinion.services;
 
 import com.example.mymusicopinion.config.CacheConfig;
+import com.example.mymusicopinion.dto.ItunesAlbumLookup;
 import com.example.mymusicopinion.dto.ItunesResponseDto.ItunesResultDto;
 import com.example.mymusicopinion.exceptions.BusinessException;
 import com.example.mymusicopinion.exceptions.ErrorCode;
@@ -248,5 +249,58 @@ class ExternalApiClientTests {
         YoutubeService withoutKey = new YoutubeService(RestClient.builder(), "");
 
         assertThat(withoutKey.searchVideoId("anything")).isNull();
+    }
+
+    private static final String ALBUM_RESULT = """
+            {"resultCount":3,"results":[
+              {"wrapperType":"collection","collectionType":"Album","collectionId":50,"artistId":7,
+               "artistName":"Artist","collectionName":"Album","trackCount":2,
+               "collectionViewUrl":"https://music.apple.com/kr/album/album/50"},
+              {"wrapperType":"track","kind":"song","trackId":501,"collectionId":50,"trackName":"One",
+               "trackNumber":1,"discNumber":1,"trackTimeMillis":200000},
+              {"wrapperType":"track","kind":"song","trackId":502,"collectionId":50,"trackName":"Two",
+               "trackNumber":2,"discNumber":1}
+            ]}
+            """;
+
+    @Test
+    void 앨범_조회는_앨범_정보와_수록곡을_한_번에_읽고_캐시한다() {
+        itunesServer.expect(once(), requestTo(containsString("/lookup")))
+                .andExpect(queryParam("id", "50"))
+                .andExpect(queryParam("entity", "song"))
+                .andRespond(withSuccess(ALBUM_RESULT, MediaType.APPLICATION_JSON));
+
+        ItunesAlbumLookup first = itunesClient.lookupAlbum(50L).orElseThrow();
+        ItunesAlbumLookup second = itunesClient.lookupAlbum(50L).orElseThrow();
+
+        assertThat(first.album().getCollectionName()).isEqualTo("Album");
+        assertThat(first.album().getCollectionViewUrl()).isEqualTo("https://music.apple.com/kr/album/album/50");
+        assertThat(first.tracks()).extracting(ItunesResultDto::getTrackId).containsExactly(501L, 502L);
+        assertThat(first.tracks().get(0).getTrackNumber()).isEqualTo(1);
+        assertThat(second).isSameAs(first);
+        itunesServer.verify();
+    }
+
+    @Test
+    void 앨범_조회는_기본_스토어에_없으면_KR_스토어로_보완_조회한다() {
+        itunesServer.expect(once(), requestTo(containsString("/lookup")))
+                .andExpect(request -> assertThat(request.getURI().getQuery()).doesNotContain("country"))
+                .andRespond(withSuccess("{\"resultCount\":0,\"results\":[]}", MediaType.APPLICATION_JSON));
+        itunesServer.expect(once(), requestTo(containsString("/lookup")))
+                .andExpect(queryParam("country", "KR"))
+                .andRespond(withSuccess(ALBUM_RESULT, MediaType.APPLICATION_JSON));
+
+        assertThat(itunesClient.lookupAlbum(50L)).isPresent();
+        itunesServer.verify();
+    }
+
+    @Test
+    void 두_스토어_모두_없는_앨범은_비어_있고_캐시하지_않는다() {
+        itunesServer.expect(times(4), method(HttpMethod.GET))
+                .andRespond(withSuccess("{\"resultCount\":0,\"results\":[]}", MediaType.APPLICATION_JSON));
+
+        assertThat(itunesClient.lookupAlbum(51L)).isEmpty();
+        assertThat(itunesClient.lookupAlbum(51L)).isEmpty();
+        itunesServer.verify();
     }
 }

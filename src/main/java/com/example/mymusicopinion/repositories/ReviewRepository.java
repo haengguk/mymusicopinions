@@ -24,7 +24,7 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
 
     Optional<Review> findByIdAndDeletedAtIsNull(Long id);
 
-    @EntityGraph(attributePaths = {"user", "song"})
+    @EntityGraph(attributePaths = {"user", "song", "album"})
     List<Review> findByIdInAndDeletedAtIsNull(Collection<Long> ids);
 
     // 사용자마다 최근 리뷰 상위 limit건의 id. 표지가 보이는 곡만 대상. Song.visibleImageUrl의 내려간 곡 이미지 숨김 규칙과 짝이므로 함께 변경.
@@ -41,7 +41,7 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     List<Long> findRecentCoverReviewIds(@Param("userIds") Collection<Long> userIds, @Param("limit") int limit);
 
     // 별점만 남긴 리뷰는 홈의 리뷰 목록에서 빈 카드가 되므로 코멘트가 있는 리뷰만 조회한다.
-    @EntityGraph(attributePaths = {"user", "song"})
+    @EntityGraph(attributePaths = {"user", "song", "album"})
     @Query(value = """
             select review from Review review
             where review.deletedAt is null and review.comment is not null and trim(review.comment) <> ''
@@ -52,23 +52,31 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
             """)
     Page<Review> findCommentedReviews(Pageable pageable);
 
-    @EntityGraph(attributePaths = {"user", "song"})
+    @EntityGraph(attributePaths = {"user", "song", "album"})
     Page<Review> findBySongIdAndDeletedAtIsNull(Long songId, Pageable pageable);
 
-    @EntityGraph(attributePaths = {"user", "song"})
+    @EntityGraph(attributePaths = {"user", "song", "album"})
     List<Review> findBySongIdAndDeletedAtIsNull(Long songId, Sort sort);
 
-    @EntityGraph(attributePaths = {"user", "song"})
+    @EntityGraph(attributePaths = {"user", "song", "album"})
     Page<Review> findByUserIdAndDeletedAtIsNull(Long userId, Pageable pageable);
 
     long countByUserIdAndDeletedAtIsNull(Long userId);
 
     boolean existsBySongIdAndUserIdAndDeletedAtIsNull(Long songId, Long userId);
 
-    @EntityGraph(attributePaths = {"user", "song"})
+    boolean existsByAlbumIdAndUserIdAndDeletedAtIsNull(Long albumId, Long userId);
+
+    @EntityGraph(attributePaths = {"user", "song", "album"})
+    Page<Review> findByAlbumIdAndDeletedAtIsNull(Long albumId, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"user", "song", "album"})
+    Optional<Review> findByAlbumIdAndUserIdAndDeletedAtIsNull(Long albumId, Long userId);
+
+    @EntityGraph(attributePaths = {"user", "song", "album"})
     Optional<Review> findBySongIdAndUserIdAndDeletedAtIsNull(Long songId, Long userId);
 
-    @EntityGraph(attributePaths = {"user", "song"})
+    @EntityGraph(attributePaths = {"user", "song", "album"})
     List<Review> findByUserIdAndDeletedAtIsNullOrderByCreatedAtDesc(Long userId);
 
     @Query("""
@@ -87,9 +95,25 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     List<RatingCount> countRatingsBySongId(@Param("songId") Long songId);
 
     @Query("""
+            select new com.example.mymusicopinion.repositories.ReviewStats(count(review), avg(review.ratingHalf))
+            from Review review
+            where review.album.id = :albumId and review.deletedAt is null
+            """)
+    ReviewStats findStatsByAlbumId(@Param("albumId") Long albumId);
+
+    @Query("""
             select new com.example.mymusicopinion.repositories.RatingCount(review.ratingHalf, count(review))
             from Review review
-            where review.user.id = :userId and review.deletedAt is null
+            where review.album.id = :albumId and review.deletedAt is null
+            group by review.ratingHalf
+            """)
+    List<RatingCount> countRatingsByAlbumId(@Param("albumId") Long albumId);
+
+    // 내 평점 통계는 곡 리뷰만 집계
+    @Query("""
+            select new com.example.mymusicopinion.repositories.RatingCount(review.ratingHalf, count(review))
+            from Review review
+            where review.user.id = :userId and review.deletedAt is null and review.song is not null
             group by review.ratingHalf
             """)
     List<RatingCount> countRatingsByUserId(@Param("userId") Long userId);

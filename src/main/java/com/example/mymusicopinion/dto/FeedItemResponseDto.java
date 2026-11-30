@@ -1,9 +1,12 @@
 package com.example.mymusicopinion.dto;
 
 import com.example.mymusicopinion.models.Activity;
+import com.example.mymusicopinion.models.Album;
 import com.example.mymusicopinion.models.ActivityType;
 import com.example.mymusicopinion.models.Post;
 import com.example.mymusicopinion.models.Review;
+import com.example.mymusicopinion.models.ReviewTargetType;
+import com.example.mymusicopinion.models.Song;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -26,7 +29,13 @@ public record FeedItemResponseDto(
             String comment,
             int likeCount,
             boolean liked,
-            SongResponseDto song) {
+            // 앨범 리뷰이면 null
+            SongResponseDto song,
+            ReviewTargetType targetType,
+            Long itunesCollectionId,
+            String albumTitle,
+            String albumArtist,
+            String albumImageUrl) {
     }
 
     public record PostSummary(
@@ -40,8 +49,15 @@ public record FeedItemResponseDto(
     }
 
     public static FeedItemResponseDto ofReview(Activity activity, Review review, boolean liked) {
+        Song song = review.getSong();
+        Album album = review.getAlbum();
         ReviewSummary summary = new ReviewSummary(review.getId(), review.getRating(), review.getComment(),
-                review.getLikeCount(), liked, SongResponseDto.from(review.getSong()));
+                review.getLikeCount(), liked, song == null ? null : SongResponseDto.from(song),
+                review.getTargetType(),
+                album == null ? null : album.getItunesCollectionId(),
+                album == null ? null : album.getTitle(),
+                album == null ? null : album.getArtist(),
+                album == null ? null : album.visibleImageUrl());
         return new FeedItemResponseDto(activity.getId(), activity.getType(), activity.getCreatedAt(),
                 actorOf(activity), summary, null);
     }

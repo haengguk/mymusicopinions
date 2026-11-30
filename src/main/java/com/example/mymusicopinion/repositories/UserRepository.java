@@ -14,7 +14,7 @@ import java.util.Optional;
 public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByUsername(String username);
 
-    // 겹치는 선호 장르 수 → 최근 리뷰 수 → 최신 가입 순. 정렬과 limit을 DB에서 처리해 후보를 전부 읽지 않음.
+    // 겹치는 선호 장르 수 → 최근 곡 리뷰 수 → 최신 가입 순. 정렬과 limit을 DB에서 처리해 후보를 전부 읽지 않음.
     @Query(value = """
             SELECT u.id FROM users u
             WHERE u.id <> :viewerId AND u.deleted_at IS NULL
@@ -24,7 +24,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
               (SELECT COUNT(*) FROM user_preferred_genres g
                 WHERE g.user_id = u.id AND g.genre IN (:genres)) DESC,
               (SELECT COUNT(*) FROM reviews r
-                WHERE r.user_id = u.id AND r.deleted_at IS NULL AND r.created_at >= :since) DESC,
+                WHERE r.user_id = u.id AND r.deleted_at IS NULL AND r.song_id IS NOT NULL
+                  AND r.created_at >= :since) DESC,
               u.id DESC
             LIMIT :size
             """, nativeQuery = true)

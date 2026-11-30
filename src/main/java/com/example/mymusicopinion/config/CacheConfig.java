@@ -17,6 +17,7 @@ public class CacheConfig {
 
     public static final String ITUNES_SEARCH = "itunesSearch";
     public static final String ITUNES_ALBUMS = "itunesAlbums";
+    public static final String ITUNES_ALBUM = "itunesAlbum";
     public static final String YOUTUBE_VIDEO = "youtubeVideo";
 
     @Bean
@@ -25,6 +26,7 @@ public class CacheConfig {
         cacheManager.setCaches(List.of(
                 cache(ITUNES_SEARCH, Duration.ofMinutes(10), 1_000),
                 cache(ITUNES_ALBUMS, Duration.ofMinutes(30), 500),
+                cache(ITUNES_ALBUM, Duration.ofMinutes(30), 500),
                 // 검색 1회가 할당량 100유닛이라 오래 보관한다.
                 cache(YOUTUBE_VIDEO, Duration.ofHours(24), 5_000)));
         return cacheManager;

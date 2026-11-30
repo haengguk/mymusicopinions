@@ -1,6 +1,7 @@
 package com.example.mymusicopinion.services;
 
 import com.example.mymusicopinion.config.CacheConfig;
+import com.example.mymusicopinion.dto.ItunesAlbumLookup;
 import com.example.mymusicopinion.dto.ItunesResponseDto;
 import com.example.mymusicopinion.dto.ItunesResponseDto.ItunesResultDto;
 import org.springframework.cache.annotation.Cacheable;
@@ -80,6 +81,16 @@ public class ItunesClient {
         return resultsOf(response);
     }
 
+    // 앨범 정보와 수록곡이 한 번에 오므로 호출 한 번으로 처리. 못 찾은 결과는 캐시하지 않음
+    @Cacheable(cacheNames = CacheConfig.ITUNES_ALBUM, key = "#collectionId", unless = "#result == null")
+    public Optional<ItunesAlbumLookup> lookupAlbum(Long collectionId) {
+        Optional<ItunesAlbumLookup> album = lookupAlbumInStore(collectionId, null);
+        if (album.isPresent()) {
+            return album;
+        }
+        return lookupAlbumInStore(collectionId, "KR");
+    }
+
     // 곡 생성 때 한 번만 호출되므로 캐시하지 않는다.
     // KR 스토어는 곡 검색이 뮤직비디오만 돌려주므로 기본 스토어를 먼저 보고, 이전에 저장된 KR 항목은 KR로 보완 조회
     public Optional<ItunesResultDto> lookup(Long trackId) {
@@ -127,6 +138,30 @@ public class ItunesClient {
         return resultsOf(response).stream()
                 .filter(result -> trackId.equals(result.getTrackId()))
                 .findFirst();
+    }
+
+    private Optional<ItunesAlbumLookup> lookupAlbumInStore(Long collectionId, String country) {
+        ItunesResponseDto response = call(() -> restClient.get()
+                .uri(uriBuilder -> {
+                    uriBuilder.path("/lookup").queryParam("id", collectionId).queryParam("entity", "song");
+                    if (country != null) {
+                        uriBuilder.queryParam("country", country);
+                    }
+                    return uriBuilder.build();
+                })
+                .retrieve()
+                .body(ItunesResponseDto.class));
+
+        List<ItunesResultDto> results = resultsOf(response);
+        Optional<ItunesResultDto> album = results.stream()
+                .filter(result -> "collection".equals(result.getWrapperType())
+                        && collectionId.equals(result.getCollectionId()))
+                .findFirst();
+        return album.map(found -> new ItunesAlbumLookup(found, results.stream()
+                .filter(result -> "track".equals(result.getWrapperType())
+                        && result.getTrackId() != null
+                        && collectionId.equals(result.getCollectionId()))
+                .toList()));
     }
 
     private List<ItunesResultDto> resultsOf(ItunesResponseDto response) {

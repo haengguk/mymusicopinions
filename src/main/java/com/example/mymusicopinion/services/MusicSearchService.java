@@ -1,10 +1,13 @@
 package com.example.mymusicopinion.services;
 
 import com.example.mymusicopinion.dto.ArtistProfileResponseDto;
+import com.example.mymusicopinion.dto.ItunesAlbumLookup;
 import com.example.mymusicopinion.dto.ItunesResponseDto.ItunesResultDto;
+import com.example.mymusicopinion.models.Album;
 import com.example.mymusicopinion.models.Artist;
 import com.example.mymusicopinion.models.ArtistImageStatus;
 import com.example.mymusicopinion.models.Song;
+import com.example.mymusicopinion.repositories.AlbumRepository;
 import com.example.mymusicopinion.repositories.ArtistRepository;
 import com.example.mymusicopinion.repositories.SongRepository;
 import org.springframework.data.domain.PageRequest;
@@ -24,21 +27,31 @@ public class MusicSearchService {
     private final ItunesClient itunesClient;
     private final SongRepository songRepository;
     private final ArtistRepository artistRepository;
+    private final AlbumRepository albumRepository;
 
     public MusicSearchService(ItunesClient itunesClient, SongRepository songRepository,
-            ArtistRepository artistRepository) {
+            ArtistRepository artistRepository, AlbumRepository albumRepository) {
         this.itunesClient = itunesClient;
         this.songRepository = songRepository;
         this.artistRepository = artistRepository;
+        this.albumRepository = albumRepository;
     }
 
     public Optional<ItunesResultDto> lookupTrack(Long trackId) {
         return itunesClient.lookup(trackId);
     }
 
+    public Optional<ItunesAlbumLookup> lookupAlbum(Long collectionId) {
+        return itunesClient.lookupAlbum(collectionId);
+    }
+
     public List<ItunesResultDto> searchMusic(String term, String type) {
         if (term == null || term.trim().isEmpty()) {
             return Collections.emptyList();
+        }
+
+        if ("album".equalsIgnoreCase(type)) {
+            return searchAlbums(term);
         }
 
         List<ItunesResultDto> results = itunesClient.search(term, type).stream()
@@ -60,6 +73,31 @@ public class MusicSearchService {
             if (dbSong != null) {
                 result.setReviewCount(dbSong.getReviewCount());
                 result.setAverageRating(dbSong.getAverageRating());
+            }
+        }
+        return results;
+    }
+
+    // 저장된 앨범의 통계는 캐시된 결과가 아니라 복사본에만 채움. 앨범 id는 IN 쿼리 한 번으로 조회
+    private List<ItunesResultDto> searchAlbums(String term) {
+        List<ItunesResultDto> results = itunesClient.searchAlbums(term).stream()
+                .map(ItunesResultDto::copy)
+                .toList();
+        List<Long> collectionIds = results.stream()
+                .map(ItunesResultDto::getCollectionId)
+                .filter(Objects::nonNull)
+                .toList();
+        if (collectionIds.isEmpty()) {
+            return results;
+        }
+
+        Map<Long, Album> albumsById = albumRepository.findByItunesCollectionIdIn(collectionIds).stream()
+                .collect(Collectors.toMap(Album::getItunesCollectionId, album -> album));
+        for (ItunesResultDto result : results) {
+            Album stored = albumsById.get(result.getCollectionId());
+            if (stored != null) {
+                result.setReviewCount(stored.getReviewCount());
+                result.setAverageRating(stored.getAverageRating());
             }
         }
         return results;

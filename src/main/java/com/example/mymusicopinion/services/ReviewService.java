@@ -1,21 +1,26 @@
 package com.example.mymusicopinion.services;
 
+import com.example.mymusicopinion.dto.AlbumReviewRequestDto;
 import com.example.mymusicopinion.dto.ReviewRequestDto;
 import com.example.mymusicopinion.dto.ReviewResponseDto;
 import com.example.mymusicopinion.dto.ReviewUpdateRequestDto;
 import com.example.mymusicopinion.exceptions.BusinessException;
 import com.example.mymusicopinion.exceptions.ErrorCode;
 import com.example.mymusicopinion.models.Activity;
+import com.example.mymusicopinion.models.Album;
 import com.example.mymusicopinion.models.Review;
 import com.example.mymusicopinion.models.ReviewLike;
 import com.example.mymusicopinion.models.Song;
 import com.example.mymusicopinion.models.User;
 import com.example.mymusicopinion.repositories.ActivityRepository;
+import com.example.mymusicopinion.repositories.AlbumRepository;
 import com.example.mymusicopinion.repositories.ReviewLikeRepository;
 import com.example.mymusicopinion.repositories.ReviewRepository;
 import com.example.mymusicopinion.repositories.UserRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -34,9 +39,13 @@ import java.util.stream.Collectors;
 public class ReviewService {
 
     private static final String DUPLICATE_REVIEW_MESSAGE = "이미 이 노래에 대한 리뷰를 작성하셨습니다.";
+    private static final String DUPLICATE_ALBUM_REVIEW_MESSAGE = "이미 이 앨범에 대한 리뷰를 작성하셨습니다.";
+    private static final int MAX_ALBUM_REVIEW_PAGE_SIZE = 50;
 
     private final ReviewRepository reviewRepository;
     private final SongService songService;
+    private final AlbumService albumService;
+    private final AlbumRepository albumRepository;
     private final ReviewLikeRepository reviewLikeRepository;
     private final TransactionTemplate transactionTemplate;
     private final UserRepository userRepository;
@@ -44,9 +53,12 @@ public class ReviewService {
 
     public ReviewService(ReviewRepository reviewRepository, SongService songService,
             ReviewLikeRepository reviewLikeRepository, TransactionTemplate transactionTemplate,
-            UserRepository userRepository, ActivityRepository activityRepository) {
+            UserRepository userRepository, ActivityRepository activityRepository,
+            AlbumService albumService, AlbumRepository albumRepository) {
         this.reviewRepository = reviewRepository;
         this.songService = songService;
+        this.albumService = albumService;
+        this.albumRepository = albumRepository;
         this.reviewLikeRepository = reviewLikeRepository;
         this.transactionTemplate = transactionTemplate;
         this.userRepository = userRepository;
@@ -58,6 +70,13 @@ public class ReviewService {
     public ReviewResponseDto addReview(ReviewRequestDto reviewRequestDto, Long userId) {
         Long songId = songService.findOrCreate(reviewRequestDto.getItunesTrackId()).getId();
         return transactionTemplate.execute(status -> saveReview(songId, reviewRequestDto, userId));
+    }
+
+    // 앨범도 곡과 같은 방식. 앨범 조회·생성은 트랜잭션 밖에서 끝내고 리뷰 저장만 하나의 트랜잭션으로 묶음
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public ReviewResponseDto addAlbumReview(Long itunesCollectionId, AlbumReviewRequestDto request, Long userId) {
+        Long albumId = albumService.findOrCreate(itunesCollectionId).getId();
+        return transactionTemplate.execute(status -> saveAlbumReview(albumId, request, userId));
     }
 
     private ReviewResponseDto saveReview(Long songId, ReviewRequestDto reviewRequestDto, Long userId) {
@@ -74,18 +93,43 @@ public class ReviewService {
         review.setComment(reviewRequestDto.getComment());
         review.setUser(user);
 
+        Review savedReview = persist(review, DUPLICATE_REVIEW_MESSAGE);
+        songService.updateSongStats(song.getId());
+        return ReviewResponseDto.from(savedReview);
+    }
+
+    private ReviewResponseDto saveAlbumReview(Long albumId, AlbumReviewRequestDto request, Long userId) {
+        User user = userRepository.getReferenceById(userId);
+        Album album = albumService.lockAlbum(albumId);
+
+        if (reviewRepository.existsByAlbumIdAndUserIdAndDeletedAtIsNull(album.getId(), userId)) {
+            throw new BusinessException(ErrorCode.CONFLICT, DUPLICATE_ALBUM_REVIEW_MESSAGE);
+        }
+
+        Review review = new Review();
+        review.setAlbum(album);
+        review.setRating(request.getRating());
+        review.setComment(request.getComment());
+        review.setUser(user);
+
+        Review savedReview = persist(review, DUPLICATE_ALBUM_REVIEW_MESSAGE);
+        albumService.updateAlbumStats(album.getId());
+        return ReviewResponseDto.from(savedReview);
+    }
+
+    private Review persist(Review review, String duplicateMessage) {
         Review savedReview;
         try {
             savedReview = reviewRepository.saveAndFlush(review);
         } catch (DataIntegrityViolationException e) {
             // 동시에 들어온 중복 작성은 위 확인을 통과하므로 유니크 제약 위반으로 판별한다.
-            throw new BusinessException(ErrorCode.CONFLICT, DUPLICATE_REVIEW_MESSAGE);
+            throw new BusinessException(ErrorCode.CONFLICT, duplicateMessage);
         }
         // 활동 기록은 리뷰와 같은 트랜잭션. 저장이 실패하면 리뷰도 함께 롤백
         activityRepository.save(Activity.ofReview(savedReview));
-        songService.updateSongStats(song.getId());
-        return ReviewResponseDto.from(savedReview);
+        return savedReview;
     }
+
 
     public List<ReviewResponseDto> getReviewBySong(Long songId, String sort, Long viewerId) {
         Sort sortObj = Sort.by(Sort.Direction.DESC, "createdAt");
@@ -103,23 +147,42 @@ public class ReviewService {
 
     @Transactional
     public ReviewResponseDto updateReview(Long id, ReviewUpdateRequestDto reviewRequestDto, Long userId) {
-        Review updateReview = findActiveReviewLockingSong(id, "해당 리뷰가 없습니다");
+        Review updateReview = findActiveReviewLockingTarget(id, "해당 리뷰가 없습니다");
 
         validateWriter(updateReview, userId);
 
         updateReview.update(reviewRequestDto.getRating(), reviewRequestDto.getComment());
 
-        songService.updateSongStats(updateReview.getSong().getId());
+        refreshTargetStats(updateReview);
         return ReviewResponseDto.from(updateReview, findLikedReviewIds(userId, List.of(updateReview)).contains(id));
     }
 
     @Transactional
     public void deleteReview(Long id, Long userId) {
-        Review review = findActiveReviewLockingSong(id, "해당 리뷰가 없습니다.");
+        Review review = findActiveReviewLockingTarget(id, "해당 리뷰가 없습니다.");
         validateWriter(review, userId);
 
         review.markDeleted();
-        songService.updateSongStats(review.getSong().getId());
+        refreshTargetStats(review);
+    }
+
+    // 앨범 행이 아직 없으면 리뷰도 없으므로 빈 페이지
+    public Page<ReviewResponseDto> getReviewByAlbum(Long itunesCollectionId, String sort, int page, int size,
+            Long viewerId) {
+        Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), MAX_ALBUM_REVIEW_PAGE_SIZE),
+                Sort.by(Sort.Direction.DESC, albumReviewSortProperty(sort)).and(Sort.by(Sort.Direction.DESC, "id")));
+        return albumRepository.findByItunesCollectionId(itunesCollectionId)
+                .map(album -> withLiked(reviewRepository.findByAlbumIdAndDeletedAtIsNull(album.getId(), pageable), viewerId))
+                .orElseGet(() -> new PageImpl<>(List.of(), pageable, 0));
+    }
+
+    // 쉼표 뒤 방향 표기(likeCount,desc)는 무시하고 항상 내림차순
+    private String albumReviewSortProperty(String sort) {
+        String property = sort == null ? "createdAt" : sort.split(",")[0].trim();
+        if (!"createdAt".equals(property) && !"likeCount".equals(property)) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "정렬 기준은 createdAt 또는 likeCount만 사용할 수 있습니다.");
+        }
+        return property;
     }
 
     public Page<ReviewResponseDto> getReviewBySongId(Long songId, Pageable pageable, Long viewerId) {
@@ -162,13 +225,25 @@ public class ReviewService {
         return reviewLikeRepository.findLikedReviewIds(viewerId, reviewIds).stream().collect(Collectors.toSet());
     }
 
-    // 곡을 먼저 잠근 뒤 리뷰를 다시 읽어, 락을 기다리는 사이 삭제된 리뷰를 걸러낸다.
-    private Review findActiveReviewLockingSong(Long reviewId, String notFoundMessage) {
+    // 대상(곡 또는 앨범)을 먼저 잠근 뒤 리뷰를 다시 읽어, 락을 기다리는 사이 삭제된 리뷰를 걸러낸다.
+    private Review findActiveReviewLockingTarget(Long reviewId, String notFoundMessage) {
         Review found = reviewRepository.findByIdAndDeletedAtIsNull(reviewId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, notFoundMessage));
-        songService.lockSong(found.getSong().getId());
+        if (found.getAlbum() != null) {
+            albumService.lockAlbum(found.getAlbum().getId());
+        } else {
+            songService.lockSong(found.getSong().getId());
+        }
         return reviewRepository.findByIdForUpdate(reviewId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, notFoundMessage));
+    }
+
+    private void refreshTargetStats(Review review) {
+        if (review.getAlbum() != null) {
+            albumService.updateAlbumStats(review.getAlbum().getId());
+        } else {
+            songService.updateSongStats(review.getSong().getId());
+        }
     }
 
     private void validateWriter(Review review, Long userId) {

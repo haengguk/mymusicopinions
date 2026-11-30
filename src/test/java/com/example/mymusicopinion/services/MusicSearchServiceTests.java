@@ -1,7 +1,9 @@
 package com.example.mymusicopinion.services;
 
 import com.example.mymusicopinion.dto.ItunesResponseDto.ItunesResultDto;
+import com.example.mymusicopinion.models.Album;
 import com.example.mymusicopinion.models.Song;
+import com.example.mymusicopinion.repositories.AlbumRepository;
 import com.example.mymusicopinion.repositories.SongRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,6 +23,8 @@ class MusicSearchServiceTests {
     private ItunesClient itunesClient;
     @Mock
     private SongRepository songRepository;
+    @Mock
+    private AlbumRepository albumRepository;
     @InjectMocks
     private MusicSearchService musicSearchService;
 
@@ -39,6 +43,23 @@ class MusicSearchServiceTests {
         assertThat(results.get(0).getAverageRating()).isEqualTo(4.5);
         assertThat(cached.getReviewCount()).isZero();
         assertThat(cached.getAverageRating()).isZero();
+    }
+
+    @Test
+    void 앨범_검색은_저장된_앨범의_통계를_복사본에만_채운다() {
+        ItunesResultDto cached = new ItunesResultDto();
+        cached.setCollectionId(50L);
+        Album stored = new Album();
+        stored.setItunesCollectionId(50L);
+        stored.applyReviewStats(2, 3.5);
+        when(itunesClient.searchAlbums("kid a")).thenReturn(List.of(cached));
+        when(albumRepository.findByItunesCollectionIdIn(List.of(50L))).thenReturn(List.of(stored));
+
+        List<ItunesResultDto> results = musicSearchService.searchMusic("kid a", "album");
+
+        assertThat(results.get(0).getReviewCount()).isEqualTo(2);
+        assertThat(results.get(0).getAverageRating()).isEqualTo(3.5);
+        assertThat(cached.getReviewCount()).isZero();
     }
 
     @Test

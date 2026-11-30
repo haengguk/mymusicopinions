@@ -1,5 +1,6 @@
 package com.example.mymusicopinion.dto;
 
+import com.example.mymusicopinion.models.Album;
 import com.example.mymusicopinion.models.Song;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import org.springframework.beans.BeanUtils;
@@ -35,6 +36,10 @@ public class ItunesResponseDto {
         private String releaseDate;
         private String primaryGenreName;
         private Long trackTimeMillis;
+        private Integer trackNumber;
+        private Integer discNumber;
+        private Integer trackCount; // 앨범 결과의 수록곡 수
+        private String collectionViewUrl; // Apple 스토어 앨범 페이지 주소
 
         // 내부 DB에서 채우는 통계
         private int reviewCount;
@@ -65,13 +70,33 @@ public class ItunesResponseDto {
             return song;
         }
 
+        public Album toAlbum() {
+            Album album = new Album();
+            album.setItunesCollectionId(collectionId);
+            album.setTitle(collectionName);
+            album.setArtist(artistName);
+            album.setItunesArtistId(artistId);
+            album.setImageUrl(artworkUrl100);
+            album.setGenre(primaryGenreName);
+            album.setReleaseYear(releaseDate == null ? null : parseReleaseYear());
+            album.setTrackCount(trackCount);
+            album.setStoreUrl(collectionViewUrl);
+            album.setStoreCountry(countryOf(collectionViewUrl));
+            album.setMetadataCheckedAt(LocalDateTime.now());
+            return album;
+        }
+
         // 스토어 주소의 첫 경로(music.apple.com/kr/...)가 곡을 가져온 스토어다. 알 수 없으면 null
         public String storeCountry() {
-            if (trackViewUrl == null) {
+            return countryOf(trackViewUrl);
+        }
+
+        private static String countryOf(String storeUrl) {
+            if (storeUrl == null) {
                 return null;
             }
             try {
-                String path = URI.create(trackViewUrl).getPath();
+                String path = URI.create(storeUrl).getPath();
                 String[] segments = path == null ? new String[0] : path.split("/");
                 if (segments.length > 1 && segments[1].matches("[A-Za-z]{2}")) {
                     return segments[1].toUpperCase(Locale.ROOT);

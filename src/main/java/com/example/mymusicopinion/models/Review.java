@@ -22,6 +22,10 @@ public class Review {
     @JoinColumn(name = "song_id")
     private Song song;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "album_id")
+    private Album album;
+
     @Column(name = "rating_half", nullable = false)
     private byte ratingHalf;
 
@@ -45,6 +49,11 @@ public class Review {
 
     public boolean isWrittenBy(Long userId) {
         return user != null && userId != null && user.getId().equals(userId);
+    }
+
+    // 곡과 앨범 중 정확히 하나를 가리킴(DB의 ck_reviews_target)
+    public ReviewTargetType getTargetType() {
+        return album != null ? ReviewTargetType.ALBUM : ReviewTargetType.SONG;
     }
 
     public BigDecimal getRating() {

@@ -1,8 +1,11 @@
 package com.example.mymusicopinion.support;
 
+import com.example.mymusicopinion.dto.ItunesAlbumLookup;
 import com.example.mymusicopinion.dto.ItunesResponseDto.ItunesResultDto;
 import com.example.mymusicopinion.services.MusicSearchService;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -30,5 +33,40 @@ public final class ItunesLookupStub {
             result.setTrackTimeMillis(215_000L);
             return Optional.of(result);
         });
+    }
+
+    // 어떤 앨범 ID로 조회해도 수록곡 3개짜리 앨범을 돌려주는 가짜 iTunes 조회. 곡 ID는 앨범 ID * 100 + 번호
+    public static void stubAnyAlbum(MusicSearchService musicSearchService) {
+        when(musicSearchService.lookupAlbum(anyLong()))
+                .thenAnswer(invocation -> Optional.of(album(invocation.getArgument(0), 3)));
+    }
+
+    public static ItunesAlbumLookup album(Long collectionId, int trackCount) {
+        ItunesResultDto album = new ItunesResultDto();
+        album.setWrapperType("collection");
+        album.setCollectionId(collectionId);
+        album.setCollectionName("Test Album " + collectionId);
+        album.setArtistName("Test Artist");
+        album.setArtistId(777L);
+        album.setArtworkUrl100("https://is1-ssl.mzstatic.com/image/thumb/test/100x100bb.jpg");
+        album.setCollectionViewUrl("https://music.apple.com/kr/album/test/" + collectionId);
+        album.setPrimaryGenreName("Pop");
+        album.setReleaseDate("2021-03-04T08:00:00Z");
+        album.setTrackCount(trackCount);
+
+        List<ItunesResultDto> tracks = new ArrayList<>();
+        for (int number = 1; number <= trackCount; number++) {
+            ItunesResultDto track = new ItunesResultDto();
+            track.setWrapperType("track");
+            track.setTrackId(collectionId * 100 + number);
+            track.setCollectionId(collectionId);
+            track.setTrackName("Album Track " + number);
+            track.setArtistName("Test Artist");
+            track.setTrackNumber(number);
+            track.setDiscNumber(1);
+            track.setTrackTimeMillis(180_000L + number);
+            tracks.add(track);
+        }
+        return new ItunesAlbumLookup(album, tracks);
     }
 }

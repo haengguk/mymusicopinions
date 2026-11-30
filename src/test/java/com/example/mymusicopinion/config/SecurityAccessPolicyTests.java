@@ -1,5 +1,6 @@
 package com.example.mymusicopinion.config;
 
+import com.example.mymusicopinion.controllers.AlbumController;
 import com.example.mymusicopinion.controllers.ArtistController;
 import com.example.mymusicopinion.controllers.FeedController;
 import com.example.mymusicopinion.controllers.FollowController;
@@ -9,8 +10,10 @@ import com.example.mymusicopinion.controllers.MusicController;
 import com.example.mymusicopinion.controllers.PreferredGenreController;
 import com.example.mymusicopinion.controllers.ReviewController;
 import com.example.mymusicopinion.controllers.UserController;
+import com.example.mymusicopinion.security.AuthUser;
 import com.example.mymusicopinion.services.SongService;
 import com.example.mymusicopinion.repositories.UserRepository;
+import com.example.mymusicopinion.services.AlbumService;
 import com.example.mymusicopinion.services.FeedService;
 import com.example.mymusicopinion.services.FollowService;
 import com.example.mymusicopinion.services.FollowSuggestionService;
@@ -25,6 +28,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -38,6 +42,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -46,6 +51,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest({
+        AlbumController.class,
         MusicController.class,
         ArtistController.class,
         ReviewController.class,
@@ -71,6 +77,8 @@ class SecurityAccessPolicyTests {
     private YoutubeService youtubeService;
     @MockitoBean
     private SongService songService;
+    @MockitoBean
+    private AlbumService albumService;
     @MockitoBean
     private ReviewService reviewService;
     @MockitoBean
@@ -109,6 +117,46 @@ class SecurityAccessPolicyTests {
 
         mockMvc.perform(get("/api/reviews"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void 비로그인_사용자도_앨범_정보_분포_리뷰_인기_목록을_조회할_수_있다() throws Exception {
+        when(reviewService.getReviewByAlbum(any(), any(), anyInt(), anyInt(), any())).thenReturn(Page.empty());
+
+        mockMvc.perform(get("/api/albums/1")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/albums/1/ratings")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/albums/1/reviews")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/albums/popular")).andExpect(status().isOk());
+    }
+
+    @Test
+    void 앨범_내_평가_상태는_로그인이_필요하다() throws Exception {
+        mockMvc.perform(get("/api/albums/1/status"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+
+        verifyNoInteractions(albumService);
+    }
+
+    @Test
+    void 로그인한_사용자는_앨범_내_평가_상태를_조회할_수_있다() throws Exception {
+        AuthUser principal = new AuthUser(1L, "listener");
+
+        mockMvc.perform(get("/api/albums/1/status")
+                        .with(authentication(new UsernamePasswordAuthenticationToken(principal, null, List.of()))))
+                .andExpect(status().isOk());
+
+        verify(albumService).getStatus(1L, 1L);
+    }
+
+    @Test
+    void 앨범_리뷰_작성은_로그인이_필요하다() throws Exception {
+        mockMvc.perform(post("/api/albums/1/reviews")
+                        .contentType("application/json")
+                        .content("{\"rating\":4.5,\"comment\":\"좋음\"}"))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(reviewService);
     }
 
     @Test

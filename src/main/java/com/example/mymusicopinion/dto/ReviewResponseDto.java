@@ -1,6 +1,7 @@
 package com.example.mymusicopinion.dto;
 
 import com.example.mymusicopinion.models.Review;
+import com.example.mymusicopinion.models.ReviewTargetType;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -28,6 +29,13 @@ public class ReviewResponseDto {
     private String songArtist;
     private String songImageUrl;
 
+    // 대상 구분과 앨범 정보. 곡 리뷰에서는 앨범 필드가, 앨범 리뷰에서는 곡 필드가 null
+    private ReviewTargetType targetType = ReviewTargetType.SONG;
+    private Long itunesCollectionId;
+    private String albumTitle;
+    private String albumArtist;
+    private String albumImageUrl;
+
     public static ReviewResponseDto from(Review review, boolean liked) {
         ReviewResponseDto dto = from(review);
         dto.setLiked(liked);
@@ -53,6 +61,13 @@ public class ReviewResponseDto {
             dto.setSongTitle(review.getSong().getTitle());
             dto.setSongArtist(review.getSong().getArtist());
             dto.setSongImageUrl(review.getSong().visibleImageUrl());
+        }
+        dto.setTargetType(review.getTargetType());
+        if (review.getAlbum() != null) {
+            dto.setItunesCollectionId(review.getAlbum().getItunesCollectionId());
+            dto.setAlbumTitle(review.getAlbum().getTitle());
+            dto.setAlbumArtist(review.getAlbum().getArtist());
+            dto.setAlbumImageUrl(review.getAlbum().visibleImageUrl());
         }
         return dto;
     }

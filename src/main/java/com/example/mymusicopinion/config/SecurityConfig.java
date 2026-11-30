@@ -70,9 +70,12 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/songs").denyAll()
                 .requestMatchers(HttpMethod.PUT, "/api/songs/**").denyAll()
                 .requestMatchers(HttpMethod.DELETE, "/api/songs/**").denyAll()
+                // 앨범 공개 조회 중 내 평가 여부(status)만 로그인 필요
+                .requestMatchers(HttpMethod.GET, "/api/albums/{itunesCollectionId}/status").authenticated()
                 .requestMatchers(HttpMethod.GET,
                         "/api/board/**",
                         "/api/songs/**",
+                        "/api/albums/**",
                         "/api/music/**",
                         "/api/artists/**",
                         "/api/reviews/**",

@@ -12,6 +12,7 @@ import com.example.mymusicopinion.models.Song;
 import com.example.mymusicopinion.models.SongLike;
 import com.example.mymusicopinion.models.User;
 import com.example.mymusicopinion.repositories.ActivityRepository;
+import com.example.mymusicopinion.repositories.AlbumRepository;
 import com.example.mymusicopinion.repositories.FavoriteRepository;
 import com.example.mymusicopinion.repositories.PostCommentLikeRepository;
 import com.example.mymusicopinion.repositories.PostCommentRepository;
@@ -37,6 +38,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -82,7 +84,8 @@ class ContentInteractionServiceTests {
         songService = new SongService(songRepository, songLikeRepository, favoriteRepository, reviewRepository,
                 musicSearchService, userRepository);
         reviewService = new ReviewService(reviewRepository, songService, reviewLikeRepository, transactionTemplate,
-                userRepository, activityRepository);
+                userRepository, activityRepository,
+                mock(AlbumService.class), mock(AlbumRepository.class));
         postService = new PostService(postRepository, songService, postLikeRepository, userRepository, transactionTemplate,
                 activityRepository);
         postCommentService = new PostCommentService(postRepository, postCommentRepository, postCommentLikeRepository,
