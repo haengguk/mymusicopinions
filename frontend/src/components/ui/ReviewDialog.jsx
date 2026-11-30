@@ -68,7 +68,7 @@ export default function ReviewDialog({ title, initialRating = 0, initialComment 
 
     const handleSubmit = async (event) => {
         event.preventDefault()
-        if (rating < 1) {
+        if (rating < 0.5) {
             setError('평점을 선택해 주세요.')
             kick(ratingRef.current)
             return

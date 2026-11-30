@@ -30,6 +30,7 @@ import {
     tabPanelProps,
 } from '../components/ui'
 import { logError } from '../utils/logError'
+import { formatRating } from '../utils/rating'
 import useDocumentTitle from '../hooks/useDocumentTitle'
 
 const YouTube = lazy(() => import('react-youtube'))
@@ -105,7 +106,7 @@ const fetchRatingSummary = async (songId) => {
     return {
         reviewCount: data.reviewCount || 0,
         averageRating: data.averageRating || 0,
-        counts: data.counts || {},
+        distribution: data.distribution || [],
     }
 }
 
@@ -575,7 +576,7 @@ export default function SongDetailPage() {
             refreshSummary(resolvedSongId)
         }
     }
-    const summaryData = isUnsavedSong ? { reviewCount: 0, averageRating: 0, counts: {} } : ratingSummary
+    const summaryData = isUnsavedSong ? { reviewCount: 0, averageRating: 0, distribution: [] } : ratingSummary
     const listState = isUnsavedSong ? 'ready' : reviewsState
     const hasRatings = Boolean(summaryData) && summaryData.reviewCount > 0
     // 저장된 곡은 itunesArtistId, iTunes 조회 결과는 artistId로 온다.
@@ -591,7 +592,7 @@ export default function SongDetailPage() {
             ? { label: '평균 평점', value: Number(summaryData.averageRating).toFixed(1), suffix: '/ 5' }
             : { label: '평균 평점', value: '—' },
         myReview
-            ? { label: '내 평점', value: myReview.rating, suffix: '/ 5' }
+            ? { label: '내 평점', value: formatRating(myReview.rating), suffix: '/ 5' }
             : { label: '내 평점', value: '—' },
     ]
 
@@ -737,7 +738,7 @@ export default function SongDetailPage() {
                             <h2 id="info-heading" className="mb-3 text-xl font-semibold">정보</h2>
                             <Card>
                                 {summaryData ? (
-                                    <RatingHistogram distribution={summaryData.counts} />
+                                    <RatingHistogram distribution={summaryData.distribution} />
                                 ) : summaryFailed ? (
                                     <ErrorNotice>평점 분포를 불러오지 못했습니다.</ErrorNotice>
                                 ) : (

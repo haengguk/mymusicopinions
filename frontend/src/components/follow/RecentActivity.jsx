@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { MessageSquareText, ThumbsUp } from 'lucide-react'
 import { useCursorList } from '../../hooks/useCursorList'
 import { Button, CoverArt, EmptyState, ErrorNotice, RatingStars, SectionHeader, Skeleton } from '../ui'
+import { formatRating } from '../../utils/rating'
 
 const PAGE_SIZE = 12
 const GRID = 'grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6'
@@ -16,7 +17,7 @@ function ActivityTile({ item }) {
     const to = isReview ? songPath(song) : `/board/${detail.id}`
     const title = isReview ? song?.title : detail.title
     const label = isReview
-        ? `${song?.title ?? '곡'}, ${detail.rating}점 평가${detail.comment?.trim() ? ', 리뷰 있음' : ''}`
+        ? `${song?.title ?? '곡'}, ${formatRating(detail.rating)}점 평가${detail.comment?.trim() ? ', 리뷰 있음' : ''}`
         : `추천글 ${detail.title}`
 
     return (

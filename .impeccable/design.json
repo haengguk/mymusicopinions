@@ -100,9 +100,9 @@
       "name": "Rating Histogram",
       "kind": "custom",
       "refersTo": "card",
-      "description": "1~5점 분포 막대. 앰버, 아래에서 자라며 등장하고 동작 줄이기 설정에서는 정지한다.",
-      "html": "<div class=\"ds-hist\" role=\"img\" aria-label=\"평점 분포\"><i style=\"height:20%\"></i><i style=\"height:10%\"></i><i style=\"height:35%\"></i><i style=\"height:100%\"></i><i style=\"height:70%\"></i></div><div class=\"ds-hist-axis\"><span>1★</span><span>5★</span></div>",
-      "css": ".ds-hist { display: flex; align-items: flex-end; gap: 8px; height: 96px; } .ds-hist i { flex: 1; border-radius: 4px 4px 0 0; background: var(--mb-star, #f5a800); transform-origin: bottom; animation: ds-grow 400ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-hist-axis { display: flex; justify-content: space-between; margin-top: 4px; font: 400 14px/1.43 inherit; color: var(--mb-text-2, #5e6369); } @keyframes ds-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } } @media (prefers-reduced-motion: reduce) { .ds-hist i { animation: none; } }"
+      "description": "0.5~5점 분포 막대 10개. 앰버, 아래에서 자라며 등장하고 동작 줄이기 설정에서는 정지한다.",
+      "html": "<div class=\"ds-hist\" role=\"img\" aria-label=\"평점 분포\"><i style=\"height:2%\"></i><i style=\"height:10%\"></i><i style=\"height:2%\"></i><i style=\"height:20%\"></i><i style=\"height:2%\"></i><i style=\"height:35%\"></i><i style=\"height:8%\"></i><i style=\"height:100%\"></i><i style=\"height:70%\"></i><i style=\"height:40%\"></i></div><div class=\"ds-hist-axis\"><span>0.5★</span><span>5★</span></div>",
+      "css": ".ds-hist { display: flex; align-items: flex-end; gap: 4px; height: 96px; } .ds-hist i { flex: 1; border-radius: 4px 4px 0 0; background: var(--mb-star, #f5a800); transform-origin: bottom; animation: ds-grow 400ms cubic-bezier(0.16, 1, 0.3, 1); } .ds-hist-axis { display: flex; justify-content: space-between; margin-top: 4px; font: 400 14px/1.43 inherit; color: var(--mb-text-2, #5e6369); } @keyframes ds-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } } @media (prefers-reduced-motion: reduce) { .ds-hist i { animation: none; } }"
     },
     {
       "name": "Cover Card",

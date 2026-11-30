@@ -34,10 +34,11 @@ export default function OnboardingRateCard({ item, entry, busy, error, onRate, o
             <RatingInput
                 value={rating}
                 size={18}
+                half={false}
                 disabled={busy}
                 label={`${item.title} 평점`}
                 onChange={onRate}
-                className="mt-1 !gap-0.5"
+                className="mt-1"
             />
             <p className="text-[13px] text-mb-text-2">{rating > 0 ? '평가함' : '눌러서 평가'}</p>
             <ErrorNotice className="mt-1 !text-[13px]">{error}</ErrorNotice>

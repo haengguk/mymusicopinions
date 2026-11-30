@@ -67,7 +67,7 @@ export default function FlowSection({ song, review, post, loading }) {
                         <Skeleton height={190} borderRadius={8} />
                     ) : summary && summary.reviewCount > 0 && (
                         <div className={`${FRAGMENT} p-4`}>
-                            <RatingHistogram distribution={summary.counts} />
+                            <RatingHistogram distribution={summary.distribution} />
                             <Link to={`/songs/${review.songId}`} className="mt-3 block rounded hover:underline">
                                 <span className="block truncate font-semibold text-mb-text">{review.songTitle}</span>
                                 <span className="mt-0.5 flex items-center gap-1 text-sm text-mb-text-2">

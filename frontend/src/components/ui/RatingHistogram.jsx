@@ -1,20 +1,21 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Star } from 'lucide-react'
+import { RATING_VALUES, distributionCounts, formatRating } from '../../utils/rating'
 
 const TIP_PADDING = 16
 const TIP_GAP = 4
 
-const tipText = (index, count) => `${index + 1}점 · ${count}명`
+const tipText = (index, count) => `${formatRating(RATING_VALUES[index])}점 · ${count}명`
 
-// distribution: { 1: n, ... 5: n } 또는 길이 5 배열(1점부터)
+// distribution: API의 [{ rating, count }] 10칸(0.5점부터 5점까지)
 export default function RatingHistogram({ distribution, className = '' }) {
-    const counts = [1, 2, 3, 4, 5].map((n) => Number(Array.isArray(distribution) ? distribution[n - 1] : distribution?.[n]) || 0)
+    const counts = distributionCounts(distribution)
     const total = counts.reduce((a, b) => a + b, 0)
     const max = Math.max(...counts, 1)
     const interactive = total > 0
     const summary = total === 0
         ? '아직 평가가 없습니다'
-        : `평점 분포: ${counts.map((c, i) => `${i + 1}점 ${c}명`).join(', ')}`
+        : `평점 분포: ${counts.map((c, i) => `${formatRating(RATING_VALUES[i])}점 ${c}명`).join(', ')}`
 
     // 툴팁 하나가 막대 사이를 옮겨 다닌다. previous는 이어서 옮겨 온 경우에만 값이 있다.
     const [tip, setTip] = useState({ index: 0, previous: null, tick: 0, visible: false })
@@ -79,14 +80,14 @@ export default function RatingHistogram({ distribution, className = '' }) {
                 onPointerLeave={(event) => { if (event.pointerType !== 'touch') hide() }}
                 onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) hide() }}
             >
-                <div className="flex h-24 items-end gap-2" role="group" aria-label={summary}>
+                <div className="flex h-24 items-end gap-1" role="group" aria-label={summary}>
                     {counts.map((count, i) => (
                         <div
                             key={i}
                             ref={(node) => { columnRefs.current[i] = node }}
                             role={interactive ? 'img' : undefined}
                             tabIndex={interactive ? 0 : undefined}
-                            aria-label={interactive ? `${i + 1}점 ${count}명` : undefined}
+                            aria-label={interactive ? `${formatRating(RATING_VALUES[i])}점 ${count}명` : undefined}
                             onPointerEnter={interactive ? (event) => { if (event.pointerType !== 'touch') show(i) } : undefined}
                             onPointerDown={interactive ? (event) => handlePointerDown(event, i) : undefined}
                             onClick={interactive ? () => handleClick(i) : undefined}
@@ -127,7 +128,7 @@ export default function RatingHistogram({ distribution, className = '' }) {
                 )}
             </div>
             <div className="mt-1 flex justify-between text-sm text-mb-text-2" aria-hidden="true">
-                <span className="inline-flex items-center gap-0.5">1<Star className="h-3 w-3 fill-current" /></span>
+                <span className="inline-flex items-center gap-0.5">0.5<Star className="h-3 w-3 fill-current" /></span>
                 <span className="inline-flex items-center gap-0.5">5<Star className="h-3 w-3 fill-current" /></span>
             </div>
             {total === 0 && <p className="mt-2 text-sm text-mb-text-2">아직 평가가 없습니다</p>}
