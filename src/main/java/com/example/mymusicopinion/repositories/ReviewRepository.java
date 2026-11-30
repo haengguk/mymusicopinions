@@ -68,4 +68,12 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
             group by review.rating
             """)
     List<RatingCount> countRatingsBySongId(@Param("songId") Long songId);
+
+    @Query("""
+            select new com.example.mymusicopinion.repositories.RatingCount(review.rating, count(review))
+            from Review review
+            where review.user.id = :userId and review.deletedAt is null
+            group by review.rating
+            """)
+    List<RatingCount> countRatingsByUserId(@Param("userId") Long userId);
 }

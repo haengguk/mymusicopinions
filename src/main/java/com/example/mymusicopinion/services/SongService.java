@@ -29,9 +29,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -221,17 +219,9 @@ public class SongService {
 
     public RatingSummaryResponseDto getRatingSummary(Long songId) {
         getSongById(songId);
-        Map<Integer, Long> counts = new LinkedHashMap<>();
-        for (int rating = 1; rating <= 5; rating++) {
-            counts.put(rating, 0L);
-        }
-        reviewRepository.countRatingsBySongId(songId)
-                .forEach(row -> counts.put((int) row.rating(), row.count()));
-
-        long reviewCount = counts.values().stream().mapToLong(Long::longValue).sum();
-        long ratingSum = counts.entrySet().stream().mapToLong(entry -> entry.getKey() * entry.getValue()).sum();
-        double average = reviewCount == 0 ? 0.0 : Math.round((double) ratingSum / reviewCount * 10.0) / 10.0;
-        return new RatingSummaryResponseDto(songId, reviewCount, average, counts);
+        RatingDistribution distribution = RatingDistribution.from(reviewRepository.countRatingsBySongId(songId));
+        return new RatingSummaryResponseDto(songId, distribution.total(), distribution.average(),
+                distribution.counts());
     }
 
     // 리뷰 통계를 바꾸는 쓰기는 곡 행을 먼저 잠근 뒤 시작한다. 리뷰 INSERT가 곡 행에 거는 FK 락과 엇갈려 교착하는 것을 막는다.

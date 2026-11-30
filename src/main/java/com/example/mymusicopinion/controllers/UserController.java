@@ -1,6 +1,7 @@
 package com.example.mymusicopinion.controllers;
 
 import com.example.mymusicopinion.dto.BoardResponseDto;
+import com.example.mymusicopinion.dto.MyRatingStatsResponseDto;
 import com.example.mymusicopinion.dto.PreferredGenresRequestDto;
 import com.example.mymusicopinion.dto.PreferredGenresResponseDto;
 import com.example.mymusicopinion.dto.PublicUserResponseDto;
@@ -92,6 +93,12 @@ public class UserController {
     public ResponseEntity<List<ReviewResponseDto>> getMyReviews(
             @AuthenticationPrincipal AuthUser authUser) {
         return ResponseEntity.ok(userService.getMyReviews(authUser.id()));
+    }
+
+    @GetMapping("/me/rating-stats")
+    public ResponseEntity<MyRatingStatsResponseDto> getMyRatingStats(
+            @AuthenticationPrincipal AuthUser authUser) {
+        return ResponseEntity.ok(userService.getMyRatingStats(authUser.id()));
     }
 
     @GetMapping("/me/favorites")

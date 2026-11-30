@@ -109,6 +109,7 @@ class SecurityAccessPolicyTests {
     @Test
     void 본인_전용_사용자_API는_계속_로그인이_필요하다() throws Exception {
         mockMvc.perform(get("/api/users/me/reviews")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/users/me/rating-stats")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/users/me/favorites")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/users/me/liked-songs")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/users/me/posts")).andExpect(status().isUnauthorized());

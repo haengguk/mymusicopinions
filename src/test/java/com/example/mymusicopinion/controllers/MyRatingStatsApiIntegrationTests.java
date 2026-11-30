@@ -1,0 +1,102 @@
+package com.example.mymusicopinion.controllers;
+
+import com.example.mymusicopinion.config.JwtUtil;
+import com.example.mymusicopinion.models.Review;
+import com.example.mymusicopinion.models.Song;
+import com.example.mymusicopinion.models.User;
+import com.example.mymusicopinion.repositories.ReviewRepository;
+import com.example.mymusicopinion.repositories.SongRepository;
+import com.example.mymusicopinion.repositories.UserRepository;
+import com.example.mymusicopinion.support.PostgreSqlIntegrationTest;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
+import java.util.concurrent.atomic.AtomicLong;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@PostgreSqlIntegrationTest
+class MyRatingStatsApiIntegrationTests {
+
+    private static final AtomicLong SEQUENCE = new AtomicLong(System.nanoTime());
+
+    @Autowired
+    private MockMvc mockMvc;
+    @Autowired
+    private JwtUtil jwtUtil;
+    @Autowired
+    private UserRepository userRepository;
+    @Autowired
+    private SongRepository songRepository;
+    @Autowired
+    private ReviewRepository reviewRepository;
+
+    @Test
+    void 평가가_없으면_개수와_평균이_0이고_분포는_1부터_5까지_0으로_채운다() throws Exception {
+        User user = saveUser();
+
+        stats(user)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.count").value(0))
+                .andExpect(jsonPath("$.average").value(0.0))
+                .andExpect(jsonPath("$.distribution.1").value(0))
+                .andExpect(jsonPath("$.distribution.2").value(0))
+                .andExpect(jsonPath("$.distribution.3").value(0))
+                .andExpect(jsonPath("$.distribution.4").value(0))
+                .andExpect(jsonPath("$.distribution.5").value(0));
+    }
+
+    @Test
+    void 내_리뷰만_모아_평균은_소수_첫째_자리로_반올림하고_삭제한_리뷰는_뺀다() throws Exception {
+        User user = saveUser();
+        User other = saveUser();
+        saveReview(user, 5, false);
+        saveReview(user, 4, false);
+        saveReview(user, 4, false);
+        saveReview(user, 1, true);
+        saveReview(other, 2, false);
+
+        stats(user)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.count").value(3))
+                .andExpect(jsonPath("$.average").value(4.3))
+                .andExpect(jsonPath("$.distribution.1").value(0))
+                .andExpect(jsonPath("$.distribution.4").value(2))
+                .andExpect(jsonPath("$.distribution.5").value(1));
+    }
+
+    @Test
+    void 비로그인은_401이다() throws Exception {
+        mockMvc.perform(get("/api/users/me/rating-stats"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    private ResultActions stats(User user) throws Exception {
+        return mockMvc.perform(get("/api/users/me/rating-stats")
+                .header("Authorization", "Bearer " + jwtUtil.createJwtToken(user.getId())));
+    }
+
+    private User saveUser() {
+        return userRepository.save(new User("rating-stats-" + SEQUENCE.incrementAndGet(), "encoded"));
+    }
+
+    private void saveReview(User user, int rating, boolean deleted) {
+        long sequence = SEQUENCE.incrementAndGet();
+        Song song = new Song();
+        song.setItunesTrackId(sequence);
+        song.setTitle("곡 " + sequence);
+        song.setArtist("가수");
+        Review review = new Review();
+        review.setUser(user);
+        review.setSong(songRepository.save(song));
+        review.setRating((byte) rating);
+        if (deleted) {
+            review.markDeleted();
+        }
+        reviewRepository.save(review);
+    }
+}

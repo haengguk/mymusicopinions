@@ -3,6 +3,7 @@ package com.example.mymusicopinion.services;
 import com.example.mymusicopinion.config.JwtUtil;
 import com.example.mymusicopinion.dto.BoardResponseDto;
 import com.example.mymusicopinion.dto.LoginRequestDto;
+import com.example.mymusicopinion.dto.MyRatingStatsResponseDto;
 import com.example.mymusicopinion.dto.PostResponseDto;
 import com.example.mymusicopinion.dto.PreferredGenresResponseDto;
 import com.example.mymusicopinion.dto.PublicUserResponseDto;
@@ -93,6 +94,12 @@ public class UserService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHORIZED, "아이디 또는 비밀번호가 올바르지 않습니다."));
 
         return jwtUtil.createJwtToken(user.getId());
+    }
+
+    @Transactional(readOnly = true)
+    public MyRatingStatsResponseDto getMyRatingStats(Long userId) {
+        RatingDistribution distribution = RatingDistribution.from(reviewRepository.countRatingsByUserId(userId));
+        return new MyRatingStatsResponseDto(distribution.total(), distribution.average(), distribution.counts());
     }
 
     @Transactional(readOnly = true)
