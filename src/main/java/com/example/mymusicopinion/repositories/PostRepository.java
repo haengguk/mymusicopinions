@@ -13,6 +13,7 @@ import org.springframework.data.repository.query.Param;
 
 import jakarta.persistence.LockModeType;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -23,6 +24,9 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     Optional<Post> findByIdForUpdate(@Param("id") Long id);
 
     Optional<Post> findByIdAndDeletedAtIsNull(Long id);
+
+    @EntityGraph(attributePaths = {"user", "song"})
+    List<Post> findByIdInAndDeletedAtIsNull(Collection<Long> ids);
 
     boolean existsByIdAndDeletedAtIsNull(Long id);
 

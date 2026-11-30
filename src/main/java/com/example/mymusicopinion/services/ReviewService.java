@@ -5,10 +5,12 @@ import com.example.mymusicopinion.dto.ReviewResponseDto;
 import com.example.mymusicopinion.dto.ReviewUpdateRequestDto;
 import com.example.mymusicopinion.exceptions.BusinessException;
 import com.example.mymusicopinion.exceptions.ErrorCode;
+import com.example.mymusicopinion.models.Activity;
 import com.example.mymusicopinion.models.Review;
 import com.example.mymusicopinion.models.ReviewLike;
 import com.example.mymusicopinion.models.Song;
 import com.example.mymusicopinion.models.User;
+import com.example.mymusicopinion.repositories.ActivityRepository;
 import com.example.mymusicopinion.repositories.ReviewLikeRepository;
 import com.example.mymusicopinion.repositories.ReviewRepository;
 import com.example.mymusicopinion.repositories.UserRepository;
@@ -38,15 +40,17 @@ public class ReviewService {
     private final ReviewLikeRepository reviewLikeRepository;
     private final TransactionTemplate transactionTemplate;
     private final UserRepository userRepository;
+    private final ActivityRepository activityRepository;
 
     public ReviewService(ReviewRepository reviewRepository, SongService songService,
             ReviewLikeRepository reviewLikeRepository, TransactionTemplate transactionTemplate,
-            UserRepository userRepository) {
+            UserRepository userRepository, ActivityRepository activityRepository) {
         this.reviewRepository = reviewRepository;
         this.songService = songService;
         this.reviewLikeRepository = reviewLikeRepository;
         this.transactionTemplate = transactionTemplate;
         this.userRepository = userRepository;
+        this.activityRepository = activityRepository;
     }
 
     // 곡 조회·생성(외부 호출 포함)은 트랜잭션 밖에서 끝내고, 리뷰 저장만 하나의 트랜잭션으로 묶는다.
@@ -77,6 +81,8 @@ public class ReviewService {
             // 동시에 들어온 중복 작성은 위 확인을 통과하므로 유니크 제약 위반으로 판별한다.
             throw new BusinessException(ErrorCode.CONFLICT, DUPLICATE_REVIEW_MESSAGE);
         }
+        // 활동 기록은 리뷰와 같은 트랜잭션. 저장이 실패하면 리뷰도 함께 롤백
+        activityRepository.save(Activity.ofReview(savedReview));
         songService.updateSongStats(song.getId());
         return ReviewResponseDto.from(savedReview);
     }

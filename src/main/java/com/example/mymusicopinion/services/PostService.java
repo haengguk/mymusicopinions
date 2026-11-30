@@ -6,11 +6,13 @@ import com.example.mymusicopinion.dto.RecommendedSongResponseDto;
 import com.example.mymusicopinion.dto.SongPostResponseDto;
 import com.example.mymusicopinion.exceptions.BusinessException;
 import com.example.mymusicopinion.exceptions.ErrorCode;
+import com.example.mymusicopinion.models.Activity;
 import com.example.mymusicopinion.models.PostCategory;
 import com.example.mymusicopinion.models.Post;
 import com.example.mymusicopinion.models.PostLike;
 import com.example.mymusicopinion.models.Song;
 import com.example.mymusicopinion.models.User;
+import com.example.mymusicopinion.repositories.ActivityRepository;
 import com.example.mymusicopinion.repositories.PostLikeRepository;
 import com.example.mymusicopinion.repositories.PostRepository;
 import com.example.mymusicopinion.repositories.UserRepository;
@@ -39,17 +41,20 @@ public class PostService {
     private final PostLikeRepository postLikeRepository;
     private final UserRepository userRepository;
     private final TransactionTemplate transactionTemplate;
+    private final ActivityRepository activityRepository;
 
     public PostService(PostRepository postRepository,
             SongService songService,
             PostLikeRepository postLikeRepository,
             UserRepository userRepository,
-            TransactionTemplate transactionTemplate) {
+            TransactionTemplate transactionTemplate,
+            ActivityRepository activityRepository) {
         this.postRepository = postRepository;
         this.songService = songService;
         this.postLikeRepository = postLikeRepository;
         this.userRepository = userRepository;
         this.transactionTemplate = transactionTemplate;
+        this.activityRepository = activityRepository;
     }
 
     @Transactional
@@ -94,7 +99,10 @@ public class PostService {
         post.setUser(userRepository.getReferenceById(userId));
         post.setSong(song);
 
-        return PostResponseDto.from(postRepository.save(post));
+        Post savedPost = postRepository.save(post);
+        // 분류와 상관없이 기록하고 추천글만 보여 주는 조건은 읽을 때 적용. 글과 같은 트랜잭션
+        activityRepository.save(Activity.ofPost(savedPost));
+        return PostResponseDto.from(savedPost);
     }
 
     public Page<PostResponseDto> getAllPosts(Pageable pageable, Long viewerId) {

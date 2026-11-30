@@ -12,6 +12,7 @@ import org.springframework.data.repository.query.Param;
 
 import jakarta.persistence.LockModeType;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,6 +23,10 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     Optional<Review> findByIdForUpdate(@Param("id") Long id);
 
     Optional<Review> findByIdAndDeletedAtIsNull(Long id);
+
+    @EntityGraph(attributePaths = {"user", "song"})
+    List<Review> findByIdInAndDeletedAtIsNull(Collection<Long> ids);
+
 
     // 별점만 남긴 리뷰는 홈의 리뷰 목록에서 빈 카드가 되므로 코멘트가 있는 리뷰만 조회한다.
     @EntityGraph(attributePaths = {"user", "song"})

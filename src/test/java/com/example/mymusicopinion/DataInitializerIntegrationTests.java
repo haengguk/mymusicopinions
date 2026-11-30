@@ -5,6 +5,8 @@ import com.example.mymusicopinion.repositories.PostRepository;
 import com.example.mymusicopinion.repositories.ReviewRepository;
 import com.example.mymusicopinion.repositories.SongRepository;
 import com.example.mymusicopinion.repositories.UserRepository;
+import com.example.mymusicopinion.repositories.ActivityRepository;
+import com.example.mymusicopinion.repositories.FollowRepository;
 import com.example.mymusicopinion.repositories.PostCommentRepository;
 import com.example.mymusicopinion.services.MusicSearchService;
 import com.example.mymusicopinion.services.SongService;
@@ -40,6 +42,10 @@ class DataInitializerIntegrationTests {
     @Autowired
     private PostCommentRepository postCommentRepository;
     @Autowired
+    private ActivityRepository activityRepository;
+    @Autowired
+    private FollowRepository followRepository;
+    @Autowired
     private PasswordEncoder passwordEncoder;
     @Autowired
     private SongService songService;
@@ -62,7 +68,8 @@ class DataInitializerIntegrationTests {
         when(musicSearchService.searchMusic(anyString(), anyString())).thenReturn(tracks);
 
         DataInitializer initializer = new DataInitializer(userRepository, songRepository, reviewRepository,
-                postRepository, postCommentRepository, passwordEncoder, musicSearchService, songService);
+                postRepository, postCommentRepository, passwordEncoder, musicSearchService, songService,
+                activityRepository, followRepository);
 
         TransactionTemplate template = new TransactionTemplate(transactionManager);
         Long reviewCount = template.execute(status -> {

@@ -67,7 +67,8 @@ class LikedStateApiIntegrationTests {
         authorized(get("/api/songs/" + songId + "/reviews"), viewerToken, null)
                 .andExpect(jsonPath("$.content[?(@.id==%d)].liked".formatted(likedId)).value(true))
                 .andExpect(jsonPath("$.content[?(@.id==%d)].liked".formatted(otherId)).value(false));
-        authorized(get("/api/reviews"), viewerToken, null)
+        // 정렬 없이는 공유 DB의 임의 10건이 오므로 최신순 지정
+        authorized(get("/api/reviews").param("sort", "id,desc"), viewerToken, null)
                 .andExpect(jsonPath("$.content[?(@.id==%d)].liked".formatted(likedId)).value(true));
     }
 

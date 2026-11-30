@@ -16,6 +16,7 @@ import com.example.mymusicopinion.repositories.PostCommentRepository;
 import com.example.mymusicopinion.repositories.PostLikeRepository;
 import com.example.mymusicopinion.repositories.PostRepository;
 import com.example.mymusicopinion.repositories.ReviewLikeRepository;
+import com.example.mymusicopinion.repositories.ActivityRepository;
 import com.example.mymusicopinion.repositories.FollowRepository;
 import com.example.mymusicopinion.repositories.ReviewRepository;
 import com.example.mymusicopinion.repositories.ReviewStats;
@@ -59,6 +60,8 @@ class CounterConsistencyIntegrationTests {
     @Autowired
     private ReviewRepository reviewRepository;
     @Autowired
+    private ActivityRepository activityRepository;
+    @Autowired
     private FollowRepository followRepository;
     @Autowired
     private PostCommentRepository postCommentRepository;
@@ -81,6 +84,7 @@ class CounterConsistencyIntegrationTests {
         songLikeRepository.deleteAllInBatch();
         favoriteRepository.deleteAllInBatch();
         postCommentRepository.deleteAllInBatch();
+        activityRepository.deleteAllInBatch();
         followRepository.deleteAllInBatch();
         reviewRepository.deleteAllInBatch();
         postRepository.deleteAllInBatch();

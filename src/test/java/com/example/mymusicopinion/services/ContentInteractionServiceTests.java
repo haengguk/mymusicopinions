@@ -11,6 +11,7 @@ import com.example.mymusicopinion.models.ReviewLike;
 import com.example.mymusicopinion.models.Song;
 import com.example.mymusicopinion.models.SongLike;
 import com.example.mymusicopinion.models.User;
+import com.example.mymusicopinion.repositories.ActivityRepository;
 import com.example.mymusicopinion.repositories.FavoriteRepository;
 import com.example.mymusicopinion.repositories.PostCommentLikeRepository;
 import com.example.mymusicopinion.repositories.PostCommentRepository;
@@ -41,6 +42,8 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class ContentInteractionServiceTests {
 
+    @Mock
+    private ActivityRepository activityRepository;
     @Mock
     private SongRepository songRepository;
     @Mock
@@ -78,8 +81,9 @@ class ContentInteractionServiceTests {
         songService = new SongService(songRepository, songLikeRepository, favoriteRepository, reviewRepository,
                 musicSearchService, userRepository);
         reviewService = new ReviewService(reviewRepository, songService, reviewLikeRepository, transactionTemplate,
-                userRepository);
-        postService = new PostService(postRepository, songService, postLikeRepository, userRepository, transactionTemplate);
+                userRepository, activityRepository);
+        postService = new PostService(postRepository, songService, postLikeRepository, userRepository, transactionTemplate,
+                activityRepository);
         postCommentService = new PostCommentService(postRepository, postCommentRepository, postCommentLikeRepository,
                 userRepository);
 

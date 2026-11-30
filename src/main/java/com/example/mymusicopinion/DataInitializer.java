@@ -1,6 +1,8 @@
 package com.example.mymusicopinion;
 
 import com.example.mymusicopinion.dto.ItunesResponseDto;
+import com.example.mymusicopinion.models.Activity;
+import com.example.mymusicopinion.models.Follow;
 import com.example.mymusicopinion.models.Post;
 import com.example.mymusicopinion.models.PostCategory;
 import com.example.mymusicopinion.models.PostComment;
@@ -8,6 +10,8 @@ import com.example.mymusicopinion.models.PreferredGenre;
 import com.example.mymusicopinion.models.Review;
 import com.example.mymusicopinion.models.Song;
 import com.example.mymusicopinion.models.User;
+import com.example.mymusicopinion.repositories.ActivityRepository;
+import com.example.mymusicopinion.repositories.FollowRepository;
 import com.example.mymusicopinion.repositories.PostCommentRepository;
 import com.example.mymusicopinion.repositories.PostRepository;
 import com.example.mymusicopinion.repositories.ReviewRepository;
@@ -23,6 +27,7 @@ import org.springframework.stereotype.Component;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
@@ -37,6 +42,7 @@ public class DataInitializer implements CommandLineRunner {
     // 실행마다 같은 화면이 나오도록 난수를 고정한다.
     private static final long RANDOM_SEED = 20240601L;
     private static final int SONGS_PER_ARTIST = 5;
+    private static final int FOLLOWS_PER_USER = 3;
 
     private static final String[] ARTISTS = {
             "Daniel Caesar", "Oasis", "John Mayer", "Red Hot Chili Peppers", "Justin Bieber",
@@ -132,6 +138,8 @@ public class DataInitializer implements CommandLineRunner {
     private final PasswordEncoder passwordEncoder;
     private final MusicSearchService musicSearchService;
     private final SongService songService;
+    private final ActivityRepository activityRepository;
+    private final FollowRepository followRepository;
 
     public DataInitializer(UserRepository userRepository,
             SongRepository songRepository,
@@ -140,7 +148,9 @@ public class DataInitializer implements CommandLineRunner {
             PostCommentRepository postCommentRepository,
             PasswordEncoder passwordEncoder,
             MusicSearchService musicSearchService,
-            SongService songService) {
+            SongService songService,
+            ActivityRepository activityRepository,
+            FollowRepository followRepository) {
         this.userRepository = userRepository;
         this.songRepository = songRepository;
         this.reviewRepository = reviewRepository;
@@ -149,6 +159,8 @@ public class DataInitializer implements CommandLineRunner {
         this.passwordEncoder = passwordEncoder;
         this.musicSearchService = musicSearchService;
         this.songService = songService;
+        this.activityRepository = activityRepository;
+        this.followRepository = followRepository;
     }
 
     @Override
@@ -177,13 +189,39 @@ public class DataInitializer implements CommandLineRunner {
         }
         List<User> userPool = userRepository.saveAll(createUsers());
 
-        reviewRepository.saveAll(createReviews(userPool, songPool, random));
+        List<Review> reviews = reviewRepository.saveAll(createReviews(userPool, songPool, random));
         List<Post> posts = postRepository.saveAll(createPosts(userPool, songPool, random));
         createComments(posts, userPool, random);
+        // 팔로우 시드는 마지막에 난수를 쓰므로 위 데이터는 이전 실행과 같게 유지
+        createFollows(userPool, random);
+        createActivities(reviews, posts);
 
         for (Song song : songPool) {
             songService.updateSongStats(song.getId());
         }
+    }
+
+    // 사용자마다 자기 자신을 뺀 3명을 팔로우해 로컬 피드가 비지 않게 함
+    private void createFollows(List<User> users, Random random) {
+        List<Follow> follows = new ArrayList<>();
+        for (User follower : users) {
+            List<User> candidates = new ArrayList<>(users);
+            candidates.remove(follower);
+            Collections.shuffle(candidates, random);
+            for (User followee : candidates.subList(0, FOLLOWS_PER_USER)) {
+                follows.add(new Follow(follower, followee));
+            }
+        }
+        followRepository.saveAll(follows);
+    }
+
+    // 활동 id 순서가 작성 시각 순서와 같도록 시간순으로 저장
+    private void createActivities(List<Review> reviews, List<Post> posts) {
+        List<Activity> activities = new ArrayList<>();
+        reviews.forEach(review -> activities.add(Activity.ofReview(review)));
+        posts.forEach(post -> activities.add(Activity.ofPost(post)));
+        activities.sort(Comparator.comparing(Activity::getCreatedAt));
+        activityRepository.saveAll(activities);
     }
 
     private List<Song> fetchSongs() {

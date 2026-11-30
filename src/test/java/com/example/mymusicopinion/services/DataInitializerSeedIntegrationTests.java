@@ -5,6 +5,8 @@ import com.example.mymusicopinion.dto.ItunesResponseDto.ItunesResultDto;
 import com.example.mymusicopinion.models.Post;
 import com.example.mymusicopinion.models.PostCategory;
 import com.example.mymusicopinion.models.Review;
+import com.example.mymusicopinion.repositories.ActivityRepository;
+import com.example.mymusicopinion.repositories.FollowRepository;
 import com.example.mymusicopinion.repositories.PostCommentRepository;
 import com.example.mymusicopinion.repositories.PostRepository;
 import com.example.mymusicopinion.repositories.ReviewRepository;
@@ -42,6 +44,10 @@ class DataInitializerSeedIntegrationTests {
     @Autowired
     private PostCommentRepository postCommentRepository;
     @Autowired
+    private ActivityRepository activityRepository;
+    @Autowired
+    private FollowRepository followRepository;
+    @Autowired
     private PasswordEncoder passwordEncoder;
     @Autowired
     private SongService songService;
@@ -53,7 +59,8 @@ class DataInitializerSeedIntegrationTests {
     void 시드는_사용자_리뷰_추천글_댓글을_서로_연결해_만든다() {
         when(musicSearchService.searchMusic(anyString(), anyString())).thenAnswer(invocation -> tracks());
         DataInitializer initializer = new DataInitializer(userRepository, songRepository, reviewRepository,
-                postRepository, postCommentRepository, passwordEncoder, musicSearchService, songService);
+                postRepository, postCommentRepository, passwordEncoder, musicSearchService, songService,
+                activityRepository, followRepository);
 
         initializer.processInitialization();
 

@@ -12,6 +12,7 @@ import com.example.mymusicopinion.models.PostComment;
 import com.example.mymusicopinion.models.Review;
 import com.example.mymusicopinion.models.Song;
 import com.example.mymusicopinion.models.User;
+import com.example.mymusicopinion.repositories.ActivityRepository;
 import com.example.mymusicopinion.repositories.FavoriteRepository;
 import com.example.mymusicopinion.repositories.PostCommentLikeRepository;
 import com.example.mymusicopinion.repositories.PostCommentRepository;
@@ -41,6 +42,8 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class OwnershipAuthorizationTests {
 
+    @Mock
+    private ActivityRepository activityRepository;
     @Mock
     private PostRepository postRepository;
     @Mock
@@ -72,9 +75,10 @@ class OwnershipAuthorizationTests {
 
     @BeforeEach
     void setUp() {
-        postService = new PostService(postRepository, songService, postLikeRepository, userRepository, transactionTemplate);
+        postService = new PostService(postRepository, songService, postLikeRepository, userRepository, transactionTemplate,
+                activityRepository);
         reviewService = new ReviewService(reviewRepository, songService, reviewLikeRepository, transactionTemplate,
-                userRepository);
+                userRepository, activityRepository);
         postCommentService = new PostCommentService(postRepository, postCommentRepository, postCommentLikeRepository,
                 userRepository);
     }

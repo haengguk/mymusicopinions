@@ -1,13 +1,16 @@
 package com.example.mymusicopinion.config;
 
 import com.example.mymusicopinion.controllers.ArtistController;
+import com.example.mymusicopinion.controllers.FeedController;
 import com.example.mymusicopinion.controllers.FollowController;
+import com.example.mymusicopinion.dto.FeedPageResponseDto;
 import com.example.mymusicopinion.controllers.MusicController;
 import com.example.mymusicopinion.controllers.PreferredGenreController;
 import com.example.mymusicopinion.controllers.ReviewController;
 import com.example.mymusicopinion.controllers.UserController;
 import com.example.mymusicopinion.services.SongService;
 import com.example.mymusicopinion.repositories.UserRepository;
+import com.example.mymusicopinion.services.FeedService;
 import com.example.mymusicopinion.services.FollowService;
 import com.example.mymusicopinion.services.MusicSearchService;
 import com.example.mymusicopinion.services.ReviewService;
@@ -24,10 +27,13 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.Collections;
+import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -43,6 +49,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         ReviewController.class,
         UserController.class,
         FollowController.class,
+        FeedController.class,
         PreferredGenreController.class
 })
 @Import(SecurityConfig.class)
@@ -69,6 +76,8 @@ class SecurityAccessPolicyTests {
     private WithdrawalService withdrawalService;
     @MockitoBean
     private FollowService followService;
+    @MockitoBean
+    private FeedService feedService;
 
     @Test
     void 비로그인_사용자도_음악을_검색할_수_있다() throws Exception {
@@ -131,6 +140,19 @@ class SecurityAccessPolicyTests {
         mockMvc.perform(delete("/api/users/1/follow")).andExpect(status().isUnauthorized());
 
         verifyNoInteractions(followService);
+    }
+
+    @Test
+    void 사용자_활동은_로그인이_필요_없고_내_피드는_로그인이_필요하다() throws Exception {
+        when(feedService.getUserActivities(any(), any(), any(), anyInt()))
+                .thenReturn(new FeedPageResponseDto(List.of(), null));
+
+        mockMvc.perform(get("/api/users/1/activities")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/feed"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+
+        verify(feedService, never()).getFeed(any(), any(), anyInt());
     }
 
     @Test
