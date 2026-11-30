@@ -111,6 +111,22 @@
       "description": "커버 그리드의 항목. 정사각 커버, 곡명, 아티스트, 앰버 별 평균과 리뷰 수.",
       "html": "<a class=\"ds-cover\" href=\"#\"><div class=\"ds-cover-art\"><svg width=\"32\" height=\"32\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 18V5l12-2v13\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/><circle cx=\"18\" cy=\"16\" r=\"3\"/></svg></div><p class=\"ds-cover-title\">곡 제목</p><p class=\"ds-cover-artist\">아티스트</p><p class=\"ds-cover-stat\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"#f5a800\" stroke=\"#f5a800\" stroke-width=\"2\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z\"/></svg>4.3 · 리뷰 12</p></a>",
       "css": ".ds-cover { display: block; width: 160px; color: inherit; text-decoration: none; } .ds-cover-art { display: flex; align-items: center; justify-content: center; aspect-ratio: 1; border-radius: 4px; background: var(--mb-surface-2, #f7f8fa); color: var(--mb-text-2, #5e6369); } .ds-cover-title { margin: 8px 0 0; font: 600 15px/1.35 inherit; color: var(--mb-text, #16181b); } .ds-cover-artist { margin: 0; font: 400 14px/1.43 inherit; color: var(--mb-text-2, #5e6369); } .ds-cover-stat { display: flex; align-items: center; gap: 4px; margin: 4px 0 0; font: 400 14px/1.43 inherit; color: var(--mb-text-2, #5e6369); } .ds-cover:focus-visible { outline: 2px solid var(--mb-accent, #0077cc); outline-offset: 2px; border-radius: 4px; }"
+    },
+    {
+      "name": "List Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "리스트 목록·프로필·피드에 쓰는 카드. 커버 네 칸을 한 줄로 놓고 제목과 메타 한 줄을 아래에 둔다.",
+      "html": "<a class=\"ds-list\" href=\"#\"><div class=\"ds-list-covers\"><i></i><i></i><i></i><i class=\"ds-list-empty\"></i></div><p class=\"ds-list-title\">비 오는 날 듣는 노래</p><p class=\"ds-list-meta\">순위 · 12개 · 좋아요 3</p></a>",
+      "css": ".ds-list { display: block; width: 280px; padding: 12px; border-radius: 8px; background: var(--mb-surface, #fff); color: inherit; text-decoration: none; } .ds-list:hover { background: var(--mb-surface-2, #f7f8fa); } .ds-list-covers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; } .ds-list-covers i { aspect-ratio: 1; border-radius: 4px; background: #c9ced4; } .ds-list-covers i.ds-list-empty { background: var(--mb-bg, #f2f3f5); } .ds-list-title { margin: 12px 0 0; font: 600 15px/1.35 inherit; color: var(--mb-text, #16181b); } .ds-list-meta { margin: 2px 0 0; font: 400 14px/1.43 inherit; color: var(--mb-text-2, #5e6369); } .ds-list:focus-visible { outline: 2px solid var(--mb-accent, #0077cc); outline-offset: 2px; }"
+    },
+    {
+      "name": "List Row",
+      "kind": "custom",
+      "refersTo": "card",
+      "description": "순위 리스트의 행. 번호, 56px 커버, 제목과 부제, 메모 순이며 행 전체가 링크다.",
+      "html": "<ol class=\"ds-rows\"><li><span class=\"ds-row-n\">1</span><i class=\"ds-row-cover\"></i><div><p class=\"ds-row-title\">곡 제목</p><p class=\"ds-row-sub\">곡 · 아티스트</p><p class=\"ds-row-note\">이 부분의 기타 소리가 좋다.</p></div></li></ol>",
+      "css": ".ds-rows { margin: 0; padding: 0; list-style: none; border-radius: 8px; background: var(--mb-surface, #fff); overflow: hidden; } .ds-rows li { display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; } .ds-rows li:hover { background: var(--mb-surface-2, #f7f8fa); } .ds-row-n { width: 32px; padding-top: 12px; text-align: right; font: 700 18px/1.4 inherit; color: var(--mb-text-2, #5e6369); } .ds-row-cover { width: 56px; height: 56px; flex: none; border-radius: 4px; background: #c9ced4; } .ds-rows li > div { align-self: center; min-width: 0; } .ds-row-title { margin: 0; font: 600 15px/1.6 inherit; color: var(--mb-text, #16181b); } .ds-row-sub { margin: 0; font: 400 14px/1.43 inherit; color: var(--mb-text-2, #5e6369); } .ds-row-note { margin: 4px 0 0; font: 400 15px/1.6 inherit; color: var(--mb-text, #16181b); }"
     }
   ],
   "narrative": {
