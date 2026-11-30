@@ -1,0 +1,86 @@
+package com.example.mymusicopinion.services;
+
+import com.example.mymusicopinion.dto.MusicListCommentRequestDto;
+import com.example.mymusicopinion.dto.MusicListCommentResponseDto;
+import com.example.mymusicopinion.exceptions.BusinessException;
+import com.example.mymusicopinion.exceptions.ErrorCode;
+import com.example.mymusicopinion.models.MusicList;
+import com.example.mymusicopinion.models.MusicListComment;
+import com.example.mymusicopinion.repositories.MusicListCommentRepository;
+import com.example.mymusicopinion.repositories.MusicListRepository;
+import com.example.mymusicopinion.repositories.UserRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@Transactional(readOnly = true)
+public class MusicListCommentService {
+
+    private static final String LIST_NOT_FOUND = "해당 리스트가 없습니다.";
+    private static final String COMMENT_NOT_FOUND = "해당 댓글이 없습니다.";
+
+    private final MusicListRepository musicListRepository;
+    private final MusicListCommentRepository musicListCommentRepository;
+    private final UserRepository userRepository;
+
+    public MusicListCommentService(MusicListRepository musicListRepository,
+            MusicListCommentRepository musicListCommentRepository, UserRepository userRepository) {
+        this.musicListRepository = musicListRepository;
+        this.musicListCommentRepository = musicListCommentRepository;
+        this.userRepository = userRepository;
+    }
+
+    public Page<MusicListCommentResponseDto> getComments(Long listId, Pageable pageable, Long viewerId) {
+        MusicList list = musicListRepository.findByIdAndDeletedAtIsNull(listId)
+                .filter(found -> found.isVisibleTo(viewerId))
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, LIST_NOT_FOUND));
+        return musicListCommentRepository.findByListIdAndDeletedAtIsNull(list.getId(), pageable)
+                .map(MusicListCommentResponseDto::from);
+    }
+
+    // 리스트 행을 잠가 동시 댓글이 댓글 수를 덮어쓰지 않게 함
+    @Transactional
+    public MusicListCommentResponseDto addComment(Long listId, MusicListCommentRequestDto request, Long userId) {
+        MusicList list = musicListRepository.findByIdForUpdate(listId)
+                .filter(found -> found.isVisibleTo(userId))
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, LIST_NOT_FOUND));
+
+        MusicListComment comment = new MusicListComment(list, userRepository.getReferenceById(userId),
+                request.comment().trim());
+        list.increaseCommentCount();
+        return MusicListCommentResponseDto.from(musicListCommentRepository.save(comment));
+    }
+
+    @Transactional
+    public MusicListCommentResponseDto updateComment(Long listId, Long commentId,
+            MusicListCommentRequestDto request, Long userId) {
+        MusicListComment comment = findOwnedComment(listId, commentId, userId);
+        comment.update(request.comment().trim());
+        return MusicListCommentResponseDto.from(comment);
+    }
+
+    // 리스트를 먼저 잠가 같은 댓글의 동시 삭제가 카운터를 두 번 차감하지 않게 함
+    @Transactional
+    public void deleteComment(Long listId, Long commentId, Long userId) {
+        MusicList list = musicListRepository.findByIdForUpdate(listId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, LIST_NOT_FOUND));
+        MusicListComment comment = findOwnedComment(listId, commentId, userId);
+
+        list.decreaseCommentCount();
+        comment.markDeleted();
+    }
+
+    private MusicListComment findOwnedComment(Long listId, Long commentId, Long userId) {
+        MusicListComment comment = musicListCommentRepository.findByIdAndDeletedAtIsNull(commentId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, COMMENT_NOT_FOUND));
+        if (!comment.getList().getId().equals(listId)) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "해당 리스트의 댓글이 아닙니다.");
+        }
+        if (!comment.isWrittenBy(userId)) {
+            throw new BusinessException(ErrorCode.FORBIDDEN, "댓글 작성자만 수정하거나 삭제할 수 있습니다.");
+        }
+        return comment;
+    }
+}

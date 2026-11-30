@@ -90,7 +90,14 @@ public class SecurityConfig {
                         "/api/users/{userId:[0-9]+}/picks",
                         "/api/users/{userId:[0-9]+}/followers",
                         "/api/users/{userId:[0-9]+}/following",
-                        "/api/users/{userId:[0-9]+}/activities")
+                        "/api/users/{userId:[0-9]+}/activities",
+                        "/api/users/{userId:[0-9]+}/lists")
+                .permitAll()
+                // 리스트 목록·상세·댓글 조회만 공개하고 쓰기와 좋아요는 로그인이 필요하다.
+                .requestMatchers(HttpMethod.GET,
+                        "/api/lists",
+                        "/api/lists/{listId:[0-9]+}",
+                        "/api/lists/{listId:[0-9]+}/comments")
                 .permitAll()
                 .requestMatchers("/error").permitAll()
                 .anyRequest().authenticated());

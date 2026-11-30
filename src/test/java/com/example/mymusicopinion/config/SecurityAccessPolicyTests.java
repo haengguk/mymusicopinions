@@ -7,6 +7,8 @@ import com.example.mymusicopinion.controllers.FollowController;
 import com.example.mymusicopinion.controllers.FollowSuggestionController;
 import com.example.mymusicopinion.dto.FeedPageResponseDto;
 import com.example.mymusicopinion.controllers.MusicController;
+import com.example.mymusicopinion.controllers.MusicListCommentController;
+import com.example.mymusicopinion.controllers.MusicListController;
 import com.example.mymusicopinion.controllers.PreferredGenreController;
 import com.example.mymusicopinion.controllers.ProfilePickController;
 import com.example.mymusicopinion.controllers.ReviewController;
@@ -18,6 +20,9 @@ import com.example.mymusicopinion.services.AlbumService;
 import com.example.mymusicopinion.services.FeedService;
 import com.example.mymusicopinion.services.FollowService;
 import com.example.mymusicopinion.services.FollowSuggestionService;
+import com.example.mymusicopinion.services.MusicListCommentService;
+import com.example.mymusicopinion.services.MusicListItemService;
+import com.example.mymusicopinion.services.MusicListService;
 import com.example.mymusicopinion.services.MusicSearchService;
 import com.example.mymusicopinion.services.ProfilePickService;
 import com.example.mymusicopinion.services.ReviewService;
@@ -62,7 +67,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         FeedController.class,
         FollowSuggestionController.class,
         PreferredGenreController.class,
-        ProfilePickController.class
+        ProfilePickController.class,
+        MusicListController.class,
+        MusicListCommentController.class
 })
 @Import(SecurityConfig.class)
 class SecurityAccessPolicyTests {
@@ -96,6 +103,12 @@ class SecurityAccessPolicyTests {
     private FollowSuggestionService followSuggestionService;
     @MockitoBean
     private ProfilePickService profilePickService;
+    @MockitoBean
+    private MusicListService musicListService;
+    @MockitoBean
+    private MusicListItemService musicListItemService;
+    @MockitoBean
+    private MusicListCommentService musicListCommentService;
 
     @Test
     void 비로그인_사용자도_음악을_검색할_수_있다() throws Exception {
@@ -282,6 +295,41 @@ class SecurityAccessPolicyTests {
                 .andExpect(status().isNotFound());
 
         verifyNoInteractions(songService);
+    }
+
+    @Test
+    void 비로그인_사용자도_리스트_목록과_상세와_댓글을_조회할_수_있다() throws Exception {
+        mockMvc.perform(get("/api/lists")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/lists/1")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/lists/1/comments")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/users/1/lists")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/songs/1/lists")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/albums/1/lists")).andExpect(status().isOk());
+    }
+
+    @Test
+    void 리스트_쓰기와_좋아요와_내_리스트_조회는_로그인이_필요하다() throws Exception {
+        mockMvc.perform(post("/api/lists").contentType("application/json").content("{\"title\":\"제목\"}"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(put("/api/lists/1").contentType("application/json").content("{\"title\":\"제목\"}"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/lists/1")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/lists/1/items").contentType("application/json")
+                        .content("{\"type\":\"SONG\",\"itunesId\":1}"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(put("/api/lists/1/items").contentType("application/json").content("[]"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/lists/1/like")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/users/me/lists")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/lists/1/comments").contentType("application/json")
+                        .content("{\"comment\":\"댓글\"}"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(put("/api/lists/1/comments/1").contentType("application/json")
+                        .content("{\"comment\":\"댓글\"}"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/lists/1/comments/1")).andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(musicListService, musicListItemService, musicListCommentService);
     }
 
     @Test

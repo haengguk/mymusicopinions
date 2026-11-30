@@ -1,0 +1,48 @@
+package com.example.mymusicopinion.services;
+
+import com.example.mymusicopinion.dto.MusicListItemRequestDto;
+import com.example.mymusicopinion.dto.MusicListItemResponseDto;
+import com.example.mymusicopinion.exceptions.BusinessException;
+import com.example.mymusicopinion.exceptions.ErrorCode;
+import com.example.mymusicopinion.models.ReviewTargetType;
+import com.example.mymusicopinion.repositories.MusicListRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+public class MusicListItemService {
+
+    private final MusicListRepository musicListRepository;
+    private final SongService songService;
+    private final AlbumService albumService;
+    private final MusicListItemWriter musicListItemWriter;
+
+    public MusicListItemService(MusicListRepository musicListRepository, SongService songService,
+            AlbumService albumService, MusicListItemWriter musicListItemWriter) {
+        this.musicListRepository = musicListRepository;
+        this.songService = songService;
+        this.albumService = albumService;
+        this.musicListItemWriter = musicListItemWriter;
+    }
+
+    // iTunes 조회 중 DB 커넥션을 잡지 않도록 트랜잭션 밖에서 실행. 권한을 먼저 확인해 남의 리스트에는 외부 호출 생략
+    @Transactional(propagation = Propagation.NEVER)
+    public MusicListItemResponseDto addItem(Long listId, Long userId, MusicListItemRequestDto request) {
+        if (request == null || request.type() == null || request.itunesId() == null || request.itunesId() <= 0) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "종류와 대상 번호가 필요합니다.");
+        }
+        String note = MusicListNotes.normalize(request.note());
+
+        Long ownerId = musicListRepository.findOwnerIdById(listId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "해당 리스트가 없습니다."));
+        if (!ownerId.equals(userId)) {
+            throw new BusinessException(ErrorCode.FORBIDDEN, "리스트 작성자만 수정하거나 삭제할 수 있습니다.");
+        }
+
+        if (request.type() == ReviewTargetType.SONG) {
+            return musicListItemWriter.append(listId, userId, songService.findOrCreate(request.itunesId()), null, note);
+        }
+        return musicListItemWriter.append(listId, userId, null, albumService.findOrCreate(request.itunesId()), note);
+    }
+}

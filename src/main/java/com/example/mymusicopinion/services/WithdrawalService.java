@@ -2,6 +2,7 @@ package com.example.mymusicopinion.services;
 
 import com.example.mymusicopinion.exceptions.BusinessException;
 import com.example.mymusicopinion.exceptions.ErrorCode;
+import com.example.mymusicopinion.models.MusicList;
 import com.example.mymusicopinion.models.Post;
 import com.example.mymusicopinion.models.PostComment;
 import com.example.mymusicopinion.models.Review;
@@ -9,6 +10,8 @@ import com.example.mymusicopinion.models.Song;
 import com.example.mymusicopinion.models.User;
 import com.example.mymusicopinion.repositories.FavoriteRepository;
 import com.example.mymusicopinion.repositories.FollowRepository;
+import com.example.mymusicopinion.repositories.MusicListLikeRepository;
+import com.example.mymusicopinion.repositories.MusicListRepository;
 import com.example.mymusicopinion.repositories.PostCommentLikeRepository;
 import com.example.mymusicopinion.repositories.PostCommentRepository;
 import com.example.mymusicopinion.repositories.PostLikeRepository;
@@ -46,6 +49,8 @@ public class WithdrawalService {
     private final FavoriteRepository favoriteRepository;
     private final FollowRepository followRepository;
     private final ProfilePickRepository profilePickRepository;
+    private final MusicListRepository musicListRepository;
+    private final MusicListLikeRepository musicListLikeRepository;
 
     public WithdrawalService(
             UserRepository userRepository,
@@ -60,7 +65,9 @@ public class WithdrawalService {
             PostCommentLikeRepository postCommentLikeRepository,
             FavoriteRepository favoriteRepository,
             FollowRepository followRepository,
-            ProfilePickRepository profilePickRepository) {
+            ProfilePickRepository profilePickRepository,
+            MusicListRepository musicListRepository,
+            MusicListLikeRepository musicListLikeRepository) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.songRepository = songRepository;
@@ -74,6 +81,8 @@ public class WithdrawalService {
         this.favoriteRepository = favoriteRepository;
         this.followRepository = followRepository;
         this.profilePickRepository = profilePickRepository;
+        this.musicListRepository = musicListRepository;
+        this.musicListLikeRepository = musicListLikeRepository;
     }
 
     // 곡 통계 정합성을 위해 작성한 리뷰·게시글·댓글은 유지하고 "탈퇴한 사용자"로 표시
@@ -98,17 +107,21 @@ public class WithdrawalService {
         undoLikes(postCommentLikeRepository.findCommentIdsByUserId(userId), postCommentRepository::findByIdForUpdate,
                 commentId -> postCommentLikeRepository.deleteByUserIdAndCommentId(userId, commentId) > 0,
                 PostComment::decreaseLikeCount);
+        undoLikes(musicListLikeRepository.findListIdsByUserId(userId), musicListRepository::findByIdForUpdate,
+                listId -> musicListLikeRepository.deleteByUserIdAndListId(userId, listId) > 0,
+                MusicList::decreaseLikeCount);
 
         songLikeRepository.deleteAllByUserId(userId);
         reviewLikeRepository.deleteAllByUserId(userId);
         postLikeRepository.deleteAllByUserId(userId);
         postCommentLikeRepository.deleteAllByUserId(userId);
+        musicListLikeRepository.deleteAllByUserId(userId);
         favoriteRepository.deleteAllByUserId(userId);
         // 탈퇴자는 팔로워·팔로잉 어느 쪽에서도 보이지 않도록 양쪽 관계 삭제
         followRepository.deleteAllByUserId(userId);
         profilePickRepository.deleteAllByUserId(userId);
 
-        // 삭제 처리된 리뷰·게시글·댓글은 조회 제외 대상이라 카운터 차감 불필요
+        // 삭제 처리된 리뷰·게시글·리스트·댓글은 조회 제외 대상이라 카운터 차감 불필요
         user.withdraw(passwordEncoder.encode(UUID.randomUUID().toString()));
     }
 

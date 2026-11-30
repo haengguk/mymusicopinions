@@ -6,6 +6,8 @@ import com.example.mymusicopinion.exceptions.BusinessException;
 import com.example.mymusicopinion.exceptions.ErrorCode;
 import com.example.mymusicopinion.models.Report;
 import com.example.mymusicopinion.models.ReportTargetType;
+import com.example.mymusicopinion.repositories.MusicListCommentRepository;
+import com.example.mymusicopinion.repositories.MusicListRepository;
 import com.example.mymusicopinion.repositories.PostCommentRepository;
 import com.example.mymusicopinion.repositories.PostRepository;
 import com.example.mymusicopinion.repositories.ReportRepository;
@@ -23,16 +25,22 @@ public class ReportService {
     private final ReviewRepository reviewRepository;
     private final PostRepository postRepository;
     private final PostCommentRepository postCommentRepository;
+    private final MusicListRepository musicListRepository;
+    private final MusicListCommentRepository musicListCommentRepository;
 
     public ReportService(
             ReportRepository reportRepository,
             ReviewRepository reviewRepository,
             PostRepository postRepository,
-            PostCommentRepository postCommentRepository) {
+            PostCommentRepository postCommentRepository,
+            MusicListRepository musicListRepository,
+            MusicListCommentRepository musicListCommentRepository) {
         this.reportRepository = reportRepository;
         this.reviewRepository = reviewRepository;
         this.postRepository = postRepository;
         this.postCommentRepository = postCommentRepository;
+        this.musicListRepository = musicListRepository;
+        this.musicListCommentRepository = musicListCommentRepository;
     }
 
     @Transactional
@@ -63,6 +71,14 @@ public class ReportService {
                     .orElseThrow(this::notFound)
                     .isWrittenBy(reporterId);
             case POST_COMMENT -> postCommentRepository.findByIdAndDeletedAtIsNull(targetId)
+                    .orElseThrow(this::notFound)
+                    .isWrittenBy(reporterId);
+            // 빈 리스트는 작성자 외에는 존재하지 않는 것과 같게 처리
+            case LIST -> musicListRepository.findByIdAndDeletedAtIsNull(targetId)
+                    .filter(list -> list.isVisibleTo(reporterId))
+                    .orElseThrow(this::notFound)
+                    .isWrittenBy(reporterId);
+            case LIST_COMMENT -> musicListCommentRepository.findByIdAndDeletedAtIsNull(targetId)
                     .orElseThrow(this::notFound)
                     .isWrittenBy(reporterId);
         };

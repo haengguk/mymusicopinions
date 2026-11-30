@@ -3,6 +3,7 @@ package com.example.mymusicopinion.dto;
 import com.example.mymusicopinion.models.Activity;
 import com.example.mymusicopinion.models.Album;
 import com.example.mymusicopinion.models.ActivityType;
+import com.example.mymusicopinion.models.MusicList;
 import com.example.mymusicopinion.models.Post;
 import com.example.mymusicopinion.models.Review;
 import com.example.mymusicopinion.models.ReviewTargetType;
@@ -10,15 +11,17 @@ import com.example.mymusicopinion.models.Song;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
-// 피드와 프로필 최근 활동의 한 항목. 유형에 맞는 review 또는 post 한쪽만 값을 가짐
+// 피드와 프로필 최근 활동의 한 항목. 유형에 맞는 review, post, list 중 하나만 값을 가짐
 public record FeedItemResponseDto(
         Long activityId,
         ActivityType type,
         LocalDateTime createdAt,
         Actor actor,
         ReviewSummary review,
-        PostSummary post) {
+        PostSummary post,
+        ListSummary list) {
 
     public record Actor(Long id, String username) {
     }
@@ -48,6 +51,17 @@ public record FeedItemResponseDto(
             SongResponseDto song) {
     }
 
+    // previewImages는 앞 4개 항목의 커버
+    public record ListSummary(
+            Long id,
+            String title,
+            boolean ranked,
+            int itemCount,
+            int likeCount,
+            int commentCount,
+            List<String> previewImages) {
+    }
+
     public static FeedItemResponseDto ofReview(Activity activity, Review review, boolean liked) {
         Song song = review.getSong();
         Album album = review.getAlbum();
@@ -59,14 +73,21 @@ public record FeedItemResponseDto(
                 album == null ? null : album.getArtist(),
                 album == null ? null : album.visibleImageUrl());
         return new FeedItemResponseDto(activity.getId(), activity.getType(), activity.getCreatedAt(),
-                actorOf(activity), summary, null);
+                actorOf(activity), summary, null, null);
     }
 
     public static FeedItemResponseDto ofPost(Activity activity, Post post, boolean liked) {
         PostSummary summary = new PostSummary(post.getId(), post.getTitle(), post.getLikeCount(),
                 post.getCommentCount(), liked, post.getSong() == null ? null : SongResponseDto.from(post.getSong()));
         return new FeedItemResponseDto(activity.getId(), activity.getType(), activity.getCreatedAt(),
-                actorOf(activity), null, summary);
+                actorOf(activity), null, summary, null);
+    }
+
+    public static FeedItemResponseDto ofList(Activity activity, MusicList list, List<String> previewImages) {
+        ListSummary summary = new ListSummary(list.getId(), list.getTitle(), list.isRanked(), list.getItemCount(),
+                list.getLikeCount(), list.getCommentCount(), previewImages);
+        return new FeedItemResponseDto(activity.getId(), activity.getType(), activity.getCreatedAt(),
+                actorOf(activity), null, null, summary);
     }
 
     private static Actor actorOf(Activity activity) {

@@ -6,9 +6,11 @@ import com.example.mymusicopinion.exceptions.BusinessException;
 import com.example.mymusicopinion.exceptions.ErrorCode;
 import com.example.mymusicopinion.models.Activity;
 import com.example.mymusicopinion.models.ActivityType;
+import com.example.mymusicopinion.models.MusicList;
 import com.example.mymusicopinion.models.Post;
 import com.example.mymusicopinion.models.Review;
 import com.example.mymusicopinion.repositories.ActivityRepository;
+import com.example.mymusicopinion.repositories.MusicListRepository;
 import com.example.mymusicopinion.repositories.PostLikeRepository;
 import com.example.mymusicopinion.repositories.PostRepository;
 import com.example.mymusicopinion.repositories.ReviewLikeRepository;
@@ -39,16 +41,21 @@ public class FeedService {
     private final ReviewLikeRepository reviewLikeRepository;
     private final PostLikeRepository postLikeRepository;
     private final UserRepository userRepository;
+    private final MusicListRepository musicListRepository;
+    private final MusicListSummaryAssembler summaryAssembler;
 
     public FeedService(ActivityRepository activityRepository, ReviewRepository reviewRepository,
             PostRepository postRepository, ReviewLikeRepository reviewLikeRepository,
-            PostLikeRepository postLikeRepository, UserRepository userRepository) {
+            PostLikeRepository postLikeRepository, UserRepository userRepository,
+            MusicListRepository musicListRepository, MusicListSummaryAssembler summaryAssembler) {
         this.activityRepository = activityRepository;
         this.reviewRepository = reviewRepository;
         this.postRepository = postRepository;
         this.reviewLikeRepository = reviewLikeRepository;
         this.postLikeRepository = postLikeRepository;
         this.userRepository = userRepository;
+        this.musicListRepository = musicListRepository;
+        this.summaryAssembler = summaryAssembler;
     }
 
     public FeedPageResponseDto getFeed(Long viewerId, Long cursor, int size) {
@@ -76,11 +83,13 @@ public class FeedService {
         // 활동 종류별로 원본을 한 번씩만 조회. 항목 수와 무관하게 쿼리 수 고정
         Map<Long, Review> reviews = loadReviews(activities);
         Map<Long, Post> posts = loadPosts(activities);
+        Map<Long, MusicList> lists = loadLists(activities);
+        Map<Long, List<String>> listPreviews = summaryAssembler.previewImages(lists.keySet());
         Set<Long> likedReviewIds = likedIds(viewerId, reviews.keySet(), reviewLikeRepository::findLikedReviewIds);
         Set<Long> likedPostIds = likedIds(viewerId, posts.keySet(), postLikeRepository::findLikedPostIds);
 
         List<FeedItemResponseDto> items = activities.stream()
-                .map(activity -> toItem(activity, reviews, posts, likedReviewIds, likedPostIds))
+                .map(activity -> toItem(activity, reviews, posts, lists, listPreviews, likedReviewIds, likedPostIds))
                 .flatMap(Optional::stream)
                 .toList();
         return new FeedPageResponseDto(items, nextCursor);
@@ -88,11 +97,18 @@ public class FeedService {
 
     // 활동을 읽은 뒤 원본이 삭제된 드문 경우는 해당 항목만 제외
     private Optional<FeedItemResponseDto> toItem(Activity activity, Map<Long, Review> reviews,
-            Map<Long, Post> posts, Set<Long> likedReviewIds, Set<Long> likedPostIds) {
+            Map<Long, Post> posts, Map<Long, MusicList> lists, Map<Long, List<String>> listPreviews,
+            Set<Long> likedReviewIds, Set<Long> likedPostIds) {
         if (activity.getType() == ActivityType.REVIEW) {
             Review review = reviews.get(activity.getReview().getId());
             return Optional.ofNullable(review)
                     .map(found -> FeedItemResponseDto.ofReview(activity, found, likedReviewIds.contains(found.getId())));
+        }
+        if (activity.getType() == ActivityType.LIST) {
+            MusicList list = lists.get(activity.getMusicList().getId());
+            return Optional.ofNullable(list)
+                    .map(found -> FeedItemResponseDto.ofList(activity, found,
+                            listPreviews.getOrDefault(found.getId(), List.of())));
         }
         Post post = posts.get(activity.getPost().getId());
         return Optional.ofNullable(post)
@@ -121,6 +137,18 @@ public class FeedService {
         }
         return postRepository.findByIdInAndDeletedAtIsNull(ids).stream()
                 .collect(Collectors.toMap(Post::getId, Function.identity()));
+    }
+
+    private Map<Long, MusicList> loadLists(List<Activity> activities) {
+        List<Long> ids = activities.stream()
+                .filter(activity -> activity.getType() == ActivityType.LIST)
+                .map(activity -> activity.getMusicList().getId())
+                .toList();
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        return musicListRepository.findVisibleByIdIn(ids).stream()
+                .collect(Collectors.toMap(MusicList::getId, Function.identity()));
     }
 
     // 비로그인이거나 대상이 없으면 조회하지 않고, 그 외에는 한 번의 쿼리로 확인

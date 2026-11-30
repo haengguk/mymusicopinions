@@ -10,7 +10,7 @@ import java.util.List;
 
 public interface ActivityRepository extends JpaRepository<Activity, Long> {
 
-    // 삭제된 리뷰·글, 추천글이 아닌 글, 탈퇴한 작성자는 limit 전에 거름. 자바에서 빼면 페이지가 비는 문제 방지.
+    // 삭제된 리뷰·글·리스트, 추천글이 아닌 글, 빈 리스트, 탈퇴한 작성자는 limit 전에 거름. 자바에서 빼면 페이지가 비는 문제 방지.
     String VISIBLE = """
             a.actor.deletedAt is null
             and a.id < :cursor
@@ -19,6 +19,8 @@ public interface ActivityRepository extends JpaRepository<Activity, Long> {
                     select 1 from Review r where r.id = a.review.id and r.deletedAt is null))
                 or (a.type = POST and exists (
                     select 1 from Post p where p.id = a.post.id and p.deletedAt is null and p.category = RECOMMEND))
+                or (a.type = LIST and exists (
+                    select 1 from MusicList l where l.id = a.musicList.id and l.deletedAt is null and l.itemCount > 0))
             )
             order by a.id desc
             """;
