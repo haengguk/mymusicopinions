@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import api from '../api/axios'
+import { SITE_NAME } from '../brand'
 import OnboardingLayout, { TOTAL_STEPS } from '../components/onboarding/OnboardingLayout'
 import StepGenres from '../components/onboarding/StepGenres'
 import StepProfile from '../components/onboarding/StepProfile'
@@ -48,7 +49,7 @@ export default function OnboardingPage() {
     useEffect(() => {
         if (!step || loadState !== 'ready') return undefined
         const previousTitle = document.title
-        document.title = `${STEP_TITLES[step - 1]} · MMO`
+        document.title = `${STEP_TITLES[step - 1]} · ${SITE_NAME}`
         document.getElementById('onboarding-title')?.focus({ preventScroll: true })
         return () => { document.title = previousTitle }
     }, [step, loadState])

@@ -1,4 +1,5 @@
 import { MessageSquare, Search, Star } from 'lucide-react'
+import { SITE_FULL_NAME } from '../brand'
 import { Button, CoverArt } from '../components/ui'
 import RecentSongsSection from '../components/home/RecentSongsSection'
 import PopularReviewsSection from '../components/home/PopularReviewsSection'
@@ -82,7 +83,7 @@ export default function LandingPage() {
             </div>
 
             <footer className="border-t border-mb-border py-8 text-center text-sm text-mb-text-2">
-                &copy; 2026 My Music Opinion
+                &copy; 2026 {SITE_FULL_NAME}
             </footer>
         </div>
     )

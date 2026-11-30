@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { LogOut, Menu, Search, User, X } from 'lucide-react'
+import { SITE_NAME } from '../../brand'
 import { useAuth } from '../../context/authState'
 import { Avatar, Button } from '../ui'
 
@@ -98,8 +99,8 @@ export default function Navbar() {
                         </button>
                     </div>
                 ) : null}
-                <Link to="/" className={`text-xl font-extrabold text-mb-text md:mr-2 ${searchOpen ? 'max-md:hidden' : ''}`} aria-label="MMO 홈">
-                    MMO
+                <Link to="/" className={`text-xl font-extrabold text-mb-text md:mr-2 ${searchOpen ? 'max-md:hidden' : ''}`} aria-label={`${SITE_NAME} 홈`}>
+                    {SITE_NAME}
                 </Link>
 
                 <SearchField query={query} onChange={setQuery} onSubmit={submitSearch} className="hidden w-[280px] md:block" />

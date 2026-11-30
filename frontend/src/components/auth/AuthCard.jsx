@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom'
+import { SITE_NAME } from '../../brand'
 
 export default function AuthCard({ title, children, footer }) {
     return (
         <div className="mx-auto max-w-[432px] px-4 pb-16 pt-10">
-            <Link to="/" className="block text-center text-2xl font-extrabold tracking-tight text-mb-text">MMO</Link>
+            <Link to="/" className="block text-center text-2xl font-extrabold tracking-tight text-mb-text">{SITE_NAME}</Link>
             <div className="mt-6 rounded-lg bg-mb-surface p-6">
                 <h1 className="text-2xl font-bold text-mb-text">{title}</h1>
                 {children}
