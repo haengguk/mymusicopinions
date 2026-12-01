@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { Fragment, lazy, Suspense } from 'react'
 import { Navigate, Routes, Route, useLocation, useParams } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { useAuth } from './context/authState'
@@ -79,9 +79,12 @@ const AdminRoute = ({ children }) => {
 }
 
 // 숫자가 아닌 주소 조각(/songs/abc)은 화면을 열지 않고 404로 보냄
-const NumericRoute = ({ param, children }) => {
+// remount: 같은 화면에서 다른 곡·앨범으로 넘어갈 때 이전 대상의 리뷰·평점이 남지 않도록 주소 조각 단위로 새로 마운트
+const NumericRoute = ({ param, remount = false, children }) => {
   const params = useParams()
-  return /^\d+$/.test(params[param] ?? '') ? children : <NotFoundPage />
+  const value = params[param] ?? ''
+  if (!/^\d+$/.test(value)) return <NotFoundPage />
+  return remount ? <Fragment key={value}>{children}</Fragment> : children
 }
 
 function App() {
@@ -105,8 +108,8 @@ function App() {
             <Route path="/find-account" element={<FindAccountPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="/songs" element={<SongsPage />} />
-            <Route path="/songs/:itunesTrackId" element={<NumericRoute param="itunesTrackId"><SongDetailPage /></NumericRoute>} />
-            <Route path="/albums/:itunesCollectionId" element={<NumericRoute param="itunesCollectionId"><AlbumDetailPage /></NumericRoute>} />
+            <Route path="/songs/:itunesTrackId" element={<NumericRoute param="itunesTrackId" remount><SongDetailPage /></NumericRoute>} />
+            <Route path="/albums/:itunesCollectionId" element={<NumericRoute param="itunesCollectionId" remount><AlbumDetailPage /></NumericRoute>} />
             <Route path="/reviews/:reviewId" element={<NumericRoute param="reviewId"><ReviewDetailPage /></NumericRoute>} />
             <Route path="/rankings" element={<RankingsPage />} />
             <Route
