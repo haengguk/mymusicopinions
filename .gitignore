@@ -59,3 +59,6 @@ src/main/resources/application-*.local.properties
 
 # Claude Code 로컬 설정
 /.claude/
+
+# 로컬 실행 스크립트
+/dev.ps1
