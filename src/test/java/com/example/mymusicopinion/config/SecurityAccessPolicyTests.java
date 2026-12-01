@@ -20,6 +20,9 @@ import com.example.mymusicopinion.controllers.MusicController;
 import com.example.mymusicopinion.controllers.MusicListCommentController;
 import com.example.mymusicopinion.controllers.MusicListController;
 import com.example.mymusicopinion.controllers.NotificationController;
+import com.example.mymusicopinion.controllers.OgController;
+import com.example.mymusicopinion.dto.OgPreviewResponseDto;
+import com.example.mymusicopinion.services.OgPreviewService;
 import com.example.mymusicopinion.controllers.PreferredGenreController;
 import com.example.mymusicopinion.controllers.ProfilePickController;
 import com.example.mymusicopinion.controllers.RankingController;
@@ -124,6 +127,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         MusicListCommentController.class,
         RankingController.class,
         NotificationController.class,
+        OgController.class,
         ListenController.class,
         ListenLaterController.class,
         ApiAuthController.class,
@@ -196,6 +200,8 @@ class SecurityAccessPolicyTests {
     private AdminReportService adminReportService;
     @MockitoBean
     private UserSuspensionService userSuspensionService;
+    @MockitoBean
+    private OgPreviewService ogPreviewService;
 
     @Test
     void 비로그인_사용자도_음악을_검색할_수_있다() throws Exception {
@@ -205,6 +211,27 @@ class SecurityAccessPolicyTests {
         mockMvc.perform(get("/api/music/search")
                         .param("term", "oasis"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void 비로그인_사용자도_링크_미리보기를_조회할_수_있다() throws Exception {
+        when(ogPreviewService.preview(eq("songs"), eq("1"), any()))
+                .thenReturn(new OgPreviewResponseDto("제목", "설명", null, "/songs/1"));
+
+        mockMvc.perform(get("/api/og/songs/1"))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "public, max-age=600"))
+                .andExpect(jsonPath("$.title").value("제목"));
+    }
+
+    @Test
+    void 링크_미리보기_경로는_조회_외_메서드에_로그인이_필요하다() throws Exception {
+        mockMvc.perform(post("/api/og/songs/1"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/og/songs/1"))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(ogPreviewService);
     }
 
     @Test

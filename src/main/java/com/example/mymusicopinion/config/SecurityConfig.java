@@ -109,6 +109,7 @@ public class SecurityConfig {
                         "/api/albums/**",
                         "/api/music/**",
                         "/api/artists/**",
+                        "/api/og/**",
                         "/api/reviews/**",
                         "/api/genres/**")
                 .permitAll()
