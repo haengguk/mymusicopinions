@@ -15,6 +15,8 @@ const PostWritePage = lazy(() => import('./pages/PostWritePage'))
 const PostDetailPage = lazy(() => import('./pages/PostDetailPage'))
 const LoginPage = lazy(() => import('./pages/LoginPage'))
 const SignupPage = lazy(() => import('./pages/SignupPage'))
+const AuthCallbackPage = lazy(() => import('./pages/AuthCallbackPage'))
+const SocialSignupPage = lazy(() => import('./pages/SocialSignupPage'))
 const VerifyEmailPage = lazy(() => import('./pages/VerifyEmailPage'))
 const FindAccountPage = lazy(() => import('./pages/FindAccountPage'))
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))
@@ -88,6 +90,8 @@ function App() {
             <Route path="/" element={<HomeRoute />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/signup" element={<SignupPage />} />
+            <Route path="/auth/callback" element={<AuthCallbackPage />} />
+            <Route path="/signup/social" element={<SocialSignupPage />} />
             <Route path="/verify-email" element={<VerifyEmailPage />} />
             <Route path="/find-account" element={<FindAccountPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
