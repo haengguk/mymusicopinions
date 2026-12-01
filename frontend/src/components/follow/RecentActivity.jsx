@@ -17,9 +17,14 @@ function ActivityTile({ item }) {
     const song = detail.song
     const to = isReview ? `/reviews/${detail.id}` : isList ? `/lists/${detail.id}` : `/board/${detail.id}`
     const title = isReview ? subject.title : detail.title
+    const sub = isReview
+        ? subject.sub
+        : isList
+            ? `항목 ${detail.itemCount}개`
+            : song ? `${song.title} · ${song.artist}` : ''
     const cover = isReview ? subject.cover : isList ? detail.previewImages?.[0] : song?.imageUrl
     const label = isReview
-        ? `${subject.isAlbum ? `앨범 ${subject.title}` : (subject.title ?? '곡')}, ${formatRating(detail.rating)}점 평가${detail.comment?.trim() ? ', 리뷰 있음' : ''}`
+        ? `${subject.isAlbum ? `앨범 ${subject.title}` : (subject.title ?? '곡')}${subject.isAlbum || !subject.sub ? '' : `, ${subject.sub}`}, ${formatRating(detail.rating)}점 평가${detail.comment?.trim() ? ', 리뷰 있음' : ''}`
         : isList
             ? `리스트 ${detail.title}, 항목 ${detail.itemCount}개`
             : `추천글 ${detail.title}`
@@ -28,6 +33,8 @@ function ActivityTile({ item }) {
         <li className="min-w-0">
             <Link to={to} aria-label={label} title={title} className="block rounded">
                 <CoverArt src={cover?.replace('100x100', '300x300')} alt="" className="w-full" />
+                <span className="mt-1.5 block truncate text-sm font-semibold leading-snug text-mb-text" aria-hidden="true">{title}</span>
+                {sub && <span className="block truncate text-xs leading-snug text-mb-text-2" aria-hidden="true">{sub}</span>}
                 <span className="mt-1.5 flex h-5 items-center justify-between gap-1 text-mb-text-2" aria-hidden="true">
                     {isReview ? (
                         <>
@@ -45,7 +52,7 @@ function ActivityTile({ item }) {
     )
 }
 
-// 프로필의 최근 활동. 활동은 표지와 별점으로 줄여 보이고, 리뷰 본문이 있으면 말풍선 아이콘이 붙음.
+// 프로필의 최근 활동. 활동은 표지·제목·아티스트와 별점으로 줄여 보이고, 리뷰 본문이 있으면 말풍선 아이콘 표시
 export default function RecentActivity({ userId }) {
     const list = useCursorList(`/api/users/${userId}/activities`, PAGE_SIZE)
 
