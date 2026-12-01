@@ -1,8 +1,6 @@
 package com.example.mymusicopinion.services;
 
-import com.example.mymusicopinion.config.JwtUtil;
 import com.example.mymusicopinion.dto.BoardResponseDto;
-import com.example.mymusicopinion.dto.LoginRequestDto;
 import com.example.mymusicopinion.dto.ReviewResponseDto;
 import com.example.mymusicopinion.dto.SignupRequestDto;
 import com.example.mymusicopinion.dto.UserResponseDto;
@@ -51,7 +49,7 @@ class UserServiceActivityTests {
     @Mock
     private PasswordEncoder passwordEncoder;
     @Mock
-    private JwtUtil jwtUtil;
+    private RefreshTokenService refreshTokenService;
     @Mock
     private ReviewRepository reviewRepository;
     @Mock
@@ -109,6 +107,7 @@ class UserServiceActivityTests {
         assertThat(result.getBio()).isEqualTo("새로운 소개");
         verify(passwordEncoder, never()).encode(anyString());
         verify(userRepository).save(user);
+        verify(refreshTokenService, never()).revokeAll(anyLong());
     }
 
     @Test
@@ -125,6 +124,7 @@ class UserServiceActivityTests {
 
         assertThat(user.getPassword()).isEqualTo("encoded-password");
         verify(userRepository).save(user);
+        verify(refreshTokenService).revokeAll(1L);
     }
 
     @Test
@@ -158,30 +158,7 @@ class UserServiceActivityTests {
 
         assertThat(user.getPassword()).isEqualTo("encoded-old");
         verify(userRepository, never()).save(any(User.class));
-    }
-
-    @Test
-    void 아이디가_없거나_비밀번호가_틀리면_같은_인증_오류로_응답한다() {
-        user.setPassword("encoded");
-        LoginRequestDto unknownUser = new LoginRequestDto();
-        unknownUser.setUsername("nobody");
-        unknownUser.setPassword("1234");
-        LoginRequestDto wrongPassword = new LoginRequestDto();
-        wrongPassword.setUsername("musicfan");
-        wrongPassword.setPassword("wrong");
-        when(userRepository.findByUsername("nobody")).thenReturn(Optional.empty());
-        when(userRepository.findByUsername("musicfan")).thenReturn(Optional.of(user));
-        when(passwordEncoder.matches("wrong", "encoded")).thenReturn(false);
-
-        assertThatThrownBy(() -> userService.login(unknownUser))
-                .isInstanceOf(BusinessException.class)
-                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.UNAUTHORIZED)
-                .hasMessage("아이디 또는 비밀번호가 올바르지 않습니다.");
-        assertThatThrownBy(() -> userService.login(wrongPassword))
-                .isInstanceOf(BusinessException.class)
-                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.UNAUTHORIZED)
-                .hasMessage("아이디 또는 비밀번호가 올바르지 않습니다.");
-        verify(jwtUtil, never()).createJwtToken(anyLong());
+        verify(refreshTokenService, never()).revokeAll(anyLong());
     }
 
     @Test

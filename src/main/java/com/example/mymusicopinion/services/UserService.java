@@ -1,8 +1,6 @@
 package com.example.mymusicopinion.services;
 
-import com.example.mymusicopinion.config.JwtUtil;
 import com.example.mymusicopinion.dto.BoardResponseDto;
-import com.example.mymusicopinion.dto.LoginRequestDto;
 import com.example.mymusicopinion.dto.MyRatingStatsResponseDto;
 import com.example.mymusicopinion.dto.PostResponseDto;
 import com.example.mymusicopinion.dto.PreferredGenresResponseDto;
@@ -47,7 +45,7 @@ public class UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
-    private final JwtUtil jwtUtil;
+    private final RefreshTokenService refreshTokenService;
     private final ReviewRepository reviewRepository;
     private final ReviewLikeRepository reviewLikeRepository;
     private final PostRepository postRepository;
@@ -59,7 +57,7 @@ public class UserService {
     public UserService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
-            JwtUtil jwtUtil,
+            RefreshTokenService refreshTokenService,
             ReviewRepository reviewRepository,
             ReviewLikeRepository reviewLikeRepository,
             PostRepository postRepository,
@@ -69,7 +67,7 @@ public class UserService {
             FollowRepository followRepository) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
-        this.jwtUtil = jwtUtil;
+        this.refreshTokenService = refreshTokenService;
         this.reviewRepository = reviewRepository;
         this.reviewLikeRepository = reviewLikeRepository;
         this.postRepository = postRepository;
@@ -92,16 +90,6 @@ public class UserService {
         } catch (DataIntegrityViolationException e) {
             throw new BusinessException(ErrorCode.CONFLICT, DUPLICATE_USERNAME_MESSAGE);
         }
-    }
-
-    public String login(LoginRequestDto loginRequestDto) {
-        // 아이디 존재 여부가 드러나지 않도록 실패 사유를 하나로 응답한다.
-        User user = userRepository.findByUsername(loginRequestDto.getUsername())
-                .filter(found -> !found.isWithdrawn()
-                        && passwordEncoder.matches(loginRequestDto.getPassword(), found.getPassword()))
-                .orElseThrow(() -> new BusinessException(ErrorCode.UNAUTHORIZED, "아이디 또는 비밀번호가 올바르지 않습니다."));
-
-        return jwtUtil.createJwtToken(user.getId());
     }
 
     @Transactional(readOnly = true)
@@ -139,6 +127,8 @@ public class UserService {
                 throw new BusinessException(ErrorCode.BAD_REQUEST, "현재 비밀번호가 일치하지 않습니다.");
             }
             persistentUser.setPassword(passwordEncoder.encode(requestDto.getPassword()));
+            // 비밀번호를 바꾸면 다른 기기의 세션도 이어지지 않도록 리프레시 토큰 전체 폐기
+            refreshTokenService.revokeAll(userId);
         }
 
         if (requestDto.getBio() != null) {

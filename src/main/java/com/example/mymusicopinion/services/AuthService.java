@@ -1,0 +1,104 @@
+package com.example.mymusicopinion.services;
+
+import com.example.mymusicopinion.config.JwtUtil;
+import com.example.mymusicopinion.dto.AuthResponseDto;
+import com.example.mymusicopinion.dto.AuthUserDto;
+import com.example.mymusicopinion.dto.LoginRequestDto;
+import com.example.mymusicopinion.dto.SignupRequestDto;
+import com.example.mymusicopinion.exceptions.BusinessException;
+import com.example.mymusicopinion.exceptions.ErrorCode;
+import com.example.mymusicopinion.models.User;
+import com.example.mymusicopinion.repositories.UserRepository;
+import com.example.mymusicopinion.security.RateLimitRule;
+import com.example.mymusicopinion.security.RateLimiter;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+import java.util.Locale;
+import java.util.Optional;
+import java.util.UUID;
+
+@Service
+public class AuthService {
+
+    public static final String LOGIN_FAILED_MESSAGE = "아이디 또는 비밀번호가 올바르지 않습니다.";
+
+    private final UserRepository userRepository;
+    private final UserService userService;
+    private final RefreshTokenService refreshTokenService;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtUtil jwtUtil;
+    private final RateLimiter rateLimiter;
+    // 없는 아이디도 bcrypt 비교를 거치게 해 응답 시간으로 계정 존재 여부가 드러나지 않도록 함
+    private final String dummyPasswordHash;
+
+    public AuthService(
+            UserRepository userRepository,
+            UserService userService,
+            RefreshTokenService refreshTokenService,
+            PasswordEncoder passwordEncoder,
+            JwtUtil jwtUtil,
+            RateLimiter rateLimiter) {
+        this.userRepository = userRepository;
+        this.userService = userService;
+        this.refreshTokenService = refreshTokenService;
+        this.passwordEncoder = passwordEncoder;
+        this.jwtUtil = jwtUtil;
+        this.rateLimiter = rateLimiter;
+        this.dummyPasswordHash = passwordEncoder.encode(UUID.randomUUID().toString());
+    }
+
+    public void signup(SignupRequestDto request, String clientIp) {
+        rateLimiter.consume(RateLimitRule.SIGNUP_IP, clientIp);
+        userService.signup(request);
+    }
+
+    // bcrypt 비교 동안 DB 연결을 잡지 않도록 이 메서드 자체는 트랜잭션 밖에서 실행
+    public AuthResult login(LoginRequestDto request, String clientIp, String userAgent) {
+        rateLimiter.consume(RateLimitRule.LOGIN_ATTEMPT_IP, clientIp);
+        String accountKey = request.getUsername().trim().toLowerCase(Locale.ROOT);
+        rateLimiter.assertNotExceeded(RateLimitRule.LOGIN_FAILURE_ACCOUNT, accountKey);
+
+        Optional<User> found = userRepository.findByUsername(request.getUsername())
+                .filter(user -> !user.isWithdrawn());
+        String storedHash = found.map(User::getPassword).orElse(dummyPasswordHash);
+        boolean matches = passwordEncoder.matches(request.getPassword(), storedHash);
+        if (found.isEmpty() || !matches) {
+            rateLimiter.record(RateLimitRule.LOGIN_FAILURE_ACCOUNT, accountKey);
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, LOGIN_FAILED_MESSAGE);
+        }
+
+        rateLimiter.reset(RateLimitRule.LOGIN_FAILURE_ACCOUNT, accountKey);
+        User user = found.get();
+        String refreshToken = refreshTokenService.issue(user.getId(), userAgent);
+        return new AuthResult(accessResponse(user), refreshToken);
+    }
+
+    public AuthResult refresh(String rawRefreshToken, String clientIp, String userAgent) {
+        rateLimiter.consume(RateLimitRule.REFRESH_IP, clientIp);
+        if (rawRefreshToken == null || rawRefreshToken.isBlank()) {
+            throw new BusinessException(ErrorCode.UNAUTHORIZED, RefreshTokenService.INVALID_SESSION_MESSAGE);
+        }
+        RefreshTokenService.Rotation rotation = refreshTokenService.rotate(rawRefreshToken, userAgent);
+        return new AuthResult(accessResponse(rotation.user()), rotation.newToken());
+    }
+
+    public void logout(String rawRefreshToken) {
+        if (rawRefreshToken != null && !rawRefreshToken.isBlank()) {
+            refreshTokenService.revokeFamilyOf(rawRefreshToken);
+        }
+    }
+
+    public void revokeAllSessions(Long userId) {
+        refreshTokenService.revokeAll(userId);
+    }
+
+    private AuthResponseDto accessResponse(User user) {
+        return AuthResponseDto.bearer(jwtUtil.createJwtToken(user.getId()), jwtUtil.accessTtlSeconds(),
+                AuthUserDto.from(user));
+    }
+
+    // refreshToken이 null이면 쿠키를 새로 심지 않음(유예 구간의 중복 갱신)
+    public record AuthResult(AuthResponseDto body, String refreshToken) {
+    }
+}

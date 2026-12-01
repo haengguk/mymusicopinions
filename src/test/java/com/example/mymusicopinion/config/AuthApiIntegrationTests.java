@@ -1,19 +1,38 @@
 package com.example.mymusicopinion.config;
 
+import com.example.mymusicopinion.models.User;
+import com.example.mymusicopinion.repositories.UserRepository;
+import com.example.mymusicopinion.support.AuthTestClient;
+import com.example.mymusicopinion.support.AuthTestClient.Session;
+import com.example.mymusicopinion.support.PostgreSqlIntegrationTest;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.example.mymusicopinion.support.PostgreSqlIntegrationTest;
+import io.jsonwebtoken.Claims;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+import static com.example.mymusicopinion.support.AuthTestClient.ORIGIN;
+import static com.example.mymusicopinion.support.AuthTestClient.PASSWORD;
+import static com.example.mymusicopinion.support.AuthTestClient.uniqueIp;
+import static com.example.mymusicopinion.support.AuthTestClient.uniqueUsername;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -21,44 +40,95 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @PostgreSqlIntegrationTest
 class AuthApiIntegrationTests {
 
-    private static final String ALLOWED_ORIGIN = "http://localhost:5173";
     private static final String PROTECTED_PATH = "/api/users/me/reviews";
 
     @Autowired
     private MockMvc mockMvc;
     @Autowired
     private ObjectMapper objectMapper;
+    @Autowired
+    private JwtUtil jwtUtil;
+    @Autowired
+    private UserRepository userRepository;
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    private AuthTestClient client;
+
+    @BeforeEach
+    void setUp() {
+        client = new AuthTestClient(mockMvc, objectMapper);
+    }
+
+    // 다른 테스트가 사용자 행을 일괄 삭제할 수 있도록 리프레시 토큰 행을 남기지 않음
+    @AfterEach
+    void cleanUpTokens() {
+        jdbcTemplate.update("DELETE FROM refresh_tokens");
+    }
 
     @Test
     void 가입은_201과_아이디를_본문으로_돌려준다() throws Exception {
-        String username = uniqueUsername();
+        String username = uniqueUsername("auth");
 
-        mockMvc.perform(post("/api/auth/signup")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(credentials(username)))
+        client.signup(username, PASSWORD, uniqueIp())
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.username").value(username));
     }
 
     @Test
     void 로그인은_토큰을_응답_본문으로_내려주고_헤더에는_싣지_않는다() throws Exception {
-        String username = signUp();
+        String username = client.signUpUser("auth");
 
-        MvcResult result = mockMvc.perform(post("/api/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(credentials(username)))
+        MvcResult result = client.login(username, PASSWORD, uniqueIp())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.tokenType").value("Bearer"))
-                .andExpect(jsonPath("$.expiresIn").value(JwtUtil.TOKEN_TTL_SECONDS))
+                .andExpect(jsonPath("$.expiresIn").value(900))
                 .andExpect(header().doesNotExist(HttpHeaders.AUTHORIZATION))
                 .andReturn();
 
-        assertThat(accessTokenOf(result)).isNotBlank();
+        JsonNode body = objectMapper.readTree(result.getResponse().getContentAsString());
+        assertThat(body.get("accessToken").asText()).isNotBlank();
+    }
+
+    @Test
+    void 로그인_응답의_user에는_id_아이디_온보딩_여부만_담긴다() throws Exception {
+        Session session = client.signUpAndLogin("auth");
+        JsonNode user = session.body().get("user");
+
+        List<String> fields = new ArrayList<>();
+        user.fieldNames().forEachRemaining(fields::add);
+        assertThat(fields).containsExactlyInAnyOrder("id", "username", "onboardingCompleted");
+        assertThat(user.get("username").asText()).isEqualTo(session.username());
+        assertThat(user.get("id").asLong()).isEqualTo(userRepository.findByUsername(session.username()).orElseThrow().getId());
+        assertThat(user.get("onboardingCompleted").asBoolean()).isFalse();
+    }
+
+    @Test
+    void 온보딩을_마친_사용자의_로그인_응답은_onboardingCompleted가_true다() throws Exception {
+        Session first = client.signUpAndLogin("auth");
+        mockMvc.perform(post("/api/users/me/onboarding/complete")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + first.accessToken()))
+                .andExpect(status().isNoContent());
+
+        Session second = client.login(first.username());
+
+        assertThat(second.body().get("user").get("onboardingCompleted").asBoolean()).isTrue();
+    }
+
+    @Test
+    void 액세스_토큰은_15분_뒤_만료된다() throws Exception {
+        Session session = client.signUpAndLogin("auth");
+
+        Claims claims = jwtUtil.getUserInfoFromToken(session.accessToken());
+
+        assertThat(claims.getExpiration().getTime() - claims.getIssuedAt().getTime()).isEqualTo(15 * 60 * 1000L);
     }
 
     @Test
     void Bearer_토큰으로_보호된_API를_호출할_수_있다() throws Exception {
-        String token = loginAndGetToken();
+        String token = client.signUpAndLogin("auth").accessToken();
 
         mockMvc.perform(get(PROTECTED_PATH).header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk());
@@ -68,7 +138,7 @@ class AuthApiIntegrationTests {
 
     @Test
     void 접두어가_없는_토큰은_인증되지_않는다() throws Exception {
-        String token = loginAndGetToken();
+        String token = client.signUpAndLogin("auth").accessToken();
 
         mockMvc.perform(get(PROTECTED_PATH).header(HttpHeaders.AUTHORIZATION, token))
                 .andExpect(status().isUnauthorized())
@@ -77,7 +147,7 @@ class AuthApiIntegrationTests {
 
     @Test
     void 변조되거나_엉터리인_토큰은_401이다() throws Exception {
-        String token = loginAndGetToken();
+        String token = client.signUpAndLogin("auth").accessToken();
         String tampered = token.substring(0, token.length() - 2) + (token.endsWith("aa") ? "bb" : "aa");
 
         mockMvc.perform(get(PROTECTED_PATH).header(HttpHeaders.AUTHORIZATION, "Bearer " + tampered))
@@ -95,14 +165,14 @@ class AuthApiIntegrationTests {
     }
 
     @Test
-    void 허용된_출처의_사전_요청은_Authorization_헤더를_허용하고_자격_증명은_허용하지_않는다() throws Exception {
-        mockMvc.perform(options(PROTECTED_PATH)
-                        .header(HttpHeaders.ORIGIN, ALLOWED_ORIGIN)
-                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET")
+    void 허용된_출처의_사전_요청은_Authorization_헤더와_자격_증명을_허용한다() throws Exception {
+        mockMvc.perform(options("/api/auth/refresh")
+                        .header(HttpHeaders.ORIGIN, ORIGIN)
+                        .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST")
                         .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "authorization,content-type"))
                 .andExpect(status().isOk())
-                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, ALLOWED_ORIGIN))
-                .andExpect(header().doesNotExist(HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS));
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, ORIGIN))
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS, "true"));
     }
 
     @Test
@@ -113,43 +183,111 @@ class AuthApiIntegrationTests {
                 .andExpect(status().isForbidden());
 
         mockMvc.perform(options(PROTECTED_PATH)
-                        .header(HttpHeaders.ORIGIN, ALLOWED_ORIGIN)
+                        .header(HttpHeaders.ORIGIN, ORIGIN)
                         .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET")
                         .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "x-custom-header"))
                 .andExpect(status().isForbidden());
     }
 
-    private String signUp() throws Exception {
-        String username = uniqueUsername();
-        mockMvc.perform(post("/api/auth/signup")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(credentials(username)))
-                .andExpect(status().isCreated());
-        return username;
-    }
+    @Test
+    void 허용된_출처의_실제_응답은_Retry_After를_읽을_수_있게_노출한다() throws Exception {
+        String username = client.signUpUser("auth");
 
-    private String loginAndGetToken() throws Exception {
-        String username = signUp();
-        MvcResult result = mockMvc.perform(post("/api/auth/login")
+        mockMvc.perform(post("/api/auth/login")
+                        .header(AuthTestClient.IP_HEADER, uniqueIp())
+                        .header(HttpHeaders.ORIGIN, ORIGIN)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(credentials(username)))
+                        .content("{\"username\":\"" + username + "\",\"password\":\"" + PASSWORD + "\"}"))
                 .andExpect(status().isOk())
-                .andReturn();
-        return accessTokenOf(result);
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_CREDENTIALS, "true"))
+                .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS, "Retry-After"));
     }
 
-    private String accessTokenOf(MvcResult result) throws Exception {
-        JsonNode body = objectMapper.readTree(result.getResponse().getContentAsString());
-        return body.get("accessToken").asText();
+    @Test
+    void 아이디는_2에서_20자의_한글_영문_숫자_밑줄만_가입할_수_있다() throws Exception {
+        String message = "아이디는 2~20자의 한글, 영문, 숫자, 밑줄(_)만 사용할 수 있습니다.";
+        List<String> invalid = List.of("a", "a".repeat(21), "with-hyphen", "with space", "dot.name", "이모지😀이름",
+                "ㅋㅋㅋ", "email@name");
+        for (String username : invalid) {
+            client.signup(username, PASSWORD, uniqueIp())
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("BAD_REQUEST"))
+                    .andExpect(jsonPath("$.message").value(message));
+        }
+
+        String suffix = String.valueOf(System.nanoTime() % 1_000_000L);
+        for (String username : List.of("음악듣는고양이" + suffix, "Name_" + suffix, "ab" + suffix)) {
+            client.signup(username, PASSWORD, uniqueIp()).andExpect(status().isCreated());
+        }
     }
 
-    private String uniqueUsername() {
-        return "auth-" + System.nanoTime();
+    @Test
+    void 비밀번호는_8에서_72자만_가입할_수_있다() throws Exception {
+        String message = "비밀번호는 8~72자로 입력해주세요.";
+        for (String password : List.of("1234567", "a".repeat(73))) {
+            client.signup(uniqueUsername("pw"), password, uniqueIp())
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message").value(message));
+        }
+
+        for (String password : List.of("12345678", "a".repeat(72))) {
+            client.signup(uniqueUsername("pw"), password, uniqueIp()).andExpect(status().isCreated());
+        }
     }
 
-    private String credentials(String username) {
-        return """
-                {"username":"%s","password":"1234"}
-                """.formatted(username);
+    @Test
+    void 한글_비밀번호는_72바이트를_넘으면_거절한다() throws Exception {
+        // 한글 한 글자는 3바이트라 24자가 72바이트
+        client.signup(uniqueUsername("pw"), "가".repeat(24), uniqueIp()).andExpect(status().isCreated());
+        client.signup(uniqueUsername("pw"), "가".repeat(25), uniqueIp())
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("비밀번호는 8~72자로 입력해주세요."));
+    }
+
+    @Test
+    void 비밀번호_변경에도_같은_규칙이_적용된다() throws Exception {
+        Session session = client.signUpAndLogin("auth");
+
+        mockMvc.perform(put("/api/users/me")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + session.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"currentPassword\":\"" + PASSWORD + "\",\"password\":\"short\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("비밀번호는 8~72자로 입력해주세요."));
+
+        mockMvc.perform(put("/api/users/me")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + session.accessToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"bio\":\"소개만 수정\"}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void 규칙_이전에_만든_짧은_비밀번호와_하이픈_아이디도_로그인할_수_있다() throws Exception {
+        String legacyName = "legacy-" + System.nanoTime();
+        userRepository.save(new User(legacyName, passwordEncoder.encode("1234")));
+
+        client.login(legacyName, "1234", uniqueIp())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.username").value(legacyName));
+    }
+
+    @Test
+    void 로그인_실패_문구는_없는_아이디_틀린_비밀번호_탈퇴_계정이_모두_같다() throws Exception {
+        String username = client.signUpUser("auth");
+        User withdrawn = userRepository.save(new User("gone_" + System.nanoTime(), passwordEncoder.encode(PASSWORD)));
+        withdrawn.withdraw(passwordEncoder.encode("unusable"));
+        userRepository.save(withdrawn);
+
+        Set<String> messages = new HashSet<>();
+        for (MvcResult result : List.of(
+                client.login("nobody_" + System.nanoTime(), PASSWORD, uniqueIp()).andReturn(),
+                client.login(username, "wrong-password-1", uniqueIp()).andReturn(),
+                client.login(withdrawn.getUsername(), PASSWORD, uniqueIp()).andReturn())) {
+            assertThat(result.getResponse().getStatus()).isEqualTo(401);
+            messages.add(objectMapper.readTree(result.getResponse().getContentAsString()).get("message").asText());
+        }
+
+        assertThat(messages).containsExactly("아이디 또는 비밀번호가 올바르지 않습니다.");
     }
 }

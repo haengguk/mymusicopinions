@@ -45,12 +45,12 @@ class ApiErrorResponseIntegrationTests {
 
     @Test
     void 중복_아이디_가입은_409로_응답한다() throws Exception {
-        String username = "signup-check-" + System.nanoTime();
+        String username = "signup_" + System.nanoTime() % 1_000_000_000L;
         userRepository.save(new User(username, "encoded"));
 
         mockMvc.perform(post("/api/auth/signup")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(credentials(username, "1234")))
+                        .content(credentials(username, "long-enough-password")))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CONFLICT"));
     }
@@ -59,7 +59,7 @@ class ApiErrorResponseIntegrationTests {
     void 입력값_검증_실패는_400과_검증_메시지로_응답한다() throws Exception {
         mockMvc.perform(post("/api/auth/signup")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(credentials("", "1234")))
+                        .content(credentials("", "long-enough-password")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("BAD_REQUEST"))
                 .andExpect(jsonPath("$.message").value("아이디는 필수 입력 값입니다."));

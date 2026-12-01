@@ -139,8 +139,8 @@ class WithdrawalApiIntegrationTests {
         notificationRepository.deleteAllInBatch();
         userRepository.deleteAllInBatch();
 
-        leaver = saveUser("leaver-" + SEQUENCE.incrementAndGet());
-        stayer = saveUser("stayer-" + SEQUENCE.incrementAndGet());
+        leaver = saveUser("leaver_user");
+        stayer = saveUser("stayer_user");
 
         song = new Song();
         song.setItunesTrackId(SEQUENCE.incrementAndGet());

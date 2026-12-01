@@ -1,10 +1,13 @@
 package com.example.mymusicopinion.config;
 
 import com.example.mymusicopinion.controllers.AlbumController;
+import com.example.mymusicopinion.controllers.ApiAuthController;
 import com.example.mymusicopinion.controllers.ArtistController;
 import com.example.mymusicopinion.controllers.FeedController;
 import com.example.mymusicopinion.controllers.FollowController;
 import com.example.mymusicopinion.controllers.FollowSuggestionController;
+import com.example.mymusicopinion.dto.AuthResponseDto;
+import com.example.mymusicopinion.dto.AuthUserDto;
 import com.example.mymusicopinion.dto.FeedPageResponseDto;
 import com.example.mymusicopinion.dto.NotificationPageResponseDto;
 import com.example.mymusicopinion.dto.UnreadCountResponseDto;
@@ -20,11 +23,20 @@ import com.example.mymusicopinion.controllers.RankingController;
 import com.example.mymusicopinion.controllers.ReviewCommentController;
 import com.example.mymusicopinion.controllers.ReviewController;
 import com.example.mymusicopinion.controllers.UserController;
+import com.example.mymusicopinion.controllers.UserSessionController;
+import com.example.mymusicopinion.exceptions.BusinessException;
+import com.example.mymusicopinion.exceptions.ErrorCode;
+import com.example.mymusicopinion.exceptions.RateLimitExceededException;
+import com.example.mymusicopinion.security.AuthCookies;
 import com.example.mymusicopinion.security.AuthUser;
+import com.example.mymusicopinion.security.ClientIpResolver;
 import com.example.mymusicopinion.services.SongService;
 import com.example.mymusicopinion.repositories.UserRepository;
 import com.example.mymusicopinion.models.ReviewTargetType;
 import com.example.mymusicopinion.services.AlbumService;
+import com.example.mymusicopinion.services.AuthService;
+import com.example.mymusicopinion.services.AuthService.AuthResult;
+import com.example.mymusicopinion.services.RefreshTokenService;
 import com.example.mymusicopinion.services.FeedService;
 import com.example.mymusicopinion.services.FollowService;
 import com.example.mymusicopinion.services.FollowSuggestionService;
@@ -45,6 +57,7 @@ import com.example.mymusicopinion.services.YoutubeService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.http.HttpHeaders;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
@@ -57,6 +70,8 @@ import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -67,6 +82,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -87,9 +103,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         RankingController.class,
         NotificationController.class,
         ListenController.class,
-        ListenLaterController.class
+        ListenLaterController.class,
+        ApiAuthController.class,
+        UserSessionController.class
 })
-@Import(SecurityConfig.class)
+@Import({SecurityConfig.class, AuthCookies.class, ClientIpResolver.class})
 class SecurityAccessPolicyTests {
 
     @Autowired
@@ -113,6 +131,8 @@ class SecurityAccessPolicyTests {
     private ReviewCommentService reviewCommentService;
     @MockitoBean
     private UserService userService;
+    @MockitoBean
+    private AuthService authService;
     @MockitoBean
     private WithdrawalService withdrawalService;
     @MockitoBean
@@ -486,5 +506,119 @@ class SecurityAccessPolicyTests {
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/view/auth/login"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void 로그인과_가입은_인증_없이_접근할_수_있다() throws Exception {
+        when(authService.login(any(), any(), any())).thenReturn(new AuthResult(
+                AuthResponseDto.bearer("access", 900, new AuthUserDto(1L, "listener", true)), "refresh-raw"));
+
+        mockMvc.perform(post("/api/auth/login").contentType("application/json")
+                        .content("{\"username\":\"listener\",\"password\":\"password-1\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.username").value("listener"))
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("mmo_rt=refresh-raw")))
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("HttpOnly")))
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("SameSite=Strict")))
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("Path=/api/auth")));
+        mockMvc.perform(post("/api/auth/signup").contentType("application/json")
+                        .content("{\"username\":\"listener\",\"password\":\"password-1\"}"))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void 갱신과_로그아웃은_허용된_Origin이면_로그인_없이_서비스까지_도달한다() throws Exception {
+        when(authService.refresh(any(), any(), any()))
+                .thenThrow(new BusinessException(ErrorCode.UNAUTHORIZED, RefreshTokenService.INVALID_SESSION_MESSAGE));
+
+        mockMvc.perform(post("/api/auth/refresh").header(HttpHeaders.ORIGIN, "http://localhost:5173"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value(RefreshTokenService.INVALID_SESSION_MESSAGE))
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("Max-Age=0")));
+        mockMvc.perform(post("/api/auth/logout").header(HttpHeaders.ORIGIN, "http://localhost:5173"))
+                .andExpect(status().isNoContent())
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("Max-Age=0")));
+    }
+
+    @Test
+    void 갱신과_로그아웃은_Origin이_없거나_허용되지_않으면_서비스에_닿기_전에_403이다() throws Exception {
+        mockMvc.perform(post("/api/auth/refresh"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+        mockMvc.perform(post("/api/auth/refresh").header(HttpHeaders.ORIGIN, "http://evil.example"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/auth/logout")).andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/auth/logout").header(HttpHeaders.ORIGIN, "http://evil.example"))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(authService);
+    }
+
+    @Test
+    void Origin_검사는_로그인과_가입에는_적용되지_않는다() throws Exception {
+        when(authService.login(any(), any(), any())).thenReturn(new AuthResult(
+                AuthResponseDto.bearer("access", 900, new AuthUserDto(1L, "listener", false)), "refresh-raw"));
+
+        mockMvc.perform(post("/api/auth/login").contentType("application/json")
+                        .content("{\"username\":\"listener\",\"password\":\"password-1\"}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void 유예_구간의_갱신_응답은_쿠키를_새로_심지_않는다() throws Exception {
+        when(authService.refresh(any(), any(), any())).thenReturn(new AuthResult(
+                AuthResponseDto.bearer("access", 900, new AuthUserDto(1L, "listener", true)), null));
+
+        mockMvc.perform(post("/api/auth/refresh").header(HttpHeaders.ORIGIN, "http://localhost:5173"))
+                .andExpect(status().isOk())
+                .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE));
+    }
+
+    @Test
+    void 횟수_제한_초과는_429와_Retry_After와_기존_오류_형식으로_응답한다() throws Exception {
+        when(authService.login(any(), any(), any())).thenThrow(new RateLimitExceededException(42));
+
+        mockMvc.perform(post("/api/auth/login").contentType("application/json")
+                        .content("{\"username\":\"listener\",\"password\":\"password-1\"}"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string(HttpHeaders.RETRY_AFTER, "42"))
+                .andExpect(jsonPath("$.code").value("TOO_MANY_REQUESTS"))
+                .andExpect(jsonPath("$.message").value(RateLimitExceededException.MESSAGE))
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, not(containsString("mmo_rt"))));
+    }
+
+    @Test
+    void 모든_기기에서_로그아웃은_로그인이_필요하다() throws Exception {
+        mockMvc.perform(post("/api/users/me/sessions/revoke-all"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+
+        verifyNoInteractions(authService);
+    }
+
+    @Test
+    void 로그인한_사용자는_모든_기기에서_로그아웃하고_쿠키가_지워진다() throws Exception {
+        AuthUser principal = new AuthUser(5L, "listener");
+
+        mockMvc.perform(post("/api/users/me/sessions/revoke-all")
+                        .with(authentication(new UsernamePasswordAuthenticationToken(principal, null, List.of()))))
+                .andExpect(status().isNoContent())
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("Max-Age=0")));
+
+        verify(authService).revokeAllSessions(5L);
+    }
+
+    @Test
+    void 비밀번호_변경_요청에도_비밀번호_규칙이_적용된다() throws Exception {
+        AuthUser principal = new AuthUser(5L, "listener");
+
+        mockMvc.perform(put("/api/users/me")
+                        .with(authentication(new UsernamePasswordAuthenticationToken(principal, null, List.of())))
+                        .contentType("application/json")
+                        .content("{\"currentPassword\":\"old-password-1\",\"password\":\"short\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+
+        verify(userService, never()).updateUserInfo(any(), any());
     }
 }

@@ -1,0 +1,179 @@
+package com.example.mymusicopinion.services;
+
+import com.example.mymusicopinion.config.JwtUtil;
+import com.example.mymusicopinion.dto.LoginRequestDto;
+import com.example.mymusicopinion.dto.SignupRequestDto;
+import com.example.mymusicopinion.exceptions.BusinessException;
+import com.example.mymusicopinion.exceptions.ErrorCode;
+import com.example.mymusicopinion.exceptions.RateLimitExceededException;
+import com.example.mymusicopinion.models.User;
+import com.example.mymusicopinion.repositories.UserRepository;
+import com.example.mymusicopinion.security.RateLimitRule;
+import com.example.mymusicopinion.security.RateLimiter;
+import com.example.mymusicopinion.services.AuthService.AuthResult;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class AuthServiceTests {
+
+    private static final String DUMMY_HASH = "dummy-hash";
+
+    @Mock
+    private UserRepository userRepository;
+    @Mock
+    private UserService userService;
+    @Mock
+    private RefreshTokenService refreshTokenService;
+    @Mock
+    private PasswordEncoder passwordEncoder;
+    @Mock
+    private JwtUtil jwtUtil;
+    @Mock
+    private RateLimiter rateLimiter;
+
+    private AuthService authService;
+    private User user;
+
+    @BeforeEach
+    void setUp() {
+        when(passwordEncoder.encode(anyString())).thenReturn(DUMMY_HASH);
+        authService = new AuthService(userRepository, userService, refreshTokenService, passwordEncoder, jwtUtil,
+                rateLimiter);
+        user = new User("musicfan", "encoded");
+        user.setId(1L);
+    }
+
+    @Test
+    void 아이디가_없거나_비밀번호가_틀리면_같은_인증_오류로_응답한다() {
+        when(userRepository.findByUsername("nobody")).thenReturn(Optional.empty());
+        when(userRepository.findByUsername("musicfan")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches(anyString(), anyString())).thenReturn(false);
+
+        assertThatThrownBy(() -> authService.login(request("nobody", "password-1"), "ip", "ua"))
+                .isInstanceOf(BusinessException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.UNAUTHORIZED)
+                .hasMessage(AuthService.LOGIN_FAILED_MESSAGE);
+        assertThatThrownBy(() -> authService.login(request("musicfan", "wrong-password"), "ip", "ua"))
+                .isInstanceOf(BusinessException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.UNAUTHORIZED)
+                .hasMessage(AuthService.LOGIN_FAILED_MESSAGE);
+
+        verify(jwtUtil, never()).createJwtToken(anyLong());
+        verify(refreshTokenService, never()).issue(anyLong(), any());
+    }
+
+    @Test
+    void 없는_아이디도_bcrypt_비교를_거쳐_응답_시간으로_존재_여부가_드러나지_않는다() {
+        when(userRepository.findByUsername("nobody")).thenReturn(Optional.empty());
+        when(passwordEncoder.matches("password-1", DUMMY_HASH)).thenReturn(false);
+
+        assertThatThrownBy(() -> authService.login(request("nobody", "password-1"), "ip", "ua"))
+                .isInstanceOf(BusinessException.class);
+
+        verify(passwordEncoder).matches("password-1", DUMMY_HASH);
+    }
+
+    @Test
+    void 탈퇴한_계정은_비밀번호가_맞아도_같은_오류로_거절한다() {
+        user.withdraw("unusable");
+        when(userRepository.findByUsername("musicfan")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("password-1", DUMMY_HASH)).thenReturn(false);
+
+        assertThatThrownBy(() -> authService.login(request("musicfan", "password-1"), "ip", "ua"))
+                .isInstanceOf(BusinessException.class)
+                .hasMessage(AuthService.LOGIN_FAILED_MESSAGE);
+    }
+
+    @Test
+    void 실패는_입력한_아이디를_소문자로_바꿔_세고_성공하면_초기화한다() {
+        when(userRepository.findByUsername(" MusicFan ")).thenReturn(Optional.empty());
+        when(passwordEncoder.matches(anyString(), anyString())).thenReturn(false);
+
+        assertThatThrownBy(() -> authService.login(request(" MusicFan ", "password-1"), "ip", "ua"))
+                .isInstanceOf(BusinessException.class);
+
+        verify(rateLimiter).consume(RateLimitRule.LOGIN_ATTEMPT_IP, "ip");
+        verify(rateLimiter).assertNotExceeded(RateLimitRule.LOGIN_FAILURE_ACCOUNT, "musicfan");
+        verify(rateLimiter).record(RateLimitRule.LOGIN_FAILURE_ACCOUNT, "musicfan");
+    }
+
+    @Test
+    void 로그인에_성공하면_리프레시_토큰을_발급하고_실패_횟수를_초기화한다() {
+        when(userRepository.findByUsername("musicfan")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("password-1", "encoded")).thenReturn(true);
+        when(refreshTokenService.issue(1L, "ua")).thenReturn("raw-refresh");
+        when(jwtUtil.createJwtToken(1L)).thenReturn("access");
+        when(jwtUtil.accessTtlSeconds()).thenReturn(900L);
+
+        AuthResult result = authService.login(request("musicfan", "password-1"), "ip", "ua");
+
+        assertThat(result.refreshToken()).isEqualTo("raw-refresh");
+        assertThat(result.body().accessToken()).isEqualTo("access");
+        assertThat(result.body().expiresIn()).isEqualTo(900);
+        assertThat(result.body().user().username()).isEqualTo("musicfan");
+        verify(rateLimiter).reset(RateLimitRule.LOGIN_FAILURE_ACCOUNT, "musicfan");
+        verify(rateLimiter, never()).record(any(), anyString());
+    }
+
+    @Test
+    void 아이디_잠금이_걸려_있으면_비밀번호를_비교하지_않고_거절한다() {
+        doThrow(new RateLimitExceededException(30))
+                .when(rateLimiter).assertNotExceeded(RateLimitRule.LOGIN_FAILURE_ACCOUNT, "musicfan");
+
+        assertThatThrownBy(() -> authService.login(request("musicfan", "password-1"), "ip", "ua"))
+                .isInstanceOf(RateLimitExceededException.class);
+
+        verify(userRepository, never()).findByUsername(anyString());
+        verify(passwordEncoder, never()).matches(anyString(), anyString());
+    }
+
+    @Test
+    void 쿠키_없는_갱신은_횟수를_세고_401로_거절한다() {
+        assertThatThrownBy(() -> authService.refresh(null, "ip", "ua"))
+                .isInstanceOf(BusinessException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.UNAUTHORIZED);
+        assertThatThrownBy(() -> authService.refresh("  ", "ip", "ua"))
+                .isInstanceOf(BusinessException.class);
+
+        verify(rateLimiter, times(2)).consume(RateLimitRule.REFRESH_IP, "ip");
+        verify(refreshTokenService, never()).rotate(anyString(), any());
+    }
+
+    @Test
+    void 가입은_IP별_횟수를_센_뒤_위임한다() {
+        SignupRequestDto request = new SignupRequestDto();
+        request.setUsername("musicfan");
+        request.setPassword("password-1");
+
+        authService.signup(request, "ip");
+
+        verify(rateLimiter).consume(eq(RateLimitRule.SIGNUP_IP), eq("ip"));
+        verify(userService).signup(request);
+    }
+
+    private LoginRequestDto request(String username, String password) {
+        LoginRequestDto request = new LoginRequestDto();
+        request.setUsername(username);
+        request.setPassword(password);
+        return request;
+    }
+}

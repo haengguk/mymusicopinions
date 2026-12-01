@@ -1,6 +1,7 @@
 package com.example.mymusicopinion.services.catalog;
 
 import com.example.mymusicopinion.config.CatalogConfig;
+import com.example.mymusicopinion.config.SchedulingConfig;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.scheduling.annotation.ScheduledAnnotationBeanPostProcessor;
@@ -31,7 +32,8 @@ class CatalogSchedulerConfigurationTests {
 
     @Test
     void enabled가_true일_때만_스케줄러가_등록된다() {
-        runner.withPropertyValues("app.catalog.sync.enabled=true")
+        runner.withUserConfiguration(SchedulingConfig.class)
+                .withPropertyValues("app.catalog.sync.enabled=true")
                 .run(context -> {
                     assertThat(context).hasSingleBean(CatalogScheduler.class);
                     assertThat(context).hasSingleBean(ScheduledAnnotationBeanPostProcessor.class);

@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.security.Key;
+import java.time.Duration;
 import java.util.Base64;
 import java.util.Date;
 
@@ -17,13 +18,19 @@ public class JwtUtil {
 
     public static final String AUTHORIZATION_HEADER = "Authorization";
     public static final String BEARER_PREFIX = "Bearer ";
-    public static final long TOKEN_TTL_SECONDS = 24 * 60 * 60L;
 
-    @Value("${jwt.secret.key}")
-    private String secretKey;
+    private final String secretKey;
+    private final Duration accessTtl;
 
     private Key key;
     private final SignatureAlgorithm signatureAlgorithm = SignatureAlgorithm.HS256;
+
+    public JwtUtil(
+            @Value("${jwt.secret.key}") String secretKey,
+            @Value("${app.auth.access-ttl:15m}") Duration accessTtl) {
+        this.secretKey = secretKey;
+        this.accessTtl = accessTtl;
+    }
 
     @PostConstruct
     public void init() {
@@ -36,10 +43,14 @@ public class JwtUtil {
 
         return Jwts.builder()
                 .setSubject(String.valueOf(userId))
-                .setExpiration(new Date(date.getTime() + TOKEN_TTL_SECONDS * 1000))
+                .setExpiration(new Date(date.getTime() + accessTtl.toMillis()))
                 .setIssuedAt(date)
                 .signWith(key, signatureAlgorithm)
                 .compact();
+    }
+
+    public long accessTtlSeconds() {
+        return accessTtl.toSeconds();
     }
 
     public Claims getUserInfoFromToken(String token) {

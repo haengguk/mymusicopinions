@@ -44,7 +44,7 @@ public class UserController {
     @PutMapping("/me")
     public ResponseEntity<UserResponseDto> updateMyInfo(
             @AuthenticationPrincipal AuthUser authUser,
-            @RequestBody UserUpdateRequestDto requestDto) {
+            @Valid @RequestBody UserUpdateRequestDto requestDto) {
         return ResponseEntity.ok(userService.updateUserInfo(authUser.id(), requestDto));
     }
 

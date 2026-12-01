@@ -1,5 +1,6 @@
 package com.example.mymusicopinion.config;
 
+import com.example.mymusicopinion.exceptions.ApiErrorWriter;
 import com.example.mymusicopinion.exceptions.ErrorCode;
 import com.example.mymusicopinion.repositories.UserRepository;
 import jakarta.servlet.http.HttpServletResponse;
@@ -8,7 +9,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -21,7 +21,6 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 
@@ -32,12 +31,33 @@ public class SecurityConfig {
     private final JwtUtil jwtUtil;
     private final UserRepository userRepository;
 
-    @Value("${app.cors.allowed-origin-patterns}")
-    private List<String> allowedOriginPatterns;
+    private final List<String> allowedOriginPatterns;
 
-    public SecurityConfig(JwtUtil jwtUtil, UserRepository userRepository) {
+    public SecurityConfig(
+            JwtUtil jwtUtil,
+            UserRepository userRepository,
+            @Value("${app.cors.allowed-origin-patterns}") List<String> allowedOriginPatterns) {
         this.jwtUtil = jwtUtil;
         this.userRepository = userRepository;
+        this.allowedOriginPatterns = validateOriginPatterns(allowedOriginPatterns);
+    }
+
+    // 쿠키 자격 증명을 허용하므로 모든 출처를 여는 패턴이 섞이면 시작 단계에서 중단
+    static List<String> validateOriginPatterns(List<String> patterns) {
+        List<String> cleaned = patterns.stream()
+                .map(String::trim)
+                .filter(pattern -> !pattern.isEmpty())
+                .toList();
+        if (cleaned.isEmpty()) {
+            throw new IllegalStateException("app.cors.allowed-origin-patterns에 허용할 출처를 하나 이상 지정해야 합니다.");
+        }
+        for (String pattern : cleaned) {
+            if (pattern.equals("*") || pattern.endsWith("://*")) {
+                throw new IllegalStateException(
+                        "app.cors.allowed-origin-patterns에는 모든 출처를 허용하는 패턴(" + pattern + ")을 쓸 수 없습니다.");
+            }
+        }
+        return cleaned;
     }
 
     @Bean
@@ -107,6 +127,8 @@ public class SecurityConfig {
                 .requestMatchers("/error").permitAll()
                 .anyRequest().authenticated());
 
+        http.addFilterBefore(new CookieOriginFilter(allowedOriginPatterns),
+                UsernamePasswordAuthenticationFilter.class);
         http.addFilterBefore(new JwtAuthenticationFilter(jwtUtil, userRepository),
                 UsernamePasswordAuthenticationFilter.class);
 
@@ -120,8 +142,10 @@ public class SecurityConfig {
         configuration.setAllowedOriginPatterns(allowedOriginPatterns);
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         configuration.setAllowedHeaders(List.of(JwtUtil.AUTHORIZATION_HEADER, HttpHeaders.CONTENT_TYPE));
-        // 토큰은 쿠키가 아니라 Authorization 헤더로 보내므로 자격 증명 공유는 허용하지 않는다.
-        configuration.setAllowCredentials(false);
+        // 리프레시 쿠키(mmo_rt)를 교차 출처 요청에 싣기 위한 설정. 허용 출처 목록에 와일드카드가 없음을 생성자에서 보장
+        configuration.setAllowCredentials(true);
+        // 프론트가 429 대기 시간을 읽을 수 있도록 노출
+        configuration.setExposedHeaders(List.of(HttpHeaders.RETRY_AFTER));
         configuration.setMaxAge(Duration.ofHours(1));
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
@@ -131,12 +155,6 @@ public class SecurityConfig {
 
     private void writeErrorResponse(HttpServletResponse response, ErrorCode errorCode, String message)
             throws IOException {
-        response.setStatus(errorCode.getStatus().value());
-        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-        String body = """
-                {"code":"%s","message":"%s"}
-                """.formatted(errorCode.name(), message).trim();
-        response.getWriter().write(body);
+        ApiErrorWriter.write(response, errorCode, message);
     }
 }
