@@ -18,13 +18,17 @@ public class UserResponseDto {
     private String bio;
     private boolean onboardingCompleted;
     private List<String> preferredGenres;
+    private long listenCount;
+    private long listenLaterCount;
 
-    public static UserResponseDto from(User user) {
+    public static UserResponseDto from(User user, long listenCount, long listenLaterCount) {
         UserResponseDto dto = new UserResponseDto();
         dto.setId(user.getId());
         dto.setUsername(user.getUsername());
         dto.setBio(user.getBio() != null ? user.getBio() : "");
         dto.setOnboardingCompleted(user.isOnboardingCompleted());
+        dto.setListenCount(listenCount);
+        dto.setListenLaterCount(listenLaterCount);
         // 선택지 순서로 정렬해 응답을 안정적으로 유지
         dto.setPreferredGenres(Arrays.stream(PreferredGenre.values())
                 .filter(user.getPreferredGenres()::contains)

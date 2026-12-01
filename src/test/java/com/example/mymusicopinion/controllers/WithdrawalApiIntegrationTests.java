@@ -2,12 +2,15 @@ package com.example.mymusicopinion.controllers;
 
 import com.example.mymusicopinion.config.JwtUtil;
 import com.example.mymusicopinion.models.Follow;
+import com.example.mymusicopinion.models.Listen;
+import com.example.mymusicopinion.models.ListenLater;
 import com.example.mymusicopinion.models.Post;
 import com.example.mymusicopinion.models.PostComment;
 import com.example.mymusicopinion.models.Review;
 import com.example.mymusicopinion.models.Song;
 import com.example.mymusicopinion.models.User;
-import com.example.mymusicopinion.repositories.FavoriteRepository;
+import com.example.mymusicopinion.repositories.ListenLaterRepository;
+import com.example.mymusicopinion.repositories.ListenRepository;
 import com.example.mymusicopinion.repositories.PostCommentLikeRepository;
 import com.example.mymusicopinion.repositories.PostCommentRepository;
 import com.example.mymusicopinion.repositories.PostLikeRepository;
@@ -38,6 +41,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -104,7 +109,9 @@ class WithdrawalApiIntegrationTests {
     @Autowired
     private PostCommentLikeRepository postCommentLikeRepository;
     @Autowired
-    private FavoriteRepository favoriteRepository;
+    private ListenLaterRepository listenLaterRepository;
+    @Autowired
+    private ListenRepository listenRepository;
 
     private User leaver;
     private User stayer;
@@ -121,7 +128,8 @@ class WithdrawalApiIntegrationTests {
         reviewLikeRepository.deleteAllInBatch();
         postLikeRepository.deleteAllInBatch();
         songLikeRepository.deleteAllInBatch();
-        favoriteRepository.deleteAllInBatch();
+        listenRepository.deleteAllInBatch();
+        listenLaterRepository.deleteAllInBatch();
         postCommentRepository.deleteAllInBatch();
         activityRepository.deleteAllInBatch();
         followRepository.deleteAllInBatch();
@@ -152,7 +160,9 @@ class WithdrawalApiIntegrationTests {
             postService.togglePostLike(stayerPost.getId(), user.getId());
             postCommentService.toggleCommentLike(stayerComment.getId(), user.getId());
         }
-        songService.toggleFavorite(song.getId(), leaver.getId());
+        listenLaterRepository.save(ListenLater.ofSong(leaver, song));
+        listenRepository.save(Listen.ofSong(leaver, song, LocalDate.of(2026, 11, 30), false, LocalDateTime.now()));
+        listenRepository.save(Listen.ofSong(stayer, song, LocalDate.of(2026, 11, 30), false, LocalDateTime.now()));
         // 작성자가 먼저 삭제한 리뷰에 남은 탈퇴자 좋아요 처리 검증용 데이터
         Review likedThenDeleted = saveReview(stayer, songRepository.save(otherSong()), 3);
         reviewService.toggleReviewLike(likedThenDeleted.getId(), leaver.getId());
@@ -191,7 +201,10 @@ class WithdrawalApiIntegrationTests {
         assertThat(reviewLikeRepository.findReviewIdsByUserId(leaver.getId())).isEmpty();
         assertThat(postLikeRepository.findPostIdsByUserId(leaver.getId())).isEmpty();
         assertThat(postCommentLikeRepository.findCommentIdsByUserId(leaver.getId())).isEmpty();
-        assertThat(favoriteRepository.findByUserIdOrderByIdDesc(leaver.getId())).isEmpty();
+        assertThat(listenLaterRepository.countByUserId(leaver.getId())).isZero();
+        assertThat(listenRepository.countByUserId(leaver.getId())).isZero();
+        // 다른 사용자의 들은 기록 유지
+        assertThat(listenRepository.countByUserId(stayer.getId())).isEqualTo(1);
         // 다른 사용자의 좋아요 유지
         assertThat(songLikeRepository.existsBySongIdAndUserId(song.getId(), stayer.getId())).isTrue();
     }

@@ -1,7 +1,6 @@
 package com.example.mymusicopinion.services;
 
 import com.example.mymusicopinion.dto.SongStatusResponseDto;
-import com.example.mymusicopinion.models.Favorite;
 import com.example.mymusicopinion.models.Post;
 import com.example.mymusicopinion.models.PostComment;
 import com.example.mymusicopinion.models.PostCommentLike;
@@ -13,7 +12,9 @@ import com.example.mymusicopinion.models.SongLike;
 import com.example.mymusicopinion.models.User;
 import com.example.mymusicopinion.repositories.ActivityRepository;
 import com.example.mymusicopinion.repositories.AlbumRepository;
-import com.example.mymusicopinion.repositories.FavoriteRepository;
+import com.example.mymusicopinion.repositories.ListenLaterRepository;
+import com.example.mymusicopinion.repositories.ListenRepository;
+import com.example.mymusicopinion.repositories.ListenStats;
 import com.example.mymusicopinion.repositories.PostCommentLikeRepository;
 import com.example.mymusicopinion.repositories.PostCommentRepository;
 import com.example.mymusicopinion.repositories.PostLikeRepository;
@@ -32,6 +33,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -58,7 +60,9 @@ class ContentInteractionServiceTests {
     @Mock
     private SongLikeRepository songLikeRepository;
     @Mock
-    private FavoriteRepository favoriteRepository;
+    private ListenLaterRepository listenLaterRepository;
+    @Mock
+    private ListenRepository listenRepository;
     @Mock
     private ReviewRepository reviewRepository;
     @Mock
@@ -81,11 +85,12 @@ class ContentInteractionServiceTests {
 
     @BeforeEach
     void setUp() {
-        songService = new SongService(songRepository, songLikeRepository, favoriteRepository, reviewRepository,
+        songService = new SongService(songRepository, songLikeRepository, listenLaterRepository, listenRepository, reviewRepository,
                 musicSearchService, userRepository);
         reviewService = new ReviewService(reviewRepository, songService, reviewLikeRepository, transactionTemplate,
                 userRepository, activityRepository,
-                mock(AlbumService.class), mock(AlbumRepository.class), mock(NotificationService.class));
+                mock(AlbumService.class), mock(AlbumRepository.class), mock(NotificationService.class),
+                mock(ListenService.class));
         postService = new PostService(postRepository, songService, postLikeRepository, userRepository, transactionTemplate,
                 activityRepository, mock(NotificationService.class));
         postCommentService = new PostCommentService(postRepository, postCommentRepository, postCommentLikeRepository,
@@ -125,38 +130,20 @@ class ContentInteractionServiceTests {
     }
 
     @Test
-    void 보관하지_않은_곡은_보관함에_추가한다() {
-        when(songRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(song));
-        when(favoriteRepository.findBySongAndUser(song, user)).thenReturn(Optional.empty());
-
-        songService.toggleFavorite(10L, user.getId());
-
-        verify(favoriteRepository).save(any(Favorite.class));
-    }
-
-    @Test
-    void 이미_보관한_곡은_보관함에서_제거한다() {
-        Favorite favorite = new Favorite(user, song);
-        when(songRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(song));
-        when(favoriteRepository.findBySongAndUser(song, user)).thenReturn(Optional.of(favorite));
-
-        songService.toggleFavorite(10L, user.getId());
-
-        verify(favoriteRepository).delete(favorite);
-    }
-
-    @Test
-    void 곡_상태는_좋아요_보관_리뷰_여부를_함께_반환한다() {
+    void 곡_상태는_좋아요_나중에듣기_리뷰_기록을_함께_반환한다() {
         when(songRepository.findById(10L)).thenReturn(Optional.of(song));
         when(songLikeRepository.existsBySongIdAndUserId(10L, 1L)).thenReturn(true);
-        when(favoriteRepository.existsBySongIdAndUserId(10L, 1L)).thenReturn(false);
+        when(listenLaterRepository.existsBySongIdAndUserId(10L, 1L)).thenReturn(true);
+        when(listenRepository.findStatsBySong(1L, 10L)).thenReturn(new ListenStats(3L, LocalDate.of(2026, 11, 30)));
         when(reviewRepository.findBySongIdAndUserIdAndDeletedAtIsNull(10L, 1L))
                 .thenReturn(Optional.of(review((byte) 4)));
 
         SongStatusResponseDto result = songService.getSongStatus(10L, user.getId());
 
         assertThat(result.isLiked()).isTrue();
-        assertThat(result.isFavorited()).isFalse();
+        assertThat(result.isListenLater()).isTrue();
+        assertThat(result.getListenCount()).isEqualTo(3);
+        assertThat(result.getLastListenedOn()).isEqualTo(LocalDate.of(2026, 11, 30));
         assertThat(result.isReviewed()).isTrue();
         assertThat(result.getMyReview().getRating()).isEqualByComparingTo("4");
     }

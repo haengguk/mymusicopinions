@@ -120,14 +120,6 @@ public class SongController {
         return ResponseEntity.ok().build();
     }
 
-    @PostMapping("/{id}/favorite")
-    public ResponseEntity<Void> favoriteSong(
-            @PathVariable("id") Long id,
-            @AuthenticationPrincipal AuthUser authUser) {
-        songService.toggleFavorite(id, authUser.id());
-        return ResponseEntity.ok().build();
-    }
-
     @GetMapping("/{id}/ratings")
     public ResponseEntity<RatingSummaryResponseDto> getRatingSummary(@PathVariable("id") Long id) {
         return ResponseEntity.ok(songService.getRatingSummary(id));

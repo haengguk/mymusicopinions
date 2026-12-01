@@ -7,6 +7,7 @@ import com.example.mymusicopinion.models.Song;
 import com.example.mymusicopinion.models.User;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 // 리뷰 고유 주소 화면용 응답. 곡·앨범 리뷰를 같은 모양의 target으로 내려 줌
@@ -20,7 +21,8 @@ public record ReviewDetailResponseDto(
         int commentCount,
         boolean liked,
         Author author,
-        Target target) {
+        Target target,
+        Listening listening) {
 
     public record Author(Long id, String username) {
     }
@@ -38,10 +40,14 @@ public record ReviewDetailResponseDto(
             int reviewCount) {
     }
 
-    public static ReviewDetailResponseDto from(Review review, boolean liked) {
+    // 작성자가 이 대상을 들은 기록의 수와 마지막 날짜. 기록이 없으면 응답의 listening 자체가 null
+    public record Listening(long count, LocalDate lastListenedOn) {
+    }
+
+    public static ReviewDetailResponseDto from(Review review, boolean liked, Listening listening) {
         return new ReviewDetailResponseDto(review.getId(), review.getRating(), review.getComment(),
                 review.getCreatedAt(), review.getUpdatedAt(), review.getLikeCount(), review.getCommentCount(), liked,
-                authorOf(review.getUser()), targetOf(review));
+                authorOf(review.getUser()), targetOf(review), listening);
     }
 
     private static Author authorOf(User user) {

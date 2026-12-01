@@ -10,13 +10,13 @@ import com.example.mymusicopinion.dto.SongResponseDto;
 import com.example.mymusicopinion.dto.UserUpdateRequestDto;
 import com.example.mymusicopinion.exceptions.BusinessException;
 import com.example.mymusicopinion.exceptions.ErrorCode;
-import com.example.mymusicopinion.models.Favorite;
 import com.example.mymusicopinion.models.Post;
 import com.example.mymusicopinion.models.Review;
 import com.example.mymusicopinion.models.Song;
 import com.example.mymusicopinion.models.SongLike;
 import com.example.mymusicopinion.models.User;
-import com.example.mymusicopinion.repositories.FavoriteRepository;
+import com.example.mymusicopinion.repositories.ListenLaterRepository;
+import com.example.mymusicopinion.repositories.ListenRepository;
 import com.example.mymusicopinion.repositories.PostRepository;
 import com.example.mymusicopinion.repositories.ReviewLikeRepository;
 import com.example.mymusicopinion.repositories.ReviewRepository;
@@ -59,7 +59,9 @@ class UserServiceActivityTests {
     @Mock
     private PostRepository postRepository;
     @Mock
-    private FavoriteRepository favoriteRepository;
+    private ListenLaterRepository listenLaterRepository;
+    @Mock
+    private ListenRepository listenRepository;
     @Mock
     private SongLikeRepository songLikeRepository;
 
@@ -81,18 +83,6 @@ class UserServiceActivityTests {
         song.setTitle("Test Song");
         song.setArtist("Test Artist");
         song.applyReviewStats(8, 4.5);
-    }
-
-    @Test
-    void 보관한_곡을_최신순으로_응답한다() {
-        Favorite favorite = new Favorite(user, song);
-        when(favoriteRepository.findByUserIdOrderByIdDesc(user.getId())).thenReturn(List.of(favorite));
-
-        List<SongResponseDto> result = userService.getMyFavorites(user.getId());
-
-        assertThat(result).hasSize(1);
-        assertThat(result.get(0).getItunesTrackId()).isEqualTo(1234L);
-        assertThat(result.get(0).getTitle()).isEqualTo("Test Song");
     }
 
     @Test

@@ -16,7 +16,8 @@ import com.example.mymusicopinion.exceptions.BusinessException;
 import com.example.mymusicopinion.exceptions.ErrorCode;
 import com.example.mymusicopinion.models.PreferredGenre;
 import com.example.mymusicopinion.models.User;
-import com.example.mymusicopinion.repositories.FavoriteRepository;
+import com.example.mymusicopinion.repositories.ListenLaterRepository;
+import com.example.mymusicopinion.repositories.ListenRepository;
 import com.example.mymusicopinion.repositories.FollowRepository;
 import com.example.mymusicopinion.repositories.SongLikeRepository;
 import com.example.mymusicopinion.repositories.PostRepository;
@@ -50,7 +51,8 @@ public class UserService {
     private final ReviewRepository reviewRepository;
     private final ReviewLikeRepository reviewLikeRepository;
     private final PostRepository postRepository;
-    private final FavoriteRepository favoriteRepository;
+    private final ListenRepository listenRepository;
+    private final ListenLaterRepository listenLaterRepository;
     private final SongLikeRepository songLikeRepository;
     private final FollowRepository followRepository;
 
@@ -61,7 +63,8 @@ public class UserService {
             ReviewRepository reviewRepository,
             ReviewLikeRepository reviewLikeRepository,
             PostRepository postRepository,
-            FavoriteRepository favoriteRepository,
+            ListenRepository listenRepository,
+            ListenLaterRepository listenLaterRepository,
             SongLikeRepository songLikeRepository,
             FollowRepository followRepository) {
         this.userRepository = userRepository;
@@ -70,7 +73,8 @@ public class UserService {
         this.reviewRepository = reviewRepository;
         this.reviewLikeRepository = reviewLikeRepository;
         this.postRepository = postRepository;
-        this.favoriteRepository = favoriteRepository;
+        this.listenRepository = listenRepository;
+        this.listenLaterRepository = listenLaterRepository;
         this.songLikeRepository = songLikeRepository;
         this.followRepository = followRepository;
     }
@@ -118,7 +122,7 @@ public class UserService {
 
     @Transactional(readOnly = true)
     public UserResponseDto getMyInfo(Long userId) {
-        return UserResponseDto.from(findUser(userId));
+        return toMyInfo(findUser(userId));
     }
 
     @Transactional
@@ -146,7 +150,12 @@ public class UserService {
 
         userRepository.save(persistentUser);
 
-        return UserResponseDto.from(persistentUser);
+        return toMyInfo(persistentUser);
+    }
+
+    private UserResponseDto toMyInfo(User user) {
+        return UserResponseDto.from(user, listenRepository.countByUserId(user.getId()),
+                listenLaterRepository.countByUserId(user.getId()));
     }
 
     @Transactional
@@ -188,6 +197,8 @@ public class UserService {
                 postRepository.countByUserIdAndDeletedAtIsNull(userId),
                 followRepository.countFollowers(userId),
                 followRepository.countFollowing(userId),
+                listenRepository.countByUserId(userId),
+                listenLaterRepository.countByUserId(userId),
                 followedByMe);
     }
 
@@ -220,13 +231,6 @@ public class UserService {
                 : Set.copyOf(reviewLikeRepository.findLikedReviewIds(userId, reviews.stream().map(Review::getId).toList()));
         return reviews.stream()
                 .map(review -> ReviewResponseDto.from(review, likedIds.contains(review.getId())))
-                .collect(Collectors.toList());
-    }
-
-    @Transactional(readOnly = true)
-    public List<SongResponseDto> getMyFavorites(Long userId) {
-        return favoriteRepository.findByUserIdOrderByIdDesc(userId).stream()
-                .map(favorite -> SongResponseDto.from(favorite.getSong()))
                 .collect(Collectors.toList());
     }
 

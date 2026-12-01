@@ -9,12 +9,13 @@ import com.example.mymusicopinion.dto.SongStatusResponseDto;
 import com.example.mymusicopinion.exceptions.BusinessException;
 import com.example.mymusicopinion.exceptions.ErrorCode;
 import com.example.mymusicopinion.models.CatalogStatus;
-import com.example.mymusicopinion.models.Favorite;
 import com.example.mymusicopinion.models.PreferredGenre;
 import com.example.mymusicopinion.models.Song;
 import com.example.mymusicopinion.models.SongLike;
 import com.example.mymusicopinion.models.User;
-import com.example.mymusicopinion.repositories.FavoriteRepository;
+import com.example.mymusicopinion.repositories.ListenLaterRepository;
+import com.example.mymusicopinion.repositories.ListenRepository;
+import com.example.mymusicopinion.repositories.ListenStats;
 import com.example.mymusicopinion.repositories.ReviewRepository;
 import com.example.mymusicopinion.repositories.ReviewStats;
 import com.example.mymusicopinion.repositories.SongLikeRepository;
@@ -44,7 +45,8 @@ public class SongService {
 
     private final SongRepository songRepository;
     private final SongLikeRepository songLikeRepository;
-    private final FavoriteRepository favoriteRepository;
+    private final ListenLaterRepository listenLaterRepository;
+    private final ListenRepository listenRepository;
     private final ReviewRepository reviewRepository;
     private final MusicSearchService musicSearchService;
     private final UserRepository userRepository;
@@ -52,13 +54,15 @@ public class SongService {
     public SongService(
             SongRepository songRepository,
             SongLikeRepository songLikeRepository,
-            FavoriteRepository favoriteRepository,
+            ListenLaterRepository listenLaterRepository,
+            ListenRepository listenRepository,
             ReviewRepository reviewRepository,
             MusicSearchService musicSearchService,
             UserRepository userRepository) {
         this.songRepository = songRepository;
         this.songLikeRepository = songLikeRepository;
-        this.favoriteRepository = favoriteRepository;
+        this.listenLaterRepository = listenLaterRepository;
+        this.listenRepository = listenRepository;
         this.reviewRepository = reviewRepository;
         this.musicSearchService = musicSearchService;
         this.userRepository = userRepository;
@@ -210,29 +214,16 @@ public class SongService {
         }
     }
 
-    @Transactional
-    public void toggleFavorite(Long songId, Long userId) {
-        User user = userRepository.getReferenceById(userId);
-        Song song = songRepository.findByIdForUpdate(songId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "해당 노래가 없습니다"));
-        Optional<Favorite> existingFav = favoriteRepository
-                .findBySongAndUser(song, user);
-
-        if (existingFav.isPresent()) {
-            favoriteRepository.delete(existingFav.get());
-        } else {
-            favoriteRepository.save(new Favorite(user, song));
-        }
-    }
-
     public SongStatusResponseDto getSongStatus(Long songId, Long userId) {
         getSongById(songId);
         boolean liked = songLikeRepository.existsBySongIdAndUserId(songId, userId);
-        boolean favorited = favoriteRepository.existsBySongIdAndUserId(songId, userId);
+        boolean listenLater = listenLaterRepository.existsBySongIdAndUserId(songId, userId);
+        ListenStats listens = listenRepository.findStatsBySong(userId, songId);
         ReviewResponseDto myReview = reviewRepository.findBySongIdAndUserIdAndDeletedAtIsNull(songId, userId)
                 .map(ReviewResponseDto::from)
                 .orElse(null);
-        return new SongStatusResponseDto(liked, favorited, myReview != null, myReview);
+        return new SongStatusResponseDto(liked, listenLater, myReview != null, myReview,
+                listens.countOrZero(), listens.lastListenedOn());
     }
 
     public RatingSummaryResponseDto getRatingSummary(Long songId) {

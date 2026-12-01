@@ -11,10 +11,12 @@ import com.example.mymusicopinion.models.Activity;
 import com.example.mymusicopinion.models.Album;
 import com.example.mymusicopinion.models.Review;
 import com.example.mymusicopinion.models.ReviewLike;
+import com.example.mymusicopinion.models.ReviewTargetType;
 import com.example.mymusicopinion.models.Song;
 import com.example.mymusicopinion.models.User;
 import com.example.mymusicopinion.repositories.ActivityRepository;
 import com.example.mymusicopinion.repositories.AlbumRepository;
+import com.example.mymusicopinion.repositories.ListenStats;
 import com.example.mymusicopinion.repositories.ReviewLikeRepository;
 import com.example.mymusicopinion.repositories.ReviewRepository;
 import com.example.mymusicopinion.repositories.UserRepository;
@@ -29,6 +31,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -52,11 +55,13 @@ public class ReviewService {
     private final UserRepository userRepository;
     private final ActivityRepository activityRepository;
     private final NotificationService notificationService;
+    private final ListenService listenService;
 
     public ReviewService(ReviewRepository reviewRepository, SongService songService,
             ReviewLikeRepository reviewLikeRepository, TransactionTemplate transactionTemplate,
             UserRepository userRepository, ActivityRepository activityRepository,
-            AlbumService albumService, AlbumRepository albumRepository, NotificationService notificationService) {
+            AlbumService albumService, AlbumRepository albumRepository, NotificationService notificationService,
+            ListenService listenService) {
         this.reviewRepository = reviewRepository;
         this.songService = songService;
         this.albumService = albumService;
@@ -66,11 +71,13 @@ public class ReviewService {
         this.userRepository = userRepository;
         this.activityRepository = activityRepository;
         this.notificationService = notificationService;
+        this.listenService = listenService;
     }
 
     // 곡 조회·생성(외부 호출 포함)은 트랜잭션 밖에서 끝내고, 리뷰 저장만 하나의 트랜잭션으로 묶는다.
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public ReviewResponseDto addReview(ReviewRequestDto reviewRequestDto, Long userId) {
+        validateListenedOn(reviewRequestDto.getListenedOn());
         Long songId = songService.findOrCreate(reviewRequestDto.getItunesTrackId()).getId();
         return transactionTemplate.execute(status -> saveReview(songId, reviewRequestDto, userId));
     }
@@ -78,6 +85,7 @@ public class ReviewService {
     // 앨범도 곡과 같은 방식. 앨범 조회·생성은 트랜잭션 밖에서 끝내고 리뷰 저장만 하나의 트랜잭션으로 묶음
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public ReviewResponseDto addAlbumReview(Long itunesCollectionId, AlbumReviewRequestDto request, Long userId) {
+        validateListenedOn(request.getListenedOn());
         Long albumId = albumService.findOrCreate(itunesCollectionId).getId();
         return transactionTemplate.execute(status -> saveAlbumReview(albumId, request, userId));
     }
@@ -98,6 +106,8 @@ public class ReviewService {
 
         Review savedReview = persist(review, DUPLICATE_REVIEW_MESSAGE);
         songService.updateSongStats(song.getId());
+        recordListen(userId, ReviewTargetType.SONG, song.getId(), reviewRequestDto.getListenedOn(),
+                reviewRequestDto.isRelisten());
         return ReviewResponseDto.from(savedReview);
     }
 
@@ -117,7 +127,22 @@ public class ReviewService {
 
         Review savedReview = persist(review, DUPLICATE_ALBUM_REVIEW_MESSAGE);
         albumService.updateAlbumStats(album.getId());
+        recordListen(userId, ReviewTargetType.ALBUM, album.getId(), request.getListenedOn(), request.isRelisten());
         return ReviewResponseDto.from(savedReview);
+    }
+
+    // 날짜는 외부 호출과 저장 전에 미리 거르고, 기록은 리뷰와 같은 트랜잭션에서 남김
+    private void validateListenedOn(LocalDate listenedOn) {
+        if (listenedOn != null) {
+            listenService.validateListenedOn(listenedOn);
+        }
+    }
+
+    private void recordListen(Long userId, ReviewTargetType type, Long targetId, LocalDate listenedOn,
+            boolean relisten) {
+        if (listenedOn != null) {
+            listenService.recordWithReview(userId, type, targetId, listenedOn, relisten);
+        }
     }
 
     private Review persist(Review review, String duplicateMessage) {
@@ -139,7 +164,20 @@ public class ReviewService {
         Review review = reviewRepository.findDetailByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "해당 리뷰가 없습니다."));
         boolean liked = findLikedReviewIds(viewerId, List.of(review)).contains(id);
-        return ReviewDetailResponseDto.from(review, liked);
+        return ReviewDetailResponseDto.from(review, liked, listeningOf(review));
+    }
+
+    // 작성자가 이 대상을 들은 기록. 없으면 null
+    private ReviewDetailResponseDto.Listening listeningOf(Review review) {
+        if (review.getUser() == null) {
+            return null;
+        }
+        Long authorId = review.getUser().getId();
+        ListenStats stats = review.getAlbum() != null
+                ? listenService.statsOfAlbum(authorId, review.getAlbum().getId())
+                : listenService.statsOfSong(authorId, review.getSong().getId());
+        return stats.countOrZero() == 0 ? null
+                : new ReviewDetailResponseDto.Listening(stats.countOrZero(), stats.lastListenedOn());
     }
 
     public List<ReviewResponseDto> getReviewBySong(Long songId, String sort, Long viewerId) {

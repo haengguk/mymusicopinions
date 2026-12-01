@@ -1,4 +1,11 @@
 package com.example.mymusicopinion.dto;
 
-public record AlbumStatusResponseDto(boolean reviewed, ReviewResponseDto myReview) {
+import java.time.LocalDate;
+
+public record AlbumStatusResponseDto(
+        boolean reviewed,
+        ReviewResponseDto myReview,
+        boolean listenLater,
+        long listenCount,
+        LocalDate lastListenedOn) {
 }

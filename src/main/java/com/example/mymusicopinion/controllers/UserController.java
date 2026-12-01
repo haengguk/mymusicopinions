@@ -108,12 +108,6 @@ public class UserController {
         return ResponseEntity.ok(userService.getMyRatingStats(authUser.id()));
     }
 
-    @GetMapping("/me/favorites")
-    public ResponseEntity<List<SongResponseDto>> getMyFavorites(
-            @AuthenticationPrincipal AuthUser authUser) {
-        return ResponseEntity.ok(userService.getMyFavorites(authUser.id()));
-    }
-
     @GetMapping("/me/liked-songs")
     public ResponseEntity<List<SongResponseDto>> getMyLikedSongs(
             @AuthenticationPrincipal AuthUser authUser) {

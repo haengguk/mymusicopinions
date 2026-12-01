@@ -8,7 +8,8 @@ import com.example.mymusicopinion.models.PostComment;
 import com.example.mymusicopinion.models.Review;
 import com.example.mymusicopinion.models.Song;
 import com.example.mymusicopinion.models.User;
-import com.example.mymusicopinion.repositories.FavoriteRepository;
+import com.example.mymusicopinion.repositories.ListenLaterRepository;
+import com.example.mymusicopinion.repositories.ListenRepository;
 import com.example.mymusicopinion.repositories.FollowRepository;
 import com.example.mymusicopinion.repositories.MusicListLikeRepository;
 import com.example.mymusicopinion.repositories.MusicListRepository;
@@ -46,7 +47,8 @@ public class WithdrawalService {
     private final ReviewLikeRepository reviewLikeRepository;
     private final PostLikeRepository postLikeRepository;
     private final PostCommentLikeRepository postCommentLikeRepository;
-    private final FavoriteRepository favoriteRepository;
+    private final ListenRepository listenRepository;
+    private final ListenLaterRepository listenLaterRepository;
     private final FollowRepository followRepository;
     private final ProfilePickRepository profilePickRepository;
     private final MusicListRepository musicListRepository;
@@ -64,7 +66,8 @@ public class WithdrawalService {
             ReviewLikeRepository reviewLikeRepository,
             PostLikeRepository postLikeRepository,
             PostCommentLikeRepository postCommentLikeRepository,
-            FavoriteRepository favoriteRepository,
+            ListenRepository listenRepository,
+            ListenLaterRepository listenLaterRepository,
             FollowRepository followRepository,
             ProfilePickRepository profilePickRepository,
             MusicListRepository musicListRepository,
@@ -80,7 +83,8 @@ public class WithdrawalService {
         this.reviewLikeRepository = reviewLikeRepository;
         this.postLikeRepository = postLikeRepository;
         this.postCommentLikeRepository = postCommentLikeRepository;
-        this.favoriteRepository = favoriteRepository;
+        this.listenRepository = listenRepository;
+        this.listenLaterRepository = listenLaterRepository;
         this.followRepository = followRepository;
         this.profilePickRepository = profilePickRepository;
         this.musicListRepository = musicListRepository;
@@ -119,7 +123,9 @@ public class WithdrawalService {
         postLikeRepository.deleteAllByUserId(userId);
         postCommentLikeRepository.deleteAllByUserId(userId);
         musicListLikeRepository.deleteAllByUserId(userId);
-        favoriteRepository.deleteAllByUserId(userId);
+        // 들은 기록과 나중에 듣기는 개인 기록이라 소프트 삭제 없이 모두 삭제
+        listenRepository.deleteAllByUserId(userId);
+        listenLaterRepository.deleteAllByUserId(userId);
         // 탈퇴자는 팔로워·팔로잉 어느 쪽에서도 보이지 않도록 양쪽 관계 삭제
         followRepository.deleteAllByUserId(userId);
         profilePickRepository.deleteAllByUserId(userId);

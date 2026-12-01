@@ -1,14 +1,15 @@
 package com.example.mymusicopinion.services;
 
 import com.example.mymusicopinion.models.PostCategory;
-import com.example.mymusicopinion.models.Favorite;
+import com.example.mymusicopinion.models.ListenLater;
 import com.example.mymusicopinion.models.Post;
 import com.example.mymusicopinion.models.PostComment;
 import com.example.mymusicopinion.models.Review;
 import com.example.mymusicopinion.models.Song;
 import com.example.mymusicopinion.models.SongLike;
 import com.example.mymusicopinion.models.User;
-import com.example.mymusicopinion.repositories.FavoriteRepository;
+import com.example.mymusicopinion.repositories.ListenLaterRepository;
+import com.example.mymusicopinion.repositories.ListenRepository;
 import com.example.mymusicopinion.repositories.PostCommentLikeRepository;
 import com.example.mymusicopinion.repositories.PostCommentRepository;
 import com.example.mymusicopinion.repositories.PostLikeRepository;
@@ -74,7 +75,11 @@ class QueryCountIntegrationTests {
     @Autowired
     private PostCommentRepository postCommentRepository;
     @Autowired
-    private FavoriteRepository favoriteRepository;
+    private ListenLaterRepository listenLaterRepository;
+    @Autowired
+    private ListenRepository listenRepository;
+    @Autowired
+    private ListenLaterService listenLaterService;
     @Autowired
     private SongLikeRepository songLikeRepository;
     @Autowired
@@ -95,7 +100,8 @@ class QueryCountIntegrationTests {
         reviewLikeRepository.deleteAllInBatch();
         postLikeRepository.deleteAllInBatch();
         songLikeRepository.deleteAllInBatch();
-        favoriteRepository.deleteAllInBatch();
+        listenRepository.deleteAllInBatch();
+        listenLaterRepository.deleteAllInBatch();
         postCommentRepository.deleteAllInBatch();
         activityRepository.deleteAllInBatch();
         followRepository.deleteAllInBatch();
@@ -142,7 +148,7 @@ class QueryCountIntegrationTests {
             comment.setComment("댓글");
             postCommentRepository.save(comment);
 
-            favoriteRepository.save(new Favorite(viewer, song));
+            listenLaterRepository.save(ListenLater.ofSong(viewer, song));
             songLikeRepository.save(new SongLike(viewer, song));
         }
 
@@ -206,8 +212,9 @@ class QueryCountIntegrationTests {
     }
 
     @Test
-    void 내_보관함과_좋아요_곡_목록은_곡을_함께_조회한다() {
-        assertQueryCount(1, () -> userService.getMyFavorites(viewer.getId()));
+    void 나중에_듣기와_좋아요_곡_목록은_곡을_함께_조회한다() {
+        // 사용자 확인 1회 + 목록 1회(한 페이지에 다 담겨 count 쿼리 생략)
+        assertQueryCount(2, () -> listenLaterService.getListenLater(viewer.getId(), 0, 20));
         assertQueryCount(1, () -> userService.getMyLikedSongs(viewer.getId()));
     }
 

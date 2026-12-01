@@ -78,10 +78,10 @@ class ReviewDetailQueryCountIntegrationTests {
         addComments(15);
         long more = countQueries(() -> reviewService.getReviewDetail(reviewId, viewer.getId()));
 
-        // 리뷰와 작성자·곡 조회 한 번, 좋아요 여부 한 번
-        assertThat(fewer).isEqualTo(2);
+        // 리뷰와 작성자·곡 조회 한 번, 좋아요 여부 한 번, 들은 기록 집계 한 번
+        assertThat(fewer).isEqualTo(3);
         assertThat(more).isEqualTo(fewer);
-        assertThat(countQueries(() -> reviewService.getReviewDetail(reviewId, null))).isEqualTo(1);
+        assertThat(countQueries(() -> reviewService.getReviewDetail(reviewId, null))).isEqualTo(2);
     }
 
     @Test

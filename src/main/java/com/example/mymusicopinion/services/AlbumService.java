@@ -16,6 +16,9 @@ import com.example.mymusicopinion.models.ChartType;
 import com.example.mymusicopinion.models.Song;
 import com.example.mymusicopinion.repositories.AlbumRepository;
 import com.example.mymusicopinion.repositories.ChartEntryRepository;
+import com.example.mymusicopinion.repositories.ListenLaterRepository;
+import com.example.mymusicopinion.repositories.ListenRepository;
+import com.example.mymusicopinion.repositories.ListenStats;
 import com.example.mymusicopinion.repositories.ReviewRepository;
 import com.example.mymusicopinion.repositories.ReviewStats;
 import com.example.mymusicopinion.repositories.SongRepository;
@@ -46,15 +49,20 @@ public class AlbumService {
     private final ReviewRepository reviewRepository;
     private final ChartEntryRepository chartEntryRepository;
     private final MusicSearchService musicSearchService;
+    private final ListenLaterRepository listenLaterRepository;
+    private final ListenRepository listenRepository;
 
     public AlbumService(AlbumRepository albumRepository, SongRepository songRepository,
             ReviewRepository reviewRepository, ChartEntryRepository chartEntryRepository,
-            MusicSearchService musicSearchService) {
+            MusicSearchService musicSearchService, ListenLaterRepository listenLaterRepository,
+            ListenRepository listenRepository) {
         this.albumRepository = albumRepository;
         this.songRepository = songRepository;
         this.reviewRepository = reviewRepository;
         this.chartEntryRepository = chartEntryRepository;
         this.musicSearchService = musicSearchService;
+        this.listenLaterRepository = listenLaterRepository;
+        this.listenRepository = listenRepository;
     }
 
     // 외부 조회와 앨범 저장을 각각 짧은 트랜잭션으로 처리하려고 호출자의 트랜잭션 밖에서만 실행
@@ -143,12 +151,20 @@ public class AlbumService {
                 distribution.buckets());
     }
 
+    // 앨범 행이 없으면 리뷰·기록·나중에 듣기도 없으므로 조회 없이 빈 상태
     public AlbumStatusResponseDto getStatus(Long itunesCollectionId, Long userId) {
-        ReviewResponseDto myReview = albumRepository.findByItunesCollectionId(itunesCollectionId)
-                .flatMap(album -> reviewRepository.findByAlbumIdAndUserIdAndDeletedAtIsNull(album.getId(), userId))
+        Optional<Album> album = albumRepository.findByItunesCollectionId(itunesCollectionId);
+        if (album.isEmpty()) {
+            return new AlbumStatusResponseDto(false, null, false, 0, null);
+        }
+        Long albumId = album.get().getId();
+        ReviewResponseDto myReview = reviewRepository.findByAlbumIdAndUserIdAndDeletedAtIsNull(albumId, userId)
                 .map(ReviewResponseDto::from)
                 .orElse(null);
-        return new AlbumStatusResponseDto(myReview != null, myReview);
+        ListenStats listens = listenRepository.findStatsByAlbum(userId, albumId);
+        return new AlbumStatusResponseDto(myReview != null, myReview,
+                listenLaterRepository.existsByAlbumIdAndUserId(albumId, userId),
+                listens.countOrZero(), listens.lastListenedOn());
     }
 
     public List<PopularAlbumResponseDto> getPopular(String country, int limit) {

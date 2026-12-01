@@ -12,7 +12,8 @@ import com.example.mymusicopinion.models.User;
 import com.example.mymusicopinion.repositories.ActivityRepository;
 import com.example.mymusicopinion.repositories.AlbumRepository;
 import com.example.mymusicopinion.repositories.ChartEntryRepository;
-import com.example.mymusicopinion.repositories.FavoriteRepository;
+import com.example.mymusicopinion.repositories.ListenLaterRepository;
+import com.example.mymusicopinion.repositories.ListenRepository;
 import com.example.mymusicopinion.repositories.FollowRepository;
 import com.example.mymusicopinion.repositories.PostCommentLikeRepository;
 import com.example.mymusicopinion.repositories.PostCommentRepository;
@@ -116,7 +117,9 @@ class AlbumApiIntegrationTests {
     @Autowired
     private SongLikeRepository songLikeRepository;
     @Autowired
-    private FavoriteRepository favoriteRepository;
+    private ListenLaterRepository listenLaterRepository;
+    @Autowired
+    private ListenRepository listenRepository;
 
     @MockitoBean
     private MusicSearchService musicSearchService;
@@ -133,7 +136,8 @@ class AlbumApiIntegrationTests {
         reviewLikeRepository.deleteAllInBatch();
         postLikeRepository.deleteAllInBatch();
         songLikeRepository.deleteAllInBatch();
-        favoriteRepository.deleteAllInBatch();
+        listenRepository.deleteAllInBatch();
+        listenLaterRepository.deleteAllInBatch();
         postCommentRepository.deleteAllInBatch();
         activityRepository.deleteAllInBatch();
         followRepository.deleteAllInBatch();

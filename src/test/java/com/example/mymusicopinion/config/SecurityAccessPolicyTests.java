@@ -8,6 +8,8 @@ import com.example.mymusicopinion.controllers.FollowSuggestionController;
 import com.example.mymusicopinion.dto.FeedPageResponseDto;
 import com.example.mymusicopinion.dto.NotificationPageResponseDto;
 import com.example.mymusicopinion.dto.UnreadCountResponseDto;
+import com.example.mymusicopinion.controllers.ListenController;
+import com.example.mymusicopinion.controllers.ListenLaterController;
 import com.example.mymusicopinion.controllers.MusicController;
 import com.example.mymusicopinion.controllers.MusicListCommentController;
 import com.example.mymusicopinion.controllers.MusicListController;
@@ -21,10 +23,13 @@ import com.example.mymusicopinion.controllers.UserController;
 import com.example.mymusicopinion.security.AuthUser;
 import com.example.mymusicopinion.services.SongService;
 import com.example.mymusicopinion.repositories.UserRepository;
+import com.example.mymusicopinion.models.ReviewTargetType;
 import com.example.mymusicopinion.services.AlbumService;
 import com.example.mymusicopinion.services.FeedService;
 import com.example.mymusicopinion.services.FollowService;
 import com.example.mymusicopinion.services.FollowSuggestionService;
+import com.example.mymusicopinion.services.ListenLaterService;
+import com.example.mymusicopinion.services.ListenService;
 import com.example.mymusicopinion.services.MusicListCommentService;
 import com.example.mymusicopinion.services.MusicListItemService;
 import com.example.mymusicopinion.services.MusicListService;
@@ -80,7 +85,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         MusicListController.class,
         MusicListCommentController.class,
         RankingController.class,
-        NotificationController.class
+        NotificationController.class,
+        ListenController.class,
+        ListenLaterController.class
 })
 @Import(SecurityConfig.class)
 class SecurityAccessPolicyTests {
@@ -126,6 +133,10 @@ class SecurityAccessPolicyTests {
     private RankingService rankingService;
     @MockitoBean
     private NotificationInboxService notificationInboxService;
+    @MockitoBean
+    private ListenService listenService;
+    @MockitoBean
+    private ListenLaterService listenLaterService;
 
     @Test
     void 비로그인_사용자도_음악을_검색할_수_있다() throws Exception {
@@ -270,7 +281,7 @@ class SecurityAccessPolicyTests {
     void 본인_전용_사용자_API는_계속_로그인이_필요하다() throws Exception {
         mockMvc.perform(get("/api/users/me/reviews")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/users/me/rating-stats")).andExpect(status().isUnauthorized());
-        mockMvc.perform(get("/api/users/me/favorites")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/users/me/listen-later")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/users/me/liked-songs")).andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/users/me/posts")).andExpect(status().isUnauthorized());
     }
@@ -418,6 +429,55 @@ class SecurityAccessPolicyTests {
                 .andExpect(status().isNoContent());
 
         verify(notificationInboxService).markAllRead(7L);
+    }
+
+    @Test
+    void 들은_기록과_나중에_듣기_목록은_비로그인도_조회할_수_있다() throws Exception {
+        mockMvc.perform(get("/api/users/1/listens")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/users/1/listen-later")).andExpect(status().isOk());
+    }
+
+    @Test
+    void 들은_기록과_나중에_듣기_변경은_로그인이_필요하다() throws Exception {
+        mockMvc.perform(post("/api/listens")
+                        .contentType("application/json")
+                        .content("{\"type\":\"song\",\"itunesId\":1,\"listenedOn\":\"2026-11-30\"}"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(put("/api/listens/1")
+                        .contentType("application/json")
+                        .content("{\"listenedOn\":\"2026-11-30\"}"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/listens/1")).andExpect(status().isUnauthorized());
+        mockMvc.perform(put("/api/users/me/listen-later/song/1")).andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/users/me/listen-later/album/1")).andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(listenService, listenLaterService);
+    }
+
+    @Test
+    void 로그인한_사용자는_나중에_듣기를_담고_뺄_수_있다() throws Exception {
+        AuthUser principal = new AuthUser(7L, "listener");
+
+        mockMvc.perform(put("/api/users/me/listen-later/song/1")
+                        .with(authentication(new UsernamePasswordAuthenticationToken(principal, null, List.of()))))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(delete("/api/users/me/listen-later/album/2")
+                        .with(authentication(new UsernamePasswordAuthenticationToken(principal, null, List.of()))))
+                .andExpect(status().isNoContent());
+
+        verify(listenLaterService).add(7L, ReviewTargetType.SONG, 1L);
+        verify(listenLaterService).remove(7L, ReviewTargetType.ALBUM, 2L);
+    }
+
+    @Test
+    void 나중에_듣기_대상_종류가_올바르지_않으면_400이다() throws Exception {
+        AuthUser principal = new AuthUser(7L, "listener");
+
+        mockMvc.perform(put("/api/users/me/listen-later/video/1")
+                        .with(authentication(new UsernamePasswordAuthenticationToken(principal, null, List.of()))))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(listenLaterService);
     }
 
     @Test

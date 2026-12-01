@@ -17,10 +17,13 @@ public class PublicUserResponseDto {
     private long postCount;
     private long followerCount;
     private long followingCount;
+    private long listenCount;
+    private long listenLaterCount;
     private boolean followedByMe;
 
     public static PublicUserResponseDto of(User user, long reviewCount, long postCount,
-            long followerCount, long followingCount, boolean followedByMe) {
+            long followerCount, long followingCount, long listenCount, long listenLaterCount,
+            boolean followedByMe) {
         PublicUserResponseDto dto = new PublicUserResponseDto();
         dto.setId(user.getId());
         dto.setUsername(user.getUsername());
@@ -29,6 +32,8 @@ public class PublicUserResponseDto {
         dto.setPostCount(postCount);
         dto.setFollowerCount(followerCount);
         dto.setFollowingCount(followingCount);
+        dto.setListenCount(listenCount);
+        dto.setListenLaterCount(listenLaterCount);
         dto.setFollowedByMe(followedByMe);
         return dto;
     }

@@ -14,7 +14,8 @@ import com.example.mymusicopinion.models.Song;
 import com.example.mymusicopinion.models.User;
 import com.example.mymusicopinion.repositories.ActivityRepository;
 import com.example.mymusicopinion.repositories.AlbumRepository;
-import com.example.mymusicopinion.repositories.FavoriteRepository;
+import com.example.mymusicopinion.repositories.ListenLaterRepository;
+import com.example.mymusicopinion.repositories.ListenRepository;
 import com.example.mymusicopinion.repositories.PostCommentLikeRepository;
 import com.example.mymusicopinion.repositories.PostCommentRepository;
 import com.example.mymusicopinion.repositories.PostLikeRepository;
@@ -64,7 +65,9 @@ class OwnershipAuthorizationTests {
     @Mock
     private SongLikeRepository songLikeRepository;
     @Mock
-    private FavoriteRepository favoriteRepository;
+    private ListenLaterRepository listenLaterRepository;
+    @Mock
+    private ListenRepository listenRepository;
     @Mock
     private PostCommentRepository postCommentRepository;
     @Mock
@@ -82,7 +85,8 @@ class OwnershipAuthorizationTests {
                 activityRepository, mock(NotificationService.class));
         reviewService = new ReviewService(reviewRepository, songService, reviewLikeRepository, transactionTemplate,
                 userRepository, activityRepository,
-                mock(AlbumService.class), mock(AlbumRepository.class), mock(NotificationService.class));
+                mock(AlbumService.class), mock(AlbumRepository.class), mock(NotificationService.class),
+                mock(ListenService.class));
         postCommentService = new PostCommentService(postRepository, postCommentRepository, postCommentLikeRepository,
                 userRepository, mock(NotificationService.class));
     }

@@ -6,7 +6,8 @@ import com.example.mymusicopinion.models.Review;
 import com.example.mymusicopinion.models.Song;
 import com.example.mymusicopinion.models.SongLike;
 import com.example.mymusicopinion.models.User;
-import com.example.mymusicopinion.repositories.FavoriteRepository;
+import com.example.mymusicopinion.repositories.ListenLaterRepository;
+import com.example.mymusicopinion.repositories.ListenRepository;
 import com.example.mymusicopinion.repositories.PostCommentLikeRepository;
 import com.example.mymusicopinion.repositories.PostCommentRepository;
 import com.example.mymusicopinion.repositories.PostLikeRepository;
@@ -77,7 +78,9 @@ class LikeConcurrencyIntegrationTests {
     @Autowired
     private PostCommentLikeRepository postCommentLikeRepository;
     @Autowired
-    private FavoriteRepository favoriteRepository;
+    private ListenLaterRepository listenLaterRepository;
+    @Autowired
+    private ListenRepository listenRepository;
 
     @BeforeEach
     void clearData() {
@@ -85,7 +88,8 @@ class LikeConcurrencyIntegrationTests {
         reviewLikeRepository.deleteAllInBatch();
         postLikeRepository.deleteAllInBatch();
         songLikeRepository.deleteAllInBatch();
-        favoriteRepository.deleteAllInBatch();
+        listenRepository.deleteAllInBatch();
+        listenLaterRepository.deleteAllInBatch();
         postCommentRepository.deleteAllInBatch();
         activityRepository.deleteAllInBatch();
         followRepository.deleteAllInBatch();

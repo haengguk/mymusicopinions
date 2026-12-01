@@ -115,6 +115,25 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
             """)
     List<RatingCount> countRatingsByAlbumId(@Param("albumId") Long albumId);
 
+    // 다이어리 한 페이지의 곡·앨범에 대한 사용자의 현재 리뷰. 본문은 읽지 않고 있는지만 확인
+    @Query("""
+            select new com.example.mymusicopinion.repositories.ListenedReview(
+                review.song.id, review.id, review.ratingHalf,
+                case when review.comment is not null and trim(review.comment) <> '' then true else false end)
+            from Review review
+            where review.user.id = :userId and review.song.id in :songIds and review.deletedAt is null
+            """)
+    List<ListenedReview> findListenedBySongIds(@Param("userId") Long userId, @Param("songIds") Collection<Long> songIds);
+
+    @Query("""
+            select new com.example.mymusicopinion.repositories.ListenedReview(
+                review.album.id, review.id, review.ratingHalf,
+                case when review.comment is not null and trim(review.comment) <> '' then true else false end)
+            from Review review
+            where review.user.id = :userId and review.album.id in :albumIds and review.deletedAt is null
+            """)
+    List<ListenedReview> findListenedByAlbumIds(@Param("userId") Long userId, @Param("albumIds") Collection<Long> albumIds);
+
     // 내 평점 통계는 곡 리뷰만 집계
     @Query("""
             select new com.example.mymusicopinion.repositories.RatingCount(review.ratingHalf, count(review))
