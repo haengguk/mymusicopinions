@@ -29,8 +29,10 @@ public record FeedItemResponseDto(
     public record ReviewSummary(
             Long id,
             BigDecimal rating,
+            String headline,
             String comment,
             int likeCount,
+            int commentCount,
             boolean liked,
             // 앨범 리뷰이면 null
             SongResponseDto song,
@@ -65,8 +67,8 @@ public record FeedItemResponseDto(
     public static FeedItemResponseDto ofReview(Activity activity, Review review, boolean liked) {
         Song song = review.getSong();
         Album album = review.getAlbum();
-        ReviewSummary summary = new ReviewSummary(review.getId(), review.getRating(), review.getComment(),
-                review.getLikeCount(), liked, song == null ? null : SongResponseDto.from(song),
+        ReviewSummary summary = new ReviewSummary(review.getId(), review.getRating(), review.getHeadline(),
+                review.getComment(), review.getLikeCount(), review.getCommentCount(), liked, song == null ? null : SongResponseDto.from(song),
                 review.getTargetType(),
                 album == null ? null : album.getItunesCollectionId(),
                 album == null ? null : album.getTitle(),

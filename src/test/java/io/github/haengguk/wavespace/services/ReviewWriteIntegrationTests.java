@@ -70,6 +70,42 @@ class ReviewWriteIntegrationTests {
     }
 
     @Test
+    void 리뷰_제목은_앞뒤_공백을_지우고_저장하며_비우면_제목_없음이_된다() {
+        ReviewRequestDto request = reviewRequest(SEQUENCE.incrementAndGet(), 4);
+        request.setHeadline("  밤에 듣기 좋은 곡  ");
+        ReviewResponseDto review = reviewService.addReview(request, author.getId());
+
+        assertThat(review.getHeadline()).isEqualTo("밤에 듣기 좋은 곡");
+        assertThat(reviewRepository.findById(review.getId()).orElseThrow().getHeadline())
+                .isEqualTo("밤에 듣기 좋은 곡");
+
+        ReviewUpdateRequestDto update = new ReviewUpdateRequestDto();
+        update.setRating(BigDecimal.valueOf(4));
+        update.setHeadline("   ");
+        update.setComment("첫 감상");
+        reviewService.updateReview(review.getId(), update, author.getId());
+
+        Review reloaded = reviewRepository.findById(review.getId()).orElseThrow();
+        assertThat(reloaded.getHeadline()).isNull();
+        assertThat(reloaded.getUpdatedAt()).isNotNull();
+    }
+
+    @Test
+    void 제목까지_같은_값으로_다시_저장하면_수정됨_표시를_남기지_않는다() {
+        ReviewRequestDto request = reviewRequest(SEQUENCE.incrementAndGet(), 3);
+        request.setHeadline("다시 듣고 싶은 곡");
+        ReviewResponseDto review = reviewService.addReview(request, author.getId());
+
+        ReviewUpdateRequestDto update = new ReviewUpdateRequestDto();
+        update.setRating(BigDecimal.valueOf(3));
+        update.setHeadline(" 다시 듣고 싶은 곡 ");
+        update.setComment("첫 감상");
+        reviewService.updateReview(review.getId(), update, author.getId());
+
+        assertThat(reviewRepository.findById(review.getId()).orElseThrow().getUpdatedAt()).isNull();
+    }
+
+    @Test
     void 리뷰를_삭제하면_삭제_표시만_남기고_곡_통계에서_빠진다() {
         ReviewResponseDto review = reviewService.addReview(reviewRequest(SEQUENCE.incrementAndGet(), 4), author.getId());
 

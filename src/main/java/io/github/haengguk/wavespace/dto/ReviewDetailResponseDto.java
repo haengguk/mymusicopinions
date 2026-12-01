@@ -14,6 +14,7 @@ import java.time.LocalDateTime;
 public record ReviewDetailResponseDto(
         Long id,
         BigDecimal rating,
+        String headline,
         String comment,
         LocalDateTime createdAt,
         LocalDateTime updatedAt,
@@ -45,7 +46,8 @@ public record ReviewDetailResponseDto(
     }
 
     public static ReviewDetailResponseDto from(Review review, boolean liked, Listening listening) {
-        return new ReviewDetailResponseDto(review.getId(), review.getRating(), review.getComment(),
+        return new ReviewDetailResponseDto(review.getId(), review.getRating(), review.getHeadline(),
+                review.getComment(),
                 review.getCreatedAt(), review.getUpdatedAt(), review.getLikeCount(), review.getCommentCount(), liked,
                 authorOf(review.getUser()), targetOf(review), listening);
     }

@@ -48,23 +48,32 @@ class ContentEntityTests {
     }
 
     @Test
-    void 리뷰_수정_시각은_별점이나_본문이_실제로_바뀔_때만_채워진다() {
+    void 리뷰_수정_시각은_별점이나_제목이나_본문이_실제로_바뀔_때만_채워진다() {
         Review review = new Review();
         review.setRating(new BigDecimal("4.5"));
         review.setComment("처음 감상");
 
-        review.update(new BigDecimal("4.5"), "처음 감상");
+        review.update(new BigDecimal("4.5"), null, "처음 감상");
         assertThat(review.getUpdatedAt()).isNull();
 
-        review.update(new BigDecimal("4.5"), "바뀐 감상");
+        review.update(new BigDecimal("4.5"), " ", "처음 감상");
+        assertThat(review.getUpdatedAt()).isNull();
+
+        review.update(new BigDecimal("4.5"), null, "바뀐 감상");
         assertThat(review.getUpdatedAt()).isNotNull();
         assertThat(review.getComment()).isEqualTo("바뀐 감상");
 
         Review ratingChanged = new Review();
         ratingChanged.setRating(new BigDecimal("4.5"));
-        ratingChanged.update(new BigDecimal("3"), null);
+        ratingChanged.update(new BigDecimal("3"), null, null);
         assertThat(ratingChanged.getUpdatedAt()).isNotNull();
         assertThat(ratingChanged.getRating()).isEqualByComparingTo("3");
+
+        Review headlineChanged = new Review();
+        headlineChanged.setRating(new BigDecimal("4.5"));
+        headlineChanged.update(new BigDecimal("4.5"), "새 제목", null);
+        assertThat(headlineChanged.getUpdatedAt()).isNotNull();
+        assertThat(headlineChanged.getHeadline()).isEqualTo("새 제목");
     }
 
     @Test

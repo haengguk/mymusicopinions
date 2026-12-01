@@ -15,6 +15,7 @@ import java.time.LocalDateTime;
 public class ReviewResponseDto {
     private Long id;
     private BigDecimal rating;
+    private String headline;
     private String comment;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -48,6 +49,7 @@ public class ReviewResponseDto {
         ReviewResponseDto dto = new ReviewResponseDto();
         dto.setId(review.getId());
         dto.setRating(review.getRating());
+        dto.setHeadline(review.getHeadline());
         dto.setComment(review.getComment());
         dto.setCreatedAt(review.getCreatedAt());
         dto.setUpdatedAt(review.getUpdatedAt());

@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -41,12 +42,25 @@ class FlywayPostgreSqlIntegrationTests {
         Integer success = jdbcTemplate.queryForObject("""
                 SELECT COUNT(*)
                 FROM flyway_schema_history
-                WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23', '24') AND success = TRUE
+                WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23', '24', '25') AND success = TRUE
                 """, Integer.class);
 
-        assertThat(success).isEqualTo(24);
+        assertThat(success).isEqualTo(25);
         assertThat(flyway.info().current()).isNotNull();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("24");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("25");
+    }
+
+    @Test
+    void 리뷰_제목_열은_NULL을_허용하는_100자_문자열이다() {
+        Map<String, Object> column = jdbcTemplate.queryForMap("""
+                SELECT is_nullable, data_type, character_maximum_length
+                FROM information_schema.columns
+                WHERE table_name = 'reviews' AND column_name = 'headline'
+                """);
+
+        assertThat(column.get("is_nullable")).isEqualTo("YES");
+        assertThat(column.get("data_type")).isEqualTo("character varying");
+        assertThat(((Number) column.get("character_maximum_length")).intValue()).isEqualTo(100);
     }
 
     @Test

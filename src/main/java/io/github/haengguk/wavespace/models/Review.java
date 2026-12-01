@@ -30,6 +30,10 @@ public class Review {
     @Column(name = "rating_half", nullable = false)
     private byte ratingHalf;
 
+    @Column(length = 100)
+    @Setter(AccessLevel.NONE)
+    private String headline;
+
     @Column(length = 3000)
     private String comment;
 
@@ -39,7 +43,7 @@ public class Review {
 
     private LocalDateTime createdAt = LocalDateTime.now();
 
-    // 별점이나 본문이 실제로 바뀐 때만 채움. 수정한 적 없으면 null
+    // 별점·제목·본문이 실제로 바뀐 때만 채움. 수정한 적 없으면 null
     @Setter(AccessLevel.NONE)
     private LocalDateTime updatedAt;
 
@@ -74,15 +78,30 @@ public class Review {
         this.ratingHalf = RatingScale.toHalf(rating);
     }
 
+    public void setHeadline(String headline) {
+        this.headline = normalizeHeadline(headline);
+    }
+
     // 같은 값으로 다시 저장하면 수정됨 표시를 남기지 않음
-    public void update(BigDecimal rating, String comment) {
+    public void update(BigDecimal rating, String headline, String comment) {
         byte newRatingHalf = RatingScale.toHalf(rating);
-        if (newRatingHalf == ratingHalf && Objects.equals(this.comment, comment)) {
+        String newHeadline = normalizeHeadline(headline);
+        if (newRatingHalf == ratingHalf && Objects.equals(this.headline, newHeadline)
+                && Objects.equals(this.comment, comment)) {
             return;
         }
         this.ratingHalf = newRatingHalf;
+        this.headline = newHeadline;
         this.comment = comment;
         this.updatedAt = LocalDateTime.now();
+    }
+
+    // 공백뿐인 제목은 제목 없음으로 저장
+    private static String normalizeHeadline(String headline) {
+        if (headline == null || headline.isBlank()) {
+            return null;
+        }
+        return headline.strip();
     }
 
     public void increaseLikeCount() {

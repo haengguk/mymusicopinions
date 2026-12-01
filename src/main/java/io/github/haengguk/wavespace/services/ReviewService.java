@@ -101,6 +101,7 @@ public class ReviewService {
         Review review = new Review();
         review.setSong(song);
         review.setRating(reviewRequestDto.getRating());
+        review.setHeadline(reviewRequestDto.getHeadline());
         review.setComment(reviewRequestDto.getComment());
         review.setUser(user);
 
@@ -122,6 +123,7 @@ public class ReviewService {
         Review review = new Review();
         review.setAlbum(album);
         review.setRating(request.getRating());
+        review.setHeadline(request.getHeadline());
         review.setComment(request.getComment());
         review.setUser(user);
 
@@ -200,7 +202,8 @@ public class ReviewService {
 
         validateWriter(updateReview, userId);
 
-        updateReview.update(reviewRequestDto.getRating(), reviewRequestDto.getComment());
+        updateReview.update(reviewRequestDto.getRating(), reviewRequestDto.getHeadline(),
+                reviewRequestDto.getComment());
 
         refreshTargetStats(updateReview);
         return ReviewResponseDto.from(updateReview, findLikedReviewIds(userId, List.of(updateReview)).contains(id));
