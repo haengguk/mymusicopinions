@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "include": ["/songs/*", "/albums/*", "/lists/*", "/reviews/*", "/users/*", "/artists/*"],
+  "exclude": ["/lists/new"]
+}
