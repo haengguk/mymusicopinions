@@ -20,6 +20,7 @@ public class CacheConfig {
     public static final String ITUNES_ALBUM = "itunesAlbum";
     public static final String YOUTUBE_VIDEO = "youtubeVideo";
     public static final String RANKINGS = "rankings";
+    public static final String OG_PREVIEW = "ogPreview";
 
     @Bean
     public CacheManager cacheManager() {
@@ -31,7 +32,9 @@ public class CacheConfig {
                 // 검색 1회가 할당량 100유닛이라 오래 보관한다.
                 cache(YOUTUBE_VIDEO, Duration.ofHours(24), 5_000),
                 // 리뷰 변경은 최대 10분 늦게 반영. 조건 조합마다 전체 집계가 필요해 항목 수를 넉넉히 둠.
-                cache(RANKINGS, Duration.ofMinutes(10), 1_000)));
+                cache(RANKINGS, Duration.ofMinutes(10), 1_000),
+                // 링크 미리보기 문구는 변경이 최대 10분 늦게 반영. 공개 경로라 항목 수에 상한.
+                cache(OG_PREVIEW, Duration.ofMinutes(10), 5_000)));
         return cacheManager;
     }
 

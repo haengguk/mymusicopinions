@@ -66,6 +66,8 @@ public interface SongRepository extends JpaRepository<Song, Long> {
 
     Optional<Song> findByItunesTrackId(Long itunesTrackId);
 
+    boolean existsByArtistIgnoreCaseAndCatalogStatus(String artist, CatalogStatus status);
+
     List<Song> findByItunesTrackIdIn(List<Long> itunesTrackIds);
 
     Page<Song> findByReviewCountGreaterThanAndCatalogStatus(int count, CatalogStatus status, Pageable pageable);

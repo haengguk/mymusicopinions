@@ -48,6 +48,10 @@ public interface MusicListRepository extends JpaRepository<MusicList, Long> {
                     """)
     Page<MusicList> findByOwner(@Param("userId") Long userId, @Param("viewerId") Long viewerId, Pageable pageable);
 
+    // 링크 미리보기용. 빈 리스트는 세지 않음
+    @Query("select count(l) from MusicList l where l.user.id = :userId and l.deletedAt is null and l.itemCount > 0")
+    long countPublicByOwner(@Param("userId") Long userId);
+
     @Query("select l from MusicList l where l.user.id = :userId and l.deletedAt is null order by l.updatedAt desc, l.id desc")
     List<MusicList> findAllByOwner(@Param("userId") Long userId);
 

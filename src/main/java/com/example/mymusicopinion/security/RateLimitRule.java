@@ -16,7 +16,9 @@ public enum RateLimitRule {
     // 연결 티켓은 메모리 캐시에 쌓이므로 사용자별로 발급 횟수를 제한
     SOCIAL_LINK_TICKET_USER(10, Duration.ofMinutes(10)),
     // 신고 남용으로 관리자 대기열이 묻히지 않도록 사용자별 제한
-    REPORT_USER(20, Duration.ofHours(1));
+    REPORT_USER(20, Duration.ofHours(1)),
+    // 에지 함수와 공유 봇이 같은 출구 IP로 들어올 수 있어 분당 한도를 넉넉히 두고, 응답은 에지에서 캐시
+    OG_PREVIEW_IP(120, Duration.ofMinutes(1));
 
     private final int limit;
     private final Duration window;
