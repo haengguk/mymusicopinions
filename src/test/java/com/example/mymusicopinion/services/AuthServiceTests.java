@@ -1,5 +1,6 @@
 package com.example.mymusicopinion.services;
 
+import com.example.mymusicopinion.config.ClockConfig;
 import com.example.mymusicopinion.config.JwtUtil;
 import com.example.mymusicopinion.dto.LoginRequestDto;
 import com.example.mymusicopinion.dto.SignupRequestDto;
@@ -19,6 +20,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -38,6 +42,7 @@ import static org.mockito.Mockito.when;
 class AuthServiceTests {
 
     private static final String DUMMY_HASH = "dummy-hash";
+    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-01T03:00:00Z"), ClockConfig.SERVICE_ZONE);
 
     @Mock
     private UserRepository userRepository;
@@ -64,7 +69,7 @@ class AuthServiceTests {
         when(passwordEncoder.encode(anyString())).thenReturn(DUMMY_HASH);
         authService = new AuthService(userRepository, userIdentityRepository, userService, refreshTokenService,
                 passwordEncoder, jwtUtil,
-                rateLimiter, emailVerificationService);
+                rateLimiter, emailVerificationService, CLOCK);
         user =new User("musicfan", "encoded");
         user.setId(1L);
     }
@@ -271,6 +276,44 @@ class AuthServiceTests {
 
         assertThat(result.body().user().hasPassword()).isTrue();
         assertThat(result.body().user().linkedProviders()).containsExactly("google");
+    }
+
+    @Test
+    void 정지된_계정은_비밀번호가_맞으면_정지_기한과_함께_403으로_거절하고_세션을_만들지_않는다() {
+        user.suspend(LocalDateTime.of(2026, 12, 8, 12, 30), "욕설");
+        when(userRepository.findByUsername("musicfan")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("password-1", "encoded")).thenReturn(true);
+
+        assertThatThrownBy(() -> authService.login(request("musicfan", "password-1"), "ip", "ua"))
+                .isInstanceOf(BusinessException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.ACCOUNT_SUSPENDED)
+                .hasMessage("2026년 12월 8일 12:30까지 이용이 정지된 계정입니다.");
+
+        verify(refreshTokenService, never()).issue(anyLong(), any());
+        verify(jwtUtil, never()).createJwtToken(anyLong());
+    }
+
+    @Test
+    void 정지된_계정도_비밀번호가_틀리면_일반_실패_문구로_정지_여부를_드러내지_않는다() {
+        user.suspend(User.INDEFINITE_SUSPENSION, "스팸");
+        when(userRepository.findByUsername("musicfan")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("wrong-password", "encoded")).thenReturn(false);
+
+        assertThatThrownBy(() -> authService.login(request("musicfan", "wrong-password"), "ip", "ua"))
+                .isInstanceOf(BusinessException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.UNAUTHORIZED)
+                .hasMessage(AuthService.LOGIN_FAILED_MESSAGE);
+    }
+
+    @Test
+    void 정지_기한이_지난_계정은_그대로_로그인한다() {
+        user.suspend(LocalDateTime.of(2026, 11, 30, 0, 0), "기한 지남");
+        when(userRepository.findByUsername("musicfan")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("password-1", "encoded")).thenReturn(true);
+        when(refreshTokenService.issue(1L, "ua")).thenReturn("raw-refresh");
+
+        assertThat(authService.login(request("musicfan", "password-1"), "ip", "ua").refreshToken())
+                .isEqualTo("raw-refresh");
     }
 
     private LoginRequestDto request(String username, String password) {

@@ -18,6 +18,10 @@ import java.util.Optional;
 
 // 삭제 표시된 리뷰는 조회 메서드마다 deletedAt 조건으로 제외한다.
 public interface ReviewRepository extends JpaRepository<Review, Long> {
+
+    // 신고 관리 미리보기. 삭제된 리뷰도 포함하고 작성자·대상을 함께 읽어 N+1 방지
+    @Query("select r from Review r join fetch r.user left join fetch r.song left join fetch r.album where r.id in :ids")
+    List<Review> findForReportPreview(@Param("ids") Collection<Long> ids);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select review from Review review where review.id = :id and review.deletedAt is null")
     Optional<Review> findByIdForUpdate(@Param("id") Long id);

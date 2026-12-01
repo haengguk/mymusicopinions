@@ -6,6 +6,7 @@ import com.example.mymusicopinion.models.RefreshToken;
 import com.example.mymusicopinion.models.User;
 import com.example.mymusicopinion.repositories.RefreshTokenRepository;
 import com.example.mymusicopinion.repositories.UserRepository;
+import com.example.mymusicopinion.security.AccountSuspensions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -72,6 +73,11 @@ public class RefreshTokenService {
             refreshTokenRepository.revokeFamily(token.getFamilyId(), now);
             throw invalidSession();
         }
+        // 정지할 때 전체 폐기하지만, DB에서 직접 정지한 경우를 위해 갱신 시점에도 확인
+        if (user.isSuspendedAt(now)) {
+            refreshTokenRepository.revokeFamily(token.getFamilyId(), now);
+            throw AccountSuspensions.exception(user);
+        }
 
         if (token.isRotated()) {
             if (Duration.between(token.getRotatedAt(), now).compareTo(REUSE_GRACE) <= 0) {
@@ -93,7 +99,7 @@ public class RefreshTokenService {
                 refreshTokenRepository.revokeFamily(token.getFamilyId(), LocalDateTime.now(clock)));
     }
 
-    // 비밀번호 변경·탈퇴·"모든 기기에서 로그아웃"이 호출하는 전체 폐기
+    // 비밀번호 변경·탈퇴·이용 정지·"모든 기기에서 로그아웃"이 호출하는 전체 폐기
     @Transactional
     public void revokeAll(Long userId) {
         refreshTokenRepository.revokeAllByUserId(userId, LocalDateTime.now(clock));

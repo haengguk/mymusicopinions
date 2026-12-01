@@ -73,11 +73,12 @@ public class ApiAuthController {
         try {
             return respond(authService.refresh(refreshToken, clientIpResolver.resolve(request), userAgentOf(request)));
         } catch (BusinessException e) {
-            if (e.getErrorCode() != ErrorCode.UNAUTHORIZED) {
+            ErrorCode errorCode = e.getErrorCode();
+            if (errorCode != ErrorCode.UNAUTHORIZED && errorCode != ErrorCode.ACCOUNT_SUSPENDED) {
                 throw e;
             }
-            // 무효한 쿠키를 브라우저가 계속 보내지 않도록 함께 삭제
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+            // 무효하거나 정지로 폐기된 쿠키를 브라우저가 계속 보내지 않도록 함께 삭제
+            return ResponseEntity.status(errorCode.getStatus())
                     .header(HttpHeaders.SET_COOKIE, authCookies.clear().toString())
                     .body(new ErrorResponse(e.getErrorCode(), e.getMessage()));
         }

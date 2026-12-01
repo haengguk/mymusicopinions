@@ -14,6 +14,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.function.Supplier;
+
 @Service
 @Transactional(readOnly = true)
 public class MusicListCommentService {
@@ -66,21 +68,36 @@ public class MusicListCommentService {
         return MusicListCommentResponseDto.from(comment);
     }
 
-    // 리스트를 먼저 잠가 같은 댓글의 동시 삭제가 카운터를 두 번 차감하지 않게 함
     @Transactional
     public void deleteComment(Long listId, Long commentId, Long userId) {
+        removeComment(listId, () -> findOwnedComment(listId, commentId, userId));
+    }
+
+    // 신고 숨기기. 작성자 확인만 생략하고 카운터·알림 정리는 작성자 삭제와 같은 경로
+    @Transactional
+    public void hideComment(Long commentId) {
+        Long listId = findActiveComment(commentId).getList().getId();
+        removeComment(listId, () -> findActiveComment(commentId));
+    }
+
+    // 리스트를 먼저 잠가 같은 댓글의 동시 삭제가 카운터를 두 번 차감하지 않게 함
+    private void removeComment(Long listId, Supplier<MusicListComment> commentAfterLock) {
         MusicList list = musicListRepository.findByIdForUpdate(listId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, LIST_NOT_FOUND));
-        MusicListComment comment = findOwnedComment(listId, commentId, userId);
+        MusicListComment comment = commentAfterLock.get();
 
         list.decreaseCommentCount();
         comment.markDeleted();
-        notificationService.removeListCommentNotification(commentId);
+        notificationService.removeListCommentNotification(comment.getId());
+    }
+
+    private MusicListComment findActiveComment(Long commentId) {
+        return musicListCommentRepository.findByIdAndDeletedAtIsNull(commentId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, COMMENT_NOT_FOUND));
     }
 
     private MusicListComment findOwnedComment(Long listId, Long commentId, Long userId) {
-        MusicListComment comment = musicListCommentRepository.findByIdAndDeletedAtIsNull(commentId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, COMMENT_NOT_FOUND));
+        MusicListComment comment = findActiveComment(commentId);
         if (!comment.getList().getId().equals(listId)) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "해당 리스트의 댓글이 아닙니다.");
         }

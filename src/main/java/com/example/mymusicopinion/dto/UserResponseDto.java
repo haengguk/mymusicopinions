@@ -2,6 +2,7 @@ package com.example.mymusicopinion.dto;
 
 import com.example.mymusicopinion.models.PreferredGenre;
 import com.example.mymusicopinion.models.User;
+import com.example.mymusicopinion.models.UserRole;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -15,6 +16,7 @@ import java.util.List;
 public class UserResponseDto {
     private Long id;
     private String username;
+    private UserRole role;
     private String bio;
     private boolean onboardingCompleted;
     private String email;
@@ -30,6 +32,7 @@ public class UserResponseDto {
         UserResponseDto dto = new UserResponseDto();
         dto.setId(user.getId());
         dto.setUsername(user.getUsername());
+        dto.setRole(user.getRole());
         dto.setBio(user.getBio() != null ? user.getBio() : "");
         dto.setOnboardingCompleted(user.isOnboardingCompleted());
         dto.setEmail(user.getEmail());

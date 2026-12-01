@@ -14,6 +14,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.function.Supplier;
+
 @Service
 @Transactional(readOnly = true)
 public class ReviewCommentService {
@@ -63,20 +65,35 @@ public class ReviewCommentService {
         return ReviewCommentResponseDto.from(comment);
     }
 
-    // 리뷰를 먼저 잠가 같은 댓글의 동시 삭제가 카운터를 두 번 차감하지 않게 함
     @Transactional
     public void deleteComment(Long reviewId, Long commentId, Long userId) {
+        removeComment(reviewId, () -> findOwnedComment(reviewId, commentId, userId));
+    }
+
+    // 신고 숨기기. 작성자 확인만 생략하고 카운터·알림 정리는 작성자 삭제와 같은 경로
+    @Transactional
+    public void hideComment(Long commentId) {
+        Long reviewId = findActiveComment(commentId).getReview().getId();
+        removeComment(reviewId, () -> findActiveComment(commentId));
+    }
+
+    // 리뷰를 먼저 잠가 같은 댓글의 동시 삭제가 카운터를 두 번 차감하지 않게 함
+    private void removeComment(Long reviewId, Supplier<ReviewComment> commentAfterLock) {
         Review review = reviewRepository.findByIdForUpdate(reviewId).orElseThrow(this::reviewNotFound);
-        ReviewComment comment = findOwnedComment(reviewId, commentId, userId);
+        ReviewComment comment = commentAfterLock.get();
 
         review.decreaseCommentCount();
         comment.markDeleted();
-        notificationService.removeReviewCommentNotification(commentId);
+        notificationService.removeReviewCommentNotification(comment.getId());
+    }
+
+    private ReviewComment findActiveComment(Long commentId) {
+        return reviewCommentRepository.findByIdAndDeletedAtIsNull(commentId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, COMMENT_NOT_FOUND));
     }
 
     private ReviewComment findOwnedComment(Long reviewId, Long commentId, Long userId) {
-        ReviewComment comment = reviewCommentRepository.findByIdAndDeletedAtIsNull(commentId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, COMMENT_NOT_FOUND));
+        ReviewComment comment = findActiveComment(commentId);
         if (!comment.getReview().getId().equals(reviewId)) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "해당 리뷰의 댓글이 아닙니다.");
         }

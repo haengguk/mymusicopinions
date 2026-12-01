@@ -210,7 +210,16 @@ public class ReviewService {
     public void deleteReview(Long id, Long userId) {
         Review review = findActiveReviewLockingTarget(id, "해당 리뷰가 없습니다.");
         validateWriter(review, userId);
+        removeReview(review);
+    }
 
+    // 신고 숨기기. 작성자 확인만 생략하고 통계 재계산은 작성자 삭제와 같은 경로
+    @Transactional
+    public void hideReview(Long id) {
+        removeReview(findActiveReviewLockingTarget(id, "해당 리뷰가 없습니다."));
+    }
+
+    private void removeReview(Review review) {
         review.markDeleted();
         refreshTargetStats(review);
     }

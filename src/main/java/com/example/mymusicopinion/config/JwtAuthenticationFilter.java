@@ -11,11 +11,14 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Slf4j(topic = "JWT 검증 및 인가")
@@ -23,10 +26,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
     private final UserRepository userRepository;
+    private final Clock clock;
 
-    public JwtAuthenticationFilter(JwtUtil jwtUtil, UserRepository userRepository) {
+    public JwtAuthenticationFilter(JwtUtil jwtUtil, UserRepository userRepository, Clock clock) {
         this.jwtUtil = jwtUtil;
         this.userRepository = userRepository;
+        this.clock = clock;
     }
 
     @Override
@@ -40,12 +45,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 // 사용자 ID 기반 토큰, 탈퇴 후 재가입한 같은 아이디 계정에 이전 토큰 적용 차단
                 Long userId = Long.valueOf(userInfo.getSubject());
 
+                // 정지 중인 사용자는 남은 액세스 토큰으로도 인증되지 않음
                 User user = userRepository.findById(userId)
                         .filter(found -> !found.isWithdrawn())
-                        .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));
+                        .filter(found -> !found.isSuspendedAt(LocalDateTime.now(clock)))
+                        .orElseThrow(() -> new IllegalArgumentException("인증할 수 없는 사용자입니다."));
 
-                AuthUser authUser = new AuthUser(user.getId(), user.getUsername());
-                Authentication authentication = new UsernamePasswordAuthenticationToken(authUser, null, List.of());
+                AuthUser authUser = new AuthUser(user.getId(), user.getUsername(), user.getRole());
+                Authentication authentication = new UsernamePasswordAuthenticationToken(authUser, null,
+                        List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name())));
 
                 SecurityContext context = SecurityContextHolder.createEmptyContext();
                 context.setAuthentication(authentication);

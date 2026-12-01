@@ -100,8 +100,9 @@ class AuthApiIntegrationTests {
 
         List<String> fields = new ArrayList<>();
         user.fieldNames().forEachRemaining(fields::add);
-        assertThat(fields).containsExactlyInAnyOrder("id", "username", "onboardingCompleted", "email", "emailVerified",
-                "hasPassword", "linkedProviders");
+        assertThat(fields).containsExactlyInAnyOrder("id", "username", "role", "onboardingCompleted", "email",
+                "emailVerified", "hasPassword", "linkedProviders");
+        assertThat(user.get("role").asText()).isEqualTo("USER");
         assertThat(user.get("username").asText()).isEqualTo(session.username());
         assertThat(user.get("id").asLong()).isEqualTo(userRepository.findByUsername(session.username()).orElseThrow().getId());
         assertThat(user.get("onboardingCompleted").asBoolean()).isFalse();

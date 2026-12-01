@@ -1,11 +1,14 @@
 package com.example.mymusicopinion.config;
 
+import com.example.mymusicopinion.controllers.AdminController;
 import com.example.mymusicopinion.controllers.AlbumController;
 import com.example.mymusicopinion.controllers.ApiAuthController;
 import com.example.mymusicopinion.controllers.ArtistController;
 import com.example.mymusicopinion.controllers.FeedController;
 import com.example.mymusicopinion.controllers.FollowController;
 import com.example.mymusicopinion.controllers.FollowSuggestionController;
+import com.example.mymusicopinion.dto.AdminReportQueue;
+import com.example.mymusicopinion.dto.AdminSummaryResponseDto;
 import com.example.mymusicopinion.dto.AuthResponseDto;
 import com.example.mymusicopinion.dto.AuthUserDto;
 import com.example.mymusicopinion.dto.FeedPageResponseDto;
@@ -42,6 +45,8 @@ import com.example.mymusicopinion.security.ClientIpResolver;
 import com.example.mymusicopinion.services.SongService;
 import com.example.mymusicopinion.repositories.UserRepository;
 import com.example.mymusicopinion.models.ReviewTargetType;
+import com.example.mymusicopinion.models.UserRole;
+import com.example.mymusicopinion.services.AdminReportService;
 import com.example.mymusicopinion.services.AlbumService;
 import com.example.mymusicopinion.services.AuthService;
 import com.example.mymusicopinion.services.AuthService.AuthResult;
@@ -63,6 +68,7 @@ import com.example.mymusicopinion.services.RankingService;
 import com.example.mymusicopinion.services.ReviewCommentService;
 import com.example.mymusicopinion.services.ReviewService;
 import com.example.mymusicopinion.services.UserService;
+import com.example.mymusicopinion.services.UserSuspensionService;
 import com.example.mymusicopinion.services.WithdrawalService;
 import com.example.mymusicopinion.services.YoutubeService;
 import jakarta.servlet.http.Cookie;
@@ -74,6 +80,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -101,6 +108,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest({
+        AdminController.class,
         AlbumController.class,
         MusicController.class,
         ArtistController.class,
@@ -124,7 +132,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         SocialAuthController.class,
         UserIdentityController.class
 })
-@Import({SecurityConfig.class, AuthCookies.class, ClientIpResolver.class, SocialCookies.class})
+@Import({SecurityConfig.class, ClockConfig.class, AuthCookies.class, ClientIpResolver.class, SocialCookies.class})
 class SecurityAccessPolicyTests {
 
     @Autowired
@@ -184,6 +192,10 @@ class SecurityAccessPolicyTests {
     private ListenService listenService;
     @MockitoBean
     private ListenLaterService listenLaterService;
+    @MockitoBean
+    private AdminReportService adminReportService;
+    @MockitoBean
+    private UserSuspensionService userSuspensionService;
 
     @Test
     void 비로그인_사용자도_음악을_검색할_수_있다() throws Exception {
@@ -538,7 +550,7 @@ class SecurityAccessPolicyTests {
     @Test
     void 로그인과_가입은_인증_없이_접근할_수_있다() throws Exception {
         when(authService.login(any(), any(), any())).thenReturn(new AuthResult(
-                AuthResponseDto.bearer("access", 900, new AuthUserDto(1L, "listener", true, "listener@mail.test", true, true, List.of())), "refresh-raw"));
+                AuthResponseDto.bearer("access", 900, new AuthUserDto(1L, "listener", UserRole.USER, true, "listener@mail.test", true, true, List.of())), "refresh-raw"));
 
         mockMvc.perform(post("/api/auth/login").contentType("application/json")
                         .content("{\"username\":\"listener\",\"password\":\"password-1\"}"))
@@ -679,7 +691,7 @@ class SecurityAccessPolicyTests {
     @Test
     void Origin_검사는_로그인과_가입에는_적용되지_않는다() throws Exception {
         when(authService.login(any(), any(), any())).thenReturn(new AuthResult(
-                AuthResponseDto.bearer("access", 900, new AuthUserDto(1L, "listener", false, null, false, true, List.of())), "refresh-raw"));
+                AuthResponseDto.bearer("access", 900, new AuthUserDto(1L, "listener", UserRole.USER, false, null, false, true, List.of())), "refresh-raw"));
 
         mockMvc.perform(post("/api/auth/login").contentType("application/json")
                         .content("{\"username\":\"listener\",\"password\":\"password-1\"}"))
@@ -689,7 +701,7 @@ class SecurityAccessPolicyTests {
     @Test
     void 유예_구간의_갱신_응답은_쿠키를_새로_심지_않는다() throws Exception {
         when(authService.refresh(any(), any(), any())).thenReturn(new AuthResult(
-                AuthResponseDto.bearer("access", 900, new AuthUserDto(1L, "listener", true, "listener@mail.test", true, true, List.of())), null));
+                AuthResponseDto.bearer("access", 900, new AuthUserDto(1L, "listener", UserRole.USER, true, "listener@mail.test", true, true, List.of())), null));
 
         mockMvc.perform(post("/api/auth/refresh").header(HttpHeaders.ORIGIN, "http://localhost:5173"))
                 .andExpect(status().isOk())
@@ -747,7 +759,7 @@ class SecurityAccessPolicyTests {
     void 소셜_가입_완료는_허용된_Origin에서만_서비스에_닿고_쿠키를_바꾼다() throws Exception {
         String body = "{\"username\":\"listener\",\"agreements\":{\"terms\":true,\"privacy\":true,\"age14\":true}}";
         when(socialSignupService.complete(eq("ticket-raw"), any(), any(), any())).thenReturn(new AuthResult(
-                AuthResponseDto.bearer("access", 900, new AuthUserDto(1L, "listener", false, null, false, false, List.of("google"))),
+                AuthResponseDto.bearer("access", 900, new AuthUserDto(1L, "listener", UserRole.USER, false, null, false, false, List.of("google"))),
                 "refresh-raw"));
 
         mockMvc.perform(post("/api/auth/social/signup").contentType("application/json").content(body)
@@ -859,5 +871,108 @@ class SecurityAccessPolicyTests {
                 .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
 
         verify(userService, never()).updateUserInfo(any(), any());
+    }
+
+    @Test
+    void 관리자_API는_로그인이_필요하다() throws Exception {
+        mockMvc.perform(get("/api/admin/summary"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+        mockMvc.perform(get("/api/admin/reports")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/admin/reports/actions")
+                        .contentType("application/json")
+                        .content(ADMIN_ACTION_BODY))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/admin/users/3/suspension")
+                        .contentType("application/json")
+                        .content(SUSPENSION_BODY))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/admin/users/3/suspension")).andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(adminReportService, userSuspensionService);
+    }
+
+    @Test
+    void 일반_사용자는_관리자_API에서_403이다() throws Exception {
+        UsernamePasswordAuthenticationToken user = roleAuthentication(new AuthUser(5L, "listener", UserRole.USER));
+
+        mockMvc.perform(get("/api/admin/summary").with(authentication(user)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+        mockMvc.perform(get("/api/admin/reports").with(authentication(user))).andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/admin/reports/actions").with(authentication(user))
+                        .contentType("application/json")
+                        .content(ADMIN_ACTION_BODY))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/admin/users/3/suspension").with(authentication(user))
+                        .contentType("application/json")
+                        .content(SUSPENSION_BODY))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(delete("/api/admin/users/3/suspension").with(authentication(user)))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(adminReportService, userSuspensionService);
+    }
+
+    @Test
+    void 관리자는_관리자_API의_서비스까지_도달한다() throws Exception {
+        UsernamePasswordAuthenticationToken admin = roleAuthentication(new AuthUser(9L, "admin", UserRole.ADMIN));
+        when(adminReportService.summary(9L)).thenReturn(new AdminSummaryResponseDto(3));
+
+        mockMvc.perform(get("/api/admin/summary").with(authentication(admin)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pendingTargets").value(3));
+        mockMvc.perform(get("/api/admin/reports").with(authentication(admin))).andExpect(status().isOk());
+        mockMvc.perform(get("/api/admin/reports?status=HANDLED&page=2&size=10").with(authentication(admin)))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/admin/reports/actions").with(authentication(admin))
+                        .contentType("application/json")
+                        .content(ADMIN_ACTION_BODY))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/admin/users/3/suspension").with(authentication(admin))
+                        .contentType("application/json")
+                        .content(SUSPENSION_BODY))
+                .andExpect(status().isOk());
+        mockMvc.perform(delete("/api/admin/users/3/suspension").with(authentication(admin)))
+                .andExpect(status().isNoContent());
+
+        verify(adminReportService).list(9L, AdminReportQueue.RECEIVED, 0, 20);
+        verify(adminReportService).list(9L, AdminReportQueue.HANDLED, 2, 10);
+        verify(adminReportService).act(eq(9L), any());
+        verify(userSuspensionService).suspend(eq(9L), eq(3L), any());
+        verify(userSuspensionService).lift(9L, 3L);
+    }
+
+    @Test
+    void 관리자_요청은_목록_상태값과_처리_본문과_정지_사유를_검증한다() throws Exception {
+        UsernamePasswordAuthenticationToken admin = roleAuthentication(new AuthUser(9L, "admin", UserRole.ADMIN));
+
+        mockMvc.perform(get("/api/admin/reports?status=UNKNOWN").with(authentication(admin)))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/admin/reports/actions").with(authentication(admin))
+                        .contentType("application/json")
+                        .content("{\"targetType\":\"REVIEW\",\"targetId\":1}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/admin/reports/actions").with(authentication(admin))
+                        .contentType("application/json")
+                        .content("{\"targetType\":\"REVIEW\",\"targetId\":1,\"action\":\"HIDE\","
+                                + "\"suspend\":{\"days\":7,\"reason\":\" \"}}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/admin/users/3/suspension").with(authentication(admin))
+                        .contentType("application/json")
+                        .content("{\"days\":7}"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(adminReportService, userSuspensionService);
+    }
+
+    private static final String ADMIN_ACTION_BODY =
+            "{\"targetType\":\"REVIEW\",\"targetId\":1,\"action\":\"DISMISS\",\"note\":null,\"suspend\":null}";
+    private static final String SUSPENSION_BODY = "{\"days\":7,\"reason\":\"욕설 반복\"}";
+
+    // 실제 필터와 같은 ROLE_ 권한을 담은 인증
+    private static UsernamePasswordAuthenticationToken roleAuthentication(AuthUser principal) {
+        return new UsernamePasswordAuthenticationToken(principal, null,
+                List.of(new SimpleGrantedAuthority("ROLE_" + principal.role().name())));
     }
 }

@@ -20,6 +20,9 @@ public class User {
     public static final String WITHDRAWN_DISPLAY_NAME = "탈퇴한 사용자";
     private static final String WITHDRAWN_USERNAME_PREFIX = "deleted-";
     public static final int MAX_EMAIL_LENGTH = 254;
+    public static final int MAX_SUSPENSION_REASON_LENGTH = 500;
+    // 무기한 정지 표현. 날짜 비교만으로 정지 여부를 판단하기 위한 먼 미래 값
+    public static final LocalDateTime INDEFINITE_SUSPENSION = LocalDateTime.of(9999, 12, 31, 0, 0);
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -45,6 +48,19 @@ public class User {
     private LocalDateTime emailVerifiedAt;
 
     private LocalDateTime termsAgreedAt;
+
+    // 관리자 지정은 운영 DB에서 SQL로만 하므로 변경 메서드 없음
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 16)
+    @Setter(AccessLevel.NONE)
+    private UserRole role = UserRole.USER;
+
+    @Setter(AccessLevel.NONE)
+    private LocalDateTime suspendedUntil;
+
+    @Column(length = MAX_SUSPENSION_REASON_LENGTH)
+    @Setter(AccessLevel.NONE)
+    private String suspensionReason;
 
     @ElementCollection
     @Enumerated(EnumType.STRING)
@@ -95,6 +111,25 @@ public class User {
     public void replacePreferredGenres(Set<PreferredGenre> genres) {
         preferredGenres.clear();
         preferredGenres.addAll(genres);
+    }
+
+    public boolean isAdmin() {
+        return role == UserRole.ADMIN;
+    }
+
+    public boolean isSuspendedAt(LocalDateTime now) {
+        return suspendedUntil != null && suspendedUntil.isAfter(now);
+    }
+
+    // 다시 정지하면 기한과 사유를 새 값으로 덮어쓰기
+    public void suspend(LocalDateTime until, String reason) {
+        this.suspendedUntil = until;
+        this.suspensionReason = reason;
+    }
+
+    public void liftSuspension() {
+        this.suspendedUntil = null;
+        this.suspensionReason = null;
     }
 
     public boolean isWithdrawn() {

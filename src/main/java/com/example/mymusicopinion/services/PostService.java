@@ -163,6 +163,12 @@ public class PostService {
         post.markDeleted();
     }
 
+    // 신고 숨기기. 작성자 확인만 생략한 작성자 삭제와 같은 경로
+    @Transactional
+    public void hidePost(Long id) {
+        getPostById(id).markDeleted();
+    }
+
     @Transactional
     public PostResponseDto updatePostById(Long id, PostRequestDto postRequestDto, Long userId) {
         Post existingPost = postRepository.findByIdAndDeletedAtIsNull(id)

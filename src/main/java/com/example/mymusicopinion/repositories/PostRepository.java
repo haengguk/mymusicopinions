@@ -19,6 +19,10 @@ import java.util.Optional;
 
 // 삭제 표시된 게시글은 조회 메서드마다 deletedAt 조건으로 제외한다.
 public interface PostRepository extends JpaRepository<Post, Long> {
+
+    // 신고 관리 미리보기. 삭제된 글도 포함하고 작성자를 함께 읽어 N+1 방지
+    @Query("select p from Post p join fetch p.user where p.id in :ids")
+    List<Post> findForReportPreview(@Param("ids") Collection<Long> ids);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select post from Post post where post.id = :id and post.deletedAt is null")
     Optional<Post> findByIdForUpdate(@Param("id") Long id);

@@ -13,6 +13,8 @@ import com.example.mymusicopinion.repositories.PostRepository;
 import com.example.mymusicopinion.repositories.ReportRepository;
 import com.example.mymusicopinion.repositories.ReviewCommentRepository;
 import com.example.mymusicopinion.repositories.ReviewRepository;
+import com.example.mymusicopinion.security.RateLimitRule;
+import com.example.mymusicopinion.security.RateLimiter;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,6 +31,7 @@ public class ReportService {
     private final MusicListRepository musicListRepository;
     private final MusicListCommentRepository musicListCommentRepository;
     private final ReviewCommentRepository reviewCommentRepository;
+    private final RateLimiter rateLimiter;
 
     public ReportService(
             ReportRepository reportRepository,
@@ -37,7 +40,8 @@ public class ReportService {
             PostCommentRepository postCommentRepository,
             MusicListRepository musicListRepository,
             MusicListCommentRepository musicListCommentRepository,
-            ReviewCommentRepository reviewCommentRepository) {
+            ReviewCommentRepository reviewCommentRepository,
+            RateLimiter rateLimiter) {
         this.reportRepository = reportRepository;
         this.reviewRepository = reviewRepository;
         this.postRepository = postRepository;
@@ -45,10 +49,13 @@ public class ReportService {
         this.musicListRepository = musicListRepository;
         this.musicListCommentRepository = musicListCommentRepository;
         this.reviewCommentRepository = reviewCommentRepository;
+        this.rateLimiter = rateLimiter;
     }
 
     @Transactional
     public ReportResponseDto report(ReportRequestDto request, Long reporterId) {
+        // 실패한 시도도 함께 세어 대상 존재 여부를 반복 확인하는 용도로 쓰이지 않게 함
+        rateLimiter.consume(RateLimitRule.REPORT_USER, String.valueOf(reporterId));
         ReportTargetType targetType = request.targetType();
         Long targetId = request.targetId();
         verifyReportable(targetType, targetId, reporterId);

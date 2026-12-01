@@ -47,6 +47,20 @@ public class Report {
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
+    // 처리 기록은 대상 단위 일괄 갱신(ReportRepository.handleReceived)으로만 채움
+    @Column(name = "handled_by")
+    private Long handledBy;
+
+    @Column(name = "handled_at")
+    private LocalDateTime handledAt;
+
+    @Column(name = "admin_note", length = 500)
+    private String adminNote;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 16)
+    private ReportAction action;
+
     public Report(Long reporterId, ReportTargetType targetType, Long targetId, ReportReason reason, String details) {
         this.reporterId = reporterId;
         this.targetType = targetType;

@@ -149,6 +149,12 @@ public class MusicListService {
         lockOwnedList(listId, userId).markDeleted();
     }
 
+    // 신고 숨기기. 작성자 확인만 생략한 작성자 삭제와 같은 경로
+    @Transactional
+    public void hide(Long listId) {
+        musicListRepository.findByIdForUpdate(listId).orElseThrow(this::notFound).markDeleted();
+    }
+
     // 요청 순서가 새 순서이고 요청에 없는 항목은 삭제. 위치 유니크는 커밋 시점에 검사하므로 맞바꿔도 충돌 없음
     @Transactional
     public List<MusicListItemResponseDto> replaceItems(Long listId, Long userId,

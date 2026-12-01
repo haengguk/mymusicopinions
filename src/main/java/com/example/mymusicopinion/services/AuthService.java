@@ -10,6 +10,7 @@ import com.example.mymusicopinion.exceptions.ErrorCode;
 import com.example.mymusicopinion.models.User;
 import com.example.mymusicopinion.repositories.UserIdentityRepository;
 import com.example.mymusicopinion.repositories.UserRepository;
+import com.example.mymusicopinion.security.AccountSuspensions;
 import com.example.mymusicopinion.security.RateLimitRule;
 import com.example.mymusicopinion.security.RateLimiter;
 import com.example.mymusicopinion.validation.EmailAddresses;
@@ -17,6 +18,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
@@ -35,6 +38,7 @@ public class AuthService {
     private final JwtUtil jwtUtil;
     private final RateLimiter rateLimiter;
     private final EmailVerificationService emailVerificationService;
+    private final Clock clock;
     // 없는 아이디도 bcrypt 비교를 거치게 해 응답 시간으로 계정 존재 여부가 드러나지 않도록 함
     private final String dummyPasswordHash;
 
@@ -46,7 +50,8 @@ public class AuthService {
             PasswordEncoder passwordEncoder,
             JwtUtil jwtUtil,
             RateLimiter rateLimiter,
-            EmailVerificationService emailVerificationService) {
+            EmailVerificationService emailVerificationService,
+            Clock clock) {
         this.userRepository = userRepository;
         this.userIdentityRepository = userIdentityRepository;
         this.userService = userService;
@@ -55,6 +60,7 @@ public class AuthService {
         this.jwtUtil = jwtUtil;
         this.rateLimiter = rateLimiter;
         this.emailVerificationService = emailVerificationService;
+        this.clock = clock;
         this.dummyPasswordHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
@@ -85,7 +91,12 @@ public class AuthService {
         }
 
         rateLimiter.reset(RateLimitRule.LOGIN_FAILURE_ACCOUNT, accountKey);
-        return openSession(found.get(), userAgent);
+        // 비밀번호 확인 뒤에만 정지를 알려 계정 존재·정지 여부가 제3자에게 드러나지 않게 함
+        User user = found.get();
+        if (user.isSuspendedAt(LocalDateTime.now(clock))) {
+            throw AccountSuspensions.exception(user);
+        }
+        return openSession(user, userAgent);
     }
 
     // 로그인 직후의 새 세션(리프레시 family 시작 + 액세스 토큰). 비밀번호 로그인과 소셜 가입 완료가 함께 사용

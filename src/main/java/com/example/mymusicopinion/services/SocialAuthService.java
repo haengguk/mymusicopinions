@@ -63,8 +63,13 @@ public class SocialAuthService {
         User user = userRepository.findById(identity.get().getUserId())
                 .filter(found -> !found.isWithdrawn())
                 .orElseThrow(() -> new SocialLoginException(SocialLoginFailure.FAILED));
+        LocalDateTime now = LocalDateTime.now(clock);
+        // 정지 계정은 리프레시 쿠키 없이 로그인 화면의 정지 안내(oauthError=suspended)로 보냄
+        if (user.isSuspendedAt(now)) {
+            throw new SocialLoginException(SocialLoginFailure.SUSPENDED);
+        }
         UserIdentity linked = identity.get();
-        linked.recordLogin(profile.email(), LocalDateTime.now(clock));
+        linked.recordLogin(profile.email(), now);
         userIdentityRepository.save(linked);
         return new LoginOutcome.Existing(refreshTokenService.issue(user.getId(), userAgent));
     }
@@ -74,6 +79,10 @@ public class SocialAuthService {
         User user = userRepository.findById(userId)
                 .filter(found -> !found.isWithdrawn())
                 .orElseThrow(() -> new SocialLoginException(SocialLoginFailure.FAILED));
+        // 연결 티켓 발급 뒤 정지된 경우
+        if (user.isSuspendedAt(LocalDateTime.now(clock))) {
+            throw new SocialLoginException(SocialLoginFailure.SUSPENDED);
+        }
 
         Optional<UserIdentity> existing = userIdentityRepository
                 .findByProviderAndProviderUserId(profile.provider(), profile.providerUserId());

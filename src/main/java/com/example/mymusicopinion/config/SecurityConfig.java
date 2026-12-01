@@ -23,6 +23,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.io.IOException;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 
@@ -32,6 +33,7 @@ public class SecurityConfig {
 
     private final JwtUtil jwtUtil;
     private final UserRepository userRepository;
+    private final Clock clock;
 
     private final ObjectProvider<SocialLoginSecurity> socialLoginSecurity;
     private final List<String> allowedOriginPatterns;
@@ -39,10 +41,12 @@ public class SecurityConfig {
     public SecurityConfig(
             JwtUtil jwtUtil,
             UserRepository userRepository,
+            Clock clock,
             ObjectProvider<SocialLoginSecurity> socialLoginSecurity,
             @Value("${app.cors.allowed-origin-patterns}") List<String> allowedOriginPatterns) {
         this.jwtUtil = jwtUtil;
         this.userRepository = userRepository;
+        this.clock = clock;
         this.socialLoginSecurity = socialLoginSecurity;
         this.allowedOriginPatterns = validateOriginPatterns(allowedOriginPatterns);
     }
@@ -91,6 +95,8 @@ public class SecurityConfig {
                         "/actuator/health/readiness")
                 .permitAll()
                 .requestMatchers("/api/auth/**").permitAll()
+                // 서비스 계층(AdminGuard)에서도 DB의 역할 재확인
+                .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 // 곡 데이터는 리뷰나 추천글을 작성할 때 내부에서만 생성한다.
                 .requestMatchers(HttpMethod.POST, "/api/songs").denyAll()
                 .requestMatchers(HttpMethod.PUT, "/api/songs/**").denyAll()
@@ -134,7 +140,7 @@ public class SecurityConfig {
 
         http.addFilterBefore(new CookieOriginFilter(allowedOriginPatterns),
                 UsernamePasswordAuthenticationFilter.class);
-        http.addFilterBefore(new JwtAuthenticationFilter(jwtUtil, userRepository),
+        http.addFilterBefore(new JwtAuthenticationFilter(jwtUtil, userRepository, clock),
                 UsernamePasswordAuthenticationFilter.class);
 
         // 소셜 로그인 키가 없으면 빈이 없어 OAuth 경로 자체가 만들어지지 않음

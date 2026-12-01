@@ -21,6 +21,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 @Service
@@ -114,13 +115,27 @@ public class PostCommentService {
 
     @Transactional
     public void deleteComment(Long postId, Long commentId, Long userId) {
-        // 게시글을 먼저 잠가 같은 댓글의 동시 삭제가 카운터를 두 번 차감하지 않게 한다.
+        removeComment(postId, commentId, comment -> validateComment(postId, comment, userId));
+    }
+
+    // 신고 숨기기. 작성자 확인만 생략하고 카운터·알림 정리는 작성자 삭제와 같은 경로
+    @Transactional
+    public void hideComment(Long commentId) {
+        Long postId = postCommentRepository.findByIdAndDeletedAtIsNull(commentId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "해당 댓글이 없습니다."))
+                .getPost().getId();
+        removeComment(postId, commentId, comment -> {
+        });
+    }
+
+    private void removeComment(Long postId, Long commentId, Consumer<PostComment> check) {
+        // 게시글을 먼저 잠가 같은 댓글의 동시 삭제가 카운터를 두 번 차감하지 않게 함
         Post post = postRepository.findByIdForUpdate(postId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "해당 게시글이 없습니다."));
 
         PostComment comment = postCommentRepository.findByIdAndDeletedAtIsNull(commentId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "해당 댓글이 없습니다."));
-        validateComment(postId, comment, userId);
+        check.accept(comment);
 
         post.decreaseCommentCount();
 

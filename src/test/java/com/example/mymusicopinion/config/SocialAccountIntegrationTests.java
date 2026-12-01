@@ -41,9 +41,11 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 
+import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.List;
@@ -455,6 +457,21 @@ class SocialAccountIntegrationTests {
 
         assertThat(response.getRedirectedUrl()).isEqualTo(FRONTEND + "/login?oauthError=failed");
         assertThat(setCookieOf(response, AuthCookies.REFRESH_COOKIE_NAME)).isNull();
+    }
+
+    @Test
+    void 정지된_사용자의_소셜_로그인은_쿠키_없이_정지_안내로_돌려보내고_연결도_막는다() throws Exception {
+        String sub = newProviderUserId("g");
+        String username = socialOnlyUser(sub);
+        jdbcTemplate.update("UPDATE users SET suspended_until = ?, suspension_reason = '테스트' WHERE username = ?",
+                Timestamp.valueOf(LocalDateTime.now().plusDays(7)), username);
+
+        MockHttpServletResponse response = callback(google(sub, null, false), "/", null);
+        assertThat(response.getRedirectedUrl()).isEqualTo(FRONTEND + "/login?oauthError=suspended");
+        assertThat(setCookieOf(response, AuthCookies.REFRESH_COOKIE_NAME)).isNull();
+
+        MockHttpServletResponse link = callback(google(newProviderUserId("g"), null, false), "/", userIdOf(username));
+        assertThat(link.getRedirectedUrl()).isEqualTo(FRONTEND + "/profile?tab=settings&linkError=suspended");
     }
 
     @Test
