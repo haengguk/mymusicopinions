@@ -75,7 +75,7 @@ export default function LoginPage() {
                 </p>
             )}
             <form onSubmit={handleSubmit} className="mt-5">
-                <label htmlFor="login-username" className="block text-[15px] font-semibold">아이디</label>
+                <label htmlFor="login-username" className="block text-[15px] font-semibold">아이디 또는 이메일</label>
                 <input
                     id="login-username"
                     type="text"
@@ -102,6 +102,9 @@ export default function LoginPage() {
                 <Button type="submit" loading={loading} className="mt-5 w-full">
                     {loading ? '로그인 중' : '로그인'}
                 </Button>
+                <p className="mt-2 text-center">
+                    <Link to="/find-account" className="inline-flex h-11 items-center px-2 text-[15px] font-semibold text-mb-accent-text hover:underline">아이디·비밀번호 찾기</Link>
+                </p>
             </form>
         </AuthCard>
     )

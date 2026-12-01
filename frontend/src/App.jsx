@@ -15,6 +15,9 @@ const PostWritePage = lazy(() => import('./pages/PostWritePage'))
 const PostDetailPage = lazy(() => import('./pages/PostDetailPage'))
 const LoginPage = lazy(() => import('./pages/LoginPage'))
 const SignupPage = lazy(() => import('./pages/SignupPage'))
+const VerifyEmailPage = lazy(() => import('./pages/VerifyEmailPage'))
+const FindAccountPage = lazy(() => import('./pages/FindAccountPage'))
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const ProfilePage = lazy(() => import('./pages/ProfilePage'))
 const UserProfilePage = lazy(() => import('./pages/UserProfilePage'))
@@ -85,6 +88,9 @@ function App() {
             <Route path="/" element={<HomeRoute />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/signup" element={<SignupPage />} />
+            <Route path="/verify-email" element={<VerifyEmailPage />} />
+            <Route path="/find-account" element={<FindAccountPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="/songs" element={<SongsPage />} />
             <Route path="/songs/:itunesTrackId" element={<NumericRoute param="itunesTrackId"><SongDetailPage /></NumericRoute>} />
             <Route path="/albums/:itunesCollectionId" element={<NumericRoute param="itunesCollectionId"><AlbumDetailPage /></NumericRoute>} />
