@@ -37,6 +37,7 @@ const ListEditorPage = lazy(() => import('./pages/ListEditorPage'))
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'))
 const TermsPage = lazy(() => import('./pages/TermsPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
+const AdminReportsPage = lazy(() => import('./pages/AdminReportsPage'))
 
 // 화면 조각을 받는 동안 보여 주는 자리표시자
 function RouteFallback() {
@@ -67,6 +68,14 @@ const ProtectedRoute = ({ children }) => {
   }
 
   return children
+}
+
+// 관리자가 아니면 로그인 여부와 상관없이 관리 화면이 있다는 사실도 드러내지 않도록 404
+const AdminRoute = ({ children }) => {
+  const { user, loading } = useAuth()
+
+  if (loading) return <RouteFallback />
+  return user?.role === 'ADMIN' ? children : <NotFoundPage />
 }
 
 // 숫자가 아닌 주소 조각(/songs/abc)은 화면을 열지 않고 404로 보냄
@@ -156,6 +165,7 @@ function App() {
             />
             <Route path="/users/:userId" element={<NumericRoute param="userId"><UserProfilePage /></NumericRoute>} />
             <Route path="/artists/:artistName" element={<ArtistPage />} />
+            <Route path="/admin/reports" element={<AdminRoute><AdminReportsPage /></AdminRoute>} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/terms" element={<TermsPage />} />
             <Route path="*" element={<NotFoundPage />} />

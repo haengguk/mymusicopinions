@@ -4,15 +4,18 @@ import { LogOut, Menu, Search, User, X } from 'lucide-react'
 import { SITE_NAME } from '../../brand'
 import { useAuth } from '../../context/authState'
 import useUnreadCount from '../../hooks/useUnreadCount'
+import useAdminPendingCount from '../../hooks/useAdminPendingCount'
 import { Avatar, Button } from '../ui'
 import CommandPalette from '../search/CommandPalette'
-import NotificationBell from './NotificationBell'
+import NotificationBell, { CountBadge } from './NotificationBell'
 
 const NAV_LINKS = [
     { name: '음악', path: '/songs' },
     { name: '리스트', path: '/lists' },
     { name: '커뮤니티', path: '/board' },
 ]
+
+const ADMIN_LINK = { name: '관리', path: '/admin/reports' }
 
 const menuLinkClass = ({ isActive }) =>
     `text-[15px] ${isActive ? 'font-semibold text-mb-text' : 'font-semibold text-mb-text-2 hover:text-mb-text'}`
@@ -38,6 +41,9 @@ function SearchTrigger({ onOpen }) {
 export default function Navbar() {
     const { user, logout, loading } = useAuth()
     const unreadCount = useUnreadCount()
+    const pendingReports = useAdminPendingCount()
+    const isAdmin = user?.role === 'ADMIN'
+    const adminLabel = pendingReports > 0 ? `${ADMIN_LINK.name}, 처리 대기 ${pendingReports}건` : ADMIN_LINK.name
     const location = useLocation()
     // 열린 시점의 경로를 함께 저장해 페이지를 옮기면 자동으로 닫힌 상태가 된다
     const [sheetPath, setSheetPath] = useState(null)
@@ -109,6 +115,12 @@ export default function Navbar() {
                             {link.name}
                         </NavLink>
                     ))}
+                    {isAdmin && (
+                        <NavLink to={ADMIN_LINK.path} aria-label={adminLabel} className={(state) => `flex items-center gap-1.5 ${menuLinkClass(state)}`}>
+                            {ADMIN_LINK.name}
+                            <CountBadge count={pendingReports} />
+                        </NavLink>
+                    )}
                 </nav>
 
                 <div className="ml-auto hidden items-center gap-2 md:flex">
@@ -169,11 +181,12 @@ export default function Navbar() {
                         ref={sheetButtonRef}
                         type="button"
                         onClick={() => setSheetOpen((open) => !open)}
-                        aria-label={sheetOpen ? '메뉴 닫기' : '메뉴 열기'}
+                        aria-label={`${sheetOpen ? '메뉴 닫기' : '메뉴 열기'}${isAdmin && pendingReports > 0 ? `, 신고 처리 대기 ${pendingReports}건` : ''}`}
                         aria-expanded={sheetOpen}
-                        className="flex h-11 w-11 items-center justify-center rounded-lg text-mb-text hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px]"
+                        className="relative flex h-11 w-11 items-center justify-center rounded-lg text-mb-text hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px]"
                     >
                         {sheetOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
+                        {isAdmin && !sheetOpen && <CountBadge count={pendingReports} className="absolute right-0.5 top-0.5" />}
                     </button>
                 </div>
             </div>
@@ -187,6 +200,12 @@ export default function Navbar() {
                             {link.name}
                         </NavLink>
                     ))}
+                    {isAdmin && (
+                        <NavLink to={ADMIN_LINK.path} aria-label={adminLabel} className={(state) => `flex h-12 items-center gap-1.5 ${menuLinkClass(state)}`}>
+                            {ADMIN_LINK.name}
+                            <CountBadge count={pendingReports} />
+                        </NavLink>
+                    )}
                     <div className="mt-1 border-t border-mb-border pt-2">
                         {loading ? (
                             <div className="h-12" aria-hidden="true" />

@@ -390,8 +390,20 @@ dialog.mb-dialog[open].mb-dialog-closing::backdrop {
 }
 .mb-progress-fill[data-filled='true'] { transform: scaleX(1); }
 
+/* 신고 행 펼침과 처리 후 접혀 빠지기: 높이는 grid 행 비율로 전환 */
+.mb-reveal,
+.mb-exit {
+  display: grid;
+  transition: grid-template-rows var(--mb-dur-4) var(--mb-ease-standard), opacity var(--mb-dur-3) var(--mb-ease-standard);
+}
+.mb-reveal { grid-template-rows: 0fr; }
+.mb-reveal[data-open] { grid-template-rows: 1fr; }
+.mb-exit { grid-template-rows: 1fr; }
+.mb-exit[data-leaving] { grid-template-rows: 0fr; opacity: 0; }
+
 /* 이동·확대 모션은 끄고 색·불투명도 변화만 남긴다 */
 @media (prefers-reduced-motion: reduce) {
+  .mb-reveal, .mb-exit { transition: none; }
   .mb-bar, .mb-pop, .mb-star-pop, .mb-heart-on, .mb-heart-off, .mb-burst > i { animation: none; }
   .mb-burst { display: none; }
   .mb-drum-in, .mb-tip-in { animation: mb-step-fade var(--mb-dur-2) linear both; }
