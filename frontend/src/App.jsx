@@ -109,7 +109,8 @@ function App() {
           <Navbar />
           <RouteFocus />
           <ScrollManager />
-          <main id="main">
+          {/* 화면 전환 중 본문이 잠깐 짧아져도 푸터가 첫 화면 안으로 올라오지 않도록 최소 높이 확보 */}
+          <main id="main" className="min-h-dvh">
           <Suspense fallback={<RouteFallback />}>
           <BootSplashRelease />
           <Routes>
