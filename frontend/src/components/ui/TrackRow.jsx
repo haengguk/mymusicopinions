@@ -20,6 +20,7 @@ export default function TrackRow({
     playing = false,
     onPreview,
     current = false,
+    compact = false,
 }) {
     return (
         <div
@@ -36,7 +37,8 @@ export default function TrackRow({
                 {artist && <p className="truncate text-sm text-mb-text-2">{artist}</p>}
                 {onPreview && previewUrl && <PreviewCredit className="block truncate" />}
             </div>
-            <span className="hidden w-12 shrink-0 text-right text-sm text-mb-text-2 sm:block">{formatDuration(durationMs)}</span>
+            {/* 사이드바처럼 좁은 곳에서는 제목 폭 확보를 위해 재생 시간 생략 */}
+            {!compact && <span className="hidden w-12 shrink-0 text-right text-sm text-mb-text-2 sm:block">{formatDuration(durationMs)}</span>}
             {onPreview && (
                 <button
                     type="button"
@@ -49,13 +51,13 @@ export default function TrackRow({
                 </button>
             )}
             {reviewCount !== undefined && (
-                <span className="flex w-[5.5rem] shrink-0 items-center justify-end gap-1 text-sm">
+                <span className={`flex shrink-0 items-center justify-end gap-1 text-sm ${compact ? '' : 'w-[5.5rem]'}`}>
                     {reviewCount > 0 && (
                         <>
                             <Star className="h-3.5 w-3.5 fill-mb-star text-mb-star-edge" aria-hidden="true" />
                             <span className="font-semibold text-mb-text">
                                 {Number(averageRating || 0).toFixed(1)}
-                                <span className="font-normal text-mb-text-2"> / 5</span>
+                                {!compact && <span className="font-normal text-mb-text-2"> / 5</span>}
                             </span>
                         </>
                     )}

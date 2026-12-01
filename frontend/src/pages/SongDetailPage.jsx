@@ -6,6 +6,8 @@ import { addListenLater, listenSavedToast, removeListenLater } from '../api/list
 import { useAuth } from '../context/authState'
 import { useToast } from '../context/toastState'
 import AlbumTracklist from '../components/song/AlbumTracklist'
+import DetailHero from '../components/song/DetailHero'
+import RatingPanel from '../components/song/RatingPanel'
 import RecommendPostsCard from '../components/song/RecommendPostsCard'
 import AddToListDialog from '../components/lists/AddToListDialog'
 import ListenDialog from '../components/listens/ListenDialog'
@@ -29,19 +31,18 @@ import {
     ReviewDialog,
     SectionHeader,
     Skeleton,
-    StatTriplet,
     SwapText,
     Tabs,
     RollingNumber,
     tabPanelProps,
 } from '../components/ui'
 import { logError } from '../utils/logError'
-import { formatRating } from '../utils/rating'
 import useDocumentTitle from '../hooks/useDocumentTitle'
 
 const YouTube = lazy(() => import('react-youtube'))
 
 const emptyStatus = { liked: false, listenLater: false, reviewed: false, myReview: null, listenCount: 0, lastListenedOn: null }
+const BACK_CLASS = "relative mb-6 inline-flex h-9 items-center gap-1.5 rounded-full before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] bg-mb-surface pl-3 pr-4 text-sm font-medium text-mb-text hover:bg-mb-border"
 const SORT_ITEMS = [
     { key: 'likes', label: '인기순' },
     { key: 'latest', label: '최신순' },
@@ -623,7 +624,6 @@ export default function SongDetailPage() {
     }
     const summaryData = isUnsavedSong ? { reviewCount: 0, averageRating: 0, distribution: [] } : ratingSummary
     const listState = isUnsavedSong ? 'ready' : reviewsState
-    const hasRatings = Boolean(summaryData) && summaryData.reviewCount > 0
     // 저장된 곡은 itunesArtistId, iTunes 조회 결과는 artistId로 온다.
     const artistId = songInfo.itunesArtistId || songInfo.artistId
     const artistIdQuery = artistId ? `?id=${artistId}` : ''
@@ -631,15 +631,13 @@ export default function SongDetailPage() {
     const popularReviews = [...reviews].sort((a, b) => (b.likeCount || 0) - (a.likeCount || 0)).slice(0, 3)
 
     const writeLabel = !user ? '로그인하고 평가하기' : myReview ? '내 리뷰 수정' : '리뷰 쓰기'
-    const stats = [
-        { label: '총 평가', value: summaryData ? summaryData.reviewCount : '—' },
-        hasRatings
-            ? { label: '평균 평점', value: Number(summaryData.averageRating).toFixed(1), suffix: '/ 5' }
-            : { label: '평균 평점', value: '—' },
-        myReview
-            ? { label: '내 평점', value: formatRating(myReview.rating), suffix: '/ 5' }
-            : { label: '내 평점', value: '—' },
-    ]
+    const albumTracks = album.data?.tracks || []
+    const currentTrack = albumTracks.find((track) => String(track.itunesTrackId) === String(itunesTrackId))
+    const trackLine = songInfo.collectionName
+        ? `${songInfo.collectionName}${currentTrack?.trackNumber ? `의 ${currentTrack.trackNumber}번 트랙` : ' 수록'}`
+        : null
+    const tracklistHeading = `${songInfo.collectionName || '앨범'} 수록곡`
+    const subline = [formatYear(songInfo.releaseDate), formatDuration(songInfo.durationMs), songInfo.primaryGenreName].filter(Boolean).join(' · ')
 
     const goBack = () => {
         // 외부에서 바로 들어온 경우에는 되돌아갈 기록이 없으므로 곡 목록으로 보낸다.
@@ -659,7 +657,6 @@ export default function SongDetailPage() {
     }
 
     const actionItems = [
-        { key: 'write', label: writeLabel, onClick: openReviewDialog },
         {
             key: 'listen',
             label: status.listenCount > 0 ? `들은 날 기록 · ${status.listenCount}회` : '들은 날 기록',
@@ -724,31 +721,37 @@ export default function SongDetailPage() {
                 onPlay={() => setPlaying(true)}
             />
 
-            <button
-                type="button"
-                onClick={goBack}
-                className="relative mb-6 inline-flex h-9 items-center gap-1.5 rounded-full before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] bg-mb-surface pl-3 pr-4 text-sm font-medium text-mb-text hover:bg-mb-border"
-            >
-                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                뒤로
-            </button>
+            {/* 곡은 앨범에 속하므로 앨범이 있으면 앨범으로 돌아가는 길 제공 */}
+            {albumLink ? (
+                <Link to={albumLink} className={`${BACK_CLASS} max-w-full`}>
+                    <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{songInfo.collectionName ? `${songInfo.collectionName} 앨범으로` : '앨범으로'}</span>
+                </Link>
+            ) : (
+                <button type="button" onClick={goBack} className={BACK_CLASS}>
+                    <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                    뒤로
+                </button>
+            )}
 
-            <header className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-                <div className="flex gap-4 sm:gap-6">
-                    {albumLink ? (
-                        <Link to={albumLink} aria-label={`${songInfo.collectionName || '앨범'} 앨범 보기`} className="shrink-0 self-start rounded">
-                            <CoverArt src={artworkUrl} alt="" className="h-[120px] w-[120px] sm:h-[200px] sm:w-[200px]" />
-                        </Link>
-                    ) : (
-                        <CoverArt src={artworkUrl} alt={`${songInfo.trackName || '곡'} 커버`} className="h-[120px] w-[120px] sm:h-[200px] sm:w-[200px]" />
-                    )}
-                    <div className="min-w-0 self-center lg:self-end">
-                        <h1 className="text-[28px] font-bold leading-tight text-mb-text sm:text-[40px]">
+            <DetailHero
+                backdrop={artworkUrl}
+                cover={albumLink ? (
+                    <Link to={albumLink} aria-label={`${songInfo.collectionName || '앨범'} 앨범 보기`} className="shrink-0 self-start rounded-lg sm:self-center">
+                        <CoverArt src={artworkUrl} alt="" className="h-[120px] w-[120px] rounded-lg shadow-lg sm:h-[168px] sm:w-[168px]" />
+                    </Link>
+                ) : (
+                    <CoverArt src={artworkUrl} alt={`${songInfo.trackName || '곡'} 커버`} className="h-[120px] w-[120px] rounded-lg shadow-lg sm:h-[168px] sm:w-[168px]" />
+                )}
+                info={(
+                    <>
+                        <p className="text-sm font-semibold text-mb-text-2">곡</p>
+                        <h1 className="mt-1 text-[32px] font-bold leading-tight text-mb-text sm:text-[44px]">
                             {songInfo.trackName || '제목 정보 없음'}
                         </h1>
-                        {songInfo.collectionName && (
+                        {trackLine && (
                             <p className="mt-1 text-mb-text-2">
-                                {albumLink ? <Link to={albumLink} className="rounded hover:underline">{songInfo.collectionName} 수록</Link> : `${songInfo.collectionName} 수록`}
+                                {albumLink ? <Link to={albumLink} className="rounded font-medium text-mb-text hover:underline">{trackLine}</Link> : trackLine}
                             </p>
                         )}
                         {songInfo.artistName && (
@@ -760,22 +763,22 @@ export default function SongDetailPage() {
                                 {songInfo.artistName}
                             </Link>
                         )}
-                    </div>
-                </div>
-
-                <div className="w-full lg:w-[320px] lg:shrink-0">
-                    {summaryData ? (
-                        <StatTriplet items={stats} />
-                    ) : (
-                        <p role={summaryFailed ? 'alert' : 'status'} className={`flex items-center gap-2 text-sm ${summaryFailed ? 'text-mb-danger' : 'text-mb-text-2'}`}>
-                            {summaryFailed ? '평점 정보를 불러오지 못했습니다.' : '평점 정보를 불러오는 중입니다.'}
-                            {summaryFailed && <Button variant="ghost" size="sm" onClick={retrySummary}>다시 시도</Button>}
-                        </p>
-                    )}
-                    <AvatarStack songId={resolvedSongId} refreshKey={summaryData?.reviewCount} className="mt-3" />
-                    <Button className="mt-4 w-full" onClick={openReviewDialog}>{writeLabel}</Button>
-                </div>
-            </header>
+                        {subline && <p className="mt-2 text-sm text-mb-text-2">{subline}</p>}
+                    </>
+                )}
+                panel={(
+                    <RatingPanel
+                        summary={summaryData}
+                        failed={summaryFailed}
+                        onRetry={retrySummary}
+                        myRating={myReview ? Number(myReview.rating) : 0}
+                        writeLabel={writeLabel}
+                        onWrite={openReviewDialog}
+                    >
+                        <AvatarStack songId={resolvedSongId} refreshKey={summaryData?.reviewCount} className="mt-3" />
+                    </RatingPanel>
+                )}
+            />
 
             {isStoreUnavailable(songInfo) && (
                 <p role="status" className="mt-6 rounded-lg bg-mb-surface px-4 py-3 text-sm text-mb-text-2">
@@ -797,7 +800,8 @@ export default function SongDetailPage() {
 
             {tab === 'home' ? (
                 <div {...tabPanelProps('song-detail', tab)} className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-                    <aside className="lg:sticky lg:top-20 lg:order-2 lg:self-start">
+                    {/* 사이드바가 화면보다 길어 고정하지 않음 */}
+                    <aside className="lg:order-2">
                         <ActionList items={actionItems} />
                         <div className="mt-2 flex flex-col items-start">
                             <AppleMusicLink href={songInfo.storeUrl} />
@@ -806,6 +810,10 @@ export default function SongDetailPage() {
                         <span className="sr-only" role="status">{copied ? '링크를 복사했습니다' : ''}</span>
                         {isUnsavedSong && <p className="mt-2 text-sm text-mb-text-2">리뷰를 남기면 좋아요를 쓸 수 있습니다.</p>}
                         {actionError?.key === 'panel' && <ErrorNotice className="mt-2">{actionError.message}</ErrorNotice>}
+                        {/* 모바일에서는 본문을 먼저 보이도록 페이지 맨 아래로 이동 */}
+                        {albumTracks.length > 0 && (
+                            <AlbumTracklist tracks={albumTracks} currentTrackId={itunesTrackId} compact heading={tracklistHeading} className="mt-6 hidden lg:block" />
+                        )}
                         <RecommendPostsCard songId={resolvedSongId} song={songInfo} />
                     </aside>
 
@@ -824,6 +832,7 @@ export default function SongDetailPage() {
                                     className="mt-4"
                                     items={[
                                         { label: '앨범', value: albumLink && songInfo.collectionName ? <Link to={albumLink} className="rounded text-mb-accent-text hover:underline">{songInfo.collectionName}</Link> : songInfo.collectionName },
+                                        { label: '트랙', value: currentTrack?.trackNumber ? `${currentTrack.trackNumber}번` : null },
                                         { label: '아티스트', value: songInfo.artistName },
                                         { label: '발매 연도', value: formatYear(songInfo.releaseDate) },
                                         { label: '장르', value: songInfo.primaryGenreName },
@@ -834,11 +843,6 @@ export default function SongDetailPage() {
                             </Card>
                         </section>
 
-                        {album.data?.tracks?.length > 0 && (
-                            <div className="mt-8">
-                                <AlbumTracklist tracks={album.data.tracks} currentTrackId={itunesTrackId} />
-                            </div>
-                        )}
 
                         <section className="mt-8">
                             <SectionHeader title="인기 리뷰" onMore={() => changeTab('reviews')} />
@@ -870,6 +874,10 @@ export default function SongDetailPage() {
                                     </Suspense>
                                 </div>
                             </section>
+                        )}
+
+                        {albumTracks.length > 0 && (
+                            <AlbumTracklist tracks={albumTracks} currentTrackId={itunesTrackId} heading={tracklistHeading} className="mt-8 lg:hidden" />
                         )}
                     </div>
                 </div>
