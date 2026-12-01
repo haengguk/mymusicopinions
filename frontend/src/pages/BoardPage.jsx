@@ -24,6 +24,7 @@ export default function BoardPage() {
     const [hasMore, setHasMore] = useState(true)
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState(false)
+    const [now] = useState(() => Date.now())
     const pageRef = useRef(0)
     const loadingRef = useRef(false)
     const hasMoreRef = useRef(true)
@@ -151,7 +152,7 @@ export default function BoardPage() {
                     <div {...tabPanelProps('board-category', activeTab)}>
                         {posts.length > 0 && (
                             <ul className="divide-y divide-mb-border overflow-hidden rounded-lg bg-mb-surface">
-                                {posts.map((post) => <PostRow key={post.id} post={post} />)}
+                                {posts.map((post) => <PostRow key={post.id} post={post} now={now} />)}
                             </ul>
                         )}
 
