@@ -1,6 +1,6 @@
 ---
 name: wavespace-deploy
-description: Prepare and deploy this Wavespace Spring Boot, React, and PostgreSQL repository to Cloudflare Pages, Render, and Neon. Use for release checks, migrations, smoke tests, and rollback; not ordinary feature work.
+description: Prepare and deploy this Wavespace Spring Boot, React, and PostgreSQL repository to an Oracle Cloud ARM VM shared with Calfit (Docker Compose, Cloudflare Tunnel, GHCR) and Cloudflare Pages. Use for release checks, migrations, backups, smoke tests, and rollback; not ordinary feature work.
 ---
 
 # Wavespace Deploy
@@ -13,7 +13,8 @@ Read these files before planning or changing deployment state:
 
 1. `../../../AGENTS.md`
 2. `../../../docs/deployment.md`
-3. The current `application*.properties`, `Dockerfile`, `.env.example`, and `frontend/.env.example`
+3. The current `application*.properties`, `Dockerfile`, `compose.prod.yaml`, `.env.example`, `frontend/.env.example`,
+   and `scripts/ops/*.sh`
 
 Treat `docs/deployment.md` as the provider and runbook source of truth. If code and the runbook differ,
 report the mismatch and fix it only within the user's requested scope.
@@ -49,15 +50,26 @@ Do not describe the release as ready while a required check is failing or unveri
 - Never edit an applied migration or run `flyway clean` against shared or production data.
 - Use a new migration and forward-fix for rollback-sensitive schema changes.
 
+## Shared VM
+
+The Oracle VM also runs Calfit (Compose project `calfit-oracle`, `/opt/calfit/BE`, `127.0.0.1:8080`, host cloudflared).
+
+- Never modify Calfit containers, volumes, files, systemd units, or its tunnel hostname.
+- Never run `docker system|volume|network prune` on the VM.
+- Treat swap, OS updates, SSH, NSG, and cloudflared changes as host changes that affect Calfit: inspect first,
+  change only with explicit approval.
+- Do not build images on the VM; deploy GHCR images pinned by digest.
+
 ## Deployment order
 
 Use this dependency order unless the runbook documents a safer exception:
 
-1. Prepare and verify Neon PostgreSQL.
-2. Deploy and verify the Render backend.
-3. Configure and deploy Cloudflare Pages.
-4. Tighten Render CORS to the final frontend origin.
-5. Run the documented smoke tests, including an idle cold-start check.
+1. Verify the image in CI (`scripts/ci/verify-image.sh`) and note the published digest.
+2. Prepare `/opt/wavespace` (`.env.prod`, volume, backup config) on the VM.
+3. Deploy the backend with `scripts/ops/deploy.sh <image@digest>` and confirm readiness locally and through the tunnel.
+4. Configure and deploy Cloudflare Pages with the same registrable domain as the API.
+5. Confirm Calfit is still healthy, enable the backup timer, run the first backup and a restore check.
+6. Run the documented smoke tests.
 
 Stop after the first failed stage. Keep the last known-good frontend, backend, and database state available;
 do not continue changes in the hope that later stages will repair an earlier failure.

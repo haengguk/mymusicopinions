@@ -1,255 +1,305 @@
-# Wavespace 무료 배포 운영 가이드
+# Wavespace 배포 운영 가이드
 
-이 문서는 Wavespace를 무료 플랜에 배포하고 운영하기 위한 기준 문서다. 현재 목표 구성은
-Cloudflare Pages, Render, Neon PostgreSQL이며 실제 배포 전에는 각 서비스의 공식 요금제와
-제한을 다시 확인한다.
+이 문서는 Wavespace 배포와 운영의 기준 문서다.
+구성은 Oracle Cloud ARM VM(Calfit과 공유), Cloudflare Tunnel, Cloudflare Pages, GitHub Actions와 GHCR이다.
+실제 배포 직전에는 각 서비스의 무료 한도를 공식 문서에서 다시 확인한다.
 
-마지막 검토일: 2026-08-25
+마지막 검토일: 2026-12-02
 
-## 1. 목표 구성
+## 1. 구성
 
 ```text
-사용자
-  └─ Cloudflare Pages: React 정적 사이트
-       └─ Render Free: Spring Boot API
-            └─ Neon Free: PostgreSQL
+브라우저 ── https://<도메인> ─────────────▶ Cloudflare Pages (React 정적 파일 + OG 미리보기 Functions)
+브라우저 ── https://api.<도메인>/api ────▶ Cloudflare Tunnel (Calfit과 같은 터널, 호스트 이름만 추가)
+                                              │ 아웃바운드 연결, 인바운드 포트 없음
+Oracle VM (Ubuntu 24.04 ARM64, 2 OCPU/12GB)   ▼
+  ├─ cloudflared (호스트 systemd, Calfit이 설치·운영)
+  │    ├─ api.calfit.co.kr → 127.0.0.1:8080  (Calfit, 변경 금지)
+  │    └─ api.<도메인>      → 127.0.0.1:8090  (Wavespace)
+  ├─ Compose 프로젝트 calfit-oracle (/opt/calfit/BE, 변경 금지)
+  └─ Compose 프로젝트 wavespace (/opt/wavespace)
+       ├─ backend   GHCR 이미지(digest 고정), 127.0.0.1:8090 → 8080
+       └─ postgres  postgres:16-alpine, internal 네트워크, 포트 공개 없음
+
+GitHub Actions ── test → ARM64 이미지 빌드 → compose.prod.yaml로 검증 → GHCR 발행
+VM ── 운영자가 digest를 골라 scripts/ops/deploy.sh 실행 → 서버가 GHCR에서 pull
 ```
 
-- 프론트엔드는 정적 사이트로 제공하므로 절전이나 콜드스타트가 없다.
-- 백엔드는 무료 인스턴스가 정지된 뒤 첫 요청에서 다시 시작될 수 있다.
-- DB와 백엔드는 가능한 한 가까운 리전을 선택한다.
-- Render의 로컬 파일 시스템은 영속 저장소로 사용하지 않는다.
-- 사용자 데이터는 Neon PostgreSQL에만 저장하고 별도 백업을 유지한다.
+- 프론트와 API는 **같은 등록 도메인** 아래에 둔다. 리프레시 쿠키 `wavespace_rt`가 `SameSite=Strict`라
+  `*.pages.dev`와 다른 도메인의 API를 섞으면 새로 고친 뒤 로그인이 유지되지 않는다.
+- VM에서는 Gradle을 빌드하지 않는다. 빌드 부하가 같은 VM의 Calfit에 영향을 주지 않도록 이미지는 CI에서만 만든다.
+- PostgreSQL 데이터는 external 볼륨 `wavespace_pg16`에 있다. 백엔드 교체와 무관하게 유지된다.
 
-2026-08-25 기준 참고 제한:
+## 2. 무료 한도 확인 항목
 
-| 서비스 | 무료 범위에서 확인할 항목 |
-| --- | --- |
-| Cloudflare Pages | 월 500회 빌드, 정적 자산 배포 |
-| Render Web Service | 512MB RAM, 0.1 CPU, 월 750시간, 15분 유휴 후 절전 |
-| Neon | 프로젝트당 0.5GB 저장소, 월 100 CU-hours, 유휴 시 scale-to-zero |
-
-공식 문서:
-
-- <https://developers.cloudflare.com/pages/platform/limits/>
-- <https://render.com/docs/free>
-- <https://render.com/docs/compute-plans>
-- <https://neon.com/pricing>
-
-## 2. 현재 배포 차단 항목
-
-아래 항목을 모두 해결하기 전에는 사용자 데이터가 들어가는 운영 배포를 진행하지 않는다.
-
-- [x] Flyway 의존성과 `V1__baseline_schema.sql` 추가
-- [x] 운영 설정을 `spring.jpa.hibernate.ddl-auto=validate`로 변경
-- [x] PostgreSQL Testcontainers 통합 테스트 추가
-- [x] 빈 DB에서 전체 Flyway 마이그레이션 성공 확인
-- [x] 기존 Railway 데이터를 이전하지 않고 신규 빈 PostgreSQL에서 V1부터 시작하도록 결정
-- [x] 운영 시드 기본 비활성화 및 누락 시 자동 실행 방지
-- [x] 운영 오류 메시지와 스택트레이스 비공개
-- [x] CORS 기본값에서 이전 Railway/Vercel 주소 제거
-- [x] DB 연결까지 확인하는 readiness 엔드포인트 추가
-- [x] 백엔드 전체 테스트 성공
-- [x] 프론트엔드 lint 성공
-- [x] 프론트엔드 production build 성공
-- [x] 기존 H2 런타임 파일의 Git 추적 해제
-
-운영 프로필은 Flyway가 V1부터 스키마를 관리하고 Hibernate는 `ddl-auto=validate`로 검증만 한다.
-빈 PostgreSQL에서 V1 적용, checksum 검증과 Hibernate validation을 Testcontainers로 확인했다.
-
-## 3. 필요한 계정과 값
-
-배포 전에 다음 항목을 준비한다.
-
-- GitHub 저장소 접근 권한
-- Cloudflare, Render, Neon 계정
-- 운영 프론트엔드 주소 또는 사용자 도메인
-- 충분히 긴 Base64 형식 JWT 비밀키
-- 선택 사항인 YouTube API 키
-- 기존 Railway DB가 있다면 읽기 가능한 접속 정보와 최신 백업
-
-실제 비밀값은 저장소, 이 문서, 이슈, 커밋 메시지에 기록하지 않는다.
-
-## 4. 환경 변수
-
-### Render 백엔드
-
-| 변수 | 예시 형식 | 설명 |
+| 서비스 | 확인할 항목 | 공식 문서 |
 | --- | --- | --- |
-| `SPRING_PROFILES_ACTIVE` | `prod` | 운영 프로필 |
-| `SPRING_DATASOURCE_URL` | `jdbc:postgresql://HOST/DB?sslmode=require` | Neon JDBC 주소 |
-| `SPRING_DATASOURCE_USERNAME` | 자리표시자 | Neon 사용자 |
-| `SPRING_DATASOURCE_PASSWORD` | 자리표시자 | Neon 비밀번호 |
-| `JWT_SECRET_KEY` | Base64 문자열 | JWT 서명 키 |
-| `YOUTUBE_API_KEY` | 빈 값 허용 | YouTube 검색을 사용할 때만 설정 |
-| `APP_CORS_ALLOWED_ORIGIN_PATTERNS` | `https://PROJECT.pages.dev` | 실제 프론트엔드 Origin |
-| `APP_SEED_ENABLED` | `false` | 운영 시드 차단 |
-| `APP_CATALOG_SYNC_ENABLED` | `false` | Apple 차트 동기화 배치. 켜면 매일 04:00(KST)에 KR·US 인기 곡·앨범을 수집한다 |
-| `APP_CATALOG_SYNC_COUNTRIES` | `KR,US` | 차트를 받을 국가. 기본값이면 생략 |
-| `APP_CATALOG_SYNC_CHART_LIMIT` | `100` | 차트 하나당 곡·앨범 수(최대 200). 기본값이면 생략 |
-| `APP_CATALOG_SYNC_CHART_CRON` | `0 0 4 * * *` | 차트 동기화 시각(Asia/Seoul). 기본값이면 생략 |
-| `WIKIMEDIA_USER_AGENT` | `앱이름/버전 (https://SITE_OR_CONTACT) rest-client` 자리표시자 | 아티스트 사진 수집용 User-Agent. 위키미디어 정책상 연락처(사이트 주소 또는 이메일)를 넣고, 비우면 사진 수집을 건너뛴다 |
-| `APP_CATALOG_SYNC_ARTIST_IMAGE_CRON` | `0 0 5 * * *` | 아티스트 사진 수집 시각(Asia/Seoul). 기본값이면 생략 |
-| `APP_CATALOG_SYNC_REVALIDATE_CRON` | `0 30 4 * * *` | 저장한 곡 재검증 시각(Asia/Seoul). 기본값이면 생략 |
-| `APP_CATALOG_SYNC_REVALIDATE_MAX_CALLS` | `10` | 재검증 한 번에 보낼 iTunes 조회 횟수 상한(호출 하나당 최대 50곡). 기본값이면 생략 |
-| `JAVA_TOOL_OPTIONS` | `-Xms128m -Xmx320m -XX:MaxMetaspaceSize=128m` | 512MB 인스턴스 메모리 제한 |
-| `DB_POOL_MAX_SIZE` | `5` | HikariCP 최대 연결 수 |
-| `DB_POOL_MIN_IDLE` | `0` | 유휴 연결 최소 수 |
+| Oracle Cloud | Always Free Ampere A1 한도, 유휴 인스턴스 회수 조건(계정이 PAYG인지) | <https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm> |
+| Cloudflare Pages | 월 빌드 수, Functions 일일 요청 수(Workers 무료 한도) | <https://developers.cloudflare.com/pages/platform/limits/> |
+| Cloudflare Tunnel | 무료 사용 조건 | <https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/> |
+| Cloudflare R2 | 저장 용량, 월 요청 수, 버킷 잠금·수명 주기 규칙 | <https://developers.cloudflare.com/r2/pricing/> |
+| GitHub Actions | ARM64 러너(`ubuntu-24.04-arm`) 사용 조건(공개·비공개 저장소) | <https://docs.github.com/en/actions/using-github-hosted-runners> |
 
-카탈로그 배치는 인스턴스 안의 `@Scheduled`로 돈다. 무료 인스턴스가 절전 중이면 예약 시각에 실행되지 않고,
-인스턴스를 여러 개 띄우면 각각 실행되므로 상시 실행되는 인스턴스 하나에서만 켠다.
-배치는 iTunes에 호출 사이 3초 이상 간격을 두고, 호출 제한(429)을 받으면 `Retry-After`를 따르며
-없으면 5초부터 두 배씩 늘려 다시 시도한다. 실패한 차트는 기존 값을 그대로 둔다.
+GitHub ARM64 러너를 쓸 수 없는 저장소라면 `ubuntu-24.04`에서 `docker buildx build --platform linux/arm64`로 바꾼다.
+Dockerfile은 jar를 빌드 머신 구조로 컴파일하므로 QEMU에서 실행되는 것은 런타임 단계뿐이다.
 
-재검증은 확인한 지 오래된 곡부터 다시 조회해 정보를 갱신하고, 스토어에 더 없는 곡은 `UNAVAILABLE`로 바꿔
-목록·검색·차트에서 숨긴다(리뷰와 좋아요는 그대로 두고, 곡 상세는 이미지와 스토어 링크만 숨긴 채 열린다).
-조회 결과가 통째로 비면 일시 장애로 보고 상태를 바꾸지 않는다. 권리자나 Apple 요청으로 내릴 곡은
-`songs.catalog_status`를 `REMOVED`로 직접 갱신하며, 재검증은 `REMOVED` 곡을 다시 살리지 않는다.
+## 3. 공유 VM 규칙
 
-JWT 키는 로컬에서 다음과 같이 만들 수 있다. 출력값은 비밀 관리 화면에만 등록한다.
+| 항목 | Calfit (변경 금지) | Wavespace |
+| --- | --- | --- |
+| Compose 프로젝트 | `calfit-oracle` | `wavespace` |
+| 경로 | `/opt/calfit/BE` | `/opt/wavespace` (저장소 clone) |
+| 호스트 바인딩 | `127.0.0.1:8080` | `127.0.0.1:8090` |
+| DB | MySQL, 볼륨 `calfit_oracle_mysql84` | PostgreSQL, 볼륨 `wavespace_pg16` |
+| 백업 | 04:15, `/var/backups/calfit/mysql`, R2 `calfit-db-backups` | 03:00, `/var/backups/wavespace/postgres`, R2 `wavespace-db-backups` |
+| 메모리 한도 | MySQL 1GB, API 1.5GB | postgres 1GB, backend 1.5GB |
 
-```bash
-openssl rand -base64 64
-```
+- `docker system prune`, `docker volume prune`, `docker network prune`처럼 프로젝트 범위를 넘는 정리 명령은 쓰지 않는다.
+  오래된 이미지는 `docker image ls ghcr.io/<owner>/wavespace-backend`로 확인하고 하나씩 지운다.
+- 스왑, 보안 업데이트, SSH, NSG, cloudflared 같은 호스트 수준 설정은 Calfit에도 영향을 준다. 현재 상태를 확인한 뒤 바꾼다.
+- 예약 작업은 서로 겹치지 않게 둔다.
 
-### Cloudflare Pages 프론트엔드
-
-| 변수 | 값 |
+| 시각(KST) | 작업 |
 | --- | --- |
-| `VITE_API_BASE_URL` | `https://BACKEND.onrender.com/api` |
+| 03:00 | Wavespace DB 백업 |
+| 03:20 / 03:40 | Wavespace 리프레시 토큰 / 메일 토큰 정리 |
+| 04:00 | Wavespace Apple 차트 동기화 |
+| 04:15 | Calfit DB 백업 |
+| 04:30 | Wavespace 곡 재검증 |
+| 05:00 | Wavespace 아티스트 사진 수집 |
 
-Vite 환경 변수는 빌드 결과에 포함될 수 있으므로 여기에 비밀값을 넣지 않는다.
+## 4. 저장소의 배포 파일
 
-## 5. 배포 전 로컬 검증
+| 파일 | 역할 |
+| --- | --- |
+| `Dockerfile` | 비루트(uid 10001) 실행 이미지. 로컬 설정 파일은 `.dockerignore`로 제외 |
+| `compose.prod.yaml` | 운영 Compose. `compose.local.yaml`과 합치지 않는다 |
+| `.env.example` | VM의 `.env.prod` 예제 |
+| `scripts/ops/deploy.sh` | 배포 직전 백업 → backend 교체 → 헬스체크 → 실패 시 이전 이미지로 롤백 |
+| `scripts/ops/backup-db.sh` | `pg_dump` → 검증 → age 암호화 → SHA-256 → 로컬 7일 보관 → R2 업로드·재검증 |
+| `scripts/ops/restore-check.sh` | 백업을 임시 컨테이너에 복원해 운영 이미지로 기동 확인 |
+| `scripts/ci/verify-image.sh` | CI·로컬에서 빈 DB로 이미지 검증 |
+| `deploy/backup/*.example` | 백업 설정과 R2 자격 증명 예제 |
+| `deploy/systemd/wavespace-backup.*` | 매일 03:00 백업 타이머 |
+| `.github/workflows/backend.yml` | 테스트, main에서 ARM64 이미지 검증·발행 |
+| `.github/workflows/frontend.yml` | lint, Functions 테스트, build |
 
-Java 17과 Node `^20.19.0` 또는 `>=22.12.0`을 사용한다.
+## 5. 환경 변수
+
+VM의 `/opt/wavespace/.env.prod`(chmod 600)에 둔다. 예제는 `.env.example`이다.
+같은 내용을 비밀번호 관리자에도 보관한다(VM 손실 대비).
+배포할 이미지는 `/opt/wavespace/.env.image`의 `BACKEND_IMAGE` 한 줄로 관리하며 `deploy.sh`가 갱신한다.
+
+| 변수 | 설명 |
+| --- | --- |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | DB 이름과 관리자 계정. 백업·복구에만 쓴다 |
+| `APP_DB_USER`, `APP_DB_PASSWORD` | 앱 계정. 최초 기동 때 슈퍼유저가 아닌 DB 소유자로 생성된다 |
+| `POSTGRES_VOLUME_NAME` | 기본 `wavespace_pg16` |
+| `WAVESPACE_BIND_PORT` | 기본 `8090`. Calfit이 8080을 쓴다 |
+| `JWT_SECRET_KEY` | `openssl rand -base64 64` |
+| `APP_FRONTEND_BASE_URL` | `https://<도메인>`. 메일 링크 기준 주소 |
+| `APP_CORS_ALLOWED_ORIGIN_PATTERNS` | `https://<도메인>,https://www.<도메인>`. 전체 허용 금지 |
+| `APP_OAUTH_REDIRECT_BASE_URL` | `https://api.<도메인>`. 구글·네이버 콘솔의 리디렉션 URI와 일치 |
+| `APP_MAIL_PROVIDER`, `RESEND_API_KEY`, `APP_MAIL_FROM` | 운영은 `resend`. 키와 발신 주소가 없으면 시작하지 않는다 |
+| `GOOGLE_*`, `NAVER_*` | 키가 있는 제공자만 켜진다 |
+| `YOUTUBE_API_KEY` | 선택 |
+| `APP_CATALOG_SYNC_ENABLED` | `true`. 상시 실행 인스턴스 하나에서만 켠다 |
+| `WIKIMEDIA_USER_AGENT` | `Wavespace/1.0 (https://<도메인>)`. 비우면 사진 수집을 건너뛴다 |
+| `JAVA_TOOL_OPTIONS` | 기본 `-XX:MaxRAMPercentage=65 -XX:+ExitOnOutOfMemoryError` |
+| `DB_POOL_MAX_SIZE`, `DB_POOL_MIN_IDLE` | 기본 10, 2. PostgreSQL `max_connections=30` 안에서 정한다 |
+
+Compose가 고정하는 값(`.env.prod`에 넣어도 무시된다):
+`SPRING_PROFILES_ACTIVE=prod`, `APP_AUTH_COOKIE_SECURE=true`, `APP_SEED_ENABLED=false`,
+`APP_SECURITY_CLIENT_IP_HEADER=CF-Connecting-IP`(127.0.0.1 바인딩과 터널 경유가 전제), `SPRING_DATASOURCE_*`.
+
+카탈로그 배치의 시각·국가·호출 상한(`APP_CATALOG_SYNC_*`)은 기본값을 쓴다.
+배치는 iTunes에 3초 이상 간격으로 요청하고, 429를 받으면 `Retry-After` 또는 지수 백오프를 따른다.
+재검증은 스토어에서 사라진 곡을 `UNAVAILABLE`로 바꿔 목록·검색·차트에서 숨긴다.
+권리자 요청으로 내릴 곡은 `songs.catalog_status`를 `REMOVED`로 직접 바꾸며, 재검증은 이를 되살리지 않는다.
+
+### Cloudflare Pages
+
+| 변수 | 값 | 용도 |
+| --- | --- | --- |
+| `VITE_API_BASE_URL` | `https://api.<도메인>/api` | 빌드 시 포함. 비밀값을 넣지 않는다 |
+| `OG_API_BASE` | `https://api.<도메인>` | 공유 링크 미리보기 Functions가 `/api/og/...`를 조회 |
+| `NODE_VERSION` | `22` | `frontend/.node-version`과 같게 |
+
+미리보기 Functions의 요청은 Cloudflare 쪽 주소에서 나간다. 그래서 `/api/og` 횟수 제한(IP당 분당 120회)을
+여러 사용자가 나눠 쓸 수 있다. 제한에 걸려도 Functions는 원본 페이지를 그대로 돌려준다(fail open).
+배포 후 실제 `CF-Connecting-IP` 값을 로그로 확인한다.
+
+## 6. 배포 전 로컬 검증
 
 ```bash
 ./gradlew clean test
+cd frontend && npm ci && npm run lint && npm run test:functions && npm run build
 ```
 
 ```bash
-cd frontend
-npm ci
-npm run lint
-npm run build
+docker build -t wavespace-backend:local .
+bash scripts/ci/verify-image.sh wavespace-backend:local
+git ls-files | grep -E '(^|/)(\.env|data/)|\.(dump|backup|age)$'
 ```
 
-추가 확인:
+`verify-image.sh`는 Linux 셸(CI, VM, WSL, 또는 Docker CLI 컨테이너)에서 실행한다. `bash`, `docker compose`, `unzip`이 필요하다.
+마지막 명령에서 `.env.example`을 제외한 결과가 나오면 배포 전에 추적을 해제한다.
+
+## 7. VM 최초 준비
+
+이 VM은 Calfit 운영 서버다. 아래 작업은 사용자 승인 후 수행하고, 호스트 설정은 먼저 읽기만 한다.
+
+1. 현황 확인: `df -h`, `docker system df`, `free -h`, `swapon --show`, `ss -ltn`(8090 비어 있는지),
+   `systemctl status unattended-upgrades`, `sshd -T | grep -E 'passwordauthentication|permitrootlogin'`
+2. 스왑이 없으면 4GB 스왑 파일을 검토한다. 메모리가 부족할 때 OOM killer가 DB를 죽이는 상황을 막기 위해서다.
+3. 저장소를 받는다.
+   ```bash
+   sudo git clone https://github.com/<owner>/<repo>.git /opt/wavespace
+   ```
+   비공개 저장소면 읽기 전용 deploy key를 쓴다.
+4. 환경 파일을 만든다.
+   ```bash
+   sudo install -m 600 /dev/null /opt/wavespace/.env.prod
+   ```
+   그다음 `.env.example`을 보며 값을 직접 입력한다.
+5. 볼륨을 만든다.
+   ```bash
+   sudo docker volume create wavespace_pg16
+   ```
+6. GHCR 패키지가 비공개면 `read:packages` 권한만 있는 토큰으로 로그인한다.
+   ```bash
+   sudo docker login ghcr.io
+   ```
+7. 백업 준비
+   - `sudo apt install age`
+   - 로컬 PC에서 `age-keygen -o wavespace-backup.key`로 키 쌍을 만든다.
+     **개인키는 로컬 PC와 비밀번호 관리자 두 곳에 보관**하고, 공개키만 `/etc/wavespace/backup/recipients.txt`에 둔다.
+   - `deploy/backup/backup.env.example`을 `/etc/wavespace/backup.env`로,
+     `r2.env.example`을 `/etc/wavespace/backup/r2.env`로 복사해 채운다(chmod 600).
+   - R2 토큰은 `wavespace-db-backups` 버킷 하나로 범위를 제한한다. 30일 보존은 버킷 수명 주기 규칙으로 설정한다.
+     서버가 원격 백업을 지우지 않게 하기 위해서다. 가능하면 버킷 잠금도 건다.
+8. 백업 타이머를 설치한다(최초 배포 후 활성화).
+   ```bash
+   sudo cp /opt/wavespace/deploy/systemd/wavespace-backup.* /etc/systemd/system/
+   sudo systemctl daemon-reload
+   ```
+
+## 8. 터널과 Pages
+
+1. Cloudflare Zero Trust의 기존 Calfit 터널에 공개 호스트 이름 `api.<도메인>`을 추가하고 서비스를 `http://127.0.0.1:8090`으로 둔다.
+   **Calfit 호스트 이름과 cloudflared 설정 파일은 수정하지 않는다.**
+2. Pages 프로젝트를 다음과 같이 설정한다.
+   - 저장소 연결, Production branch `main`
+   - 루트 `frontend`, 빌드 명령 `npm ci && npm run build`, 출력 `dist`
+   - 5절의 환경 변수
+3. Pages 커스텀 도메인 `<도메인>`, `www.<도메인>`을 연결한다.
+4. `public/_redirects`(SPA 경로), `_routes.json`(Functions 범위), `_headers`가 결과물에 포함되는지 확인한다.
+
+## 9. 최초 배포
+
+1. 배포 전 점검: 6절 검증, `main` 브랜치가 배포할 커밋인지, CORS·API 주소가 실제 도메인인지 확인한다.
+2. GitHub Actions `Backend` 워크플로가 main에서 성공하면 실행 요약에 배포 명령이 나온다.
+3. VM에서 실행한다. 빈 DB 최초 배포라 배포 직전 백업은 자동으로 생략된다.
+   ```bash
+   cd /opt/wavespace && sudo git pull --ff-only
+   sudo bash scripts/ops/deploy.sh ghcr.io/<owner>/wavespace-backend@sha256:<digest>
+   ```
+4. 로그를 확인한다: `sudo docker compose -p wavespace logs backend | grep -E 'Flyway|Successfully applied|validate|prod'`
+   - Flyway 최종 버전, Hibernate validate 성공, `prod` 프로필, 시드 비활성
+5. 외부에서 `https://api.<도메인>/actuator/health/readiness`가 `{"status":"UP"}`인지 본다.
+   Calfit `https://api.calfit.co.kr` 헬스체크도 그대로인지 확인한다.
+6. Pages 배포 후 12절 점검 목록을 수행한다.
+7. 백업 타이머를 켜고 첫 백업을 실행한다.
+   ```bash
+   sudo systemctl enable --now wavespace-backup.timer
+   sudo systemctl start wavespace-backup.service
+   ```
+   백업을 로컬 PC로 받아 `restore-check.sh`로 복원을 확인한다.
+
+## 10. 업데이트 배포
 
 ```bash
-git status --short
-git ls-files | rg '(^|/)(\.env|data/)|\.(dump|backup)$'
+cd /opt/wavespace && sudo git pull --ff-only
+sudo bash scripts/ops/deploy.sh ghcr.io/<owner>/wavespace-backend@sha256:<새 digest>
 ```
 
-두 번째 명령에서 실제 환경 파일, H2 DB, 운영 덤프가 나오면 배포 전에 추적을 해제한다.
-`.env.example` 같은 자리표시자 파일은 예외다.
+- `deploy.sh`의 순서
+  1. 이미지 pull과 구조(arm64) 확인
+  2. **배포 직전 백업**
+  3. backend만 교체
+  4. Docker 헬스체크(readiness) 대기
+  5. 실패하면 이전 이미지로 자동 롤백
+- 교체 중에는 기동 시간(약 30초~1분) 동안 API가 502를 반환한다. 무중단 배포가 아니다.
+- `git pull`은 Compose·스크립트 변경을 가져오고, 이미지는 digest로 따로 고른다. Compose 변경이 있는 배포는 diff를 먼저 확인한다.
+- 이력은 `/opt/wavespace/.ops/deploy-history.log`, 직전 정상 이미지는 `.ops/previous-image`에 남는다.
 
-## 6. PostgreSQL과 Flyway 준비
+### FE/BE 순서
 
-### 새 DB로 시작하는 경우
+Pages는 main 머지 즉시 배포되고 BE는 수동 배포라 시점이 어긋난다.
+API 변경은 하위 호환으로만 한다. 호환이 깨지는 변경은 BE를 먼저 배포·확인한 뒤 FE를 머지한다.
 
-1. 엔티티와 실제 PostgreSQL 타입을 기준으로 `V1__baseline_schema.sql`을 작성한다.
-2. 빈 Testcontainers PostgreSQL에서 V1부터 전체 마이그레이션을 실행한다.
-3. Hibernate `validate`가 성공하는지 확인한다.
-4. Neon의 빈 DB에 애플리케이션을 한 번 배포해 Flyway 적용을 확인한다.
-5. `flyway_schema_history`와 애플리케이션 로그에서 적용 버전을 확인한다.
+### 마이그레이션 규칙
 
-빈 DB에는 Flyway baseline 명령을 실행하지 않는다. V1이 정상적으로 적용되어야 한다.
+- 적용된 Flyway 파일은 수정하지 않는다. 변경은 새 버전으로만 한다.
+- 컬럼 삭제·이름 변경은 한 번에 하지 않는다. 추가 → 코드 전환 → 다음 배포에서 제거 순서로 나눈다.
+  이렇게 해야 이전 이미지로 롤백해도 새 스키마에서 Hibernate validate가 통과한다.
+- `flyway clean`, 운영 DB 초기화, 데이터 삭제 마이그레이션, `baseline-on-migrate=true` 상시 설정을 금지한다.
 
-### 기존 Railway 데이터를 이전하는 경우
+## 11. 백업·복원·롤백
 
-운영 DB 변경 권한을 받기 전까지 아래 작업은 계획과 로컬 복원 검증까지만 수행한다.
+- 매일 03:00 `wavespace-backup.timer`가 백업한다. 배포할 때마다 `predeploy` 백업이 추가로 남는다.
+- 로컬은 7일 보관한다. R2는 버킷 수명 주기 규칙으로 30일 보관한다.
+- 월 1회 R2에서 최신 백업을 로컬 PC로 받아 복원을 확인한다.
+  ```bash
+  bash scripts/ops/restore-check.sh wavespace_daily_YYYYMMDD_HHMMSS.dump.age ~/wavespace-backup.key \
+    ghcr.io/<owner>/wavespace-backend@sha256:<digest>
+  ```
+  - 임시 PostgreSQL에 복원하고 운영 이미지를 붙여 Flyway·Hibernate validate·readiness를 확인한 뒤 컨테이너를 지운다.
+- 분기 1회 age 개인키 사본과 비밀값 사본이 실제로 열리는지 확인한다.
+- 애플리케이션 롤백: `sudo bash scripts/ops/deploy.sh --rollback`(직전 정상 이미지). DB는 되돌리지 않는다.
+- 데이터 손상: 백업을 별도 DB에 먼저 복원해 범위를 확인한 뒤 복구 방법을 정한다. 검증하지 않은 덤프로 운영 DB를 덮어쓰지 않는다.
 
-1. 애플리케이션 쓰기를 중지할 점검 시간을 정한다.
-2. Railway DB의 custom format 전체 덤프와 schema-only 덤프를 각각 만든다.
-3. 덤프를 별도의 PostgreSQL에 복원해 테이블 수, 행 수, 제약 조건을 확인한다.
-4. 실제 운영 스키마와 정확히 일치하도록 V1을 다듬는다.
-5. Neon에 덤프를 복원하고 주요 테이블의 행 수와 무결성을 확인한다.
-6. 이미 스키마가 있는 Neon DB에 Flyway `baseline`을 버전 1로 한 번만 실행한다.
-7. 애플리케이션을 배포해 이후 마이그레이션과 Hibernate `validate`를 확인한다.
+### 복구 목표
 
-명령 형태 예시:
+- RPO: 최대 24시간(일일 백업). 배포 직전에는 추가 백업이 있다.
+- RTO 목표: 이미지 문제는 10분 안, VM 손실은 반나절 안
+- VM 손실 시 순서:
+  1. 새 VM을 만든다. Calfit과 함께 복구한다.
+  2. Docker, age, cloudflared를 설치하고 터널을 연결한다.
+  3. 비밀번호 관리자에서 `.env.prod`를 복원한다.
+  4. R2 최신 백업을 복호화해 새 볼륨에 `pg_restore`한다.
+  5. 마지막 정상 digest로 `deploy.sh`를 실행한다.
+  6. 헬스체크와 터널 경로를 확인한다.
 
-```bash
-pg_dump --format=custom --no-owner --no-acl --file=wavespace.dump "$SOURCE_DATABASE_URL"
-pg_dump --schema-only --no-owner --no-acl --file=wavespace-schema.sql "$SOURCE_DATABASE_URL"
-pg_restore --clean --if-exists --no-owner --no-acl --dbname="$RESTORE_DATABASE_URL" wavespace.dump
-```
+## 12. 배포 후 점검
 
-URL과 비밀번호를 셸 기록이나 CI 로그에 남기지 않는 방식으로 실행한다. `--clean`은 운영 DB가 아닌
-별도 복원 검증 DB에서만 사용한다.
+- `/` 첫 화면과 직접 URL 새로고침, 공유 링크 미리보기(OG 태그)
+- 회원가입·메일 인증, 로그인, 새로 고친 뒤 로그인 유지(리프레시 쿠키), 로그아웃
+- 소셜 로그인(설정한 제공자만)
+- 음악·아티스트 검색, 곡·앨범 상세와 공개 리뷰 조회
+- 리뷰·게시글·댓글 작성·수정·삭제와 작성자 외 차단
+- 좋아요·즐겨찾기, 마이페이지 수정과 활동 목록
+- 인증 없는 공개 GET 허용, 인증 없는 변경 API 차단
+- 로그에 JWT, DB 접속 정보, 비밀번호, 스택트레이스가 없는지
+- 다음 날 04:00~05:00 배치 실행 로그와 03:00 백업 결과
 
-`baseline-on-migrate=true`는 잘못된 DB에 자동 baseline할 위험이 있으므로 상시 설정하지 않는다.
+동시 좋아요는 PostgreSQL 통합 테스트로 확인한다. 화면에서 몇 번 눌러 보는 것으로 대신하지 않는다.
 
-## 7. Render 백엔드 배포
+## 13. 감시와 알림
 
-1. GitHub 저장소에서 Web Service를 만든다.
-2. 배포 브랜치는 `main`을 사용한다. 현재 작업 브랜치인 `dev`는 검증 후 `main`에 반영한다.
-3. Runtime은 Docker, Dockerfile 경로는 저장소 루트의 `Dockerfile`을 사용한다.
-4. 무료 인스턴스를 선택하고 4절의 환경 변수를 등록한다.
-5. Auto Deploy는 초기 검증이 끝날 때까지 끄고, 안정화 후 필요에 따라 켠다.
-6. Render Health Check Path는 `/actuator/health/readiness`로 설정한다.
-7. 프로세스 상태만 별도로 확인할 때는 `/actuator/health/liveness`를 사용한다.
+다음 세 가지를 외부 서비스로 감시한다. 어떤 서비스를 쓸지는 정해야 한다.
 
-배포 로그에서 다음을 확인한다.
+- 외부 업타임 체크: `https://api.<도메인>/actuator/health/readiness`
+- 백업 성공 신호: `/etc/wavespace/backup.env`의 `BACKUP_PING_URL`. 신호가 끊기면 알림을 받는다.
+- 디스크: 백업 스크립트가 80%에서 경고하고 90%에서 실패한다. 실패하면 성공 신호가 끊겨 알림으로 이어진다.
 
-- `prod` 프로필 활성화
-- Flyway 적용 버전과 checksum 검증
-- Hibernate validation 성공
-- H2 콘솔과 시드 비활성화
-- 메모리 초과 재시작이 없는지 확인
+## 14. 배포 완료 기록
 
-## 8. Cloudflare Pages 배포
+비밀값을 빼고 남긴다.
 
-1. 동일한 GitHub 저장소를 Pages 프로젝트에 연결한다.
-2. Production branch는 `main`으로 설정한다.
-3. Root directory는 `frontend`로 설정한다.
-4. Build command는 `npm run build`를 사용한다.
-5. Build output directory는 `dist`로 설정한다.
-6. `VITE_API_BASE_URL`을 Render API 주소로 등록한다.
-7. `public/_redirects`가 결과물에 포함되는지 확인해 React Router 새로고침 404를 막는다.
-8. Pages 주소가 확정되면 Render의 `APP_CORS_ALLOWED_ORIGIN_PATTERNS`를 정확한 주소로 갱신한다.
-
-미리보기 배포 주소를 CORS에 허용해야 한다면 `https://*.PROJECT.pages.dev`처럼 프로젝트 범위로
-제한하고 전체 `https://*` 패턴은 사용하지 않는다.
-
-## 9. 배포 후 점검
-
-브라우저와 API 응답을 모두 확인한다.
-
-- `/` 첫 화면과 직접 URL 새로고침
-- 회원가입, 로그인, 로그아웃과 만료 토큰 처리
-- 음악 및 아티스트 검색
-- 곡 상세와 공개 리뷰 조회
-- 리뷰 작성·수정·삭제와 작성자 외 차단
-- 게시글 작성·수정·삭제, 댓글 관리와 작성자 외 차단
-- 곡·리뷰·게시글·댓글 좋아요 및 즐겨찾기
-- 마이페이지 정보 수정과 활동 목록
-- 인증 없이 공개 GET 접근, 인증 없이 변경 API 접근 차단
-- Render 절전 후 첫 요청에서 프론트가 오류 대신 대기 상태를 보여주는지 확인
-- 로그에 JWT, DB URL, 비밀번호와 스택트레이스가 노출되지 않는지 확인
-
-동시 좋아요는 PostgreSQL 통합 테스트로 별도 확인한다. 화면에서 몇 번 눌러 보는 것으로
-동시성 검증을 대신하지 않는다.
-
-## 10. 롤백과 장애 대응
-
-- 애플리케이션 문제는 Render의 직전 정상 이미지로 되돌린다.
-- 프론트엔드는 Cloudflare Pages의 직전 정상 배포로 되돌린다.
-- 적용된 Flyway 파일은 수정하거나 삭제하지 않는다. 스키마 문제는 새 버전의 forward-fix로 해결한다.
-- 파괴적 변경은 컬럼 추가, 이중 기록, 데이터 보정, 읽기 전환, 제거 순서로 나눠 배포한다.
-- 데이터 손상이나 유실은 검증된 백업에서 별도 DB로 먼저 복원한 뒤 복구 범위를 결정한다.
-- 장애 중에도 `flyway clean`, 임의 테이블 삭제, 검증되지 않은 덤프 덮어쓰기는 실행하지 않는다.
-
-## 11. 배포 완료 기록
-
-배포가 끝나면 다음 내용을 작업 결과나 릴리스 노트에 남긴다. 비밀값은 제외한다.
-
-- 프론트엔드와 백엔드 공개 주소
-- 배포한 Git 커밋과 브랜치
-- 적용된 Flyway 최종 버전
-- 백업 시각과 복원 검증 여부
-- 실행한 테스트와 스모크 테스트 결과
-- 알려진 무료 플랜 제한과 남은 작업
-- 문제가 생겼을 때 사용할 직전 정상 배포 식별자
+- 프론트엔드와 API 주소
+- 배포 커밋과 이미지 digest
+- Flyway 최종 버전
+- 백업 시각과 복원 확인 여부
+- 실행한 테스트와 점검 결과
+- 남은 작업과 직전 정상 digest

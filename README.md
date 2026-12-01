@@ -24,7 +24,7 @@ Play. Rate. Share your wave.
 | Database | PostgreSQL, H2(테스트 전용) |
 | External API | iTunes Search API, YouTube Data API(선택) |
 | Test | JUnit 5, Mockito, Spring Security Test, PostgreSQL Testcontainers |
-| Deployment target | Cloudflare Pages, Render, Neon PostgreSQL |
+| Deployment target | Cloudflare Pages, Oracle Cloud ARM VM(Docker Compose), Cloudflare Tunnel, GHCR |
 
 ## 구현 특징
 
@@ -152,19 +152,28 @@ npm run build
 
 ## 배포 준비 상태
 
-목표 무료 배포 구성은 다음과 같습니다.
+배포 구성은 다음과 같습니다.
 
 ```text
-Cloudflare Pages(React) → Render(Spring Boot) → Neon(PostgreSQL)
+Cloudflare Pages(React) ─┐
+                         └→ Cloudflare Tunnel → Oracle Cloud ARM VM
+                                                 └ Docker Compose: Spring Boot + PostgreSQL
+GitHub Actions → ARM64 이미지 검증 → GHCR → VM에서 digest 고정 배포
 ```
 
-Flyway V1, Hibernate `validate`, PostgreSQL Testcontainers와 DB readiness 검증은 완료했습니다.
-프론트엔드 lint와 production build를 포함한 로컬 코드 검증 차단 항목은 모두 해결했습니다.
-실제 배포 전에는 신규 빈 Neon DB와 Render·Cloudflare 리소스 구성, 운영 환경 변수 등록,
-공식 무료 플랜 제한 재확인과 스모크 테스트가 필요합니다.
+- 백엔드 포트와 DB 포트는 인터넷에 공개하지 않습니다.
+- 배포는 직전 백업, 헬스체크, 실패 시 자동 롤백 순서로 진행합니다.
+- DB는 매일 age로 암호화해 백업합니다.
+- 빈 DB에서 Flyway 전체 적용, 백업·복원 확인, 실패 롤백을 로컬 Docker로 리허설했습니다.
 
-환경 변수, 신규 PostgreSQL 준비, 배포 순서, 스모크 테스트와 롤백 절차는
-[무료 배포 운영 가이드](docs/deployment.md)를 확인합니다.
+실제 배포 전에는 다음이 남아 있습니다.
+
+- 도메인 확보
+- VM·터널·Pages 설정
+- 운영 환경 변수 등록
+- 스모크 테스트
+
+환경 변수, 공유 VM 규칙, 배포·롤백·백업 절차는 [배포 운영 가이드](docs/deployment.md)를 확인합니다.
 
 ## 저장소 작업 지침
 

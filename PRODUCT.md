@@ -31,7 +31,7 @@ Wavespace는 iTunes 검색 결과와 사용자 리뷰 데이터를 결합해 음
 - 비로그인 방문자도 곡·아티스트·게시판·리뷰를 조회할 수 있다.
 - 로그인 사용자는 리뷰·게시글·댓글 작성, 좋아요, 즐겨찾기, 마이페이지를 쓴다.
 - 로그인 여부에 따라 첫 화면이 다르다: 비로그인은 랜딩, 로그인은 대시보드.
-- 배포 대상: Cloudflare Pages(프론트엔드), Render(백엔드), Neon PostgreSQL. 절차는 `docs/deployment.md`.
+- 배포 대상: Cloudflare Pages(프론트엔드), Oracle Cloud ARM VM의 Docker Compose(백엔드·PostgreSQL, Cloudflare Tunnel 경유). 절차는 `docs/deployment.md`.
 
 ## Capabilities and Constraints
 
