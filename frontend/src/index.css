@@ -270,6 +270,10 @@ h1[tabindex='-1']:focus-visible {
 .mb-counter { opacity: 0; transition: opacity var(--mb-dur-3) var(--mb-ease-standard); }
 .mb-counter[data-on] { opacity: 1; }
 
+/* 주소 해시로 찾아온 댓글 강조: 워시 색이 들어왔다 빠지고 위치·크기는 그대로 */
+.mb-anchor { transition: background-color var(--mb-dur-5) var(--mb-ease-standard); }
+.mb-anchor[data-anchored] { background-color: var(--mb-accent-soft); }
+
 /* 탭 표시자: 진행 방향 모서리는 lead, 반대 모서리는 trail로 늘어났다 줄어든다 */
 .mb-tab-indicator[data-dir='next'] {
   transition: left var(--mb-spring-trail-time) var(--mb-spring-trail), right var(--mb-spring-lead-time) var(--mb-spring-lead);
@@ -408,6 +412,7 @@ dialog.mb-dialog[open].mb-dialog-closing::backdrop {
   .mb-tip, .mb-tip[data-dir] { transition: opacity var(--mb-dur-2) linear; }
   .mb-step-in-next, .mb-step-in-prev { animation-name: mb-step-fade; }
   .mb-progress-fill { transition: none; }
+  .mb-anchor { transition: background-color var(--mb-dur-2) linear; }
   dialog.mb-dialog, dialog.mb-dialog[open], dialog.mb-dialog[open].mb-dialog-closing { transform: none; }
 }
 

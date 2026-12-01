@@ -25,6 +25,7 @@ const SongDetailPage = lazy(() => import('./pages/SongDetailPage'))
 const AlbumDetailPage = lazy(() => import('./pages/AlbumDetailPage'))
 const RankingsPage = lazy(() => import('./pages/RankingsPage'))
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage'))
+const ReviewDetailPage = lazy(() => import('./pages/ReviewDetailPage'))
 const ListsPage = lazy(() => import('./pages/ListsPage'))
 const ListDetailPage = lazy(() => import('./pages/ListDetailPage'))
 const ListEditorPage = lazy(() => import('./pages/ListEditorPage'))
@@ -80,6 +81,7 @@ function App() {
             <Route path="/songs" element={<SongsPage />} />
             <Route path="/songs/:itunesTrackId" element={<SongDetailPage />} />
             <Route path="/albums/:itunesCollectionId" element={<AlbumDetailPage />} />
+            <Route path="/reviews/:reviewId" element={<ReviewDetailPage />} />
             <Route path="/rankings" element={<RankingsPage />} />
             <Route
               path="/notifications"

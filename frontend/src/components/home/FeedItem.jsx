@@ -24,11 +24,21 @@ function Actor({ actor, verb, children }) {
     )
 }
 
-function Meta({ children, createdAt }) {
+// to가 있으면 날짜가 그 주소로 가는 링크. 눌림 영역은 위아래로 넓혀 44px를 채움
+function Meta({ children, createdAt, to }) {
     return (
         <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-mb-text-2">
             {children}
-            <span className="ml-auto">{formatDate(createdAt)}</span>
+            {to ? (
+                <Link
+                    to={to}
+                    className="relative ml-auto inline-flex h-9 items-center rounded hover:text-mb-text hover:underline before:absolute before:-inset-y-1 before:inset-x-0 before:content-['']"
+                >
+                    {formatDate(createdAt)}
+                </Link>
+            ) : (
+                <span className="ml-auto">{formatDate(createdAt)}</span>
+            )}
         </p>
     )
 }
@@ -49,7 +59,7 @@ function ReviewItem({ item }) {
                 </span>
             </Link>
             {review.comment?.trim() && <ExpandableComment text={review.comment} />}
-            <Meta createdAt={item.createdAt}>
+            <Meta createdAt={item.createdAt} to={`/reviews/${review.id}`}>
                 <span className="inline-flex items-center gap-1.5">
                     <ThumbsUp className="h-4 w-4" aria-hidden="true" />
                     도움돼요 {review.likeCount}

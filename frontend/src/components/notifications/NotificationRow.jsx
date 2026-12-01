@@ -3,15 +3,17 @@ import { Avatar, CoverArt } from '../ui'
 import { formatDateTime } from '../../utils/formatDate'
 import { formatRelativeTime } from '../../utils/formatRelativeTime'
 
-const LIKE_NOUN = { REVIEW_LIKE: '리뷰', POST_LIKE: '글', LIST_LIKE: '리스트' }
+// 목적격 조사는 받침 유무로 고름("글을", "리뷰를")
+const LIKE_OBJECT = { REVIEW_LIKE: '리뷰를', POST_LIKE: '글을', LIST_LIKE: '리스트를' }
 
-function destinationOf({ type, actor, target }) {
+function destinationOf({ type, actor, target, comment }) {
     if (type === 'FOLLOW') return `/users/${actor.id}`
     if (!target) return null
     switch (type) {
         case 'REVIEW_LIKE':
-            if (!target.itunesId) return null
-            return `${target.targetType === 'ALBUM' ? '/albums' : '/songs'}/${target.itunesId}`
+            return `/reviews/${target.id}`
+        case 'REVIEW_COMMENT':
+            return comment?.id ? `/reviews/${target.id}#comment-${comment.id}` : `/reviews/${target.id}`
         case 'POST_LIKE':
         case 'POST_COMMENT':
             return `/board/${target.id}`
@@ -31,17 +33,20 @@ function Sentence({ item }) {
     const { type, actor, target } = item
     const name = <Strong>{actor.username}</Strong>
     if (type === 'FOLLOW') return <>{name}님이 회원님을 팔로우했어요</>
+    if (type === 'REVIEW_COMMENT') {
+        return <>{name}님이 회원님의 <Strong>&lsquo;{target.title}&rsquo;</Strong> 리뷰에 댓글을 남겼어요</>
+    }
     if (type === 'POST_COMMENT' || type === 'LIST_COMMENT') {
         return <>{name}님이 <Strong>&lsquo;{target.title}&rsquo;</Strong>에 댓글을 남겼어요</>
     }
-    return <>{name}님이 <Strong>&lsquo;{target.title}&rsquo;</Strong> {LIKE_NOUN[type]}를 좋아해요</>
+    return <>{name}님이 <Strong>&lsquo;{target.title}&rsquo;</Strong> {LIKE_OBJECT[type]} 좋아해요</>
 }
 
 // 처음 보는 안 읽음 항목은 왼쪽 코발트 막대와 스크린리더용 "새 알림" 표기. 행 전체가 대상 링크
 export default function NotificationRow({ item, now }) {
     const isNew = !item.read
     const to = destinationOf(item)
-    const showCover = item.type === 'REVIEW_LIKE' && item.target
+    const showCover = (item.type === 'REVIEW_LIKE' || item.type === 'REVIEW_COMMENT') && item.target
 
     const content = (
         <>

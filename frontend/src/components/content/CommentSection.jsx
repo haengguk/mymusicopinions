@@ -11,6 +11,9 @@ import ReportButton from './ReportButton'
 
 const FIELD = 'w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 py-2 text-[15px] text-mb-text placeholder:text-mb-text-2'
 const COMMENT_PAGE_SIZE = 50
+const COMMENT_ANCHOR = /^#comment-(\d+)$/
+// 알림 등으로 들어온 댓글을 강조해 두는 시간
+const ANCHOR_HOLD_MS = 2400
 
 // 게시글·리스트 공용 댓글 영역. baseUrl 아래 /comments 를 쓰며, 댓글 좋아요는 withLikes 일 때만 그림.
 // onChanged 는 댓글을 더하거나 지운 뒤 부모가 댓글 수를 다시 읽도록 알림.
@@ -23,6 +26,9 @@ export default function CommentSection({ baseUrl, reportType, withLikes = false,
     const [commentsFailed, setCommentsFailed] = useState(false)
     const [commentsLast, setCommentsLast] = useState(true)
     const commentPageRef = useRef(0)
+    const loadingMoreRef = useRef(false)
+    const handledAnchorRef = useRef('')
+    const anchorRef = useRef({ node: null, timer: 0 })
     const [newComment, setNewComment] = useState('')
     const [commentLoading, setCommentLoading] = useState(false)
     const [editingCommentId, setEditingCommentId] = useState(null)
@@ -56,7 +62,9 @@ export default function CommentSection({ baseUrl, reportType, withLikes = false,
         }
     }, [commentsUrl])
 
-    const loadMoreComments = async () => {
+    const loadMoreComments = useCallback(async () => {
+        if (loadingMoreRef.current) return
+        loadingMoreRef.current = true
         try {
             const nextPage = commentPageRef.current + 1
             const res = await api.get(`${commentsUrl}?size=${COMMENT_PAGE_SIZE}&page=${nextPage}`)
@@ -66,12 +74,42 @@ export default function CommentSection({ baseUrl, reportType, withLikes = false,
         } catch (err) {
             logError('Failed to load more comments', err)
             setCommentError('댓글을 더 불러오지 못했습니다.')
+        } finally {
+            loadingMoreRef.current = false
         }
-    }
+    }, [commentsUrl])
 
     useEffect(() => {
         fetchComments()
     }, [fetchComments])
+
+    // #comment-{id} 주소는 그 댓글로 스크롤하고 잠깐 강조. 뒤쪽 페이지에 있으면 찾을 때까지 이어서 읽음.
+    // 강조는 DOM 속성으로만 걸어 목록이 다시 그려져도 타이머와 무관하게 유지
+    useEffect(() => {
+        const match = COMMENT_ANCHOR.exec(location.hash)
+        if (!match) return
+        const key = `${location.key}${location.hash}`
+        if (handledAnchorRef.current === key) return
+        const target = document.getElementById(`comment-${match[1]}`)
+        if (!target) {
+            if (!commentsLast && !commentsFailed) loadMoreComments()
+            return
+        }
+        handledAnchorRef.current = key
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' })
+        const anchor = anchorRef.current
+        anchor.node?.removeAttribute('data-anchored')
+        window.clearTimeout(anchor.timer)
+        target.setAttribute('data-anchored', '')
+        anchor.node = target
+        anchor.timer = window.setTimeout(() => target.removeAttribute('data-anchored'), ANCHOR_HOLD_MS)
+    }, [location.hash, location.key, comments, commentsLast, commentsFailed, loadMoreComments])
+
+    useEffect(() => {
+        const anchor = anchorRef.current
+        return () => window.clearTimeout(anchor.timer)
+    }, [])
 
     const handleCommentLike = async (commentId) => {
         if (!user) {
@@ -188,7 +226,7 @@ export default function CommentSection({ baseUrl, reportType, withLikes = false,
     }
 
     return (
-        <section className="mt-8" aria-labelledby="comments-title">
+        <section id="comments" className="mt-8 scroll-mt-20" aria-labelledby="comments-title">
             <h2 id="comments-title" className="mb-3 text-xl font-semibold">댓글 {count ?? comments.length}</h2>
 
             <Card>
@@ -228,7 +266,7 @@ export default function CommentSection({ baseUrl, reportType, withLikes = false,
             {comments.length > 0 ? (
                 <ul className="mt-3 space-y-3">
                     {comments.map((comment) => (
-                        <li key={comment.id} className="rounded-lg bg-mb-surface p-4">
+                        <li key={comment.id} id={`comment-${comment.id}`} className="mb-anchor scroll-mt-24 rounded-lg bg-mb-surface p-4">
                             <div className="flex items-center gap-2">
                                 <UserLink userId={comment.userId} username={comment.username} className="shrink-0">
                                     <Avatar name={comment.username || '익명'} size={32} />

@@ -152,7 +152,8 @@ export default function SongDetailPage() {
     const [playing, setPlaying] = useState(false)
     const [copied, setCopied] = useState(false)
     const toast = useToast()
-    const pendingToastRef = useRef('')
+    // 대화상자가 닫힌 뒤 띄울 토스트: { message, action? }
+    const pendingToastRef = useRef(null)
     const [reviewActionLoadingId, setReviewActionLoadingId] = useState(null)
     const audioRef = useRef(null)
     const copiedTimerRef = useRef(null)
@@ -460,8 +461,9 @@ export default function SongDetailPage() {
             comment,
         }
 
+        let created
         try {
-            await api.post('/api/reviews', payload)
+            created = (await api.post('/api/reviews', payload)).data
         } catch (error) {
             logError('Review submit failed', error)
             return error.response?.data?.message || '리뷰를 등록하지 못했습니다. 잠시 후 다시 시도해 주세요.'
@@ -474,7 +476,10 @@ export default function SongDetailPage() {
             }
         }
         refreshAll()
-        pendingToastRef.current = '리뷰를 등록했습니다'
+        pendingToastRef.current = {
+            message: '리뷰를 등록했습니다',
+            action: created?.id ? { label: '리뷰 보기', to: `/reviews/${created.id}` } : undefined,
+        }
         return ''
     }
 
@@ -490,7 +495,7 @@ export default function SongDetailPage() {
         if (resolvedSongId) {
             Promise.allSettled([refreshStatus(resolvedSongId), refreshSummary(resolvedSongId)])
         }
-        pendingToastRef.current = '리뷰를 수정했습니다'
+        pendingToastRef.current = { message: '리뷰를 수정했습니다' }
         return ''
     }
 
@@ -868,8 +873,8 @@ export default function SongDetailPage() {
                         setDialog(null)
                         // 모달이 닫힌 뒤에 띄워야 배경막 아래에 가려지지 않는다
                         if (pendingToastRef.current) {
-                            toast(pendingToastRef.current)
-                            pendingToastRef.current = ''
+                            toast(pendingToastRef.current.message, { action: pendingToastRef.current.action })
+                            pendingToastRef.current = null
                         }
                     }}
                 />

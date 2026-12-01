@@ -94,7 +94,8 @@ export default function AlbumDetailPage() {
     const [copied, setCopied] = useState(false)
     const [busyId, setBusyId] = useState(null)
     const [actionError, setActionError] = useState(null)
-    const pendingToastRef = useRef('')
+    // 대화상자가 닫힌 뒤 띄울 토스트: { message, action? }
+    const pendingToastRef = useRef(null)
     const copiedTimerRef = useRef(null)
     useEffect(() => () => window.clearTimeout(copiedTimerRef.current), [])
 
@@ -138,11 +139,12 @@ export default function AlbumDetailPage() {
 
     const submitReview = async (rating, comment) => {
         const isEdit = dialog.mode === 'edit'
+        let created
         try {
             if (isEdit) {
                 await api.put(`/api/reviews/${dialog.review.id}`, { rating, comment })
             } else {
-                await api.post(`/api/albums/${itunesCollectionId}/reviews`, { rating, comment })
+                created = (await api.post(`/api/albums/${itunesCollectionId}/reviews`, { rating, comment })).data
             }
         } catch (error) {
             logError('Album review submit failed', error)
@@ -150,7 +152,12 @@ export default function AlbumDetailPage() {
                 || (isEdit ? '리뷰를 수정하지 못했습니다. 잠시 후 다시 시도해 주세요.' : '리뷰를 등록하지 못했습니다. 잠시 후 다시 시도해 주세요.')
         }
         refreshAll()
-        pendingToastRef.current = isEdit ? '리뷰를 수정했습니다' : '리뷰를 등록했습니다'
+        pendingToastRef.current = isEdit
+            ? { message: '리뷰를 수정했습니다' }
+            : {
+                message: '리뷰를 등록했습니다',
+                action: created?.id ? { label: '리뷰 보기', to: `/reviews/${created.id}` } : undefined,
+            }
         return ''
     }
 
@@ -453,8 +460,8 @@ export default function AlbumDetailPage() {
                         setDialog(null)
                         // 모달이 닫힌 뒤에 띄워야 배경막 아래에 가려지지 않음
                         if (pendingToastRef.current) {
-                            toast(pendingToastRef.current)
-                            pendingToastRef.current = ''
+                            toast(pendingToastRef.current.message, { action: pendingToastRef.current.action })
+                            pendingToastRef.current = null
                         }
                     }}
                 />

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import Button from './Button'
 import ErrorNotice from './ErrorNotice'
 import RatingInput from './RatingInput'
@@ -6,10 +6,10 @@ import RollingNumber from './RollingNumber'
 import SubmitButton from './SubmitButton'
 import { kick } from '../../utils/kick'
 
-const MAX_COMMENT = 255
+const MAX_COMMENT = 3000
 const CLOSE_MS = 150
-// 남은 글자가 이만큼 이하일 때만 카운터를 보인다
-const COUNTER_FROM = 50
+// 남은 글자가 이만큼 이하일 때만 카운터를 보임
+const COUNTER_FROM = 300
 // 등록됨 표시를 잠깐 보여 준 뒤 닫는다
 const DONE_HOLD_MS = 500
 
@@ -31,14 +31,29 @@ export default function ReviewDialog({ title, placeholder = '이 곡에 대한 �
     const remaining = MAX_COMMENT - comment.length
     const showCounter = remaining <= COUNTER_FROM
 
+    // 내용 높이에 맞추고, CSS 최대 높이를 넘으면 텍스트 영역 안에서 스크롤. 닫힌 대화상자는 높이를 잴 수 없어 연 직후에도 다시 맞춤
+    const fitHeight = useCallback(() => {
+        const field = commentRef.current
+        if (!field) return
+        field.style.height = 'auto'
+        field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`
+    }, [])
+
+    useLayoutEffect(() => {
+        fitHeight()
+    }, [comment, fitHeight])
+
     useEffect(() => {
         const dialog = dialogRef.current
         if (dialog && !dialog.open) dialog.showModal()
+        fitHeight()
+        window.addEventListener('resize', fitHeight)
         return () => {
+            window.removeEventListener('resize', fitHeight)
             clearTimeout(closeTimerRef.current)
             clearTimeout(holdTimerRef.current)
         }
-    }, [])
+    }, [fitHeight])
 
     // 닫힘 전환이 끝난 뒤 실제로 닫는다. 움직임을 줄이는 설정이면 바로 닫는다.
     const requestClose = () => {
@@ -125,7 +140,7 @@ export default function ReviewDialog({ title, placeholder = '이 곡에 대한 �
                     aria-describedby={showCounter ? 'review-counter' : undefined}
                     maxLength={MAX_COMMENT}
                     placeholder={placeholder}
-                    className="mt-2 h-36 w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 py-2 text-[15px] leading-relaxed placeholder:text-mb-text-2"
+                    className="mt-2 block max-h-[min(20rem,45vh)] min-h-36 w-full resize-none overflow-y-auto rounded-lg border border-mb-input-border bg-mb-surface px-3 py-2 text-[15px] leading-relaxed placeholder:text-mb-text-2"
                 />
 
                 <p className="mt-1 flex h-5 justify-end text-sm text-mb-text-2">

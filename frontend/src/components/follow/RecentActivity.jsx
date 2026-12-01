@@ -15,7 +15,7 @@ function ActivityTile({ item }) {
     if (!detail) return null
     const subject = isReview ? reviewSubject(detail) : null
     const song = detail.song
-    const to = isReview ? subject.to : isList ? `/lists/${detail.id}` : `/board/${detail.id}`
+    const to = isReview ? `/reviews/${detail.id}` : isList ? `/lists/${detail.id}` : `/board/${detail.id}`
     const title = isReview ? subject.title : detail.title
     const cover = isReview ? subject.cover : isList ? detail.previewImages?.[0] : song?.imageUrl
     const label = isReview

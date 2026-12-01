@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { LoaderCircle, ThumbsUp } from 'lucide-react'
+import { LoaderCircle, MessageSquare, ThumbsUp } from 'lucide-react'
 import ReportButton from '../content/ReportButton'
 import Avatar from './Avatar'
 import Button from './Button'
@@ -20,6 +20,9 @@ const formatDate = (value) => {
     const pad = (n) => String(n).padStart(2, '0')
     return `${date.getFullYear()}.${pad(date.getMonth() + 1)}.${pad(date.getDate())}`
 }
+
+// 눌림 영역을 위아래로 넓혀 44px를 채움
+const META_LINK = "relative inline-flex h-9 items-center rounded hover:text-mb-text hover:underline before:absolute before:-inset-y-1 before:inset-x-0 before:content-['']"
 
 // 링크 대상이 없으면 링크가 아닌 요소로 그린다.
 function SongLink({ to, children }) {
@@ -71,7 +74,19 @@ export default function ReviewCard({
                     <p className="text-mb-text-2">
                         리뷰 · <UserLink userId={review.userId} username={review.username} className="font-semibold text-mb-text hover:underline">{review.username || '익명'}</UserLink>
                     </p>
-                    <p className="text-sm text-mb-text-2">{formatDate(review.createdAt)} 작성</p>
+                    <p className="flex flex-wrap items-center gap-x-3 text-sm text-mb-text-2">
+                        <Link to={`/reviews/${review.id}`} className={META_LINK}>
+                            {formatDate(review.createdAt)} 작성
+                        </Link>
+                        <Link
+                            to={`/reviews/${review.id}#comments`}
+                            aria-label={`댓글 ${review.commentCount || 0}개`}
+                            className={`${META_LINK} gap-1`}
+                        >
+                            <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                            <b className="font-semibold">{review.commentCount || 0}</b>
+                        </Link>
+                    </p>
                 </div>
             </div>
 

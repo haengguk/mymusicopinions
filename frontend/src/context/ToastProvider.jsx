@@ -15,7 +15,8 @@ function ToastItem({ item, onDone }) {
     const [closing, setClosing] = useState(false)
     const [hovered, setHovered] = useState(false)
     const [focused, setFocused] = useState(false)
-    const remainingRef = useRef(item.message.length > LONG_TEXT ? LONG_MS : SHORT_MS)
+    // 동작 버튼이 있으면 누를 시간도 더 줌
+    const remainingRef = useRef(item.message.length > LONG_TEXT || item.action ? LONG_MS : SHORT_MS)
     const paused = hovered || focused
 
     useEffect(() => {
