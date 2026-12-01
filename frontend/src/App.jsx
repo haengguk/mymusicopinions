@@ -1,4 +1,4 @@
-import { Fragment, lazy, Suspense } from 'react'
+import { Fragment, lazy, Suspense, useEffect } from 'react'
 import { Navigate, Routes, Route, useLocation, useParams } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { useAuth } from './context/authState'
@@ -8,6 +8,7 @@ import SiteFooter from './components/layout/SiteFooter'
 import RouteFocus from './components/layout/RouteFocus'
 import Skeleton, { SkeletonTheme } from 'react-loading-skeleton'
 import 'react-loading-skeleton/dist/skeleton.css'
+import { hideBootSplash } from './utils/bootSplash'
 
 const LandingPage = lazy(() => import('./pages/LandingPage'))
 const BoardPage = lazy(() => import('./pages/BoardPage'))
@@ -48,6 +49,15 @@ function RouteFallback() {
       <Skeleton height={200} borderRadius={8} className="mt-6" />
     </div>
   )
+}
+
+// Suspense 안에 두어 첫 화면 조각을 받은 뒤에만 마운트. 세션 복구까지 끝나면 시작 화면 제거
+function BootSplashRelease() {
+  const { loading } = useAuth()
+  useEffect(() => {
+    if (!loading) hideBootSplash()
+  }, [loading])
+  return null
 }
 
 // 로그인 상태에 따라 첫 화면을 나눈다.
@@ -99,6 +109,7 @@ function App() {
           <RouteFocus />
           <main id="main">
           <Suspense fallback={<RouteFallback />}>
+          <BootSplashRelease />
           <Routes>
             <Route path="/" element={<HomeRoute />} />
             <Route path="/login" element={<LoginPage />} />
