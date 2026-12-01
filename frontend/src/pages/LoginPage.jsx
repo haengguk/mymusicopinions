@@ -9,6 +9,7 @@ import { logError } from '../utils/logError'
 import { isRateLimited, rateLimitMessage } from '../utils/rateLimit'
 import { oauthErrorMessage } from '../utils/socialLogin'
 import useDocumentTitle from '../hooks/useDocumentTitle'
+import { OPERATOR, operatorValue } from '../legal/operator'
 
 const NOTICE_TEXT = {
     passwordChanged: '비밀번호를 바꿨어요. 새 비밀번호로 다시 로그인해 주세요.',
@@ -16,6 +17,9 @@ const NOTICE_TEXT = {
 }
 
 const FIELD = 'mt-2 h-11 w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 text-[15px] text-mb-text placeholder:text-mb-text-2'
+
+// 정지 안내 뒤에 붙이는 문의 경로. 운영자 연락처는 개인정보처리방침·푸터와 같은 값
+const SUSPENSION_CONTACT = `문의: ${operatorValue(OPERATOR.contactEmail, '연락처')}`
 
 export default function LoginPage() {
     useDocumentTitle('로그인')
@@ -27,7 +31,11 @@ export default function LoginPage() {
     const { user, notice, login } = useAuth()
     const [searchParams, setSearchParams] = useSearchParams()
     // 소셜 로그인이 돌려보낸 사유는 한 번만 보여 주고 주소에서 지움. 새로고침해도 다시 뜨지 않음
-    const [oauthError] = useState(() => oauthErrorMessage(searchParams.get('oauthError')))
+    const [oauthError] = useState(() => {
+        const code = searchParams.get('oauthError')
+        const message = oauthErrorMessage(code)
+        return code === 'suspended' ? `${message} ${SUSPENSION_CONTACT}` : message
+    })
     const from = location.state?.from
     const destination = from?.pathname
         ? from.pathname + (from.search || '') + (from.hash || '')
@@ -66,6 +74,9 @@ export default function LoginPage() {
             const status = err.response?.status
             if (isRateLimited(err)) {
                 setError(rateLimitMessage(err, '로그인'))
+            } else if (err.response?.data?.code === 'ACCOUNT_SUSPENDED') {
+                // 서버가 비밀번호 확인 뒤에만 주는 정지 안내. 기한은 서버 문구, 문의 경로는 화면에서 덧붙임
+                setError(`${err.response.data.message || '이용이 정지된 계정입니다.'} ${SUSPENSION_CONTACT}`)
             } else {
                 setError(
                     status === 400 || status === 401 || status === 403
