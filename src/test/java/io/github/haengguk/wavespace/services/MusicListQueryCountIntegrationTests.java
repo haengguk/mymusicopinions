@@ -124,7 +124,7 @@ class MusicListQueryCountIntegrationTests {
     private void createLists(int count) {
         for (int index = 0; index < count; index++) {
             long listId = musicListService.create(author.getId(),
-                    new MusicListRequestDto("쿼리 수 리스트 " + SEQUENCE.incrementAndGet(), null, null)).id();
+                    new MusicListRequestDto("쿼리 수 리스트 " + SEQUENCE.incrementAndGet(), null, null, null, null)).id();
             musicListItemService.addItem(listId, author.getId(),
                     new MusicListItemRequestDto(ReviewTargetType.SONG, base + 1, null));
             for (int item = 0; item < 5; item++) {

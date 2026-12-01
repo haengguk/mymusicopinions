@@ -88,10 +88,9 @@ public class MusicListService {
         userRepository.findById(userId)
                 .filter(user -> !user.isWithdrawn())
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "사용자를 찾을 수 없습니다."));
-        Sort order = Sort.by(Sort.Order.desc("updatedAt"), Sort.Order.desc("id"));
-        // 비로그인은 어떤 사용자와도 일치하지 않는 번호로 대체
+        // 비로그인은 어떤 사용자와도 일치하지 않는 번호로 대체. 고정 우선 정렬은 쿼리에 포함
         Long viewer = viewerId == null ? -1L : viewerId;
-        return toSummaryPage(musicListRepository.findByOwner(userId, viewer, pageOf(page, size, order)));
+        return toSummaryPage(musicListRepository.findByOwner(userId, viewer, pageOf(page, size, Sort.unsorted())));
     }
 
     // 곡·앨범이 아직 저장되지 않았으면 담긴 리스트가 없으므로 모두 contains=false
@@ -127,8 +126,10 @@ public class MusicListService {
     @Transactional
     public MusicListDetailResponseDto create(Long userId, MusicListRequestDto request) {
         User user = userRepository.getReferenceById(userId);
-        MusicList list = musicListRepository.save(new MusicList(user, request.title().trim(),
-                normalizeDescription(request.description()), Boolean.TRUE.equals(request.ranked())));
+        MusicList list = new MusicList(user, request.title().trim(), normalizeDescription(request.description()),
+                Boolean.TRUE.equals(request.ranked()), Boolean.TRUE.equals(request.isPrivate()));
+        applyPinned(list, userId, request.pinned());
+        musicListRepository.save(list);
         activityRepository.save(Activity.ofList(list));
         return MusicListDetailResponseDto.of(list, List.of(), false);
     }
@@ -137,7 +138,9 @@ public class MusicListService {
     public MusicListDetailResponseDto update(Long listId, Long userId, MusicListRequestDto request) {
         MusicList list = lockOwnedList(listId, userId);
         boolean ranked = request.ranked() == null ? list.isRanked() : request.ranked();
-        list.edit(request.title().trim(), normalizeDescription(request.description()), ranked);
+        boolean isPrivate = request.isPrivate() == null ? list.isPrivate() : request.isPrivate();
+        list.edit(request.title().trim(), normalizeDescription(request.description()), ranked, isPrivate);
+        applyPinned(list, userId, request.pinned());
 
         List<MusicListItem> items = musicListItemRepository.findByListIdWithTarget(listId);
         boolean liked = musicListLikeRepository.existsByUserIdAndListId(userId, listId);
@@ -220,6 +223,18 @@ public class MusicListService {
             liked = true;
         }
         return new MusicListLikeResponseDto(liked, list.getLikeCount());
+    }
+
+    // 새로 고정할 때만 개수 확인. 이미 고정된 리스트를 다시 저장하는 것은 막지 않음
+    private void applyPinned(MusicList list, Long userId, Boolean pinned) {
+        if (pinned == null) {
+            return;
+        }
+        if (pinned && !list.isPinned() && musicListRepository.countPinnedByOwner(userId) >= MusicList.MAX_PINNED) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST,
+                    "프로필에는 리스트를 최대 " + MusicList.MAX_PINNED + "개까지 고정할 수 있습니다.");
+        }
+        list.changePinned(pinned);
     }
 
     private MusicList lockOwnedList(Long listId, Long userId) {

@@ -1,5 +1,6 @@
 package io.github.haengguk.wavespace.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import io.github.haengguk.wavespace.models.MusicList;
 
 import java.time.LocalDateTime;
@@ -9,12 +10,14 @@ public record MyMusicListResponseDto(
         Long id,
         String title,
         boolean ranked,
+        @JsonProperty("private")
+        boolean isPrivate,
         int itemCount,
         LocalDateTime updatedAt,
         boolean contains) {
 
     public static MyMusicListResponseDto of(MusicList list, boolean contains) {
-        return new MyMusicListResponseDto(list.getId(), list.getTitle(), list.isRanked(), list.getItemCount(),
+        return new MyMusicListResponseDto(list.getId(), list.getTitle(), list.isRanked(), list.isPrivate(), list.getItemCount(),
                 list.getUpdatedAt(), contains);
     }
 }

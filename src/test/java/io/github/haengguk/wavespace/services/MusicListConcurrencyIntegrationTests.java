@@ -90,7 +90,7 @@ class MusicListConcurrencyIntegrationTests {
     @Test
     void 동시에_항목을_추가해도_위치가_겹치지_않고_개수가_맞는다() throws Exception {
         User author = users.get(0);
-        long listId = musicListService.create(author.getId(), new MusicListRequestDto("동시 추가", null, null)).id();
+        long listId = musicListService.create(author.getId(), new MusicListRequestDto("동시 추가", null, null, null, null)).id();
         List<Long> itunesIds = new ArrayList<>();
         for (int index = 0; index < USER_COUNT; index++) {
             itunesIds.add(base + index + 1);
@@ -110,7 +110,7 @@ class MusicListConcurrencyIntegrationTests {
     @Test
     void 같은_곡을_동시에_추가하면_하나만_들어가고_나머지는_충돌로_거부된다() throws Exception {
         User author = users.get(0);
-        long listId = musicListService.create(author.getId(), new MusicListRequestDto("중복 동시 추가", null, null)).id();
+        long listId = musicListService.create(author.getId(), new MusicListRequestDto("중복 동시 추가", null, null, null, null)).id();
         AtomicLong succeeded = new AtomicLong();
 
         List<Throwable> failures = runConcurrentlyCollectingFailures(users, ignored -> {
@@ -128,7 +128,7 @@ class MusicListConcurrencyIntegrationTests {
     }
 
     private long createListWithOneItem(User author) {
-        long listId = musicListService.create(author.getId(), new MusicListRequestDto("동시성 리스트", null, null)).id();
+        long listId = musicListService.create(author.getId(), new MusicListRequestDto("동시성 리스트", null, null, null, null)).id();
         musicListItemService.addItem(listId, author.getId(),
                 new MusicListItemRequestDto(ReviewTargetType.SONG, base + 500, null));
         return listId;

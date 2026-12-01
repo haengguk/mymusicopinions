@@ -20,7 +20,8 @@ public interface ActivityRepository extends JpaRepository<Activity, Long> {
                 or (a.type = POST and exists (
                     select 1 from Post p where p.id = a.post.id and p.deletedAt is null))
                 or (a.type = LIST and exists (
-                    select 1 from MusicList l where l.id = a.musicList.id and l.deletedAt is null and l.itemCount > 0))
+                    select 1 from MusicList l where l.id = a.musicList.id and l.deletedAt is null
+                    and l.itemCount > 0 and l.isPrivate = false))
             )
             order by a.id desc
             """;

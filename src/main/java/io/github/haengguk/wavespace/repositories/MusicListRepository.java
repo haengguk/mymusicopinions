@@ -13,7 +13,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
-// 삭제된 리스트는 조회 메서드마다 deletedAt 조건으로 제외. 빈 리스트는 공개 목록 쿼리에서 itemCount 조건으로 제외
+// 삭제된 리스트는 조회 메서드마다 deletedAt 조건으로 제외. 빈 리스트와 비공개 리스트는 공개 목록 쿼리에서 itemCount·isPrivate 조건으로 제외
 public interface MusicListRepository extends JpaRepository<MusicList, Long> {
 
     // 신고 관리 미리보기. 삭제된 리스트도 포함하고 작성자를 함께 읽어 N+1 방지
@@ -33,31 +33,47 @@ public interface MusicListRepository extends JpaRepository<MusicList, Long> {
     @Query("select l from MusicList l join fetch l.user where l.id = :id and l.deletedAt is null")
     Optional<MusicList> findDetailById(@Param("id") Long id);
 
-    @Query(value = "select l from MusicList l join fetch l.user where l.deletedAt is null and l.itemCount > 0",
-            countQuery = "select count(l) from MusicList l where l.deletedAt is null and l.itemCount > 0")
-    Page<MusicList> findPublic(Pageable pageable);
-
-    // 본인이 보면 빈 리스트도 포함. 비로그인은 어떤 사용자와도 일치하지 않는 번호를 넘김
     @Query(value = """
             select l from MusicList l join fetch l.user
-            where l.user.id = :userId and l.deletedAt is null and (l.itemCount > 0 or l.user.id = :viewerId)
+            where l.deletedAt is null and l.itemCount > 0 and l.isPrivate = false
             """,
             countQuery = """
                     select count(l) from MusicList l
-                    where l.user.id = :userId and l.deletedAt is null and (l.itemCount > 0 or l.user.id = :viewerId)
+                    where l.deletedAt is null and l.itemCount > 0 and l.isPrivate = false
+                    """)
+    Page<MusicList> findPublic(Pageable pageable);
+
+    // 본인이 보면 빈 리스트와 비공개 리스트도 포함. 비로그인은 어떤 사용자와도 일치하지 않는 번호를 넘김.
+    // 고정한 리스트를 최근에 고정한 것부터 앞에 두고 나머지는 최근 수정순
+    @Query(value = """
+            select l from MusicList l join fetch l.user
+            where l.user.id = :userId and l.deletedAt is null
+            and ((l.itemCount > 0 and l.isPrivate = false) or l.user.id = :viewerId)
+            order by l.pinnedAt desc nulls last, l.updatedAt desc, l.id desc
+            """,
+            countQuery = """
+                    select count(l) from MusicList l
+                    where l.user.id = :userId and l.deletedAt is null
+                    and ((l.itemCount > 0 and l.isPrivate = false) or l.user.id = :viewerId)
                     """)
     Page<MusicList> findByOwner(@Param("userId") Long userId, @Param("viewerId") Long viewerId, Pageable pageable);
 
-    // 링크 미리보기용. 빈 리스트는 세지 않음
-    @Query("select count(l) from MusicList l where l.user.id = :userId and l.deletedAt is null and l.itemCount > 0")
+    // 링크 미리보기용. 빈 리스트와 비공개 리스트는 세지 않음
+    @Query("""
+            select count(l) from MusicList l
+            where l.user.id = :userId and l.deletedAt is null and l.itemCount > 0 and l.isPrivate = false
+            """)
     long countPublicByOwner(@Param("userId") Long userId);
 
     @Query("select l from MusicList l where l.user.id = :userId and l.deletedAt is null order by l.updatedAt desc, l.id desc")
     List<MusicList> findAllByOwner(@Param("userId") Long userId);
 
+    @Query("select count(l) from MusicList l where l.user.id = :userId and l.deletedAt is null and l.pinnedAt is not null")
+    long countPinnedByOwner(@Param("userId") Long userId);
+
     @Query("""
             select l from MusicList l join fetch l.user
-            where l.deletedAt is null and l.itemCount > 0
+            where l.deletedAt is null and l.itemCount > 0 and l.isPrivate = false
             and exists (select 1 from MusicListItem i where i.list = l and i.song.id = :songId)
             order by l.likeCount desc, l.id desc
             """)
@@ -65,7 +81,7 @@ public interface MusicListRepository extends JpaRepository<MusicList, Long> {
 
     @Query("""
             select l from MusicList l join fetch l.user
-            where l.deletedAt is null and l.itemCount > 0
+            where l.deletedAt is null and l.itemCount > 0 and l.isPrivate = false
             and exists (select 1 from MusicListItem i where i.list = l and i.album.itunesCollectionId = :collectionId)
             order by l.likeCount desc, l.id desc
             """)
@@ -74,7 +90,10 @@ public interface MusicListRepository extends JpaRepository<MusicList, Long> {
     // 알림 요약용 일괄 조회. 빈 리스트도 포함하고 삭제된 리스트만 제외
     List<MusicList> findByIdInAndDeletedAtIsNull(Collection<Long> ids);
 
-    // 피드에 쓰는 일괄 조회. 삭제됐거나 빈 리스트는 제외
-    @Query("select l from MusicList l where l.id in :ids and l.deletedAt is null and l.itemCount > 0")
+    // 피드에 쓰는 일괄 조회. 삭제됐거나 빈 리스트, 비공개 리스트는 제외
+    @Query("""
+            select l from MusicList l
+            where l.id in :ids and l.deletedAt is null and l.itemCount > 0 and l.isPrivate = false
+            """)
     List<MusicList> findVisibleByIdIn(@Param("ids") Collection<Long> ids);
 }

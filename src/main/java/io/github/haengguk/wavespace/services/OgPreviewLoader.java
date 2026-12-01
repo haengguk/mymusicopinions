@@ -122,9 +122,9 @@ public class OgPreviewLoader {
     }
 
     private OgPreviewResponseDto list(long listId) {
-        // 빈 리스트는 작성자에게만 보이므로 공개 미리보기에서는 없는 것과 같게 처리
+        // 빈 리스트와 비공개 리스트는 작성자에게만 보이므로 공개 미리보기에서는 없는 것과 같게 처리
         MusicList list = musicListRepository.findDetailById(listId)
-                .filter(found -> found.getItemCount() > 0)
+                .filter(found -> found.isVisibleTo(null))
                 .orElseThrow(OgPreviewLoader::notFound);
         String description = join(list.getUser().getDisplayName() + "님의 리스트", list.getItemCount() + "개",
                 OgText.truncate(list.getDescription(), LIST_DESCRIPTION_LENGTH));

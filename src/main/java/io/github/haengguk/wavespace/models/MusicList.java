@@ -22,6 +22,7 @@ import java.time.LocalDateTime;
 public class MusicList {
 
     public static final int MAX_ITEMS = 100;
+    public static final int MAX_PINNED = 3;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -39,6 +40,12 @@ public class MusicList {
 
     @Column(nullable = false)
     private boolean ranked;
+
+    @Column(name = "is_private", nullable = false)
+    private boolean isPrivate;
+
+    @Column(name = "pinned_at")
+    private LocalDateTime pinnedAt;
 
     @Column(name = "item_count", nullable = false)
     private int itemCount = 0;
@@ -59,26 +66,45 @@ public class MusicList {
     private LocalDateTime deletedAt;
 
     public MusicList(User user, String title, String description, boolean ranked) {
+        this(user, title, description, ranked, false);
+    }
+
+    public MusicList(User user, String title, String description, boolean ranked, boolean isPrivate) {
         this.user = user;
         this.title = title;
         this.description = description;
         this.ranked = ranked;
+        this.isPrivate = isPrivate;
     }
 
     public boolean isWrittenBy(Long userId) {
         return user != null && userId != null && user.getId().equals(userId);
     }
 
-    // 빈 리스트는 작성자에게만 공개
+    // 빈 리스트와 비공개 리스트는 작성자에게만 공개
     public boolean isVisibleTo(Long viewerId) {
-        return itemCount > 0 || isWrittenBy(viewerId);
+        return (itemCount > 0 && !isPrivate) || isWrittenBy(viewerId);
     }
 
-    public void edit(String title, String description, boolean ranked) {
+    public boolean isPinned() {
+        return pinnedAt != null;
+    }
+
+    public void edit(String title, String description, boolean ranked, boolean isPrivate) {
         this.title = title;
         this.description = description;
         this.ranked = ranked;
+        this.isPrivate = isPrivate;
         touch();
+    }
+
+    // 이미 고정된 리스트는 처음 고정한 시각 유지
+    public void changePinned(boolean pinned) {
+        if (!pinned) {
+            pinnedAt = null;
+        } else if (pinnedAt == null) {
+            pinnedAt = LocalDateTime.now();
+        }
     }
 
     public void touch() {

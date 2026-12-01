@@ -42,12 +42,12 @@ class FlywayPostgreSqlIntegrationTests {
         Integer success = jdbcTemplate.queryForObject("""
                 SELECT COUNT(*)
                 FROM flyway_schema_history
-                WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23', '24', '25') AND success = TRUE
+                WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26') AND success = TRUE
                 """, Integer.class);
 
-        assertThat(success).isEqualTo(25);
+        assertThat(success).isEqualTo(26);
         assertThat(flyway.info().current()).isNotNull();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("25");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("26");
     }
 
     @Test
@@ -61,6 +61,24 @@ class FlywayPostgreSqlIntegrationTests {
         assertThat(column.get("is_nullable")).isEqualTo("YES");
         assertThat(column.get("data_type")).isEqualTo("character varying");
         assertThat(((Number) column.get("character_maximum_length")).intValue()).isEqualTo(100);
+    }
+
+    @Test
+    void 리스트_비공개_열은_기본값이_공개이고_고정_시각은_NULL을_허용한다() {
+        Map<String, Object> isPrivate = jdbcTemplate.queryForMap("""
+                SELECT is_nullable, data_type, column_default
+                FROM information_schema.columns
+                WHERE table_name = 'lists' AND column_name = 'is_private'
+                """);
+        String pinnedNullable = jdbcTemplate.queryForObject("""
+                SELECT is_nullable FROM information_schema.columns
+                WHERE table_name = 'lists' AND column_name = 'pinned_at'
+                """, String.class);
+
+        assertThat(isPrivate.get("is_nullable")).isEqualTo("NO");
+        assertThat(isPrivate.get("data_type")).isEqualTo("boolean");
+        assertThat(isPrivate.get("column_default")).isEqualTo("false");
+        assertThat(pinnedNullable).isEqualTo("YES");
     }
 
     @Test

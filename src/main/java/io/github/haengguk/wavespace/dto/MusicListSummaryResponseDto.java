@@ -1,5 +1,6 @@
 package io.github.haengguk.wavespace.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import io.github.haengguk.wavespace.models.MusicList;
 
 import java.time.LocalDateTime;
@@ -10,6 +11,9 @@ public record MusicListSummaryResponseDto(
         Long id,
         String title,
         boolean ranked,
+        @JsonProperty("private")
+        boolean isPrivate,
+        boolean pinned,
         int itemCount,
         int likeCount,
         int commentCount,
@@ -21,7 +25,8 @@ public record MusicListSummaryResponseDto(
     }
 
     public static MusicListSummaryResponseDto of(MusicList list, List<String> previewImages) {
-        return new MusicListSummaryResponseDto(list.getId(), list.getTitle(), list.isRanked(), list.getItemCount(),
+        return new MusicListSummaryResponseDto(list.getId(), list.getTitle(), list.isRanked(), list.isPrivate(),
+                list.isPinned(), list.getItemCount(),
                 list.getLikeCount(), list.getCommentCount(), list.getUpdatedAt(),
                 new Owner(list.getUser().getId(), list.getUser().getDisplayName()), previewImages);
     }

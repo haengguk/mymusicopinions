@@ -387,6 +387,91 @@ class MusicListApiIntegrationTests {
     }
 
     @Test
+    void 비공개_리스트는_항목이_있어도_작성자에게만_보이고_공개_목록과_피드에서_빠진다() throws Exception {
+        mockMvc.perform(authorized(put("/api/users/" + owner.getId() + "/follow"), other, null))
+                .andExpect(status().isNoContent());
+        String body = mockMvc.perform(authorized(post("/api/lists"), owner, """
+                        {"title":"혼자 듣기","private":true}
+                        """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.private").value(true))
+                .andExpect(jsonPath("$.pinned").value(false))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        long listId = objectMapper.readTree(body).get("id").asLong();
+        addItem(owner, listId, "SONG", base + 1);
+        Long songId = songRepository.findByItunesTrackId(base + 1).orElseThrow().getId();
+
+        mockMvc.perform(get("/api/lists/" + listId)).andExpect(status().isNotFound());
+        mockMvc.perform(authorized(get("/api/lists/" + listId), other, null)).andExpect(status().isNotFound());
+        mockMvc.perform(authorized(post("/api/lists/" + listId + "/like"), other, null)).andExpect(status().isNotFound());
+        mockMvc.perform(authorized(get("/api/lists/" + listId), owner, null))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.private").value(true));
+        mockMvc.perform(get("/api/lists?sort=recent&size=50"))
+                .andExpect(jsonPath("$.content[?(@.id == %d)]".formatted(listId)).isEmpty());
+        mockMvc.perform(get("/api/songs/" + songId + "/lists")).andExpect(jsonPath("$.length()").value(0));
+        mockMvc.perform(authorized(get("/api/users/" + owner.getId() + "/lists"), other, null))
+                .andExpect(jsonPath("$.totalElements").value(0));
+        mockMvc.perform(authorized(get("/api/users/" + owner.getId() + "/lists"), owner, null))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].private").value(true));
+        mockMvc.perform(authorized(get("/api/feed"), other, null)).andExpect(jsonPath("$.items.length()").value(0));
+
+        // 비공개 여부를 보내지 않은 수정은 기존 값 유지, 공개로 바꾸면 바로 보임
+        mockMvc.perform(authorized(put("/api/lists/" + listId), owner, "{\"title\":\"혼자 듣기\"}"))
+                .andExpect(jsonPath("$.private").value(true));
+        mockMvc.perform(authorized(put("/api/lists/" + listId), owner, "{\"title\":\"함께 듣기\",\"private\":false}"))
+                .andExpect(jsonPath("$.private").value(false));
+        mockMvc.perform(get("/api/lists/" + listId)).andExpect(status().isOk());
+        mockMvc.perform(authorized(get("/api/feed"), other, null)).andExpect(jsonPath("$.items.length()").value(1));
+    }
+
+    @Test
+    void 프로필에_고정한_리스트는_최근_고정순으로_앞에_놓이고_3개까지만_고정된다() throws Exception {
+        long oldest = createList(owner, "오래된 리스트");
+        long first = createList(owner, "먼저 고정");
+        long second = createList(owner, "나중 고정");
+        long latest = createList(owner, "최근 리스트");
+        for (long listId : List.of(oldest, first, second, latest)) {
+            addItem(owner, listId, "ALBUM", base + listId % 1000);
+        }
+        mockMvc.perform(authorized(put("/api/lists/" + first), owner, "{\"title\":\"먼저 고정\",\"pinned\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pinned").value(true));
+        jdbcTemplate.update("update lists set pinned_at = pinned_at - interval '1 hour' where id = ?", first);
+        mockMvc.perform(authorized(put("/api/lists/" + second), owner, "{\"title\":\"나중 고정\",\"pinned\":true}"))
+                .andExpect(status().isOk());
+        jdbcTemplate.update("update lists set updated_at = now() + interval '1 hour' where id = ?", latest);
+
+        mockMvc.perform(get("/api/users/" + owner.getId() + "/lists"))
+                .andExpect(jsonPath("$.content[0].id").value(second))
+                .andExpect(jsonPath("$.content[0].pinned").value(true))
+                .andExpect(jsonPath("$.content[1].id").value(first))
+                .andExpect(jsonPath("$.content[2].id").value(latest))
+                .andExpect(jsonPath("$.content[2].pinned").value(false))
+                .andExpect(jsonPath("$.content[3].id").value(oldest));
+
+        // 이미 고정된 리스트를 다시 저장해도 고정 시각과 순서 유지
+        mockMvc.perform(authorized(put("/api/lists/" + first), owner, "{\"title\":\"먼저 고정!\",\"pinned\":true}"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/users/" + owner.getId() + "/lists"))
+                .andExpect(jsonPath("$.content[1].id").value(first));
+
+        mockMvc.perform(authorized(put("/api/lists/" + latest), owner, "{\"title\":\"최근 리스트\",\"pinned\":true}"))
+                .andExpect(status().isOk());
+        mockMvc.perform(authorized(put("/api/lists/" + oldest), owner, "{\"title\":\"오래된 리스트\",\"pinned\":true}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(authorized(post("/api/lists"), owner, "{\"title\":\"새 리스트\",\"pinned\":true}"))
+                .andExpect(status().isBadRequest());
+
+        // 고정을 풀면 다른 리스트를 고정할 수 있음
+        mockMvc.perform(authorized(put("/api/lists/" + first), owner, "{\"title\":\"먼저 고정\",\"pinned\":false}"))
+                .andExpect(jsonPath("$.pinned").value(false));
+        mockMvc.perform(authorized(put("/api/lists/" + oldest), owner, "{\"title\":\"오래된 리스트\",\"pinned\":true}"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void 탐색은_인기순과_최근순으로_정렬하고_앞_4개_커버만_준다() throws Exception {
         long popular = createList(owner, "인기 리스트");
         long recent = createList(owner, "최근 리스트");
