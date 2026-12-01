@@ -23,7 +23,8 @@ class FlywayPostgreSqlIntegrationTests {
             "reviews",
             "posts",
             "post_comments",
-            "favorites",
+            "listen_later",
+            "listens",
             "song_likes",
             "review_likes",
             "post_likes",
@@ -40,12 +41,12 @@ class FlywayPostgreSqlIntegrationTests {
         Integer success = jdbcTemplate.queryForObject("""
                 SELECT COUNT(*)
                 FROM flyway_schema_history
-                WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19') AND success = TRUE
+                WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20') AND success = TRUE
                 """, Integer.class);
 
-        assertThat(success).isEqualTo(19);
+        assertThat(success).isEqualTo(20);
         assertThat(flyway.info().current()).isNotNull();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("19");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("20");
     }
 
     @Test
@@ -251,11 +252,29 @@ class FlywayPostgreSqlIntegrationTests {
         assertThat(uniqueConstraints).contains(
                 "users:username",
                 "songs:itunes_track_id",
-                "favorites:user_id,song_id",
                 "song_likes:user_id,song_id",
                 "review_likes:user_id,review_id",
                 "post_likes:user_id,post_id",
                 "post_comment_likes:user_id,comment_id");
+    }
+
+    @Test
+    void 나중에_듣기와_들은_기록은_대상별_부분_유니크_인덱스가_걸린다() {
+        List<String> definitions = jdbcTemplate.queryForList("""
+                SELECT indexdef
+                FROM pg_indexes
+                WHERE schemaname = current_schema()
+                  AND indexname IN ('uk_listen_later_user_song', 'uk_listen_later_user_album',
+                                    'uk_listens_user_song_day', 'uk_listens_user_album_day')
+                ORDER BY indexname
+                """, String.class);
+
+        assertThat(definitions).hasSize(4);
+        assertThat(definitions).allSatisfy(definition -> assertThat(definition).contains("UNIQUE").contains("WHERE"));
+        assertThat(definitions).anySatisfy(definition -> assertThat(definition)
+                .contains("(user_id, song_id, listened_on)").contains("song_id IS NOT NULL"));
+        assertThat(definitions).anySatisfy(definition -> assertThat(definition)
+                .contains("(user_id, album_id)").contains("album_id IS NOT NULL"));
     }
 
     @Test
