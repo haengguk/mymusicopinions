@@ -8,6 +8,7 @@ import RollingNumber from './RollingNumber'
 import SubmitButton from './SubmitButton'
 import ListenFields from '../listens/ListenFields'
 import { kick } from '../../utils/kick'
+import { formatRating } from '../../utils/rating'
 import { MIN_LISTEN_DATE, todayIso, validateListenDate } from '../../utils/listenDate'
 import DatePickerField from './DatePickerField'
 
@@ -121,9 +122,10 @@ export default function ReviewDialog({ title, placeholder = '이 곡에 대한 �
         holdTimerRef.current = setTimeout(requestClose, DONE_HOLD_MS)
     }
 
-    const ratingField = (
+    // 넓은 배치는 점수를 별 아래 대신 "평점" 제목 옆에 두어 줄 높이 절약
+    const ratingStars = (showScore) => (
         <span ref={ratingRef} className="inline-block">
-            <RatingInput value={rating} onChange={setRating} showScore />
+            <RatingInput value={rating} onChange={setRating} showScore={showScore} />
         </span>
     )
 
@@ -140,7 +142,7 @@ export default function ReviewDialog({ title, placeholder = '이 곡에 대한 �
                 aria-describedby={showCounter ? 'review-counter' : undefined}
                 maxLength={MAX_COMMENT}
                 placeholder={placeholder}
-                className="mt-2 block max-h-[min(20rem,45vh)] min-h-36 w-full resize-none overflow-y-auto rounded-lg border border-mb-input-border bg-mb-surface px-3 py-2 text-[15px] leading-relaxed placeholder:text-mb-text-2"
+                className={`mb-textarea mt-2 block w-full resize-none overflow-y-auto ${target ? 'min-h-[220px] max-h-[min(26rem,50vh)]' : 'min-h-[160px] max-h-[min(20rem,45vh)]'}`}
             />
 
             <p className="mt-1 flex h-5 justify-end text-sm text-mb-text-2">
@@ -238,8 +240,11 @@ export default function ReviewDialog({ title, placeholder = '이 곡에 대한 �
                             {/* 평점과 들은 기록을 한 줄에 나란히. 좁은 화면에서는 평점 아래에 두 칸 */}
                             <div className="mt-4 grid grid-cols-2 items-start gap-x-5 gap-y-3 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]">
                                 <div className="col-span-2 sm:col-span-1">
-                                    <p className="mb-1 text-[15px] font-semibold">평점</p>
-                                    {ratingField}
+                                    <div className="mb-1 flex items-baseline justify-between gap-3">
+                                        <p className="text-[15px] font-semibold">평점</p>
+                                        <p aria-hidden="true" className="text-sm tabular-nums text-mb-text-2">{rating > 0 ? `${formatRating(rating)} / 5` : ''}</p>
+                                    </div>
+                                    {ratingStars(false)}
                                 </div>
                                 {listenOption && (
                                     <>
@@ -292,7 +297,7 @@ export default function ReviewDialog({ title, placeholder = '이 곡에 대한 �
                 <form onSubmit={handleSubmit} className="p-5">
                     <h2 id="review-dialog-title" className="text-xl font-semibold">{title}</h2>
 
-                    <div className="mt-4">{ratingField}</div>
+                    <div className="mt-4">{ratingStars(true)}</div>
 
                     {commentField}
 

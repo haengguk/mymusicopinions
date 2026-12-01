@@ -356,6 +356,26 @@ dialog.mb-dialog[open].mb-dialog-closing::backdrop {
   dialog.mb-dialog[open]::backdrop { opacity: 0; }
 }
 
+/* 리뷰 본문 입력: 테두리 선 대신 옅은 고리와 채운 배경으로 넓어 보이게. 포커스는 전역 outline 대신 바깥 고리 */
+.mb-textarea {
+  padding: 16px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--mb-surface-2);
+  color: var(--mb-text);
+  font-size: 15px;
+  line-height: 1.65;
+  box-shadow: 0 0 0 1px var(--mb-border);
+  transition: box-shadow var(--mb-dur-2) ease, background-color var(--mb-dur-2) ease;
+}
+.mb-textarea::placeholder { color: var(--mb-text-2); }
+.mb-textarea:hover { box-shadow: 0 0 0 1px var(--mb-input-border); }
+.mb-textarea:focus-visible {
+  outline: none;
+  background: var(--mb-surface);
+  box-shadow: 0 0 0 1px var(--mb-accent), 0 0 0 4px var(--mb-accent-soft);
+}
+
 /* 들은 날 달력: 최상위 층 popover라 위치는 DatePickerField가 fixed 좌표로 지정 */
 .mb-date-popover {
   position: fixed;
