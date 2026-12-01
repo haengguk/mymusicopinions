@@ -46,6 +46,8 @@ src/main/resources/application-*.local.properties
 
 ### Local Runtime Data ###
 /data/
+/.ops/
+*.age
 *.dump
 *.backup
 /.codex
