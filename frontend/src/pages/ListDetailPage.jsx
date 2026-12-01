@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Pencil } from 'lucide-react'
+import { ArrowLeft, Lock, Pencil } from 'lucide-react'
 import api from '../api/axios'
 import { useAuth } from '../context/authState'
 import { useToast } from '../context/toastState'
@@ -148,6 +148,15 @@ function ListDetailView({ listId }) {
                     <span>업데이트 {formatDate(list.updatedAt)}</span>
                     <span aria-hidden="true">·</span>
                     <span>{kind} · 항목 {list.itemCount}개</span>
+                    {list.private && (
+                        <>
+                            <span aria-hidden="true">·</span>
+                            <span className="inline-flex items-center gap-1">
+                                <Lock className="h-4 w-4" aria-hidden="true" />
+                                비공개
+                            </span>
+                        </>
+                    )}
                 </p>
                 {list.description && (
                     <p className="mt-4 max-w-[68ch] whitespace-pre-wrap text-base leading-relaxed text-mb-text [overflow-wrap:anywhere]">{list.description}</p>

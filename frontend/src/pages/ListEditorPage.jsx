@@ -23,9 +23,32 @@ const MAX_NOTE = 300
 // 저장됨 표시를 잠깐 보여 준 뒤 이동
 const DONE_HOLD_MS = 500
 
-const signatureOf = (title, description, ranked, items) =>
-    JSON.stringify([title, description, ranked, items.map((item) => [itemKey(item), item.note])])
-const EMPTY_SIGNATURE = signatureOf('', '', false, [])
+const signatureOf = (title, description, options, items) =>
+    JSON.stringify([title, description, options, items.map((item) => [itemKey(item), item.note])])
+const EMPTY_OPTIONS = { ranked: false, private: false, pinned: false }
+const EMPTY_SIGNATURE = signatureOf('', '', EMPTY_OPTIONS, [])
+
+function CheckOption({ label, checked, onChange, hint, hintId }) {
+    return (
+        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] text-mb-text-2">
+            <input
+                type="checkbox"
+                checked={checked}
+                onChange={(event) => onChange(event.target.checked)}
+                aria-describedby={hint ? hintId : undefined}
+                className="peer sr-only"
+            />
+            <span
+                aria-hidden="true"
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-mb-input-border bg-mb-surface-2 text-white transition-colors peer-checked:border-mb-accent peer-checked:bg-mb-accent peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-mb-accent"
+            >
+                <Check className={`h-4 w-4 ${checked ? '' : 'invisible'}`} strokeWidth={3} />
+            </span>
+            {label}
+            {hint && <span id={hintId} className="sr-only">{hint}</span>}
+        </label>
+    )
+}
 
 // 새 리스트와 기존 리스트 편집이 한 화면. 주소가 바뀌면 상태를 새로 시작하도록 key 사용.
 export default function ListEditorPage() {
@@ -41,7 +64,7 @@ function ListEditor({ listId }) {
     const [loadState, setLoadState] = useState(listId ? 'loading' : 'ready')
     const [title, setTitle] = useState('')
     const [description, setDescription] = useState('')
-    const [ranked, setRanked] = useState(false)
+    const [options, setOptions] = useState(EMPTY_OPTIONS)
     const [items, setItems] = useState([])
     const [baseline, setBaseline] = useState(EMPTY_SIGNATURE)
     // 새 리스트를 만든 뒤 항목 담기에서 실패해도 다시 저장할 때 같은 리스트를 이어서 씀
@@ -62,7 +85,9 @@ function ListEditor({ listId }) {
     useEffect(() => () => clearTimeout(holdTimerRef.current), [])
 
     const targetId = listId ?? createdId
-    const dirty = loadState === 'ready' && !saved && signatureOf(title, description, ranked, items) !== baseline
+    const dirty = loadState === 'ready' && !saved && signatureOf(title, description, options, items) !== baseline
+    const setOption = (name) => (value) => setOptions((prev) => ({ ...prev, [name]: value }))
+    const { ranked } = options
     const { pending, confirmLeave, stay, leave } = useUnsavedGuard(dirty)
 
     useEffect(() => {
@@ -86,11 +111,12 @@ function ListEditor({ listId }) {
                     imageUrl: item.imageUrl,
                     note: item.note || '',
                 }))
+                const loadedOptions = { ranked: data.ranked, private: data.private, pinned: data.pinned }
                 setTitle(data.title)
                 setDescription(data.description || '')
-                setRanked(data.ranked)
+                setOptions(loadedOptions)
                 setItems(loaded)
-                setBaseline(signatureOf(data.title, data.description || '', data.ranked, loaded))
+                setBaseline(signatureOf(data.title, data.description || '', loadedOptions, loaded))
                 setLoadState('ready')
             })
             .catch((error) => {
@@ -177,7 +203,7 @@ function ListEditor({ listId }) {
         let id = targetId
         const createdNow = !id
         try {
-            const body = { title: title.trim(), description: description.trim(), ranked }
+            const body = { title: title.trim(), description: description.trim(), ...options }
             if (id) {
                 await api.put(`/api/lists/${id}`, body)
             } else {
@@ -353,24 +379,38 @@ function ListEditor({ listId }) {
                 <section aria-labelledby="list-info-title" className="lg:sticky lg:top-24 lg:self-start">
                     <h2 id="list-info-title" className="text-xl font-semibold text-mb-text">정보</h2>
 
-                    <p className="mt-4 text-sm font-semibold text-mb-text">순위</p>
-                    <label className="mt-1 flex min-h-11 cursor-pointer items-center gap-3 text-[15px] text-mb-text-2">
-                        <input
-                            type="checkbox"
-                            checked={ranked}
-                            onChange={(event) => setRanked(event.target.checked)}
-                            aria-describedby="list-ranked-hint"
-                            className="peer sr-only"
-                        />
-                        <span
-                            aria-hidden="true"
-                            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-mb-input-border bg-mb-surface-2 text-white transition-colors peer-checked:border-mb-accent peer-checked:bg-mb-accent peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-mb-accent"
-                        >
-                            <Check className={`h-4 w-4 ${ranked ? '' : 'invisible'}`} strokeWidth={3} />
-                        </span>
-                        리스트에 순위 표시
-                    </label>
-                    <p id="list-ranked-hint" className="sr-only">켜면 항목에 1, 2, 3… 번호가 붙고 순서가 순위가 됩니다.</p>
+                    <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3">
+                        <div>
+                            <p className="text-sm font-semibold text-mb-text">공개 범위</p>
+                            <CheckOption
+                                label="비공개 리스트"
+                                checked={options.private}
+                                onChange={setOption('private')}
+                                hint="켜면 나만 볼 수 있고 다른 사람의 탐색·피드·프로필에는 나오지 않습니다."
+                                hintId="list-private-hint"
+                            />
+                        </div>
+                        <div>
+                            <p className="text-sm font-semibold text-mb-text">고정</p>
+                            <CheckOption
+                                label="내 프로필에 고정"
+                                checked={options.pinned}
+                                onChange={setOption('pinned')}
+                                hint="프로필 리스트 탭 맨 앞에 놓입니다. 최대 3개까지 고정할 수 있습니다."
+                                hintId="list-pinned-hint"
+                            />
+                        </div>
+                        <div className="col-span-2">
+                            <p className="text-sm font-semibold text-mb-text">순위</p>
+                            <CheckOption
+                                label="리스트에 순위 표시"
+                                checked={ranked}
+                                onChange={setOption('ranked')}
+                                hint="켜면 항목에 1, 2, 3… 번호가 붙고 순서가 순위가 됩니다."
+                                hintId="list-ranked-hint"
+                            />
+                        </div>
+                    </div>
 
                     <p className="mt-4 text-sm font-semibold text-mb-text">내용</p>
                     <div className="mt-2">

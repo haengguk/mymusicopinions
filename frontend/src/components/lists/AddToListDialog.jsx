@@ -179,7 +179,7 @@ export default function AddToListDialog({ type, itunesId, targetTitle, onClose }
                                     >
                                         <span className={`min-w-0 flex-1 ${list.contains ? 'opacity-60' : ''}`}>
                                             <span className="block truncate font-semibold text-mb-text">{list.title}</span>
-                                            <span className="block truncate text-sm text-mb-text-2">{list.ranked ? '순위 · ' : ''}{list.itemCount}개</span>
+                                            <span className="block truncate text-sm text-mb-text-2">{list.private ? '비공개 · ' : ''}{list.ranked ? '순위 · ' : ''}{list.itemCount}개</span>
                                         </span>
                                         <span className={`shrink-0 text-sm ${list.contains ? 'text-mb-text-2' : 'font-semibold text-mb-accent-text'}`}>
                                             {list.contains ? '담김' : busyId === list.id ? '담는 중' : '담기'}
