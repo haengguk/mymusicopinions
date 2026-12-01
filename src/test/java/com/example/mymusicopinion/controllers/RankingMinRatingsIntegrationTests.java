@@ -29,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 // 최소 평가 수를 1로 낮춰, 평가 1개짜리 만점이 보정 점수 때문에 위로 오지 못하는지를 따로 확인
 @PostgreSqlIntegrationTest
-@TestPropertySource(properties = {"mmo.ranking.min-ratings=1", "mmo.ranking.prior-weight=3"})
+@TestPropertySource(properties = {"wavespace.ranking.min-ratings=1", "wavespace.ranking.prior-weight=3"})
 class RankingMinRatingsIntegrationTests {
 
     @Autowired

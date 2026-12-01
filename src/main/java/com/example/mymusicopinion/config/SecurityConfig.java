@@ -160,7 +160,7 @@ public class SecurityConfig {
         configuration.setAllowedOriginPatterns(allowedOriginPatterns);
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         configuration.setAllowedHeaders(List.of(JwtUtil.AUTHORIZATION_HEADER, HttpHeaders.CONTENT_TYPE));
-        // 리프레시 쿠키(mmo_rt)를 교차 출처 요청에 싣기 위한 설정. 허용 출처 목록에 와일드카드가 없음을 생성자에서 보장
+        // 리프레시 쿠키(wavespace_rt)를 교차 출처 요청에 싣기 위한 설정. 허용 출처 목록에 와일드카드가 없음을 생성자에서 보장
         configuration.setAllowCredentials(true);
         // 프론트가 429 대기 시간을 읽을 수 있도록 노출
         configuration.setExposedHeaders(List.of(HttpHeaders.RETRY_AFTER));

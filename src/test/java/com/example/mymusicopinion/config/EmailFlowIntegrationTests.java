@@ -86,7 +86,7 @@ class EmailFlowIntegrationTests {
         assertThat(row.get("terms_agreed_at")).isNotNull();
         assertThat(mailsTo(email)).hasSize(1);
         MailMessage mail = mailsTo(email).get(0);
-        assertThat(mail.subject()).isEqualTo("[MMO] 이메일 인증");
+        assertThat(mail.subject()).isEqualTo("[Wavespace] 이메일 인증");
         assertThat(mail.text()).contains("https://app.test/verify-email?token=");
         assertThat(mail.html()).contains("https://app.test/verify-email?token=").doesNotContain("<img");
         // 원문 토큰은 DB에 남지 않음
@@ -291,7 +291,7 @@ class EmailFlowIntegrationTests {
         requestReset(user.email(), uniqueIp()).andExpect(status().isAccepted());
 
         MailMessage mail = lastMailTo(user.email());
-        assertThat(mail.subject()).isEqualTo("[MMO] 아이디·비밀번호 찾기");
+        assertThat(mail.subject()).isEqualTo("[Wavespace] 아이디·비밀번호 찾기");
         assertThat(mail.text()).contains(user.username()).contains("https://app.test/reset-password?token=");
         assertThat(mail.html()).contains(user.username()).doesNotContain("<img");
     }

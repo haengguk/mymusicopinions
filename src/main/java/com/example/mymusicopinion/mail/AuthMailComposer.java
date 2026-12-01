@@ -19,7 +19,7 @@ public class AuthMailComposer {
     private final String frontendBaseUrl;
 
     public AuthMailComposer(
-            @Value("${app.site-name:MMO}") String siteName,
+            @Value("${app.site-name:Wavespace}") String siteName,
             @Value("${app.frontend-base-url:http://localhost:5173}") String frontendBaseUrl) {
         this.siteName = siteName;
         this.frontendBaseUrl = normalizeBaseUrl(frontendBaseUrl);

@@ -10,7 +10,7 @@ import java.time.Duration;
 @Component
 public class AuthCookies {
 
-    public static final String REFRESH_COOKIE_NAME = "mmo_rt";
+    public static final String REFRESH_COOKIE_NAME = "wavespace_rt";
     public static final String REFRESH_COOKIE_PATH = "/api/auth";
 
     private final boolean secure;

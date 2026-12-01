@@ -76,7 +76,7 @@ class RefreshTokenIntegrationTests {
         MvcResult result = client.login(username, PASSWORD, uniqueIp()).andExpect(status().isOk()).andReturn();
 
         String setCookie = result.getResponse().getHeader(HttpHeaders.SET_COOKIE);
-        assertThat(setCookie).startsWith("mmo_rt=")
+        assertThat(setCookie).startsWith("wavespace_rt=")
                 .contains("HttpOnly")
                 .contains("SameSite=Strict")
                 .contains("Path=/api/auth")

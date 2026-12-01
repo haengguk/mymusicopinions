@@ -64,7 +64,7 @@ class SocialStartFlowIntegrationTests {
         assertThat(location.getQueryParams().getFirst("nonce")).isNotBlank();
         assertThat(location.getQueryParams().getFirst("scope")).contains("openid");
         // 내부 속성(돌아갈 경로)은 제공자에게 전달되지 않음
-        assertThat(result.getResponse().getRedirectedUrl()).doesNotContain("songs").doesNotContain("mmo_next");
+        assertThat(result.getResponse().getRedirectedUrl()).doesNotContain("songs").doesNotContain("wavespace_next");
 
         String setCookie = authorizationCookieHeader(result);
         assertThat(setCookie).contains("HttpOnly").contains("SameSite=Lax")

@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class ResendMailSenderTests {
 
     private static final MailMessage MESSAGE = new MailMessage(
-            "to@mail.test", "[MMO] 이메일 인증", "본문 https://app.test/verify-email?token=abc", "<p>본문</p>");
+            "to@mail.test", "[Wavespace] 이메일 인증", "본문 https://app.test/verify-email?token=abc", "<p>본문</p>");
 
     private final ObjectMapper objectMapper = new ObjectMapper();
     private HttpServer server;
@@ -53,15 +53,15 @@ class ResendMailSenderTests {
 
     @Test
     void Bearer_키와_JSON_본문으로_emails_엔드포인트를_호출한다() throws Exception {
-        sender("re_test_key", "MMO <noreply@mail.test>").send(MESSAGE);
+        sender("re_test_key", "Wavespace <noreply@mail.test>").send(MESSAGE);
 
         assertThat(path.get()).isEqualTo("/emails");
         assertThat(authorization.get()).isEqualTo("Bearer re_test_key");
         assertThat(contentType.get()).startsWith("application/json");
         JsonNode json = objectMapper.readTree(body.get());
-        assertThat(json.get("from").asText()).isEqualTo("MMO <noreply@mail.test>");
+        assertThat(json.get("from").asText()).isEqualTo("Wavespace <noreply@mail.test>");
         assertThat(json.get("to").get(0).asText()).isEqualTo("to@mail.test");
-        assertThat(json.get("subject").asText()).isEqualTo("[MMO] 이메일 인증");
+        assertThat(json.get("subject").asText()).isEqualTo("[Wavespace] 이메일 인증");
         assertThat(json.get("text").asText()).isEqualTo(MESSAGE.text());
         assertThat(json.get("html").asText()).isEqualTo(MESSAGE.html());
     }

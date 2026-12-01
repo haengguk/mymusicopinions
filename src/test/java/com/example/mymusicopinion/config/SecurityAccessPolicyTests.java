@@ -583,7 +583,7 @@ class SecurityAccessPolicyTests {
                         .content("{\"username\":\"listener\",\"password\":\"password-1\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.user.username").value("listener"))
-                .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("mmo_rt=refresh-raw")))
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("wavespace_rt=refresh-raw")))
                 .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("HttpOnly")))
                 .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("SameSite=Strict")))
                 .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("Path=/api/auth")));
@@ -745,7 +745,7 @@ class SecurityAccessPolicyTests {
                 .andExpect(header().string(HttpHeaders.RETRY_AFTER, "42"))
                 .andExpect(jsonPath("$.code").value("TOO_MANY_REQUESTS"))
                 .andExpect(jsonPath("$.message").value(RateLimitExceededException.MESSAGE))
-                .andExpect(header().string(HttpHeaders.SET_COOKIE, not(containsString("mmo_rt"))));
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, not(containsString("wavespace_rt"))));
     }
 
     @Test
@@ -778,7 +778,7 @@ class SecurityAccessPolicyTests {
         mockMvc.perform(get("/api/auth/social/pending"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("NOT_FOUND"))
-                .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("mmo_social_signup=")))
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("wavespace_social_signup=")))
                 .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("Max-Age=0")));
     }
 
@@ -805,8 +805,8 @@ class SecurityAccessPolicyTests {
                 .andExpect(jsonPath("$.user.hasPassword").value(false))
                 .andExpect(jsonPath("$.user.linkedProviders[0]").value("google"))
                 .andExpect(header().stringValues(HttpHeaders.SET_COOKIE,
-                        hasItems(containsString("mmo_rt=refresh-raw"),
-                                containsString("mmo_social_signup=; Path=/api/auth/social; Max-Age=0"))));
+                        hasItems(containsString("wavespace_rt=refresh-raw"),
+                                containsString("wavespace_social_signup=; Path=/api/auth/social; Max-Age=0"))));
     }
 
     @Test

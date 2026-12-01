@@ -18,7 +18,7 @@ class AuthMailComposerTests {
 
     @Test
     void 링크는_기준_주소의_끝_슬래시를_정리하고_토큰을_쿼리로_붙인다() {
-        AuthMailComposer composer = new AuthMailComposer("MMO", "https://app.test/");
+        AuthMailComposer composer = new AuthMailComposer("Wavespace", "https://app.test/");
 
         MailMessage verify = composer.verification("a@mail.test", "tok-1");
         MailMessage reset = composer.passwordReset("a@mail.test", "fan", "tok-2");
@@ -32,21 +32,21 @@ class AuthMailComposerTests {
 
     @Test
     void HTML_본문은_사용자_입력을_이스케이프하고_외부_이미지를_넣지_않는다() {
-        AuthMailComposer composer = new AuthMailComposer("<b>MMO</b>", "https://app.test");
+        AuthMailComposer composer = new AuthMailComposer("<b>Wavespace</b>", "https://app.test");
 
         MailMessage reset = composer.passwordReset("a@mail.test", "<script>alert(1)</script>", "tok");
 
         assertThat(reset.html()).doesNotContain("<script>").contains("&lt;script&gt;")
-                .doesNotContain("<b>MMO</b>").doesNotContain("<img").doesNotContain("<link")
+                .doesNotContain("<b>Wavespace</b>").doesNotContain("<img").doesNotContain("<link")
                 .doesNotContain("src=");
         assertThat(reset.html()).contains("<!doctype html>").contains("lang=\"ko\"");
     }
 
     @Test
     void 기준_주소가_http_https가_아니면_시작할_수_없다() {
-        assertThatThrownBy(() -> new AuthMailComposer("MMO", "javascript:alert(1)"))
+        assertThatThrownBy(() -> new AuthMailComposer("Wavespace", "javascript:alert(1)"))
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> new AuthMailComposer("MMO", "ftp://app.test"))
+        assertThatThrownBy(() -> new AuthMailComposer("Wavespace", "ftp://app.test"))
                 .isInstanceOf(IllegalStateException.class);
     }
 }

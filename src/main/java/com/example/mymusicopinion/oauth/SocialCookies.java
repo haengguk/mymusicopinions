@@ -11,11 +11,11 @@ import java.time.Duration;
 @Component
 public class SocialCookies {
 
-    public static final String AUTHORIZATION_REQUEST_COOKIE = "mmo_oauth_req";
+    public static final String AUTHORIZATION_REQUEST_COOKIE = "wavespace_oauth_req";
     public static final String AUTHORIZATION_REQUEST_PATH = "/api/auth/oauth2";
     public static final Duration AUTHORIZATION_REQUEST_TTL = Duration.ofMinutes(5);
 
-    public static final String SIGNUP_COOKIE = "mmo_social_signup";
+    public static final String SIGNUP_COOKIE = "wavespace_social_signup";
     public static final String SIGNUP_PATH = "/api/auth/social";
     public static final Duration SIGNUP_TTL = Duration.ofMinutes(10);
 

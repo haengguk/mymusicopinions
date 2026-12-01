@@ -158,8 +158,8 @@ class SocialAccountIntegrationTests {
                 .andReturn();
 
         List<String> setCookies = signup.getResponse().getHeaders(HttpHeaders.SET_COOKIE);
-        assertThat(setCookies).anyMatch(value -> value.startsWith("mmo_rt=") && value.contains("HttpOnly"));
-        assertThat(setCookies).anyMatch(value -> value.startsWith("mmo_social_signup=;") && value.contains("Max-Age=0"));
+        assertThat(setCookies).anyMatch(value -> value.startsWith("wavespace_rt=") && value.contains("HttpOnly"));
+        assertThat(setCookies).anyMatch(value -> value.startsWith("wavespace_social_signup=;") && value.contains("Max-Age=0"));
         Map<String, Object> user = jdbcTemplate.queryForMap(
                 "SELECT password, email, email_verified_at, terms_agreed_at FROM users WHERE username = ?", username);
         assertThat(user.get("password")).isNull();

@@ -26,7 +26,7 @@ public class AuthTestClient {
     public static final String ORIGIN = "http://localhost:5173";
     public static final String PASSWORD = "test-password-1";
     public static final String IP_HEADER = "X-Test-Client-Ip";
-    public static final String REFRESH_COOKIE = "mmo_rt";
+    public static final String REFRESH_COOKIE = "wavespace_rt";
 
     private static final AtomicInteger IP_SEQUENCE = new AtomicInteger(1);
     private static final AtomicLong NAME_SEQUENCE = new AtomicLong(System.currentTimeMillis() % 1_000_000_000L);

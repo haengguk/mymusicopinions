@@ -9,8 +9,8 @@ import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequ
 // 인가 요청에 "돌아갈 경로"와 "연결 대상 사용자"를 얹음. 속성은 제공자에게 전달되지 않고 서명한 쿠키에만 실림
 public class SocialAuthorizationRequestResolver implements OAuth2AuthorizationRequestResolver {
 
-    public static final String NEXT_ATTRIBUTE = "mmo_next";
-    public static final String LINK_USER_ATTRIBUTE = "mmo_link_user";
+    public static final String NEXT_ATTRIBUTE = "wavespace_next";
+    public static final String LINK_USER_ATTRIBUTE = "wavespace_link_user";
     // 시작 필터가 검증한 값을 이 요청 안에서 넘기는 속성 이름
     static final String REQUEST_NEXT = SocialAuthorizationRequestResolver.class.getName() + ".NEXT";
     static final String REQUEST_LINK_USER = SocialAuthorizationRequestResolver.class.getName() + ".LINK_USER";
