@@ -27,7 +27,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @PostgreSqlIntegrationTest
-class SongRecommendPostsApiIntegrationTests {
+class SongPostsApiIntegrationTests {
 
     private static final AtomicLong SEQUENCE = new AtomicLong(System.nanoTime());
 
@@ -54,11 +54,11 @@ class SongRecommendPostsApiIntegrationTests {
     }
 
     @Test
-    void 비로그인도_곡의_추천글을_최신순으로_조회한다() throws Exception {
+    void 비로그인도_곡을_첨부한_글을_최신순으로_조회한다() throws Exception {
         long trackId = SEQUENCE.incrementAndGet();
-        JsonNode first = createRecommend(trackId, "첫 추천");
+        JsonNode first = createSongPost(trackId, "첫 추천");
         long songId = first.get("songId").asLong();
-        long secondId = createRecommend(trackId, "둘째 추천").get("id").asLong();
+        long secondId = createSongPost(trackId, "둘째 추천").get("id").asLong();
 
         mockMvc.perform(get("/api/songs/" + songId + "/posts"))
                 .andExpect(status().isOk())
@@ -71,10 +71,10 @@ class SongRecommendPostsApiIntegrationTests {
     }
 
     @Test
-    void 다른_곡의_글과_자유글은_섞이지_않는다() throws Exception {
-        JsonNode mine = createRecommend(SEQUENCE.incrementAndGet(), "이 곡 추천");
-        createRecommend(SEQUENCE.incrementAndGet(), "다른 곡 추천");
-        createFree("자유글");
+    void 다른_곡의_글과_곡_없는_글은_섞이지_않는다() throws Exception {
+        JsonNode mine = createSongPost(SEQUENCE.incrementAndGet(), "이 곡 추천");
+        createSongPost(SEQUENCE.incrementAndGet(), "다른 곡 추천");
+        createPlainPost("곡 없는 글");
 
         mockMvc.perform(get("/api/songs/" + mine.get("songId").asLong() + "/posts"))
                 .andExpect(jsonPath("$", hasSize(1)))
@@ -84,8 +84,8 @@ class SongRecommendPostsApiIntegrationTests {
     @Test
     void 삭제한_글은_제외한다() throws Exception {
         long trackId = SEQUENCE.incrementAndGet();
-        JsonNode removed = createRecommend(trackId, "지울 글");
-        createRecommend(trackId, "남길 글");
+        JsonNode removed = createSongPost(trackId, "지울 글");
+        createSongPost(trackId, "남길 글");
         authorized(delete("/api/board/" + removed.get("id").asLong()), null).andExpect(status().isNoContent());
 
         mockMvc.perform(get("/api/songs/" + removed.get("songId").asLong() + "/posts"))
@@ -96,9 +96,9 @@ class SongRecommendPostsApiIntegrationTests {
     @Test
     void size로_개수를_제한한다() throws Exception {
         long trackId = SEQUENCE.incrementAndGet();
-        long songId = createRecommend(trackId, "추천 0").get("songId").asLong();
+        long songId = createSongPost(trackId, "추천 0").get("songId").asLong();
         for (int index = 1; index < 4; index++) {
-            createRecommend(trackId, "추천 " + index);
+            createSongPost(trackId, "추천 " + index);
         }
 
         mockMvc.perform(get("/api/songs/" + songId + "/posts").param("size", "2"))
@@ -108,8 +108,8 @@ class SongRecommendPostsApiIntegrationTests {
     }
 
     @Test
-    void 추천글이_없는_곡은_빈_목록이고_없는_곡은_404이다() throws Exception {
-        long songId = createRecommend(SEQUENCE.incrementAndGet(), "지울 글").get("songId").asLong();
+    void 첨부한_글이_없는_곡은_빈_목록이고_없는_곡은_404이다() throws Exception {
+        long songId = createSongPost(SEQUENCE.incrementAndGet(), "지울 글").get("songId").asLong();
         long postId = objectMapper.readTree(mockMvc.perform(get("/api/songs/" + songId + "/posts"))
                 .andReturn().getResponse().getContentAsString()).get(0).get("id").asLong();
         authorized(delete("/api/board/" + postId), null).andExpect(status().isNoContent());
@@ -121,15 +121,15 @@ class SongRecommendPostsApiIntegrationTests {
                 .andExpect(status().isNotFound());
     }
 
-    private JsonNode createRecommend(long itunesTrackId, String title) throws Exception {
+    private JsonNode createSongPost(long itunesTrackId, String title) throws Exception {
         return json(authorized(post("/api/board"), """
-                {"title":"%s","content":"내용","category":"RECOMMEND","itunesTrackId":%d}
+                {"title":"%s","content":"내용","itunesTrackId":%d}
                 """.formatted(title, itunesTrackId)).andExpect(status().isCreated()));
     }
 
-    private void createFree(String title) throws Exception {
+    private void createPlainPost(String title) throws Exception {
         authorized(post("/api/board"), """
-                {"title":"%s","content":"내용","category":"FREE"}
+                {"title":"%s","content":"내용"}
                 """.formatted(title)).andExpect(status().isCreated());
     }
 

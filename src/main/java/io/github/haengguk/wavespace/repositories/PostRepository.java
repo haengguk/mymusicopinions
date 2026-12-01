@@ -1,7 +1,6 @@
 package io.github.haengguk.wavespace.repositories;
 
 import io.github.haengguk.wavespace.dto.RecommendedSongResponseDto;
-import io.github.haengguk.wavespace.models.PostCategory;
 import io.github.haengguk.wavespace.models.Post;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -37,11 +36,8 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     @EntityGraph(attributePaths = {"user", "song"})
     Page<Post> findByDeletedAtIsNull(Pageable pageable);
 
-    @EntityGraph(attributePaths = {"user", "song"})
-    Page<Post> findByCategoryAndDeletedAtIsNull(PostCategory category, Pageable pageable);
-
     @EntityGraph(attributePaths = {"user"})
-    List<Post> findBySongIdAndCategoryAndDeletedAtIsNull(Long songId, PostCategory category, Pageable pageable);
+    List<Post> findBySongIdAndDeletedAtIsNull(Long songId, Pageable pageable);
 
     @EntityGraph(attributePaths = {"song"})
     Page<Post> findByUserIdAndDeletedAtIsNull(Long userId, Pageable pageable);
@@ -55,9 +51,9 @@ public interface PostRepository extends JpaRepository<Post, Long> {
             select new io.github.haengguk.wavespace.dto.RecommendedSongResponseDto(
                 song.id, song.itunesTrackId, song.title, song.artist, song.imageUrl, count(post))
             from Post post join post.song song
-            where post.category = :category and post.deletedAt is null and song.catalogStatus = ACTIVE
+            where post.deletedAt is null and song.catalogStatus = ACTIVE
             group by song.id, song.itunesTrackId, song.title, song.artist, song.imageUrl
             order by count(post) desc, max(post.createdAt) desc, song.id desc
             """)
-    List<RecommendedSongResponseDto> findMostRecommendedSongs(@Param("category") PostCategory category, Pageable pageable);
+    List<RecommendedSongResponseDto> findMostMentionedSongs(Pageable pageable);
 }

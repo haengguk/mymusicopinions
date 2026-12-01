@@ -3,7 +3,6 @@ package io.github.haengguk.wavespace.services;
 import io.github.haengguk.wavespace.DataInitializer;
 import io.github.haengguk.wavespace.dto.ItunesResponseDto.ItunesResultDto;
 import io.github.haengguk.wavespace.models.Post;
-import io.github.haengguk.wavespace.models.PostCategory;
 import io.github.haengguk.wavespace.models.Review;
 import io.github.haengguk.wavespace.repositories.ActivityRepository;
 import io.github.haengguk.wavespace.repositories.FollowRepository;
@@ -83,11 +82,8 @@ class DataInitializerSeedIntegrationTests {
         List<Post> posts = postRepository.findAll().stream()
                 .filter(post -> seededUserIds.contains(post.getUser().getId()))
                 .toList();
-        assertThat(posts).filteredOn(post -> post.getCategory() == PostCategory.RECOMMEND)
-                .isNotEmpty()
-                .allSatisfy(post -> assertThat(post.getSong()).isNotNull());
-        assertThat(posts).filteredOn(post -> post.getCategory() == PostCategory.FREE)
-                .allSatisfy(post -> assertThat(post.getSong()).isNull());
+        assertThat(posts).anyMatch(post -> post.getSong() != null);
+        assertThat(posts).anyMatch(post -> post.getSong() == null);
         assertThat(posts).anySatisfy(post -> assertThat(post.getCommentCount()).isPositive());
     }
 

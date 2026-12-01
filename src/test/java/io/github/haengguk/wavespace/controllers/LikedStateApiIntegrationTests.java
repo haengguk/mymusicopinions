@@ -116,7 +116,7 @@ class LikedStateApiIntegrationTests {
         authorized(get("/api/board").param("size", "50"), viewerToken, null)
                 .andExpect(jsonPath("$.content[?(@.id==%d)].liked".formatted(likedId)).value(true))
                 .andExpect(jsonPath("$.content[?(@.id==%d)].liked".formatted(otherId)).value(false));
-        authorized(get("/api/board").param("category", "FREE").param("size", "50"), viewerToken, null)
+        authorized(get("/api/board").param("size", "50"), viewerToken, null)
                 .andExpect(jsonPath("$.content[?(@.id==%d)].liked".formatted(likedId)).value(true));
         authorized(get("/api/board/" + likedId), viewerToken, null)
                 .andExpect(jsonPath("$.liked").value(true));
@@ -165,7 +165,7 @@ class LikedStateApiIntegrationTests {
 
     private long createPost(String token, String title) throws Exception {
         return idOf(authorized(post("/api/board"), token, """
-                {"title":"%s","content":"내용","category":"FREE"}
+                {"title":"%s","content":"내용"}
                 """.formatted(title)).andExpect(status().isCreated()));
     }
 

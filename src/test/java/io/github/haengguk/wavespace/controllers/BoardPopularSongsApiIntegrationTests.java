@@ -1,7 +1,6 @@
 package io.github.haengguk.wavespace.controllers;
 
 import io.github.haengguk.wavespace.models.Post;
-import io.github.haengguk.wavespace.models.PostCategory;
 import io.github.haengguk.wavespace.models.Song;
 import io.github.haengguk.wavespace.models.User;
 import io.github.haengguk.wavespace.repositories.PostRepository;
@@ -38,15 +37,13 @@ class BoardPopularSongsApiIntegrationTests {
     private UserRepository userRepository;
 
     @Test
-    void 비로그인도_추천글이_많은_곡을_추천글_수_순으로_받고_삭제글과_자유글은_세지_않는다() throws Exception {
+    void 비로그인도_곡을_첨부한_글이_많은_곡을_글_수_순으로_받고_삭제글은_세지_않는다() throws Exception {
         User author = userRepository.save(new User("popular-songs-" + SEQUENCE.incrementAndGet(), "encoded"));
         Song top = saveSong();
         Song second = saveSong();
-        Song onlyFree = saveSong();
-        savePosts(author, top, PostCategory.RECOMMEND, BASE_POSTS + 1, false);
-        savePosts(author, second, PostCategory.RECOMMEND, BASE_POSTS, false);
-        savePosts(author, second, PostCategory.RECOMMEND, 5, true);
-        savePosts(author, onlyFree, PostCategory.FREE, BASE_POSTS + 10, false);
+        savePosts(author, top, BASE_POSTS + 1, false);
+        savePosts(author, second, BASE_POSTS, false);
+        savePosts(author, second, 5, true);
 
         mockMvc.perform(get("/api/board/popular-songs").param("size", "10"))
                 .andExpect(status().isOk())
@@ -55,8 +52,7 @@ class BoardPopularSongsApiIntegrationTests {
                 .andExpect(jsonPath("$[0].title").value(top.getTitle()))
                 .andExpect(jsonPath("$[0].itunesTrackId").value(top.getItunesTrackId()))
                 .andExpect(jsonPath("$[1].songId").value(second.getId()))
-                .andExpect(jsonPath("$[1].postCount").value(BASE_POSTS))
-                .andExpect(jsonPath("$[?(@.songId == " + onlyFree.getId() + ")]").isEmpty());
+                .andExpect(jsonPath("$[1].postCount").value(BASE_POSTS));
     }
 
     @Test
@@ -81,7 +77,7 @@ class BoardPopularSongsApiIntegrationTests {
         return songRepository.save(song);
     }
 
-    private void savePosts(User author, Song song, PostCategory category, int count, boolean deleted) {
+    private void savePosts(User author, Song song, int count, boolean deleted) {
         List<Post> posts = new ArrayList<>();
         for (int index = 0; index < count; index++) {
             Post post = new Post();
@@ -89,7 +85,6 @@ class BoardPopularSongsApiIntegrationTests {
             post.setContent("내용");
             post.setUser(author);
             post.setSong(song);
-            post.setCategory(category);
             if (deleted) {
                 post.markDeleted();
             }

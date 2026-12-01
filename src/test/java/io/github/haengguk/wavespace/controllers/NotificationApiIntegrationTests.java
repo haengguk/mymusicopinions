@@ -599,7 +599,7 @@ class NotificationApiIntegrationTests {
 
     private long createPost(User user, String title) throws Exception {
         return idOf(authorized(post("/api/board"), user, """
-                {"title":"%s","content":"내용","category":"FREE"}
+                {"title":"%s","content":"내용"}
                 """.formatted(title)).andExpect(status().isCreated()));
     }
 

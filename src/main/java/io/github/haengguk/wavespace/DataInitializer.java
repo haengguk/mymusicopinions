@@ -4,7 +4,6 @@ import io.github.haengguk.wavespace.dto.ItunesResponseDto;
 import io.github.haengguk.wavespace.models.Activity;
 import io.github.haengguk.wavespace.models.Follow;
 import io.github.haengguk.wavespace.models.Post;
-import io.github.haengguk.wavespace.models.PostCategory;
 import io.github.haengguk.wavespace.models.PostComment;
 import io.github.haengguk.wavespace.models.PreferredGenre;
 import io.github.haengguk.wavespace.models.Review;
@@ -100,13 +99,13 @@ public class DataInitializer implements CommandLineRunner {
                     "Honestly one of the best tracks I've heard this year." }
     };
 
-    private static final String[] RECOMMEND_TITLES = {
+    private static final String[] SONG_POST_TITLES = {
             "퇴근길에 듣기 좋은 곡이에요", "비 오는 날 꼭 들어 보세요", "러닝할 때 템포가 딱 맞아요",
             "처음 들었는데 바로 저장했어요", "새벽 감성 플레이리스트에 넣었어요", "드라이브 곡으로 추천합니다",
             "공부할 때 틀어 두면 좋아요", "이 곡의 기타 소리가 정말 좋아요"
     };
 
-    private static final String[] RECOMMEND_CONTENTS = {
+    private static final String[] SONG_POST_CONTENTS = {
             "하루를 마무리하는 시간에 들으면 마음이 차분해져요. 이어폰으로 한 번 들어 보세요.",
             "분위기가 과하지 않아서 몇 번을 들어도 편안합니다. 저는 요즘 이 곡으로 하루를 시작해요.",
             "후렴이 나오는 순간 걸음이 저절로 빨라져요. 운동할 때 들으면 기운이 납니다.",
@@ -291,18 +290,16 @@ public class DataInitializer implements CommandLineRunner {
 
     private List<Post> createPosts(List<User> users, List<Song> songs, Random random) {
         List<Post> posts = new ArrayList<>();
-        int recommendCount = Math.min(RECOMMEND_TITLES.length * 2, songs.size());
-        for (int i = 0; i < recommendCount; i++) {
+        int songPostCount = Math.min(SONG_POST_TITLES.length * 2, songs.size());
+        for (int i = 0; i < songPostCount; i++) {
             Post post = newPost(users.get(random.nextInt(users.size())), random);
-            post.setCategory(PostCategory.RECOMMEND);
             post.setSong(songs.get(random.nextInt(songs.size())));
-            post.setTitle(RECOMMEND_TITLES[i % RECOMMEND_TITLES.length]);
-            post.setContent(RECOMMEND_CONTENTS[random.nextInt(RECOMMEND_CONTENTS.length)]);
+            post.setTitle(SONG_POST_TITLES[i % SONG_POST_TITLES.length]);
+            post.setContent(SONG_POST_CONTENTS[random.nextInt(SONG_POST_CONTENTS.length)]);
             posts.add(post);
         }
         for (String[] free : FREE_POSTS) {
             Post post = newPost(users.get(random.nextInt(users.size())), random);
-            post.setCategory(PostCategory.FREE);
             post.setTitle(free[0]);
             post.setContent(free[1]);
             posts.add(post);

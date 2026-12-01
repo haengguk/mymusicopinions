@@ -14,7 +14,6 @@ public class PostResponseDto {
     private Long id;
     private String title;
     private String content;
-    private String category;
     private LocalDateTime createdAt;
     private Long userId;
     private String username;
@@ -39,7 +38,6 @@ public class PostResponseDto {
         dto.setId(post.getId());
         dto.setTitle(post.getTitle());
         dto.setContent(post.getContent());
-        dto.setCategory(post.getCategory().name());
         dto.setCreatedAt(post.getCreatedAt());
         dto.setLikeCount(post.getLikeCount());
         dto.setCommentCount(post.getCommentCount());

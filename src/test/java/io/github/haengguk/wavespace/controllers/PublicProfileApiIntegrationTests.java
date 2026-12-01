@@ -113,7 +113,7 @@ class PublicProfileApiIntegrationTests {
     void 다른_사용자의_글은_목록에_섞이지_않는다() throws Exception {
         createPost("내 글");
         long otherPostId = idOf(authorized(post("/api/board"), viewerToken, """
-                {"title":"남의 글","content":"내용","category":"FREE"}
+                {"title":"남의 글","content":"내용"}
                 """));
 
         mockMvc.perform(get("/api/users/" + author.getId() + "/posts"))
@@ -155,7 +155,7 @@ class PublicProfileApiIntegrationTests {
 
     private long createPost(String title) throws Exception {
         return idOf(authorized(post("/api/board"), authorToken, """
-                {"title":"%s","content":"내용","category":"FREE"}
+                {"title":"%s","content":"내용"}
                 """.formatted(title)).andExpect(status().isCreated()));
     }
 

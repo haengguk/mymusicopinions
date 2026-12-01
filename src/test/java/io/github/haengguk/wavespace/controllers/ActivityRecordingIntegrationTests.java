@@ -70,14 +70,14 @@ class ActivityRecordingIntegrationTests {
     }
 
     @Test
-    void 글을_쓰면_분류와_상관없이_활동이_기록된다() throws Exception {
-        long freeId = idOf(createPost("FREE", "자유글", null));
-        long recommendId = idOf(createPost("RECOMMEND", "추천글", SEQUENCE.incrementAndGet()));
+    void 글을_쓰면_곡_첨부와_상관없이_활동이_기록된다() throws Exception {
+        long plainId = idOf(createPost("곡 없는 글", null));
+        long songId = idOf(createPost("곡 붙인 글", SEQUENCE.incrementAndGet()));
 
         List<Long> postIds = jdbcTemplate.queryForList(
                 "SELECT post_id FROM activities WHERE actor_id = ? AND type = 'POST' ORDER BY id",
                 Long.class, author.getId());
-        assertThat(postIds).containsExactly(freeId, recommendId);
+        assertThat(postIds).containsExactly(plainId, songId);
     }
 
     @Test
@@ -116,7 +116,7 @@ class ActivityRecordingIntegrationTests {
                 """);
         try {
             createReview(SEQUENCE.incrementAndGet()).andExpect(status().isInternalServerError());
-            createPost("FREE", "취소될 글", null).andExpect(status().isInternalServerError());
+            createPost("취소될 글", null).andExpect(status().isInternalServerError());
         } finally {
             jdbcTemplate.execute("DROP TRIGGER trg_fail_activity_insert ON activities");
             jdbcTemplate.execute("DROP FUNCTION fail_activity_insert()");
@@ -141,11 +141,11 @@ class ActivityRecordingIntegrationTests {
                         """.formatted(trackId)));
     }
 
-    private ResultActions createPost(String category, String title, Long trackId) throws Exception {
+    private ResultActions createPost(String title, Long trackId) throws Exception {
         String song = trackId == null ? "" : ",\"itunesTrackId\":" + trackId;
         return mockMvc.perform(withToken(post("/api/board")).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"title\":\"%s\",\"content\":\"내용\",\"category\":\"%s\"%s}"
-                        .formatted(title, category, song)));
+                .content("{\"title\":\"%s\",\"content\":\"내용\"%s}"
+                        .formatted(title, song)));
     }
 
     private MockHttpServletRequestBuilder withToken(MockHttpServletRequestBuilder request) {

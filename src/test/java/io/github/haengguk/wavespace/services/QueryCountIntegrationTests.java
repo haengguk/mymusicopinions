@@ -1,6 +1,5 @@
 package io.github.haengguk.wavespace.services;
 
-import io.github.haengguk.wavespace.models.PostCategory;
 import io.github.haengguk.wavespace.models.ListenLater;
 import io.github.haengguk.wavespace.models.Post;
 import io.github.haengguk.wavespace.models.PostComment;
@@ -134,7 +133,6 @@ class QueryCountIntegrationTests {
             Post saved = new Post();
             saved.setTitle("게시글 " + index);
             saved.setContent("내용");
-            saved.setCategory(PostCategory.RECOMMEND);
             saved.setUser(viewer);
             saved.setSong(song);
             saved = postRepository.save(saved);
@@ -196,7 +194,6 @@ class QueryCountIntegrationTests {
     void 게시글_목록은_작성자와_곡을_함께_조회한다() {
         assertQueryCount(3, () -> postService.getAllPosts(PAGE, viewer.getId()));
         assertQueryCount(2, () -> postService.getAllPosts(PAGE, null));
-        assertQueryCount(3, () -> postService.getPostsByCategory(PostCategory.RECOMMEND, PAGE, viewer.getId()));
     }
 
     @Test

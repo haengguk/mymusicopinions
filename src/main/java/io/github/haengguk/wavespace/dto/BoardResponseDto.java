@@ -16,7 +16,6 @@ public class BoardResponseDto {
     private int commentCount;
     private int likeCount;
     private LocalDateTime createdAt;
-    private String category;
 
     // 추천 게시글에만 포함되는 곡 정보
     private String songTitle;
@@ -26,7 +25,6 @@ public class BoardResponseDto {
         BoardResponseDto dto = new BoardResponseDto();
         dto.setId(post.getId());
         dto.setTitle(post.getTitle());
-        dto.setCategory(post.getCategory().name());
         dto.setLikeCount(post.getLikeCount());
         dto.setCommentCount(post.getCommentCount());
         dto.setCreatedAt(post.getCreatedAt());

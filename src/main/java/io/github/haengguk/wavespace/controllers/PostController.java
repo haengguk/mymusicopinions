@@ -1,6 +1,5 @@
 package io.github.haengguk.wavespace.controllers;
 
-import io.github.haengguk.wavespace.models.PostCategory;
 import io.github.haengguk.wavespace.dto.PostRequestDto;
 import io.github.haengguk.wavespace.dto.PostResponseDto;
 import io.github.haengguk.wavespace.dto.RecommendedSongResponseDto;
@@ -39,21 +38,16 @@ public class PostController {
 
     @GetMapping
     public Page<PostResponseDto> getPagedPosts(
-            @RequestParam(required = false) PostCategory category,
             @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
             @AuthenticationPrincipal AuthUser authUser) {
 
-        Long viewerId = viewerId(authUser);
-        if (category != null) {
-            return postService.getPostsByCategory(category, pageable, viewerId);
-        }
-        return postService.getAllPosts(pageable, viewerId);
+        return postService.getAllPosts(pageable, viewerId(authUser));
     }
 
     @GetMapping("/popular-songs")
-    public List<RecommendedSongResponseDto> getMostRecommendedSongs(
+    public List<RecommendedSongResponseDto> getMostMentionedSongs(
             @RequestParam(defaultValue = "5") int size) {
-        return postService.getMostRecommendedSongs(Math.max(1, Math.min(size, MAX_POPULAR_SONGS)));
+        return postService.getMostMentionedSongs(Math.max(1, Math.min(size, MAX_POPULAR_SONGS)));
     }
 
     @GetMapping("/{id}")

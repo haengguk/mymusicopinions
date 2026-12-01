@@ -95,30 +95,33 @@ class FeedApiIntegrationTests {
     }
 
     @Test
-    void 팔로우한_사람의_리뷰와_추천글만_최신순으로_보인다() throws Exception {
+    void 팔로우한_사람의_리뷰와_글만_최신순으로_보인다() throws Exception {
         long aliceReview = createReview(aliceToken);
-        long bobPost = createRecommendPost(bobToken, "밥의 추천");
+        long bobPost = createSongPost(bobToken, "밥의 추천");
         createReview(strangerToken);
-        createFreePost(aliceToken, "앨리스의 자유글");
+        long alicePost = createPlainPost(aliceToken, "앨리스의 글");
 
         authorized(get("/api/feed"), viewerToken)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items", hasSize(2)))
+                .andExpect(jsonPath("$.items", hasSize(3)))
                 .andExpect(jsonPath("$.nextCursor").doesNotExist())
                 .andExpect(jsonPath("$.items[0].type").value("POST"))
-                .andExpect(jsonPath("$.items[0].actor.id").value(bob.getId()))
-                .andExpect(jsonPath("$.items[0].actor.username").value(bob.getUsername()))
-                .andExpect(jsonPath("$.items[0].post.id").value(bobPost))
-                .andExpect(jsonPath("$.items[0].post.title").value("밥의 추천"))
-                .andExpect(jsonPath("$.items[0].post.song.title").exists())
-                .andExpect(jsonPath("$.items[0].review").doesNotExist())
-                .andExpect(jsonPath("$.items[1].type").value("REVIEW"))
-                .andExpect(jsonPath("$.items[1].actor.id").value(alice.getId()))
-                .andExpect(jsonPath("$.items[1].review.id").value(aliceReview))
-                .andExpect(jsonPath("$.items[1].review.rating").value(4.0))
-                .andExpect(jsonPath("$.items[1].review.liked").value(false))
-                .andExpect(jsonPath("$.items[1].review.song.title").exists())
-                .andExpect(jsonPath("$.items[1].post").doesNotExist());
+                .andExpect(jsonPath("$.items[0].post.id").value(alicePost))
+                .andExpect(jsonPath("$.items[0].post.song").doesNotExist())
+                .andExpect(jsonPath("$.items[1].type").value("POST"))
+                .andExpect(jsonPath("$.items[1].actor.id").value(bob.getId()))
+                .andExpect(jsonPath("$.items[1].actor.username").value(bob.getUsername()))
+                .andExpect(jsonPath("$.items[1].post.id").value(bobPost))
+                .andExpect(jsonPath("$.items[1].post.title").value("밥의 추천"))
+                .andExpect(jsonPath("$.items[1].post.song.title").exists())
+                .andExpect(jsonPath("$.items[1].review").doesNotExist())
+                .andExpect(jsonPath("$.items[2].type").value("REVIEW"))
+                .andExpect(jsonPath("$.items[2].actor.id").value(alice.getId()))
+                .andExpect(jsonPath("$.items[2].review.id").value(aliceReview))
+                .andExpect(jsonPath("$.items[2].review.rating").value(4.0))
+                .andExpect(jsonPath("$.items[2].review.liked").value(false))
+                .andExpect(jsonPath("$.items[2].review.song.title").exists())
+                .andExpect(jsonPath("$.items[2].post").doesNotExist());
     }
 
     @Test
@@ -141,7 +144,7 @@ class FeedApiIntegrationTests {
         List<Long> expectedIds = new ArrayList<>();
         for (int index = 0; index < 4; index++) {
             expectedIds.add(0, createReview(aliceToken));
-            expectedIds.add(0, createRecommendPost(bobToken, "추천 " + index));
+            expectedIds.add(0, createSongPost(bobToken, "추천 " + index));
         }
 
         List<Long> reviewAndPostIds = new ArrayList<>();
@@ -164,15 +167,16 @@ class FeedApiIntegrationTests {
     }
 
     @Test
-    void 삭제된_글과_자유글이_앞에_많아도_페이지는_요청_크기만큼_채워진다() throws Exception {
+    void 삭제된_글이_앞에_많아도_페이지는_요청_크기만큼_채워진다() throws Exception {
         long keptOne = createReview(aliceToken);
-        long keptTwo = createRecommendPost(bobToken, "남는 추천");
+        long keptTwo = createSongPost(bobToken, "남는 추천");
         long keptThree = createReview(bobToken);
         for (int index = 0; index < 6; index++) {
-            createFreePost(aliceToken, "자유글 " + index);
+            long deleted = createPlainPost(aliceToken, "지울 글 " + index);
+            authorized(delete("/api/board/" + deleted), aliceToken).andExpect(status().isNoContent());
         }
         long deletedReview = createReview(aliceToken);
-        long deletedPost = createRecommendPost(bobToken, "지울 추천");
+        long deletedPost = createSongPost(bobToken, "지울 추천");
         authorized(delete("/api/reviews/" + deletedReview), aliceToken).andExpect(status().isNoContent());
         authorized(delete("/api/board/" + deletedPost), bobToken).andExpect(status().isNoContent());
 
@@ -199,7 +203,7 @@ class FeedApiIntegrationTests {
     @Test
     void 내가_좋아요한_리뷰와_글은_liked로_표시된다() throws Exception {
         long review = createReview(aliceToken);
-        long recommend = createRecommendPost(bobToken, "좋아요할 추천");
+        long recommend = createSongPost(bobToken, "좋아요할 추천");
         authorized(post("/api/reviews/" + review + "/like"), viewerToken).andExpect(status().isOk());
         authorized(post("/api/board/" + recommend + "/like"), viewerToken).andExpect(status().isOk());
 
@@ -213,19 +217,20 @@ class FeedApiIntegrationTests {
     @Test
     void 프로필_최근_활동은_비로그인도_보고_그_사람의_것만_나온다() throws Exception {
         long aliceReview = createReview(aliceToken);
-        long alicePost = createRecommendPost(aliceToken, "앨리스 추천");
-        createFreePost(aliceToken, "앨리스 자유글");
+        long alicePost = createSongPost(aliceToken, "앨리스 추천");
+        long alicePlainPost = createPlainPost(aliceToken, "앨리스 글");
         createReview(bobToken);
 
         mockMvc.perform(get("/api/users/" + alice.getId() + "/activities"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items", hasSize(2)))
-                .andExpect(jsonPath("$.items[0].post.id").value(alicePost))
-                .andExpect(jsonPath("$.items[1].review.id").value(aliceReview))
-                .andExpect(jsonPath("$.items[1].review.liked").value(false));
+                .andExpect(jsonPath("$.items", hasSize(3)))
+                .andExpect(jsonPath("$.items[0].post.id").value(alicePlainPost))
+                .andExpect(jsonPath("$.items[1].post.id").value(alicePost))
+                .andExpect(jsonPath("$.items[2].review.id").value(aliceReview))
+                .andExpect(jsonPath("$.items[2].review.liked").value(false));
         authorized(post("/api/reviews/" + aliceReview + "/like"), viewerToken).andExpect(status().isOk());
         authorized(get("/api/users/" + alice.getId() + "/activities"), viewerToken)
-                .andExpect(jsonPath("$.items[1].review.liked").value(true));
+                .andExpect(jsonPath("$.items[2].review.liked").value(true));
         mockMvc.perform(get("/api/users/" + Long.MAX_VALUE + "/activities")).andExpect(status().isNotFound());
     }
 
@@ -247,7 +252,7 @@ class FeedApiIntegrationTests {
     void 페이지_조회의_쿼리_수는_항목_수와_상관없이_일정하다() throws Exception {
         for (int index = 0; index < 12; index++) {
             createReview(index % 2 == 0 ? aliceToken : bobToken);
-            createRecommendPost(index % 2 == 0 ? bobToken : aliceToken, "추천 " + index);
+            createSongPost(index % 2 == 0 ? bobToken : aliceToken, "추천 " + index);
         }
         statistics.setStatisticsEnabled(true);
 
@@ -305,15 +310,15 @@ class FeedApiIntegrationTests {
                 """.formatted(SEQUENCE.incrementAndGet())).andExpect(status().isCreated()));
     }
 
-    private long createRecommendPost(String token, String title) throws Exception {
+    private long createSongPost(String token, String title) throws Exception {
         return idOf(authorized(post("/api/board"), token, """
-                {"title":"%s","content":"내용","category":"RECOMMEND","itunesTrackId":%d}
+                {"title":"%s","content":"내용","itunesTrackId":%d}
                 """.formatted(title, SEQUENCE.incrementAndGet())).andExpect(status().isCreated()));
     }
 
-    private long createFreePost(String token, String title) throws Exception {
+    private long createPlainPost(String token, String title) throws Exception {
         return idOf(authorized(post("/api/board"), token, """
-                {"title":"%s","content":"내용","category":"FREE"}
+                {"title":"%s","content":"내용"}
                 """.formatted(title)).andExpect(status().isCreated()));
     }
 

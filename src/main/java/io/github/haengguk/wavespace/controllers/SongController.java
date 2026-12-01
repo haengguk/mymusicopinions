@@ -64,10 +64,10 @@ public class SongController {
     }
 
     @GetMapping("/{id}/posts")
-    public List<SongPostResponseDto> getRecommendPosts(
+    public List<SongPostResponseDto> getSongPosts(
             @PathVariable("id") Long songId,
             @RequestParam(value = "size", defaultValue = "5") int size) {
-        return postService.getRecommendPostsBySong(songId, Math.min(Math.max(size, 1), MAX_POST_SIZE));
+        return postService.getPostsBySong(songId, Math.min(Math.max(size, 1), MAX_POST_SIZE));
     }
 
     @GetMapping("/genres")

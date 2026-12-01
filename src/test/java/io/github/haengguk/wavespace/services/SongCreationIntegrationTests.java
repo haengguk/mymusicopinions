@@ -6,7 +6,6 @@ import io.github.haengguk.wavespace.dto.ReviewRequestDto;
 import io.github.haengguk.wavespace.exceptions.BusinessException;
 import io.github.haengguk.wavespace.exceptions.ErrorCode;
 import io.github.haengguk.wavespace.models.CatalogStatus;
-import io.github.haengguk.wavespace.models.PostCategory;
 import io.github.haengguk.wavespace.models.Song;
 import io.github.haengguk.wavespace.models.User;
 import io.github.haengguk.wavespace.repositories.ListenLaterRepository;
@@ -179,7 +178,7 @@ class SongCreationIntegrationTests {
             if (index % 2 == 0) {
                 actions.add(() -> reviewService.addReview(reviewRequest(trackId), user.getId()));
             } else {
-                actions.add(() -> postService.addPost(recommendPost(trackId), user.getId()));
+                actions.add(() -> postService.addPost(songPost(trackId), user.getId()));
             }
         }
 
@@ -211,7 +210,7 @@ class SongCreationIntegrationTests {
                 .thenThrow(new BusinessException(ErrorCode.EXTERNAL_API_UNAVAILABLE, "연결 실패"));
         User user = createUsers(1).get(0);
 
-        assertThatThrownBy(() -> postService.addPost(recommendPost(trackId), user.getId()))
+        assertThatThrownBy(() -> postService.addPost(songPost(trackId), user.getId()))
                 .isInstanceOf(BusinessException.class)
                 .hasFieldOrPropertyWithValue("errorCode", ErrorCode.EXTERNAL_API_UNAVAILABLE);
 
@@ -220,10 +219,10 @@ class SongCreationIntegrationTests {
     }
 
     @Test
-    void 자유글은_곡이_있어도_iTunes를_조회하지_않는다() {
+    void 곡을_고르지_않은_글은_iTunes를_조회하지_않는다() {
         User user = createUsers(1).get(0);
-        PostRequestDto request = recommendPost(SEQUENCE.incrementAndGet());
-        request.setCategory(PostCategory.FREE);
+        PostRequestDto request = songPost(SEQUENCE.incrementAndGet());
+        request.setItunesTrackId(null);
 
         postService.addPost(request, user.getId());
 
@@ -257,11 +256,10 @@ class SongCreationIntegrationTests {
         return request;
     }
 
-    private PostRequestDto recommendPost(long trackId) {
+    private PostRequestDto songPost(long trackId) {
         PostRequestDto request = new PostRequestDto();
         request.setTitle("추천합니다");
         request.setContent("내용");
-        request.setCategory(PostCategory.RECOMMEND);
         request.setItunesTrackId(trackId);
         return request;
     }

@@ -7,7 +7,6 @@ import io.github.haengguk.wavespace.dto.SongPostResponseDto;
 import io.github.haengguk.wavespace.exceptions.BusinessException;
 import io.github.haengguk.wavespace.exceptions.ErrorCode;
 import io.github.haengguk.wavespace.models.Activity;
-import io.github.haengguk.wavespace.models.PostCategory;
 import io.github.haengguk.wavespace.models.Post;
 import io.github.haengguk.wavespace.models.PostLike;
 import io.github.haengguk.wavespace.models.Song;
@@ -82,30 +81,22 @@ public class PostService {
     // 곡 조회·생성(외부 호출 포함)은 트랜잭션 밖에서 끝내고, 게시글 저장만 하나의 트랜잭션으로 묶는다.
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public PostResponseDto addPost(PostRequestDto requestDto, Long userId) {
-        PostCategory category = requestDto.getCategory() != null ? requestDto.getCategory() : PostCategory.FREE;
-
-        // 추천 게시글이면 선택한 곡을 게시글과 연결한다.
-        Song song = null;
-        if (category == PostCategory.RECOMMEND && requestDto.getItunesTrackId() != null) {
-            song = songService.findOrCreate(requestDto.getItunesTrackId());
-        }
-
-        Song attachedSong = song;
-        return transactionTemplate.execute(status -> savePost(requestDto, category, attachedSong, userId));
+        // 곡을 고른 글이면 곡을 찾거나 만들어 연결
+        Song song = requestDto.getItunesTrackId() == null ? null : songService.findOrCreate(requestDto.getItunesTrackId());
+        return transactionTemplate.execute(status -> savePost(requestDto, song, userId));
     }
 
     // 사용자 참조는 응답 변환 때 작성자 이름을 읽을 수 있도록 저장과 같은 트랜잭션 안에서 만든다.
-    private PostResponseDto savePost(PostRequestDto requestDto, PostCategory category, Song song, Long userId) {
+    private PostResponseDto savePost(PostRequestDto requestDto, Song song, Long userId) {
         Post post = new Post();
         post.setTitle(requestDto.getTitle());
         post.setContent(requestDto.getContent());
-        post.setCategory(category);
         post.setCreatedAt(LocalDateTime.now());
         post.setUser(userRepository.getReferenceById(userId));
         post.setSong(song);
 
         Post savedPost = postRepository.save(post);
-        // 분류와 상관없이 기록하고 추천글만 보여 주는 조건은 읽을 때 적용. 글과 같은 트랜잭션
+        // 활동 기록은 글과 같은 트랜잭션
         activityRepository.save(Activity.ofPost(savedPost));
         return PostResponseDto.from(savedPost);
     }
@@ -114,18 +105,15 @@ public class PostService {
         return withLiked(postRepository.findByDeletedAtIsNull(pageable), viewerId);
     }
 
-    public Page<PostResponseDto> getPostsByCategory(PostCategory category, Pageable pageable, Long viewerId) {
-        return withLiked(postRepository.findByCategoryAndDeletedAtIsNull(category, pageable), viewerId);
+    // 곡을 첨부한 글이 많은 순. 커뮤니티에서 많이 이야기된 곡
+    public List<RecommendedSongResponseDto> getMostMentionedSongs(int size) {
+        return postRepository.findMostMentionedSongs(PageRequest.of(0, size));
     }
 
-    public List<RecommendedSongResponseDto> getMostRecommendedSongs(int size) {
-        return postRepository.findMostRecommendedSongs(PostCategory.RECOMMEND, PageRequest.of(0, size));
-    }
-
-    public List<SongPostResponseDto> getRecommendPostsBySong(Long songId, int size) {
+    public List<SongPostResponseDto> getPostsBySong(Long songId, int size) {
         songService.getSongById(songId);
         Pageable latest = PageRequest.of(0, size, Sort.by(Sort.Direction.DESC, "createdAt", "id"));
-        return postRepository.findBySongIdAndCategoryAndDeletedAtIsNull(songId, PostCategory.RECOMMEND, latest)
+        return postRepository.findBySongIdAndDeletedAtIsNull(songId, latest)
                 .stream()
                 .map(SongPostResponseDto::from)
                 .toList();
