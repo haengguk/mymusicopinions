@@ -7,11 +7,12 @@ import { Button, Card, ErrorNotice } from '../ui'
 import { PASSWORD_HINT, validatePassword } from '../../utils/credentialRules'
 import { logError } from '../../utils/logError'
 import EmailSettings from './EmailSettings'
+import IdentitySettings from './IdentitySettings'
 import LogoutEverywhereDialog from './LogoutEverywhereDialog'
 
 const FIELD = 'mt-2 h-11 w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 text-[15px] text-mb-text placeholder:text-mb-text-2'
 
-export default function ProfileSettings({ bio: savedBio, email, emailVerified, onSaved, onEmailChanged }) {
+export default function ProfileSettings({ bio: savedBio, email, emailVerified, hasPassword, linkedProviders, onSaved, onEmailChanged, onAccountChanged }) {
     const navigate = useNavigate()
     const { logout, logoutEverywhere } = useAuth()
     const toast = useToast()
@@ -38,7 +39,7 @@ export default function ProfileSettings({ bio: savedBio, email, emailVerified, o
             setMessage({ type: 'error', text: '새 비밀번호가 서로 일치하지 않습니다.' })
             return
         }
-        if (password && !currentPassword) {
+        if (password && hasPassword && !currentPassword) {
             setMessage({ type: 'error', text: '현재 비밀번호를 입력해 주세요.' })
             return
         }
@@ -52,7 +53,7 @@ export default function ProfileSettings({ bio: savedBio, email, emailVerified, o
         try {
             const response = await api.put('/api/users/me', {
                 bio: bio.trim(),
-                currentPassword: password ? currentPassword : undefined,
+                currentPassword: password && hasPassword ? currentPassword : undefined,
                 password: password || undefined,
             })
             const nextBio = response.data.bio || ''
@@ -62,10 +63,10 @@ export default function ProfileSettings({ bio: savedBio, email, emailVerified, o
             setPassword('')
             setPasswordConfirm('')
 
-            // 비밀번호를 바꾸면 서버가 이 기기를 포함한 모든 로그인 유지를 끊으므로 새 비밀번호로 다시 로그인.
+            // 비밀번호를 바꾸거나 처음 설정하면 서버가 이 기기를 포함한 모든 로그인 유지를 끊으므로 다시 로그인.
             // 로그인 화면 이동은 보호 라우트가 맡고, 사유만 넘김
             if (password) {
-                logout('passwordChanged')
+                logout(hasPassword ? 'passwordChanged' : 'passwordSet')
                 return
             }
             toast('프로필을 저장했습니다')
@@ -85,7 +86,7 @@ export default function ProfileSettings({ bio: savedBio, email, emailVerified, o
 
     const handleWithdraw = async (event) => {
         event.preventDefault()
-        if (!withdrawPassword) {
+        if (hasPassword && !withdrawPassword) {
             setWithdrawError('현재 비밀번호를 입력해 주세요.')
             return
         }
@@ -93,7 +94,7 @@ export default function ProfileSettings({ bio: savedBio, email, emailVerified, o
         setWithdrawing(true)
         setWithdrawError('')
         try {
-            await api.post('/api/users/me/withdrawal', { currentPassword: withdrawPassword })
+            await api.post('/api/users/me/withdrawal', hasPassword ? { currentPassword: withdrawPassword } : {})
             logout()
             navigate('/', { replace: true })
         } catch (error) {
@@ -120,17 +121,25 @@ export default function ProfileSettings({ bio: savedBio, email, emailVerified, o
                 <p className="mt-1 text-right text-sm text-mb-text-2">{bio.length}/200</p>
 
                 <fieldset className="mt-4">
-                    <legend className="text-[15px] font-semibold">비밀번호 변경</legend>
-                    <p className="mt-1 text-sm text-mb-text-2">바꿀 때만 입력하세요. 바꾸면 모든 기기에서 로그아웃돼요.</p>
-                    <label htmlFor="profile-current-password" className="mt-3 block text-sm text-mb-text-2">현재 비밀번호</label>
-                    <input
-                        id="profile-current-password"
-                        type="password"
-                        value={currentPassword}
-                        onChange={(event) => setCurrentPassword(event.target.value)}
-                        className={FIELD}
-                        autoComplete="current-password"
-                    />
+                    <legend className="text-[15px] font-semibold">{hasPassword ? '비밀번호 변경' : '비밀번호 설정'}</legend>
+                    <p className="mt-1 text-sm text-mb-text-2">
+                        {hasPassword
+                            ? '바꿀 때만 입력하세요. 바꾸면 모든 기기에서 로그아웃돼요.'
+                            : '설정하면 아이디와 비밀번호로도 로그인할 수 있어요. 설정하면 모든 기기에서 로그아웃돼요.'}
+                    </p>
+                    {hasPassword && (
+                        <>
+                            <label htmlFor="profile-current-password" className="mt-3 block text-sm text-mb-text-2">현재 비밀번호</label>
+                            <input
+                                id="profile-current-password"
+                                type="password"
+                                value={currentPassword}
+                                onChange={(event) => setCurrentPassword(event.target.value)}
+                                className={FIELD}
+                                autoComplete="current-password"
+                            />
+                        </>
+                    )}
                     <div className="mt-3 grid gap-3 sm:grid-cols-2">
                         <div>
                             <label htmlFor="profile-new-password" className="block text-sm text-mb-text-2">새 비밀번호</label>
@@ -166,6 +175,8 @@ export default function ProfileSettings({ bio: savedBio, email, emailVerified, o
                 </div>
             </form>
 
+            <IdentitySettings linked={linkedProviders} hasPassword={hasPassword} onChanged={onAccountChanged} />
+
             <EmailSettings email={email} verified={emailVerified} onChanged={onEmailChanged} />
 
             <Card className="p-5">
@@ -186,16 +197,22 @@ export default function ProfileSettings({ bio: savedBio, email, emailVerified, o
 
                 {withdrawOpen ? (
                     <form onSubmit={handleWithdraw} className="mt-4">
-                        <label htmlFor="withdraw-password" className="block text-[15px] font-semibold">현재 비밀번호</label>
-                        <input
-                            id="withdraw-password"
-                            type="password"
-                            autoFocus
-                            value={withdrawPassword}
-                            onChange={(event) => setWithdrawPassword(event.target.value)}
-                            className={FIELD}
-                            autoComplete="current-password"
-                        />
+                        {hasPassword ? (
+                            <>
+                                <label htmlFor="withdraw-password" className="block text-[15px] font-semibold">현재 비밀번호</label>
+                                <input
+                                    id="withdraw-password"
+                                    type="password"
+                                    autoFocus
+                                    value={withdrawPassword}
+                                    onChange={(event) => setWithdrawPassword(event.target.value)}
+                                    className={FIELD}
+                                    autoComplete="current-password"
+                                />
+                            </>
+                        ) : (
+                            <p className="text-[15px] font-semibold">비밀번호 없이 소셜 계정으로 가입한 계정이에요. 탈퇴하면 되돌릴 수 없어요.</p>
+                        )}
                         <ErrorNotice className="mt-3">{withdrawError}</ErrorNotice>
                         <div className="mt-4 flex justify-end gap-2">
                             <Button variant="secondary" onClick={closeWithdraw} disabled={withdrawing}>취소</Button>

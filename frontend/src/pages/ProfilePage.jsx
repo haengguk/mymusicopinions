@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import api from '../api/axios'
 import EmailVerifyBanner from '../components/auth/EmailVerifyBanner'
 import FollowCounts from '../components/follow/FollowCounts'
@@ -13,7 +13,9 @@ import ProfilePicks from '../components/profile/ProfilePicks'
 import ProfileSettings from '../components/profile/ProfileSettings'
 import RatingSummaryCard from '../components/profile/RatingSummaryCard'
 import { Avatar, Button, CoverCard, EmptyState, ErrorNotice, ReviewCard, Skeleton, StatTriplet, Tabs, tabPanelProps } from '../components/ui'
+import { useToast } from '../context/toastState'
 import { logError } from '../utils/logError'
+import { linkErrorMessage, providerLabel } from '../utils/socialLogin'
 import useDocumentTitle from '../hooks/useDocumentTitle'
 
 const TAB_ITEMS = [
@@ -65,7 +67,7 @@ function SongGrid({ items, emptyTitle, emptyDescription, actionLabel, removingId
 
 export default function ProfilePage() {
     useDocumentTitle('내 프로필')
-    const [userInfo, setUserInfo] = useState({ id: null, username: '', bio: '', listenCount: null, email: null, emailVerified: false })
+    const [userInfo, setUserInfo] = useState({ id: null, username: '', bio: '', listenCount: null, email: null, emailVerified: false, hasPassword: true, linkedProviders: [] })
     const [followCounts, setFollowCounts] = useState({ followerCount: null, followingCount: null })
     const [followDialog, setFollowDialog] = useState(null)
     const [loading, setLoading] = useState(true)
@@ -73,7 +75,14 @@ export default function ProfilePage() {
     const [activityLoading, setActivityLoading] = useState(true)
     const [activityError, setActivityError] = useState('')
     const location = useLocation()
-    const [activeTab, setActiveTab] = useState(() => (TAB_ITEMS.some((item) => item.key === location.state?.tab) ? location.state.tab : 'reviews'))
+    const [searchParams, setSearchParams] = useSearchParams()
+    const toast = useToast()
+    // 소셜 연결을 마치고 돌아오면 ?tab=settings로 설정 탭에서 시작
+    const [activeTab, setActiveTab] = useState(() => {
+        const requested = location.state?.tab ?? searchParams.get('tab')
+        return TAB_ITEMS.some((item) => item.key === requested) ? requested : 'reviews'
+    })
+    const linkResultHandled = useRef(false)
     const [myReviews, setMyReviews] = useState([])
     const [myPosts, setMyPosts] = useState([])
     const [likedSongs, setLikedSongs] = useState([])
@@ -91,6 +100,8 @@ export default function ProfilePage() {
                 listenCount: response.data.listenCount ?? null,
                 email: response.data.email || null,
                 emailVerified: Boolean(response.data.emailVerified),
+                hasPassword: response.data.hasPassword !== false,
+                linkedProviders: response.data.linkedProviders || [],
             })
             // 팔로워·팔로잉 수는 공개 프로필 응답에만 있음. 실패해도 프로필은 보여 주고 수만 '—'
             api.get(`/api/users/${response.data.id}`)
@@ -104,13 +115,19 @@ export default function ProfilePage() {
         }
     }
 
-    // 이메일을 바꾼 뒤 서버 값을 다시 읽음. 실패해도 화면은 그대로 둠
-    const refreshEmail = async () => {
+    // 이메일이나 로그인 연결을 바꾼 뒤 서버 값을 다시 읽음. 실패해도 화면은 그대로 둠
+    const refreshAccount = async () => {
         try {
             const response = await api.get('/api/users/me')
-            setUserInfo((current) => ({ ...current, email: response.data.email || null, emailVerified: Boolean(response.data.emailVerified) }))
+            setUserInfo((current) => ({
+                ...current,
+                email: response.data.email || null,
+                emailVerified: Boolean(response.data.emailVerified),
+                hasPassword: response.data.hasPassword !== false,
+                linkedProviders: response.data.linkedProviders || [],
+            }))
         } catch (error) {
-            logError('이메일 정보를 다시 불러오지 못했습니다.', error)
+            logError('계정 정보를 다시 불러오지 못했습니다.', error)
         }
     }
 
@@ -138,6 +155,18 @@ export default function ProfilePage() {
         fetchUserInfo()
         fetchMyActivity()
     }, [])
+
+    // 소셜 계정 연결 결과 안내는 한 번만 띄우고 주소에서 지움. 새로고침해도 다시 뜨지 않음
+    useEffect(() => {
+        const linked = searchParams.get('linked')
+        const linkError = searchParams.get('linkError')
+        if (linkResultHandled.current || (!linked && !linkError)) return
+        linkResultHandled.current = true
+        toast(linked ? `${providerLabel(linked)} 계정을 연결했어요.` : linkErrorMessage(linkError))
+        const rest = new URLSearchParams(searchParams)
+        ;['linked', 'linkError', 'tab'].forEach((key) => rest.delete(key))
+        setSearchParams(rest, { replace: true })
+    }, [searchParams, setSearchParams, toast])
 
     const handleRemoveLiked = async (song) => {
         setRemovingSongId(song.id)
@@ -299,8 +328,11 @@ export default function ProfilePage() {
                         bio={userInfo.bio}
                         email={userInfo.email}
                         emailVerified={userInfo.emailVerified}
+                        hasPassword={userInfo.hasPassword}
+                        linkedProviders={userInfo.linkedProviders}
                         onSaved={(bio) => setUserInfo((current) => ({ ...current, bio }))}
-                        onEmailChanged={refreshEmail}
+                        onEmailChanged={refreshAccount}
+                        onAccountChanged={refreshAccount}
                     />
                 )}
             </div>
