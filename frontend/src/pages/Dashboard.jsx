@@ -19,7 +19,7 @@ const ME_URL = '/api/users/me'
 const POPULAR_URL = '/api/songs/popular?size=12&excludeReviewed=true'
 const REVIEWS_URL = '/api/reviews?size=3&sort=likeCount,desc'
 const POSTS_URL = '/api/board?size=5&sort=createdAt,desc'
-const HOME_TAB_KEY = 'mmo_home_tab'
+const HOME_TAB_KEY = 'wavespace_home_tab'
 const HOME_TABS = [
     { key: 'friends', label: '친구' },
     { key: 'popular', label: '인기' },

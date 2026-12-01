@@ -1,7 +1,7 @@
 import LegalLayout, { LegalSection } from '../components/legal/LegalLayout'
 import { OPERATOR, operatorValue } from '../legal/operator'
 import useDocumentTitle from '../hooks/useDocumentTitle'
-import { SITE_FULL_NAME } from '../brand'
+import { SITE_NAME } from '../brand'
 
 export default function TermsPage() {
     useDocumentTitle('이용약관')
@@ -9,7 +9,7 @@ export default function TermsPage() {
     return (
         <LegalLayout title="이용약관" effectiveDate={operatorValue(OPERATOR.effectiveDate, '시행일')}>
             <LegalSection title="1. 서비스">
-                <p>{SITE_FULL_NAME}(이하 &lsquo;서비스&rsquo;)는 음악에 대한 평점과 리뷰, 커뮤니티 글을 나누는 서비스입니다. 운영자는 {operatorValue(OPERATOR.name, '운영자(사업자)명')}입니다.</p>
+                <p>{SITE_NAME}(이하 &lsquo;서비스&rsquo;)는 음악에 대한 평점과 리뷰, 커뮤니티 글을 나누는 서비스입니다. 운영자는 {operatorValue(OPERATOR.name, '운영자(사업자)명')}입니다.</p>
             </LegalSection>
 
             <LegalSection title="2. 회원가입과 계정">

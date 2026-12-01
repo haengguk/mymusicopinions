@@ -1,4 +1,4 @@
-const KEY = 'mmo_email_banner_hidden_until'
+const KEY = 'wavespace_email_banner_hidden_until'
 const HIDE_MS = 7 * 24 * 60 * 60 * 1000
 
 // 저장소를 못 쓰는 환경(사생활 보호 모드 등)에서는 숨김이 이번 방문에만 유지됨

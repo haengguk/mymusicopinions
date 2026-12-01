@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import api from '../../api/axios'
 import { CoverCard, EmptyState, ErrorNotice, Skeleton } from '../ui'
+import { SITE_NAME } from '../../brand'
 import { logError } from '../../utils/logError'
 
 const GRID = 'grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-6'
@@ -83,7 +84,7 @@ export default function GenreBrowser({ selected, onSelect }) {
 
     return (
         <section>
-            <p className="text-sm text-mb-text-2">MMO에 등록된 곡 중에서 찾습니다</p>
+            <p className="text-sm text-mb-text-2">{SITE_NAME}에 등록된 곡 중에서 찾습니다</p>
             <ul className="mt-3 flex flex-wrap gap-2" aria-label="장르">
                 {state.genres.map(({ genre, songCount }) => {
                     const active = genre.toLowerCase() === (selected || '').toLowerCase()

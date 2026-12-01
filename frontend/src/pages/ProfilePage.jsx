@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import api from '../api/axios'
+import { SITE_NAME } from '../brand'
 import EmailVerifyBanner from '../components/auth/EmailVerifyBanner'
 import FollowCounts from '../components/follow/FollowCounts'
 import FollowListDialog from '../components/follow/FollowListDialog'
@@ -250,7 +251,7 @@ export default function ProfilePage() {
 
             <p className="mt-2 flex flex-wrap gap-x-4 text-[15px]">
                 <Link to="/welcome/3" className="inline-flex h-11 items-center font-semibold text-mb-accent-text hover:underline">선호 장르 바꾸기</Link>
-                <Link to="/welcome/6" className="inline-flex h-11 items-center font-semibold text-mb-accent-text hover:underline">MMO 둘러보기 다시 보기</Link>
+                <Link to="/welcome/6" className="inline-flex h-11 items-center font-semibold text-mb-accent-text hover:underline">{SITE_NAME} 둘러보기 다시 보기</Link>
             </p>
 
             <StatTriplet items={stats} className="mt-6 rounded-lg bg-mb-surface py-4" />

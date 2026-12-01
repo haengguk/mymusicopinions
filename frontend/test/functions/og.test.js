@@ -29,14 +29,14 @@ describe('escapeAttribute', () => {
 
 describe('buildMetaTags', () => {
   it('og·twitter·canonical 태그를 모두 만든다', () => {
-    const tags = buildMetaTags(OG, URL_SONG, 'MMO')
+    const tags = buildMetaTags(OG, URL_SONG, 'Wavespace')
 
     assert.match(tags, /<meta property="og:title" content="좋은 노래 · 좋은 가수">/)
     assert.match(tags, /<meta property="og:description" content="곡 · 2017 · ★ 3\.4 \(평가 12\)">/)
     assert.match(tags, /<meta property="og:image" content="https:\/\/is1-ssl\.mzstatic\.com\/image\/thumb\/Music\/a\/600x600bb\.jpg">/)
     assert.match(tags, /<meta property="og:url" content="https:\/\/example\.com\/songs\/123">/)
     assert.match(tags, /<meta property="og:type" content="website">/)
-    assert.match(tags, /<meta property="og:site_name" content="MMO">/)
+    assert.match(tags, /<meta property="og:site_name" content="Wavespace">/)
     assert.match(tags, /<meta property="og:locale" content="ko_KR">/)
     assert.match(tags, /<meta name="twitter:card" content="summary">/)
     assert.match(tags, /<link rel="canonical" href="https:\/\/example\.com\/songs\/123">/)
@@ -50,13 +50,13 @@ describe('buildMetaTags', () => {
       path: '/songs/1',
     }
 
-    const tags = buildMetaTags(hostile, URL_SONG, 'MMO "사이트"')
+    const tags = buildMetaTags(hostile, URL_SONG, 'Wavespace "사이트"')
 
     assert.doesNotMatch(tags, /<script/)
     assert.doesNotMatch(tags, /<img/)
     assert.doesNotMatch(tags, /content="[^"]*"[^>]*onload=/)
     assert.match(tags, /content="&quot;&gt;&lt;script&gt;alert\(1\)&lt;\/script&gt;"/)
-    assert.match(tags, /<meta property="og:site_name" content="MMO &quot;사이트&quot;">/)
+    assert.match(tags, /<meta property="og:site_name" content="Wavespace &quot;사이트&quot;">/)
     // 각 태그가 한 줄에 하나씩 온전히 닫혀 있다
     for (const line of tags.split('\n')) {
       assert.match(line, /^<(meta|link) [^<>]*>$/)
@@ -65,7 +65,7 @@ describe('buildMetaTags', () => {
 
   it('이미지가 없으면 og:image를 만들지 않는다', () => {
     for (const image of [null, undefined, '', 'javascript:alert(1)', '/relative.jpg']) {
-      const tags = buildMetaTags({ ...OG, image }, URL_SONG, 'MMO')
+      const tags = buildMetaTags({ ...OG, image }, URL_SONG, 'Wavespace')
 
       assert.doesNotMatch(tags, /og:image/)
       assert.match(tags, /og:title/)
@@ -73,20 +73,20 @@ describe('buildMetaTags', () => {
   })
 
   it('긴 제목과 설명은 글자 수 한도에서 말줄임표로 자른다', () => {
-    const tags = buildMetaTags({ ...OG, title: '가'.repeat(200), description: '나'.repeat(500) }, URL_SONG, 'MMO')
+    const tags = buildMetaTags({ ...OG, title: '가'.repeat(200), description: '나'.repeat(500) }, URL_SONG, 'Wavespace')
 
     assert.ok(tags.includes(`content="${'가'.repeat(TITLE_MAX)}…"`))
     assert.ok(tags.includes(`content="${'나'.repeat(DESCRIPTION_MAX)}…"`))
   })
 
   it('쓸 수 없는 입력이면 빈 문자열을 돌려준다', () => {
-    assert.equal(buildMetaTags(null, URL_SONG, 'MMO'), '')
-    assert.equal(buildMetaTags({ ...OG, title: '  ' }, URL_SONG, 'MMO'), '')
-    assert.equal(buildMetaTags('문자열', URL_SONG, 'MMO'), '')
+    assert.equal(buildMetaTags(null, URL_SONG, 'Wavespace'), '')
+    assert.equal(buildMetaTags({ ...OG, title: '  ' }, URL_SONG, 'Wavespace'), '')
+    assert.equal(buildMetaTags('문자열', URL_SONG, 'Wavespace'), '')
   })
 
   it('설명이 비어 있어도 태그는 만든다', () => {
-    const tags = buildMetaTags({ ...OG, description: undefined }, URL_SONG, 'MMO')
+    const tags = buildMetaTags({ ...OG, description: undefined }, URL_SONG, 'Wavespace')
 
     assert.match(tags, /<meta property="og:description" content="">/)
   })

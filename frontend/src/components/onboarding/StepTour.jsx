@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Bookmark, Heart } from 'lucide-react'
 import api from '../../api/axios'
 import { Card, CoverArt, RatingStars } from '../ui'
+import { SITE_NAME } from '../../brand'
 import { StepFrame } from './OnboardingLayout'
 
 const MAX_COVERS = 5
@@ -67,7 +68,7 @@ export default function StepTour({ onLeave }) {
 
     return (
         <StepFrame
-            title="MMO에서 이런 것도 할 수 있어요"
+            title={`${SITE_NAME}에서 이런 것도 할 수 있어요`}
             description="곡을 평가하는 것 말고도 즐길 거리가 더 있어요. 언제든 프로필 화면의 ‘둘러보기 다시 보기’에서 이 화면으로 돌아올 수 있어요."
         >
             <div className="space-y-4">

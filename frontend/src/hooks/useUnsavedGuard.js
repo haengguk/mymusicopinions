@@ -36,7 +36,7 @@ export default function useUnsavedGuard(dirty) {
         document.addEventListener('click', onClick, true)
 
         if (!armedRef.current) {
-            window.history.pushState({ ...window.history.state, mmoGuard: true }, '')
+            window.history.pushState({ ...window.history.state, wavespaceGuard: true }, '')
             armedRef.current = true
         }
         return () => {
@@ -49,7 +49,7 @@ export default function useUnsavedGuard(dirty) {
         const onPopState = () => {
             if (!armedRef.current) return
             if (dirtyRef.current) {
-                window.history.pushState({ ...window.history.state, mmoGuard: true }, '')
+                window.history.pushState({ ...window.history.state, wavespaceGuard: true }, '')
                 setPending({ kind: 'back' })
             } else {
                 armedRef.current = false

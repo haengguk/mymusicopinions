@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/authState'
-import { SITE_FULL_NAME, SITE_NAME } from '../../brand'
+import { SITE_NAME } from '../../brand'
 import { OPERATOR, operatorValue } from '../../legal/operator'
 
 const LINKS = [
@@ -27,7 +27,7 @@ export default function SiteFooter() {
                     <p className="text-base font-extrabold text-mb-text">{SITE_NAME}</p>
                     <p className="mt-1">곡 정보·앨범 이미지·미리듣기는 Apple에서 제공합니다.</p>
                     <p>권리 침해 신고: {operatorValue(OPERATOR.rightsContactEmail, '연락처')}</p>
-                    <p>&copy; 2026 {SITE_FULL_NAME}</p>
+                    <p>&copy; 2026 {SITE_NAME}</p>
                 </div>
                 <nav aria-label="바로가기">
                     <ul className="flex flex-wrap gap-x-2">

@@ -1,7 +1,7 @@
 import LegalLayout, { LegalSection } from '../components/legal/LegalLayout'
 import { OPERATOR, operatorValue } from '../legal/operator'
 import useDocumentTitle from '../hooks/useDocumentTitle'
-import { SITE_FULL_NAME } from '../brand'
+import { SITE_NAME } from '../brand'
 
 // 처리 위탁·국외 이전 항목을 이름·값 쌍으로 보여 줌
 function Processor({ name, rows }) {
@@ -26,7 +26,7 @@ export default function PrivacyPage() {
     return (
         <LegalLayout title="개인정보처리방침" effectiveDate={operatorValue(OPERATOR.effectiveDate, '시행일')}>
             <LegalSection title="1. 처리하는 개인정보">
-                <p>{SITE_FULL_NAME}(이하 &lsquo;서비스&rsquo;)는 회원가입과 서비스 제공에 필요한 최소한의 정보만 처리합니다.</p>
+                <p>{SITE_NAME}(이하 &lsquo;서비스&rsquo;)는 회원가입과 서비스 제공에 필요한 최소한의 정보만 처리합니다.</p>
                 <ul className="list-disc pl-5">
                     <li>회원가입 시(필수): 아이디, 비밀번호(암호화하여 저장하며 운영자도 원문을 알 수 없습니다), 이메일 주소(계정 찾기와 본인 확인에 사용), 이용약관과 개인정보 수집·이용에 동의한 시각</li>
                     <li>소셜 로그인을 이용하는 경우(선택): 구글·네이버 계정의 고유 식별자와 이메일 주소. 자세한 항목은 7항에 적었습니다.</li>

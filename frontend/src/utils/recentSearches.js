@@ -1,4 +1,4 @@
-const KEY = 'mmo.recentSearches'
+const KEY = 'wavespace.recentSearches'
 const MAX = 5
 
 export function readRecentSearches() {
