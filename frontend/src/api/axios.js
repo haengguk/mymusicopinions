@@ -7,6 +7,7 @@ import {
     msUntilExpiry,
     setAccessToken,
 } from '../utils/tokenStore'
+import { startActivity } from '../utils/pageActivity'
 
 // 환경변수에 등록된 백엔드 주소를 사용한다.
 const rawBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api'
@@ -125,6 +126,27 @@ api.interceptors.response.use(
 
         config.headers.Authorization = `Bearer ${getAccessToken()}`
         return api(config)
+    },
+)
+
+// 화면 내용을 받는 GET만 로딩 표시에 반영. background: true인 요청과 버튼에 자체 표시가 있는 변경 요청은 제외
+// 401 뒤 같은 설정으로 다시 보낼 때는 이미 시작한 표시를 그대로 이어 씀
+api.interceptors.request.use((config) => {
+    const method = (config.method || 'get').toLowerCase()
+    if (method === 'get' && !config.background && !config.endActivity) {
+        config.endActivity = startActivity()
+    }
+    return config
+})
+
+api.interceptors.response.use(
+    (response) => {
+        response.config?.endActivity?.()
+        return response
+    },
+    (error) => {
+        error.config?.endActivity?.()
+        return Promise.reject(error)
     },
 )
 

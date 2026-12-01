@@ -36,7 +36,7 @@ export default function useUnreadCount() {
         const fetchCount = () => {
             if (stopped) return
             const issued = generation.current
-            api.get('/api/notifications/unread-count')
+            api.get('/api/notifications/unread-count', { background: true })
                 .then((response) => {
                     if (disposed || issued !== generation.current) return
                     setState({ owner: username, count: response.data.count })

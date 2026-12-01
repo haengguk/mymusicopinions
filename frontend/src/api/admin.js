@@ -1,6 +1,7 @@
 import api from './axios'
 
-export const fetchAdminSummary = () => api.get('/api/admin/summary').then((response) => response.data)
+// 메뉴의 처리 대기 배지용 주기 확인이라 화면 로딩 표시에서 제외
+export const fetchAdminSummary = () => api.get('/api/admin/summary', { background: true }).then((response) => response.data)
 
 // status: RECEIVED | HANDLED
 export const fetchReportGroups = (status, page, size) => api

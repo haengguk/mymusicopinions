@@ -10,6 +10,7 @@ import ScrollManager from './components/layout/ScrollManager'
 import Skeleton, { SkeletonTheme } from 'react-loading-skeleton'
 import 'react-loading-skeleton/dist/skeleton.css'
 import { hideBootSplash } from './utils/bootSplash'
+import { startActivity } from './utils/pageActivity'
 
 const LandingPage = lazy(() => import('./pages/LandingPage'))
 const BoardPage = lazy(() => import('./pages/BoardPage'))
@@ -40,8 +41,9 @@ const TermsPage = lazy(() => import('./pages/TermsPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 const AdminReportsPage = lazy(() => import('./pages/AdminReportsPage'))
 
-// 화면 조각을 받는 동안 보여 주는 자리표시자
+// 화면 조각을 받는 동안 보여 주는 자리표시자. 그동안 메뉴바 로고 파형도 함께 움직임
 function RouteFallback() {
+  useEffect(() => startActivity(), [])
   return (
     <div className="mx-auto max-w-[1200px] px-4 pt-8 md:px-6" aria-busy="true">
       <Skeleton height={32} width={240} />

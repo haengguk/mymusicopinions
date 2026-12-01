@@ -107,17 +107,18 @@ export function useSearchResults(rawQuery) {
 
     useEffect(() => {
         if (!query || cache.has(query)) return undefined
+        // 검색 창마다 자체 로딩 표시가 있어 화면 로딩 표시(background)에서 제외
         const controller = new AbortController()
         const { signal } = controller
-        const internal = api.get('/api/songs/search', { params: { title: query, size: INTERNAL_SIZE }, signal })
+        const internal = api.get('/api/songs/search', { params: { title: query, size: INTERNAL_SIZE }, signal, background: true })
             .then((response) => response.data.content ?? [])
         const itunes = query.length >= ITUNES_MIN_LENGTH
-            ? api.get('/api/music/search', { params: { term: query, type: 'song' }, signal })
+            ? api.get('/api/music/search', { params: { term: query, type: 'song' }, signal, background: true })
                 .then((response) => (Array.isArray(response.data) ? response.data : []))
             : Promise.resolve([])
 
         const albums = query.length >= ITUNES_MIN_LENGTH
-            ? api.get('/api/music/search', { params: { term: query, type: 'album' }, signal })
+            ? api.get('/api/music/search', { params: { term: query, type: 'album' }, signal, background: true })
                 .then((response) => (Array.isArray(response.data) ? response.data : []))
             : Promise.resolve([])
 

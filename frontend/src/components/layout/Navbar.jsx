@@ -5,6 +5,7 @@ import { SITE_NAME } from '../../brand'
 import { useAuth } from '../../context/authState'
 import useUnreadCount from '../../hooks/useUnreadCount'
 import useAdminPendingCount from '../../hooks/useAdminPendingCount'
+import usePageBusy from '../../hooks/usePageBusy'
 import { Avatar, Button } from '../ui'
 import CommandPalette from '../search/CommandPalette'
 import BrandLogo from './BrandLogo'
@@ -44,6 +45,7 @@ export default function Navbar() {
     const { user, logout, loading } = useAuth()
     const unreadCount = useUnreadCount()
     const pendingReports = useAdminPendingCount()
+    const pageBusy = usePageBusy()
     const isAdmin = user?.role === 'ADMIN'
     const adminLabel = pendingReports > 0 ? `${ADMIN_LINK.name}, 처리 대기 ${pendingReports}건` : ADMIN_LINK.name
     const location = useLocation()
@@ -111,7 +113,7 @@ export default function Navbar() {
         <header className="sticky top-0 z-50 border-b border-mb-border bg-mb-surface">
             <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-4 px-4 md:px-6">
                 <Link to="/" className="shrink-0 rounded md:mr-2" aria-label={`${SITE_NAME} 홈`}>
-                    <BrandLogo height={28} alt="" />
+                    <BrandLogo height={28} alt="" busy={pageBusy} />
                 </Link>
 
                 <SearchTrigger onOpen={() => setPaletteOpen(true)} />
