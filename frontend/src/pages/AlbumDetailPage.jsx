@@ -25,17 +25,17 @@ import {
     ReviewDialog,
     SectionHeader,
     Skeleton,
-    StatTriplet,
     SwapText,
     Tabs,
     tabPanelProps,
 } from '../components/ui'
 import AlbumTracklist from '../components/song/AlbumTracklist'
+import DetailHero from '../components/song/DetailHero'
+import RatingPanel from '../components/song/RatingPanel'
 import AddToListDialog from '../components/lists/AddToListDialog'
 import ListenDialog from '../components/listens/ListenDialog'
 import RelatedLists from '../components/lists/RelatedLists'
 import { logError } from '../utils/logError'
-import { formatRating } from '../utils/rating'
 
 const SORT_ITEMS = [
     { key: 'createdAt', label: '최신순' },
@@ -49,17 +49,13 @@ function PageShell({ children }) {
     return <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-6 md:px-6">{children}</div>
 }
 
-// 같은 아티스트의 다른 앨범. 불러오지 못하면 사이드바에서 조용히 뺌
-function OtherAlbums({ artist, currentId }) {
-    const { data } = useApiData(artist ? `/api/artists/${encodeURIComponent(artist)}/albums` : null)
-    const albums = (Array.isArray(data) ? data : [])
-        .filter((album) => album.collectionId && String(album.collectionId) !== String(currentId))
-        .slice(0, OTHER_ALBUM_COUNT)
+// 같은 아티스트의 다른 앨범. 불러오지 못하면 조용히 뺌
+function OtherAlbums({ artist, albums, className = '' }) {
     if (albums.length === 0) return null
 
     return (
-        <section className="mt-6" aria-labelledby="other-albums-heading">
-            <h2 id="other-albums-heading" className="mb-3 text-lg font-semibold">{artist}의 다른 앨범</h2>
+        <section className={className}>
+            <h2 className="mb-3 text-lg font-semibold">{artist}의 다른 앨범</h2>
             <div className="grid grid-cols-2 gap-3">
                 {albums.map((album) => (
                     <CoverCard
@@ -105,10 +101,14 @@ export default function AlbumDetailPage() {
 
     const data = album.data
     useDocumentTitle(data ? `${data.title} · ${data.artist}` : '앨범')
+    // 데스크톱 사이드바와 모바일 하단 두 곳에 그리므로 한 번만 조회
+    const artistAlbums = useApiData(data?.artist ? `/api/artists/${encodeURIComponent(data.artist)}/albums` : null)
+    const otherAlbums = (Array.isArray(artistAlbums.data) ? artistAlbums.data : [])
+        .filter((item) => item.collectionId && String(item.collectionId) !== String(itunesCollectionId))
+        .slice(0, OTHER_ALBUM_COUNT)
 
     const myReview = user ? status.data?.myReview ?? null : null
     const summary = ratings.data
-    const hasRatings = Boolean(summary) && summary.reviewCount > 0
 
     // 로그인 후 이 앨범으로 돌아오도록 현재 위치를 넘김
     const requireLogin = () => navigate('/login', { state: { from: location } })
@@ -248,19 +248,12 @@ export default function AlbumDetailPage() {
     const writeLabel = !user ? '로그인하고 평가하기' : myReview ? '리뷰 수정' : '평가하기'
     const unavailable = Boolean(data.catalogStatus) && data.catalogStatus !== 'ACTIVE'
     const cover = data.imageUrl?.replace('100x100', '300x300')
-    const subline = [data.releaseYear, data.trackCount ? `${data.trackCount}곡` : null, data.genre].filter(Boolean).join(' · ')
     const artistPath = `/artists/${encodeURIComponent(data.artist)}${data.itunesArtistId ? `?id=${data.itunesArtistId}` : ''}`
     const tracks = data.tracks || []
-
-    const stats = [
-        { label: '총 평가', value: summary ? summary.reviewCount : null },
-        hasRatings
-            ? { label: '평균 평점', value: Number(summary.averageRating).toFixed(1), suffix: '/ 5' }
-            : { label: '평균 평점', value: null },
-        myReview
-            ? { label: '내 평점', value: formatRating(myReview.rating), suffix: '/ 5' }
-            : { label: '내 평점', value: null },
-    ]
+    const totalMinutes = Math.round(tracks.reduce((sum, track) => sum + (track.durationMs || 0), 0) / 60000)
+    const totalLength = totalMinutes > 0 ? `${totalMinutes}분` : null
+    // 발매 연도는 히어로 위 줄에 따로 표시
+    const subline = [data.trackCount ? `${data.trackCount}곡` : null, totalLength, data.genre].filter(Boolean).join(' · ')
 
     const openListDialog = () => {
         if (!user) {
@@ -311,7 +304,6 @@ export default function AlbumDetailPage() {
     }
 
     const actionItems = [
-        { key: 'write', label: writeLabel, onClick: openReviewDialog },
         {
             key: 'listen',
             label: listenCount > 0 ? `들은 날 기록 · ${listenCount}회` : '들은 날 기록',
@@ -378,31 +370,37 @@ export default function AlbumDetailPage() {
                 뒤로
             </button>
 
-            <header className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-                <div className="flex gap-4 sm:gap-6">
-                    <CoverArt src={cover} alt={`${data.title} 커버`} className="h-[120px] w-[120px] sm:h-[200px] sm:w-[200px]" />
-                    <div className="min-w-0 self-center lg:self-end">
-                        <h1 className="text-[28px] font-bold leading-tight text-mb-text sm:text-[40px]">{data.title}</h1>
+            <DetailHero
+                backdrop={cover}
+                cover={(
+                    <CoverArt
+                        src={cover}
+                        alt={`${data.title} 커버`}
+                        className="h-[160px] w-[160px] rounded-lg shadow-xl sm:h-[220px] sm:w-[220px]"
+                    />
+                )}
+                info={(
+                    <>
+                        <p className="text-sm font-semibold text-mb-text-2">앨범{data.releaseYear ? ` · ${data.releaseYear}` : ''}</p>
+                        <h1 className="mt-1 text-[32px] font-bold leading-tight text-mb-text sm:text-[44px]">{data.title}</h1>
                         <Link to={artistPath} className="mt-3 inline-flex items-center gap-2 rounded font-semibold text-mb-text hover:underline">
                             <Avatar name={data.artist} size={32} />
                             {data.artist}
                         </Link>
                         {subline && <p className="mt-2 text-mb-text-2">{subline}</p>}
-                    </div>
-                </div>
-
-                <div className="w-full lg:w-[320px] lg:shrink-0">
-                    {summary ? (
-                        <StatTriplet items={stats} />
-                    ) : (
-                        <p role={ratings.state === 'error' ? 'alert' : 'status'} className={`flex items-center gap-2 text-sm ${ratings.state === 'error' ? 'text-mb-danger' : 'text-mb-text-2'}`}>
-                            {ratings.state === 'error' ? '평점 정보를 불러오지 못했습니다.' : '평점 정보를 불러오는 중입니다.'}
-                            {ratings.state === 'error' && <Button variant="ghost" size="sm" onClick={ratings.retry}>다시 시도</Button>}
-                        </p>
-                    )}
-                    <Button className="mt-4 w-full" onClick={openReviewDialog}>{writeLabel}</Button>
-                </div>
-            </header>
+                    </>
+                )}
+                panel={(
+                    <RatingPanel
+                        summary={summary}
+                        failed={ratings.state === 'error'}
+                        onRetry={ratings.retry}
+                        myRating={myReview ? Number(myReview.rating) : 0}
+                        writeLabel={writeLabel}
+                        onWrite={openReviewDialog}
+                    />
+                )}
+            />
 
             {unavailable && (
                 <p role="status" className="mt-6 rounded-lg bg-mb-surface px-4 py-3 text-sm text-mb-text-2">
@@ -424,21 +422,16 @@ export default function AlbumDetailPage() {
 
             {tab === 'home' ? (
                 <div {...tabPanelProps('album-detail', tab)} className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-                    <aside className="lg:sticky lg:top-20 lg:order-2 lg:self-start">
+                    {/* 사이드바가 화면보다 길어 고정하지 않음 */}
+                    <aside className="lg:order-2">
                         <ActionList items={actionItems} />
                         <div className="mt-2 flex flex-col items-start">
                             <AppleMusicLink href={data.storeUrl} />
                         </div>
                         <span className="sr-only" role="status">{copied ? '링크를 복사했습니다' : ''}</span>
                         {actionError?.key === 'panel' && <ErrorNotice className="mt-2">{actionError.message}</ErrorNotice>}
-                        <OtherAlbums artist={data.artist} currentId={itunesCollectionId} />
-                    </aside>
-
-                    <div className="min-w-0 lg:order-1">
-                        {tracks.length > 0 && <AlbumTracklist tracks={tracks} />}
-
-                        <section className={tracks.length > 0 ? 'mt-8' : ''} aria-labelledby="info-heading">
-                            <h2 id="info-heading" className="mb-3 text-xl font-semibold">정보</h2>
+                        <section className="mt-6" aria-labelledby="album-info-heading">
+                            <h2 id="album-info-heading" className="mb-3 text-lg font-semibold">정보</h2>
                             <Card>
                                 {summary ? (
                                     <RatingHistogram distribution={summary.distribution} />
@@ -448,19 +441,26 @@ export default function AlbumDetailPage() {
                                     <Skeleton height={124} />
                                 )}
                                 <InfoGrid
-                                    className="mt-4"
+                                    single
+                                    className="mt-3 text-sm"
                                     items={[
-                                        { label: '아티스트', value: data.artist },
                                         { label: '발매 연도', value: data.releaseYear },
                                         { label: '장르', value: data.genre },
                                         { label: '수록곡', value: data.trackCount ? `${data.trackCount}곡` : null },
+                                        { label: '총 재생 시간', value: totalLength },
                                         { label: '출처', value: 'iTunes' },
                                     ]}
                                 />
                             </Card>
                         </section>
+                        {/* 모바일에서는 본문을 먼저 보이도록 페이지 맨 아래로 이동 */}
+                        <OtherAlbums artist={data.artist} albums={otherAlbums} className="mt-6 hidden lg:block" />
+                    </aside>
 
-                        <section className="mt-8">
+                    <div className="min-w-0 lg:order-1">
+                        {tracks.length > 0 && <AlbumTracklist tracks={tracks} />}
+
+                        <section className={tracks.length > 0 ? 'mt-8' : ''}>
                             <SectionHeader title="인기 리뷰" />
                             {popular.loading && popular.items.length === 0 && <Skeleton height={140} borderRadius={8} />}
                             {popular.error && reviewError(popular.reload)}
@@ -476,6 +476,7 @@ export default function AlbumDetailPage() {
                         </section>
 
                         <RelatedLists key={itunesCollectionId} url={`/api/albums/${itunesCollectionId}/lists?size=3`} heading="이 앨범이 담긴 리스트" />
+                        <OtherAlbums artist={data.artist} albums={otherAlbums} className="mt-8 lg:hidden" />
                     </div>
                 </div>
             ) : (
