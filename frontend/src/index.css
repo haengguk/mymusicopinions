@@ -103,6 +103,20 @@ h1[tabindex='-1']:focus-visible {
   outline: none;
 }
 
+/* 금방 끝나는 로딩에서 회색 블록이 번쩍이지 않도록 잠시 뒤에 서서히 표시. 자리는 처음부터 차지해 배치 변화 없음 */
+@keyframes mb-skeleton-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.react-loading-skeleton {
+  animation: mb-skeleton-in var(--mb-dur-5) var(--mb-ease-enter) 200ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .react-loading-skeleton { animation-duration: 1ms; }
+}
+
 @keyframes mb-grow {
   from { transform: scaleY(0); }
   to { transform: scaleY(1); }
