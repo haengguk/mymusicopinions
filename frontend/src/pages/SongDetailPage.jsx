@@ -1,12 +1,14 @@
 import { lazy, Suspense, useState, useEffect, useRef } from 'react'
 import { Link, useParams, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Check, Link2 } from 'lucide-react'
+import { ArrowLeft, Check, Clock, Headphones, Link2 } from 'lucide-react'
 import api from '../api/axios'
+import { addListenLater, listenSavedToast, removeListenLater } from '../api/listens'
 import { useAuth } from '../context/authState'
 import { useToast } from '../context/toastState'
 import AlbumTracklist from '../components/song/AlbumTracklist'
 import RecommendPostsCard from '../components/song/RecommendPostsCard'
 import AddToListDialog from '../components/lists/AddToListDialog'
+import ListenDialog from '../components/listens/ListenDialog'
 import RelatedLists from '../components/lists/RelatedLists'
 import { useApiData } from '../hooks/useApiData'
 import {
@@ -39,7 +41,7 @@ import useDocumentTitle from '../hooks/useDocumentTitle'
 
 const YouTube = lazy(() => import('react-youtube'))
 
-const emptyStatus = { liked: false, favorited: false, reviewed: false, myReview: null }
+const emptyStatus = { liked: false, listenLater: false, reviewed: false, myReview: null, listenCount: 0, lastListenedOn: null }
 const SORT_ITEMS = [
     { key: 'likes', label: '인기순' },
     { key: 'latest', label: '최신순' },
@@ -149,6 +151,7 @@ export default function SongDetailPage() {
     const [reviewSort, setReviewSort] = useState('latest')
     const [dialog, setDialog] = useState(null)
     const [listDialogOpen, setListDialogOpen] = useState(false)
+    const [listenDialogOpen, setListenDialogOpen] = useState(false)
     const [playing, setPlaying] = useState(false)
     const [copied, setCopied] = useState(false)
     const toast = useToast()
@@ -389,28 +392,55 @@ export default function SongDetailPage() {
         }
     }
 
-    const handleToggleFavorite = async () => {
+    // 모달이 닫힌 뒤에 띄워야 배경막 아래에 가려지지 않음
+    const showPendingToast = () => {
+        if (!pendingToastRef.current) return
+        toast(pendingToastRef.current.message, { action: pendingToastRef.current.action })
+        pendingToastRef.current = null
+    }
+
+    // 나중에 듣기와 들은 기록은 iTunes 번호로 동작하므로 아직 저장되지 않은 곡도 쓸 수 있음
+    const listenTargetId = Number(songInfo?.itunesTrackId || songInfo?.trackId || itunesTrackId)
+
+    const handleToggleListenLater = async () => {
         if (!user) {
             requireLogin()
             return
         }
 
-        const songId = await ensureSongId()
-        if (!songId) return
-
+        const next = !status.listenLater
         setActionError(null)
         try {
-            await api.post(`/api/songs/${songId}/favorite`)
-            setStatus((prev) => ({ ...prev, favorited: !prev.favorited }))
-            if (status.favorited) {
-                toast('보관함에서 뺐습니다')
+            if (next) {
+                await addListenLater('SONG', listenTargetId)
             } else {
-                toast('보관함에 추가했습니다', { action: { label: '보관함 보기', to: '/profile', state: { tab: 'favorites' } } })
+                await removeListenLater('SONG', listenTargetId)
+            }
+            setStatus((prev) => ({ ...prev, listenLater: next }))
+            if (next) {
+                toast('나중에 듣기에 담았습니다', { action: { label: '나중에 듣기 보기', to: '/profile', state: { tab: 'listenLater' } } })
+            } else {
+                toast('나중에 듣기에서 뺐습니다')
             }
         } catch (error) {
-            logError('Favorite failed', error)
-            setActionError({ key: 'panel', message: '보관함에 반영하지 못했습니다. 잠시 후 다시 시도해 주세요.' })
+            logError('Listen later failed', error)
+            setActionError({ key: 'panel', message: error.response?.data?.message || '나중에 듣기에 반영하지 못했습니다. 잠시 후 다시 시도해 주세요.' })
         }
+    }
+
+    const openListenDialog = () => {
+        if (!user) {
+            requireLogin()
+            return
+        }
+        setListenDialogOpen(true)
+    }
+
+    // 저장 직후 상태를 다시 읽어 기록 수와 나중에 듣기 해제를 반영. 저장되지 않았던 곡은 이때 만들어짐
+    const handleListenSaved = async (result) => {
+        pendingToastRef.current = listenSavedToast(result)
+        const songId = resolvedSongId || (await ensureSongId())
+        if (songId) await refreshStatus(songId)
     }
 
     const handleToggleReviewLike = async (reviewId) => {
@@ -445,11 +475,12 @@ export default function SongDetailPage() {
         setDialog({ mode: 'create' })
     }
 
-    const submitNewReview = async (rating, comment) => {
+    const submitNewReview = async (rating, comment, listen) => {
         if (status.reviewed) return '이미 리뷰를 작성하셨습니다.'
         if (!songInfo) return '곡 정보를 불러오지 못했습니다.'
 
         const payload = {
+            ...(listen ? { listenedOn: listen.listenedOn, relisten: listen.relisten } : {}),
             itunesTrackId: songInfo.itunesTrackId || songInfo.trackId,
             title: songInfo.trackName,
             artist: songInfo.artistName,
@@ -477,7 +508,7 @@ export default function SongDetailPage() {
         }
         refreshAll()
         pendingToastRef.current = {
-            message: '리뷰를 등록했습니다',
+            message: listen ? '리뷰를 등록하고 들은 기록에 남겼습니다' : '리뷰를 등록했습니다',
             action: created?.id ? { label: '리뷰 보기', to: `/reviews/${created.id}` } : undefined,
         }
         return ''
@@ -629,9 +660,23 @@ export default function SongDetailPage() {
 
     const actionItems = [
         { key: 'write', label: writeLabel, onClick: openReviewDialog },
+        {
+            key: 'listen',
+            label: status.listenCount > 0 ? `들은 날 기록 · ${status.listenCount}회` : '들은 날 기록',
+            leading: <Headphones className="h-4 w-4" aria-hidden="true" />,
+            onClick: openListenDialog,
+            disabled: songLoadError,
+        },
+        {
+            key: 'listenLater',
+            label: status.listenLater ? '나중에 듣기 해제' : '나중에 듣기',
+            leading: <Clock className="h-4 w-4" aria-hidden="true" />,
+            onClick: guarded(handleToggleListenLater),
+            active: status.listenLater,
+            disabled: songLoadError,
+        },
         { key: 'addToList', label: '리스트에 추가', onClick: openListDialog },
         { key: 'like', label: <>좋아요 <RollingNumber value={likeCount} /></>, onClick: guarded(handleToggleLike), active: status.liked, disabled: isUnsavedSong || songLoadError },
-        { key: 'favorite', label: status.favorited ? '보관 중' : '보관함에 추가', onClick: guarded(handleToggleFavorite), active: status.favorited, disabled: isUnsavedSong || songLoadError },
         songInfo.previewUrl
             ? { key: 'preview', label: playing ? '미리듣기 중지' : '미리듣기', onClick: toggleAudio }
             : { key: 'preview', label: '미리듣기 없음', disabled: true },
@@ -759,7 +804,7 @@ export default function SongDetailPage() {
                             {songInfo.previewUrl && <PreviewCredit />}
                         </div>
                         <span className="sr-only" role="status">{copied ? '링크를 복사했습니다' : ''}</span>
-                        {isUnsavedSong && <p className="mt-2 text-sm text-mb-text-2">리뷰를 남기면 좋아요와 보관함을 쓸 수 있습니다.</p>}
+                        {isUnsavedSong && <p className="mt-2 text-sm text-mb-text-2">리뷰를 남기면 좋아요를 쓸 수 있습니다.</p>}
                         {actionError?.key === 'panel' && <ErrorNotice className="mt-2">{actionError.message}</ErrorNotice>}
                         <RecommendPostsCard songId={resolvedSongId} song={songInfo} />
                     </aside>
@@ -857,6 +902,20 @@ export default function SongDetailPage() {
                 />
             )}
 
+            {listenDialogOpen && (
+                <ListenDialog
+                    type="SONG"
+                    itunesId={listenTargetId}
+                    targetTitle={songInfo.trackName}
+                    defaultRelisten={status.listenCount > 0 || status.reviewed}
+                    onSaved={handleListenSaved}
+                    onClose={() => {
+                        setListenDialogOpen(false)
+                        showPendingToast()
+                    }}
+                />
+            )}
+
             {dialog && (
                 <ReviewDialog
                     key={dialog.mode}
@@ -864,18 +923,15 @@ export default function SongDetailPage() {
                     initialRating={dialog.review?.rating || 0}
                     initialComment={dialog.review?.comment || ''}
                     submitLabel={dialog.mode === 'edit' ? '저장' : '등록'}
-                    onSubmit={(rating, comment) => (
+                    listenOption={dialog.mode === 'edit' ? null : { defaultRelisten: status.listenCount > 0 }}
+                    onSubmit={(rating, comment, listen) => (
                         dialog.mode === 'edit'
                             ? submitReviewEdit(dialog.review.id, rating, comment)
-                            : submitNewReview(rating, comment)
+                            : submitNewReview(rating, comment, listen)
                     )}
                     onClose={() => {
                         setDialog(null)
-                        // 모달이 닫힌 뒤에 띄워야 배경막 아래에 가려지지 않는다
-                        if (pendingToastRef.current) {
-                            toast(pendingToastRef.current.message, { action: pendingToastRef.current.action })
-                            pendingToastRef.current = null
-                        }
+                        showPendingToast()
                     }}
                 />
             )}

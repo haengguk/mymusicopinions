@@ -6,6 +6,7 @@ import { Card, EmptyState, ErrorNotice, SectionHeader, Skeleton, Tabs, tabPanelP
 import RecentSongsSection from '../components/home/RecentSongsSection'
 import PopularReviewsSection from '../components/home/PopularReviewsSection'
 import MyRecentReviewsSection from '../components/home/MyRecentReviewsSection'
+import ListenLaterSection from '../components/home/ListenLaterSection'
 import { useAuth } from '../context/authState'
 import { useApiData } from '../hooks/useApiData'
 import { useApiList } from '../hooks/useApiList'
@@ -88,9 +89,9 @@ function PopularHome({ me }) {
             {noReviews && (
                 <EmptyState title="첫 평가를 남겨 보세요" description="마음에 남은 곡에 별점 하나와 한 줄을 남기면 여기에 기록이 쌓입니다." actionLabel="곡 찾기" actionTo="/songs" />
             )}
-            {noReviews && popularSongs}
             {!noReviews && <MyRecentReviewsSection reviews={mine.items} state={mine.state} onRetry={mine.retry} />}
-            {!noReviews && popularSongs}
+            <ListenLaterSection userId={me.data?.id} />
+            {popularSongs}
             <PopularReviewsSection reviews={reviews.items} state={reviews.state} onRetry={reviews.retry} />
 
             <section>

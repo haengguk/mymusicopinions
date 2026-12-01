@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Check, Link2 } from 'lucide-react'
+import { ArrowLeft, Check, Clock, Headphones, Link2 } from 'lucide-react'
 import api from '../api/axios'
+import { addListenLater, listenSavedToast, removeListenLater } from '../api/listens'
 import { useAuth } from '../context/authState'
 import { useToast } from '../context/toastState'
 import { useApiData } from '../hooks/useApiData'
@@ -31,6 +32,7 @@ import {
 } from '../components/ui'
 import AlbumTracklist from '../components/song/AlbumTracklist'
 import AddToListDialog from '../components/lists/AddToListDialog'
+import ListenDialog from '../components/listens/ListenDialog'
 import RelatedLists from '../components/lists/RelatedLists'
 import { logError } from '../utils/logError'
 import { formatRating } from '../utils/rating'
@@ -91,8 +93,10 @@ export default function AlbumDetailPage() {
 
     const [dialog, setDialog] = useState(null)
     const [listDialogOpen, setListDialogOpen] = useState(false)
+    const [listenDialogOpen, setListenDialogOpen] = useState(false)
     const [copied, setCopied] = useState(false)
     const [busyId, setBusyId] = useState(null)
+    const [listenLaterBusy, setListenLaterBusy] = useState(false)
     const [actionError, setActionError] = useState(null)
     // 대화상자가 닫힌 뒤 띄울 토스트: { message, action? }
     const pendingToastRef = useRef(null)
@@ -137,14 +141,22 @@ export default function AlbumDetailPage() {
         setDialog(myReview ? { mode: 'edit', review: myReview } : { mode: 'create' })
     }
 
-    const submitReview = async (rating, comment) => {
+    // 모달이 닫힌 뒤에 띄워야 배경막 아래에 가려지지 않음
+    const showPendingToast = () => {
+        if (!pendingToastRef.current) return
+        toast(pendingToastRef.current.message, { action: pendingToastRef.current.action })
+        pendingToastRef.current = null
+    }
+
+    const submitReview = async (rating, comment, listen) => {
         const isEdit = dialog.mode === 'edit'
         let created
         try {
             if (isEdit) {
                 await api.put(`/api/reviews/${dialog.review.id}`, { rating, comment })
             } else {
-                created = (await api.post(`/api/albums/${itunesCollectionId}/reviews`, { rating, comment })).data
+                const listenFields = listen ? { listenedOn: listen.listenedOn, relisten: listen.relisten } : {}
+                created = (await api.post(`/api/albums/${itunesCollectionId}/reviews`, { rating, comment, ...listenFields })).data
             }
         } catch (error) {
             logError('Album review submit failed', error)
@@ -155,7 +167,7 @@ export default function AlbumDetailPage() {
         pendingToastRef.current = isEdit
             ? { message: '리뷰를 수정했습니다' }
             : {
-                message: '리뷰를 등록했습니다',
+                message: listen ? '리뷰를 등록하고 들은 기록에 남겼습니다' : '리뷰를 등록했습니다',
                 action: created?.id ? { label: '리뷰 보기', to: `/reviews/${created.id}` } : undefined,
             }
         return ''
@@ -258,8 +270,61 @@ export default function AlbumDetailPage() {
         setListDialogOpen(true)
     }
 
+    const openListenDialog = () => {
+        if (!user) {
+            requireLogin()
+            return
+        }
+        setListenDialogOpen(true)
+    }
+
+    const listenLater = Boolean(user) && Boolean(status.data?.listenLater)
+    const listenCount = user ? status.data?.listenCount ?? 0 : 0
+
+    const handleToggleListenLater = async () => {
+        if (!user) {
+            requireLogin()
+            return
+        }
+        if (listenLaterBusy) return
+        const next = !listenLater
+        setListenLaterBusy(true)
+        setActionError(null)
+        try {
+            if (next) {
+                await addListenLater('ALBUM', itunesCollectionId)
+            } else {
+                await removeListenLater('ALBUM', itunesCollectionId)
+            }
+            status.retry()
+            if (next) {
+                toast('나중에 듣기에 담았습니다', { action: { label: '나중에 듣기 보기', to: '/profile', state: { tab: 'listenLater' } } })
+            } else {
+                toast('나중에 듣기에서 뺐습니다')
+            }
+        } catch (error) {
+            logError('Album listen later failed', error)
+            setActionError({ key: 'panel', message: error.response?.data?.message || '나중에 듣기에 반영하지 못했습니다. 잠시 후 다시 시도해 주세요.' })
+        } finally {
+            setListenLaterBusy(false)
+        }
+    }
+
     const actionItems = [
         { key: 'write', label: writeLabel, onClick: openReviewDialog },
+        {
+            key: 'listen',
+            label: listenCount > 0 ? `들은 날 기록 · ${listenCount}회` : '들은 날 기록',
+            leading: <Headphones className="h-4 w-4" aria-hidden="true" />,
+            onClick: openListenDialog,
+        },
+        {
+            key: 'listenLater',
+            label: listenLater ? '나중에 듣기 해제' : '나중에 듣기',
+            leading: <Clock className="h-4 w-4" aria-hidden="true" />,
+            onClick: handleToggleListenLater,
+            active: listenLater,
+        },
         { key: 'addToList', label: '리스트에 추가', onClick: openListDialog },
         {
             key: 'copy',
@@ -447,6 +512,23 @@ export default function AlbumDetailPage() {
                 />
             )}
 
+            {listenDialogOpen && (
+                <ListenDialog
+                    type="ALBUM"
+                    itunesId={Number(itunesCollectionId)}
+                    targetTitle={data.title}
+                    defaultRelisten={listenCount > 0 || Boolean(myReview)}
+                    onSaved={(result) => {
+                        pendingToastRef.current = listenSavedToast(result)
+                        status.retry()
+                    }}
+                    onClose={() => {
+                        setListenDialogOpen(false)
+                        showPendingToast()
+                    }}
+                />
+            )}
+
             {dialog && (
                 <ReviewDialog
                     key={dialog.mode}
@@ -455,14 +537,11 @@ export default function AlbumDetailPage() {
                     initialRating={Number(dialog.review?.rating) || 0}
                     initialComment={dialog.review?.comment || ''}
                     submitLabel={dialog.mode === 'edit' ? '저장' : '등록'}
+                    listenOption={dialog.mode === 'edit' ? null : { defaultRelisten: listenCount > 0 }}
                     onSubmit={submitReview}
                     onClose={() => {
                         setDialog(null)
-                        // 모달이 닫힌 뒤에 띄워야 배경막 아래에 가려지지 않음
-                        if (pendingToastRef.current) {
-                            toast(pendingToastRef.current.message, { action: pendingToastRef.current.action })
-                            pendingToastRef.current = null
-                        }
+                        showPendingToast()
                     }}
                 />
             )}

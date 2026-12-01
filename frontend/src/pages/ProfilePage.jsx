@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import api from '../api/axios'
-import { useToast } from '../context/toastState'
 import FollowCounts from '../components/follow/FollowCounts'
 import FollowListDialog from '../components/follow/FollowListDialog'
 import RecentActivity from '../components/follow/RecentActivity'
 import UserLists from '../components/lists/UserLists'
+import DiaryTab from '../components/profile/DiaryTab'
+import ListenLaterTab from '../components/profile/ListenLaterTab'
 import PostRows from '../components/profile/PostRows'
 import ProfilePicks from '../components/profile/ProfilePicks'
 import ProfileSettings from '../components/profile/ProfileSettings'
@@ -16,15 +17,20 @@ import useDocumentTitle from '../hooks/useDocumentTitle'
 
 const TAB_ITEMS = [
     { key: 'reviews', label: '리뷰' },
+    { key: 'diary', label: '다이어리' },
+    { key: 'listenLater', label: '나중에 듣기' },
     { key: 'liked', label: '좋아요한 곡' },
-    { key: 'favorites', label: '보관함' },
     { key: 'posts', label: '게시글' },
     { key: 'lists', label: '리스트' },
     { key: 'settings', label: '설정' },
 ]
 
-const GRID = 'grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4'
+// 한 번에 불러오는 활동(리뷰·좋아요한 곡·게시글) 탭. 다이어리·나중에 듣기·리스트는 탭이 직접 불러옴
+const ACTIVITY_TABS = ['reviews', 'liked', 'posts']
 
+const GRID ='grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4'
+
+// 좋아요한 곡 그리드
 function SongGrid({ items, emptyTitle, emptyDescription, actionLabel, removingId, onRemove }) {
     if (items.length === 0) {
         return <EmptyState title={emptyTitle} description={emptyDescription} actionLabel="곡 찾기" actionTo="/songs" />
@@ -58,7 +64,7 @@ function SongGrid({ items, emptyTitle, emptyDescription, actionLabel, removingId
 
 export default function ProfilePage() {
     useDocumentTitle('내 프로필')
-    const [userInfo, setUserInfo] = useState({ id: null, username: '', bio: '' })
+    const [userInfo, setUserInfo] = useState({ id: null, username: '', bio: '', listenCount: null })
     const [followCounts, setFollowCounts] = useState({ followerCount: null, followingCount: null })
     const [followDialog, setFollowDialog] = useState(null)
     const [loading, setLoading] = useState(true)
@@ -66,20 +72,18 @@ export default function ProfilePage() {
     const [activityLoading, setActivityLoading] = useState(true)
     const [activityError, setActivityError] = useState('')
     const location = useLocation()
-    const toast = useToast()
     const [activeTab, setActiveTab] = useState(() => (TAB_ITEMS.some((item) => item.key === location.state?.tab) ? location.state.tab : 'reviews'))
     const [myReviews, setMyReviews] = useState([])
     const [myPosts, setMyPosts] = useState([])
-    const [myFavorites, setMyFavorites] = useState([])
     const [likedSongs, setLikedSongs] = useState([])
-    const [removingSong, setRemovingSong] = useState({ type: '', id: null })
+    const [removingSongId, setRemovingSongId] = useState(null)
     const panelRef = useRef(null)
 
     const fetchUserInfo = async () => {
         setInfoError(false)
         try {
             const response = await api.get('/api/users/me')
-            setUserInfo({ id: response.data.id, username: response.data.username, bio: response.data.bio || '' })
+            setUserInfo({ id: response.data.id, username: response.data.username, bio: response.data.bio || '', listenCount: response.data.listenCount ?? null })
             // 팔로워·팔로잉 수는 공개 프로필 응답에만 있음. 실패해도 프로필은 보여 주고 수만 '—'
             api.get(`/api/users/${response.data.id}`)
                 .then((profile) => setFollowCounts({ followerCount: profile.data.followerCount, followingCount: profile.data.followingCount }))
@@ -96,15 +100,13 @@ export default function ProfilePage() {
         setActivityLoading(true)
         setActivityError('')
         try {
-            const [reviewsResponse, postsResponse, favoritesResponse, likedResponse] = await Promise.all([
+            const [reviewsResponse, postsResponse, likedResponse] = await Promise.all([
                 api.get('/api/users/me/reviews'),
                 api.get('/api/users/me/posts'),
-                api.get('/api/users/me/favorites'),
                 api.get('/api/users/me/liked-songs'),
             ])
             setMyReviews(reviewsResponse.data)
             setMyPosts(postsResponse.data)
-            setMyFavorites(favoritesResponse.data)
             setLikedSongs(likedResponse.data)
         } catch (error) {
             logError('내 활동을 불러오지 못했습니다.', error)
@@ -119,26 +121,25 @@ export default function ProfilePage() {
         fetchMyActivity()
     }, [])
 
-    const handleRemoveSong = async (type, song) => {
-        setRemovingSong({ type, id: song.id })
+    const handleRemoveLiked = async (song) => {
+        setRemovingSongId(song.id)
         try {
-            const endpoint = type === 'favorites' ? 'favorite' : 'like'
-            await api.post(`/api/songs/${song.id}/${endpoint}`)
-
-            if (type === 'favorites') {
-                setMyFavorites((current) => current.filter((item) => item.id !== song.id))
-                toast('보관함에서 뺐습니다')
-            } else {
-                setLikedSongs((current) => current.filter((item) => item.id !== song.id))
-            }
+            await api.post(`/api/songs/${song.id}/like`)
+            setLikedSongs((current) => current.filter((item) => item.id !== song.id))
             // 누른 버튼이 사라지므로 목록 영역으로 포커스를 옮긴다.
             panelRef.current?.focus()
         } catch (error) {
             logError('곡 활동을 변경하지 못했습니다.', error)
             setActivityError('곡 상태를 변경하지 못했습니다. 잠시 후 다시 시도해 주세요.')
         } finally {
-            setRemovingSong({ type: '', id: null })
+            setRemovingSongId(null)
         }
+    }
+
+    // 다이어리 기록을 지우면 통계의 들은 기록 수를 맞추고, 사라진 버튼 대신 목록 영역으로 포커스를 옮김
+    const handleDiaryRemoved = () => {
+        setUserInfo((current) => ({ ...current, listenCount: current.listenCount == null ? null : Math.max(0, current.listenCount - 1) }))
+        panelRef.current?.focus()
     }
 
     if (loading) {
@@ -168,7 +169,7 @@ export default function ProfilePage() {
     const stats = [
         { label: '리뷰', value: count(myReviews) },
         { label: '좋아요한 곡', value: count(likedSongs) },
-        { label: '보관함', value: count(myFavorites) },
+        { label: '들은 기록', value: userInfo.listenCount },
         { label: '게시글', value: count(myPosts) },
     ]
 
@@ -203,14 +204,14 @@ export default function ProfilePage() {
             <Tabs className="mt-6" label="내 활동" idBase="my-activity" value={activeTab} onChange={setActiveTab} items={TAB_ITEMS} />
 
             <div {...tabPanelProps('my-activity', activeTab)} ref={panelRef} tabIndex={-1} className="mt-6 outline-none">
-                {activeTab !== 'settings' && activeTab !== 'lists' && activityError && (
+                {ACTIVITY_TABS.includes(activeTab) && activityError && (
                     <div className="mb-4 flex items-center gap-2">
                         <ErrorNotice>{activityError}</ErrorNotice>
                         <Button variant="ghost" className="h-11 px-3" onClick={fetchMyActivity}>다시 불러오기</Button>
                     </div>
                 )}
 
-                {activeTab !== 'settings' && activeTab !== 'lists' && activityLoading && (
+                {ACTIVITY_TABS.includes(activeTab) && activityLoading && (
                     <div className="space-y-3" aria-busy="true">
                         <Skeleton height={140} borderRadius={8} count={2} />
                     </div>
@@ -246,19 +247,8 @@ export default function ProfilePage() {
                         emptyTitle="좋아요한 곡이 없습니다"
                         emptyDescription="마음에 드는 곡에 좋아요를 눌러 보세요."
                         actionLabel="좋아요 취소"
-                        removingId={removingSong.type === 'liked' ? removingSong.id : null}
-                        onRemove={(song) => handleRemoveSong('liked', song)}
-                    />
-                )}
-
-                {activeTab === 'favorites' && !activityLoading && (
-                    <SongGrid
-                        items={myFavorites}
-                        emptyTitle="보관한 곡이 없습니다"
-                        emptyDescription="나중에 다시 듣고 싶은 곡을 보관해 보세요."
-                        actionLabel="보관 해제"
-                        removingId={removingSong.type === 'favorites' ? removingSong.id : null}
-                        onRemove={(song) => handleRemoveSong('favorites', song)}
+                        removingId={removingSongId}
+                        onRemove={handleRemoveLiked}
                     />
                 )}
 
@@ -268,6 +258,10 @@ export default function ProfilePage() {
                         empty={<EmptyState title="작성한 게시글이 없습니다" description="커뮤니티에 첫 글을 남겨 보세요." actionLabel="글쓰기" actionTo="/board/write" />}
                     />
                 )}
+
+                {activeTab === 'diary' && <DiaryTab userId={userInfo.id} mine onRemoved={handleDiaryRemoved} />}
+
+                {activeTab === 'listenLater' && <ListenLaterTab userId={userInfo.id} mine onRemoved={() => panelRef.current?.focus()} />}
 
                 {activeTab === 'lists' && <UserLists userId={userInfo.id} mine />}
 

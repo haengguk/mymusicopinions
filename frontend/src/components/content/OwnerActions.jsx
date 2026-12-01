@@ -9,6 +9,7 @@ export default function OwnerActions({
     onConfirmDelete,
     onCancelDelete,
     itemLabel = '콘텐츠',
+    editLabel = '수정',
 }) {
     if (confirming) {
         return (
@@ -26,7 +27,7 @@ export default function OwnerActions({
 
     return (
         <span className="inline-flex items-center gap-1">
-            {!hideEdit && <Button variant="ghost" size="sm" onClick={onEdit}>수정</Button>}
+            {!hideEdit && <Button variant="ghost" size="sm" onClick={onEdit}>{editLabel}</Button>}
             <Button variant="ghost" size="sm" onClick={onRequestDelete}>삭제</Button>
         </span>
     )

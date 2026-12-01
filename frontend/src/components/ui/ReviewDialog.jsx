@@ -4,7 +4,9 @@ import ErrorNotice from './ErrorNotice'
 import RatingInput from './RatingInput'
 import RollingNumber from './RollingNumber'
 import SubmitButton from './SubmitButton'
+import ListenFields from '../listens/ListenFields'
 import { kick } from '../../utils/kick'
+import { todayIso, validateListenDate } from '../../utils/listenDate'
 
 const MAX_COMMENT = 3000
 const CLOSE_MS = 150
@@ -14,7 +16,8 @@ const COUNTER_FROM = 300
 const DONE_HOLD_MS = 500
 
 // 열 때마다 새로 마운트해 입력값을 initial 값으로 시작한다. onSubmit은 오류 문구(없으면 빈 값)를 돌려준다.
-export default function ReviewDialog({ title, placeholder = '이 곡에 대한 생각을 남겨 주세요.', initialRating = 0, initialComment = '', submitLabel = '등록', onSubmit, onClose }) {
+// listenOption은 새 리뷰에서만 넘김. 있으면 "들은 날 기록"을 함께 받아 onSubmit 세 번째 인자({ listenedOn, relisten } 또는 null)로 전달.
+export default function ReviewDialog({ title, placeholder = '이 곡에 대한 생각을 남겨 주세요.', initialRating = 0, initialComment = '', submitLabel = '등록', listenOption = null, onSubmit, onClose }) {
     const dialogRef = useRef(null)
     const pressedBackdrop = useRef(false)
     const closeTimerRef = useRef(null)
@@ -25,6 +28,9 @@ export default function ReviewDialog({ title, placeholder = '이 곡에 대한 �
     const [closing, setClosing] = useState(false)
     const [rating, setRating] = useState(initialRating)
     const [comment, setComment] = useState(initialComment)
+    const [recordListen, setRecordListen] = useState(true)
+    const [listenDate, setListenDate] = useState(() => todayIso())
+    const [relisten, setRelisten] = useState(Boolean(listenOption?.defaultRelisten))
     const [error, setError] = useState('')
     const [status, setStatus] = useState('idle')
     const submitting = status !== 'idle'
@@ -93,9 +99,15 @@ export default function ReviewDialog({ title, placeholder = '이 곡에 대한 �
             kick(commentRef.current)
             return
         }
+        const listenInvalid = listenOption && recordListen ? validateListenDate(listenDate) : ''
+        if (listenInvalid) {
+            setError(listenInvalid)
+            return
+        }
         setStatus('loading')
         setError('')
-        const message = await onSubmit(rating, comment.trim())
+        const listen = listenOption && recordListen ? { listenedOn: listenDate, relisten } : null
+        const message = await onSubmit(rating, comment.trim(), listen)
         if (message) {
             setError(message)
             setStatus('idle')
@@ -154,7 +166,34 @@ export default function ReviewDialog({ title, placeholder = '이 곡에 대한 �
                         남은 글자 <RollingNumber value={Math.max(remaining, 0)} />자
                     </span>
                 </p>
-                <ErrorNotice className="mt-1">{error}</ErrorNotice>
+
+                {listenOption && (
+                    <fieldset className="mt-1 border-t border-mb-border pt-2" disabled={submitting}>
+                        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] font-semibold text-mb-text">
+                            <input
+                                type="checkbox"
+                                checked={recordListen}
+                                onChange={(event) => setRecordListen(event.target.checked)}
+                                className="h-5 w-5 shrink-0 accent-mb-accent"
+                            />
+                            들은 날 기록
+                        </label>
+                        {recordListen && (
+                            <div className="pb-1 pl-8">
+                                <ListenFields
+                                    idPrefix="review-listen"
+                                    date={listenDate}
+                                    onDateChange={setListenDate}
+                                    relisten={relisten}
+                                    onRelistenChange={setRelisten}
+                                    disabled={submitting}
+                                />
+                            </div>
+                        )}
+                    </fieldset>
+                )}
+
+                <ErrorNotice className="mt-2">{error}</ErrorNotice>
 
                 <div className="mt-4 flex justify-end gap-2">
                     <Button variant="secondary" disabled={submitting} onClick={requestClose}>취소</Button>

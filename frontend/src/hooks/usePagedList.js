@@ -30,5 +30,8 @@ export function usePagedList(url, pageSize = 10) {
         load(page)
     }
 
-    return { ...state, reload: () => start(0), loadMore: () => start(state.page + 1) }
+    // 삭제처럼 서버 재조회 없이 불러온 항목만 고칠 때 사용
+    const mutate = (update) => setState((prev) => ({ ...prev, items: update(prev.items) }))
+
+    return { ...state, reload: () => start(0), loadMore: () => start(state.page + 1), mutate }
 }

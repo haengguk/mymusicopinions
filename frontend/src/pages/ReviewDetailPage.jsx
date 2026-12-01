@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, MessageSquare, ThumbsUp } from 'lucide-react'
+import { ArrowLeft, Headphones, MessageSquare, ThumbsUp } from 'lucide-react'
 import api from '../api/axios'
 import { useAuth } from '../context/authState'
 import { useToast } from '../context/toastState'
@@ -14,6 +14,7 @@ import ReviewTargetCard from '../components/review/ReviewTargetCard'
 import { Avatar, Button, EmptyState, ErrorNotice, RatingStars, ReviewDialog, Skeleton, UserLink } from '../components/ui'
 import useDocumentTitle from '../hooks/useDocumentTitle'
 import { formatDate } from '../utils/formatDate'
+import { formatListenDate } from '../utils/listenDate'
 import { logError } from '../utils/logError'
 import { formatRating } from '../utils/rating'
 
@@ -198,6 +199,15 @@ function ReviewDetailView({ reviewId }) {
                                 {review.updatedAt && <span> · 수정됨</span>}
                             </p>
                         </div>
+
+                        {review.listening && (
+                            <p className="mt-3 flex items-center gap-1.5 text-sm text-mb-text-2">
+                                <Headphones className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                {review.listening.count > 1
+                                    ? `${review.listening.count}번 들음 · 마지막 ${formatListenDate(review.listening.lastListenedOn)}`
+                                    : `${formatListenDate(review.listening.lastListenedOn)}에 들음`}
+                            </p>
+                        )}
 
                         <div className="mt-4 flex items-center gap-3">
                             <RatingStars value={review.rating} />

@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ChevronRight } from 'lucide-react'
 
-export default function SectionHeader({ title, to, onMore, moreLabel = '더 보기', className = '' }) {
+export default function SectionHeader({ title, to, state, onMore, moreLabel = '더 보기', className = '' }) {
     const heading = <h2 className="text-xl font-semibold text-mb-text">{title}</h2>
     const label = `${title} ${moreLabel}`
     // 보이는 높이는 28px 그대로 두고 가상 요소로 눌림 영역만 44px로 넓힌다.
@@ -11,7 +11,7 @@ export default function SectionHeader({ title, to, onMore, moreLabel = '더 보�
     let content = heading
     if (to) {
         content = (
-            <Link to={to} className={tapClass} aria-label={label}>
+            <Link to={to} state={state} className={tapClass} aria-label={label}>
                 {heading}
                 {chevron}
             </Link>

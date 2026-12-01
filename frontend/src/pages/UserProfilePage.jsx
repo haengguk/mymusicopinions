@@ -8,6 +8,8 @@ import FollowListDialog from '../components/follow/FollowListDialog'
 import RecentActivity from '../components/follow/RecentActivity'
 import RatingSummaryCard from '../components/profile/RatingSummaryCard'
 import UserLists from '../components/lists/UserLists'
+import DiaryTab from '../components/profile/DiaryTab'
+import ListenLaterTab from '../components/profile/ListenLaterTab'
 import PostRows from '../components/profile/PostRows'
 import ProfilePicks from '../components/profile/ProfilePicks'
 import { Avatar, Button, EmptyState, ErrorNotice, ReviewCard, Skeleton, StatTriplet, Tabs, tabPanelProps } from '../components/ui'
@@ -18,6 +20,8 @@ import useDocumentTitle from '../hooks/useDocumentTitle'
 
 const TAB_ITEMS = [
     { key: 'reviews', label: '리뷰' },
+    { key: 'diary', label: '다이어리' },
+    { key: 'listenLater', label: '나중에 듣기' },
     { key: 'posts', label: '게시글' },
     { key: 'lists', label: '리스트' },
 ]
@@ -82,8 +86,10 @@ function UserProfileView({ userId }) {
 
     const stats = [
         { label: '리뷰', value: profile.reviewCount },
+        { label: '들은 기록', value: profile.listenCount },
         { label: '게시글', value: profile.postCount },
     ]
+    const listTab = activeTab === 'reviews' || activeTab === 'posts'
     const list = activeTab === 'posts' ? posts : reviews
 
     // 버튼의 낙관적 갱신과 되돌림에 맞춰 팔로워 수와 상태를 함께 바꿈
@@ -125,7 +131,7 @@ function UserProfileView({ userId }) {
             <Tabs className="mt-6" label={`${profile.username}의 활동`} idBase="user-activity" value={activeTab} onChange={setActiveTab} items={TAB_ITEMS} />
 
             <div {...tabPanelProps('user-activity', activeTab)} className="mt-6">
-                {activeTab !== 'lists' && list.error && (
+                {listTab && list.error && (
                     <div className="mb-4 flex items-center gap-2">
                         <ErrorNotice>목록을 불러오지 못했습니다.</ErrorNotice>
                         <Button variant="ghost" className="h-11 px-3" onClick={list.items.length === 0 ? list.reload : list.loadMore}>다시 불러오기</Button>
@@ -163,15 +169,19 @@ function UserProfileView({ userId }) {
                     />
                 )}
 
-                {activeTab !== 'lists' && list.loading && (
+                {listTab && list.loading && (
                     <div className="space-y-3" aria-busy="true">
                         <Skeleton height={140} borderRadius={8} count={list.items.length === 0 ? 2 : 1} />
                     </div>
                 )}
 
+                {activeTab === 'diary' && <DiaryTab userId={userId} />}
+
+                {activeTab === 'listenLater' && <ListenLaterTab userId={userId} />}
+
                 {activeTab === 'lists' && <UserLists userId={userId} />}
 
-                {activeTab !== 'lists' && !list.loading && !list.last && !list.error && (
+                {listTab && !list.loading && !list.last && !list.error && (
                     <div className="mt-4 flex justify-center">
                         <Button variant="secondary" onClick={list.loadMore}>더 보기</Button>
                     </div>
