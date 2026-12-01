@@ -100,7 +100,7 @@ export default function GenreBrowser({ selected, onSelect }) {
                                         : 'border-mb-border bg-mb-surface text-mb-text hover:bg-mb-surface-2'
                                 }`}
                             >
-                                {genre} <span className={active ? 'text-white/80' : 'text-mb-text-2'}>{songCount}</span>
+                                {genre} <span className={active ? 'text-white' : 'text-mb-text-2'}>{songCount}</span>
                             </button>
                         </li>
                     )
