@@ -6,11 +6,12 @@ import { useToast } from '../../context/toastState'
 import { Button, Card, ErrorNotice } from '../ui'
 import { PASSWORD_HINT, validatePassword } from '../../utils/credentialRules'
 import { logError } from '../../utils/logError'
+import EmailSettings from './EmailSettings'
 import LogoutEverywhereDialog from './LogoutEverywhereDialog'
 
 const FIELD = 'mt-2 h-11 w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 text-[15px] text-mb-text placeholder:text-mb-text-2'
 
-export default function ProfileSettings({ bio: savedBio, onSaved }) {
+export default function ProfileSettings({ bio: savedBio, email, emailVerified, onSaved, onEmailChanged }) {
     const navigate = useNavigate()
     const { logout, logoutEverywhere } = useAuth()
     const toast = useToast()
@@ -164,6 +165,8 @@ export default function ProfileSettings({ bio: savedBio, onSaved }) {
                     <Button type="submit" loading={saving}>{saving ? '저장 중' : '변경 저장'}</Button>
                 </div>
             </form>
+
+            <EmailSettings email={email} verified={emailVerified} onChanged={onEmailChanged} />
 
             <Card className="p-5">
                 <h2 className="text-xl font-semibold">로그인 유지</h2>

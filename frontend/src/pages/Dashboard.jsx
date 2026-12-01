@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Heart, MessageSquare } from 'lucide-react'
+import EmailVerifyBanner from '../components/auth/EmailVerifyBanner'
 import FriendsFeed from '../components/home/FriendsFeed'
 import { Card, EmptyState, ErrorNotice, SectionHeader, Skeleton, Tabs, tabPanelProps } from '../components/ui'
 import RecentSongsSection from '../components/home/RecentSongsSection'
@@ -143,6 +144,9 @@ export default function Dashboard() {
 
     return (
         <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-8 md:px-6">
+            {me.state === 'ready' && (
+                <EmailVerifyBanner email={me.data.email} verified={Boolean(me.data.emailVerified)} className="mb-6" />
+            )}
             <h1 className="text-[28px] font-bold leading-tight text-mb-text [overflow-wrap:anywhere]">{user?.username}님의 기록</h1>
 
             <Tabs

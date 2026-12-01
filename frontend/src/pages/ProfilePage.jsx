@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import api from '../api/axios'
+import EmailVerifyBanner from '../components/auth/EmailVerifyBanner'
 import FollowCounts from '../components/follow/FollowCounts'
 import FollowListDialog from '../components/follow/FollowListDialog'
 import RecentActivity from '../components/follow/RecentActivity'
@@ -64,7 +65,7 @@ function SongGrid({ items, emptyTitle, emptyDescription, actionLabel, removingId
 
 export default function ProfilePage() {
     useDocumentTitle('내 프로필')
-    const [userInfo, setUserInfo] = useState({ id: null, username: '', bio: '', listenCount: null })
+    const [userInfo, setUserInfo] = useState({ id: null, username: '', bio: '', listenCount: null, email: null, emailVerified: false })
     const [followCounts, setFollowCounts] = useState({ followerCount: null, followingCount: null })
     const [followDialog, setFollowDialog] = useState(null)
     const [loading, setLoading] = useState(true)
@@ -83,7 +84,14 @@ export default function ProfilePage() {
         setInfoError(false)
         try {
             const response = await api.get('/api/users/me')
-            setUserInfo({ id: response.data.id, username: response.data.username, bio: response.data.bio || '', listenCount: response.data.listenCount ?? null })
+            setUserInfo({
+                id: response.data.id,
+                username: response.data.username,
+                bio: response.data.bio || '',
+                listenCount: response.data.listenCount ?? null,
+                email: response.data.email || null,
+                emailVerified: Boolean(response.data.emailVerified),
+            })
             // 팔로워·팔로잉 수는 공개 프로필 응답에만 있음. 실패해도 프로필은 보여 주고 수만 '—'
             api.get(`/api/users/${response.data.id}`)
                 .then((profile) => setFollowCounts({ followerCount: profile.data.followerCount, followingCount: profile.data.followingCount }))
@@ -93,6 +101,16 @@ export default function ProfilePage() {
             setInfoError(true)
         } finally {
             setLoading(false)
+        }
+    }
+
+    // 이메일을 바꾼 뒤 서버 값을 다시 읽음. 실패해도 화면은 그대로 둠
+    const refreshEmail = async () => {
+        try {
+            const response = await api.get('/api/users/me')
+            setUserInfo((current) => ({ ...current, email: response.data.email || null, emailVerified: Boolean(response.data.emailVerified) }))
+        } catch (error) {
+            logError('이메일 정보를 다시 불러오지 못했습니다.', error)
         }
     }
 
@@ -142,6 +160,11 @@ export default function ProfilePage() {
         panelRef.current?.focus()
     }
 
+    const openEmailSettings = () => {
+        setActiveTab('settings')
+        requestAnimationFrame(() => document.getElementById('profile-email-edit')?.focus())
+    }
+
     if (loading) {
         return (
             <div className="mx-auto max-w-[960px] px-4 pb-16 pt-8 md:px-6" aria-busy="true">
@@ -175,6 +198,12 @@ export default function ProfilePage() {
 
     return (
         <div className="mx-auto max-w-[960px] px-4 pb-16 pt-8 md:px-6">
+            <EmailVerifyBanner
+                email={userInfo.email}
+                verified={userInfo.emailVerified}
+                onRegister={openEmailSettings}
+                className="mb-6"
+            />
             <header className="flex flex-col gap-4 sm:flex-row sm:items-center">
                 <Avatar name={userInfo.username} size={96} />
                 <div className="min-w-0 flex-1">
@@ -268,7 +297,10 @@ export default function ProfilePage() {
                 {activeTab === 'settings' && (
                     <ProfileSettings
                         bio={userInfo.bio}
+                        email={userInfo.email}
+                        emailVerified={userInfo.emailVerified}
                         onSaved={(bio) => setUserInfo((current) => ({ ...current, bio }))}
+                        onEmailChanged={refreshEmail}
                     />
                 )}
             </div>
