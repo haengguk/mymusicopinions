@@ -83,9 +83,9 @@ function ReviewDetailView({ reviewId }) {
         if (valid) fetchReview()
     }, [valid, fetchReview])
 
-    // 이동 직후에는 맨 위에서 시작. 주소에 해시가 있으면 아래 효과가 해당 위치로 이동
+    // 이전 화면의 스크롤 위치에서 스켈레톤·본문이 그려지며 튀지 않도록 맨 위에서 시작. 해시 위치는 댓글 영역이 부드럽게 이동
     useLayoutEffect(() => {
-        if (!window.location.hash) window.scrollTo(0, 0)
+        window.scrollTo(0, 0)
     }, [])
 
     if (!review && !loadError) return <ReviewDetailSkeleton />

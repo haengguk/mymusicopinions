@@ -16,6 +16,9 @@ const COMMENT_ANCHOR = /^#comment-(\d+)$/
 const ANCHOR_HOLD_MS = 2400
 const ANCHOR_SETTLE_MS = 1500
 const ANCHOR_LIMIT_MS = 6000
+// 화면에 막 들어왔을 때 높이 변화가 이만큼 멈추면 이동, 계속 바뀌어도 최대 대기 뒤에는 이동
+const ARRIVAL_QUIET_MS = 180
+const ARRIVAL_WAIT_MS = 900
 const USER_SCROLL_EVENTS = ['wheel', 'touchstart', 'keydown', 'pointerdown']
 
 // 게시글·리스트 공용 댓글 영역. baseUrl 아래 /comments 를 쓰며, 댓글 좋아요는 withLikes 일 때만 그림.
@@ -87,37 +90,53 @@ export default function CommentSection({ baseUrl, reportType, withLikes = false,
         fetchComments()
     }, [fetchComments])
 
-    // #comments 주소는 댓글 영역 머리로 이동. 위쪽 표지·본문이 늦게 그려져 높이가 바뀌는 동안은 위치 재조정,
-    // 높이 변화가 잠시 멈추거나 사용자가 직접 스크롤하면 중단.
-    // 다른 화면에서 막 들어온 경우는 부드러운 이동이 옛 목표 위치로 끝나며 재조정을 덮어써 바로 이동
+    // #comments 주소는 댓글 영역 머리로 부드럽게 이동.
+    // 다른 화면에서 막 들어온 경우는 맨 위에서 본문·댓글 높이가 자리 잡을 때까지 기다린 뒤 한 번에 이동,
+    // 이동 중·이동 뒤 높이가 바뀌면 같은 방식으로 목표만 다시 잡음. 높이 변화가 멈추거나 사용자가 직접 스크롤하면 중단
     useEffect(() => {
         if (location.hash !== '#comments') return undefined
         const section = document.getElementById('comments')
         if (!section) return undefined
-        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
         const arrived = location.key === arrivalKeyRef.current
-        section.scrollIntoView({ behavior: reduced || arrived ? 'auto' : 'smooth', block: 'start' })
 
-        let first = true
+        let moved = false
+        let initial = true
+        let quietTimer = 0
         let settleTimer = 0
+        let waitTimer = 0
         const stop = () => {
             observer.disconnect()
+            window.clearTimeout(quietTimer)
             window.clearTimeout(settleTimer)
+            window.clearTimeout(waitTimer)
             window.clearTimeout(limitTimer)
             USER_SCROLL_EVENTS.forEach((type) => window.removeEventListener(type, stop))
         }
-        const observer = new ResizeObserver(() => {
+        const move = () => {
+            window.clearTimeout(quietTimer)
+            window.clearTimeout(waitTimer)
             window.clearTimeout(settleTimer)
             settleTimer = window.setTimeout(stop, ANCHOR_SETTLE_MS)
-            if (first) {
-                first = false
+            moved = true
+            section.scrollIntoView({ behavior, block: 'start' })
+        }
+        const observer = new ResizeObserver(() => {
+            const skip = initial && moved
+            initial = false
+            if (skip) return
+            if (moved) {
+                move()
                 return
             }
-            section.scrollIntoView({ block: 'start' })
+            window.clearTimeout(quietTimer)
+            quietTimer = window.setTimeout(move, ARRIVAL_QUIET_MS)
         })
         observer.observe(document.body)
         USER_SCROLL_EVENTS.forEach((type) => window.addEventListener(type, stop, { passive: true }))
         const limitTimer = window.setTimeout(stop, ANCHOR_LIMIT_MS)
+        if (arrived) waitTimer = window.setTimeout(move, ARRIVAL_WAIT_MS)
+        else move()
         return stop
     }, [location.hash, location.key])
 
