@@ -37,7 +37,7 @@ function PopularSongs() {
     const { data, state } = useApiData(POPULAR_SONGS_URL)
     const songs = pageItems(data).filter((song) => song.itunesTrackId)
     return (
-        <Panel title="지금 인기 곡" to="/rankings" state={state} empty={songs.length === 0}>
+        <Panel title="지금 인기 곡" state={state} empty={songs.length === 0}>
             <ul className="grid grid-cols-3 gap-x-3 gap-y-4">
                 {songs.map((song) => (
                     <li key={song.itunesTrackId} className="min-w-0">
