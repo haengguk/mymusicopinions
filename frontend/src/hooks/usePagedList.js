@@ -1,10 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import api from '../api/axios'
 import { logError } from '../utils/logError'
+import { useListSnapshot } from './useListSnapshot'
+
+const EMPTY = { items: [], page: 0, last: true, loading: true, error: false }
 
 // 공개 목록을 페이지 단위로 불러와 이어 붙임. url이 바뀌면 처음부터 다시 시작.
 export function usePagedList(url, pageSize = 10) {
-    const [state, setState] = useState({ items: [], page: 0, last: true, loading: true, error: false })
+    const { restored, save } = useListSnapshot(url)
+    const [state, setState] = useState(() => (restored ? { ...restored, loading: false, error: false } : EMPTY))
+    // 스냅숏으로 시작한 주소는 첫 페이지로 덮어쓰지 않음. 다른 주소로 바뀌면 그때부터는 처음부터 불러옴
+    const restoredUrlRef = useRef(restored ? url : null)
 
     const load = (page) => api.get(url, { params: { page, size: pageSize } })
         .then((response) => {
@@ -22,8 +28,15 @@ export function usePagedList(url, pageSize = 10) {
         })
 
     useEffect(() => {
+        if (restoredUrlRef.current === url) return
+        restoredUrlRef.current = null
         load(0)
     }, [url]) // eslint-disable-line react-hooks/exhaustive-deps
+
+    useEffect(() => {
+        if (state.loading || state.error) return
+        save({ items: state.items, page: state.page, last: state.last })
+    }, [save, state])
 
     const start = (page) => {
         setState((prev) => ({ ...prev, loading: true, error: false }))

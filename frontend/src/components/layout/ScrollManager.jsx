@@ -6,26 +6,24 @@ const RESTORE_LIMIT_MS = 2500
 const PERSIST_DELAY_MS = 250
 const USER_SCROLL_EVENTS = ['wheel', 'touchstart', 'keydown', 'pointerdown']
 
-// 목표 위치까지 내려갈 수 있을 만큼 화면이 자라는 동안 따라 내려감. 사용자가 직접 스크롤하면 중단
+// 목표 위치까지 내려갈 수 있을 만큼 화면이 자라는 동안 따라 내려감.
+// 도달한 뒤에도 위쪽 섹션이 늦게 자리 잡으면 브라우저 스크롤 보정이 위치를 밀어내므로 제한 시간까지 계속 맞춤.
+// 사용자가 직접 스크롤하면 즉시 중단
 function restoreScroll(y) {
     const reach = () => {
         const max = Math.max(document.documentElement.scrollHeight - window.innerHeight, 0)
         window.scrollTo(0, Math.min(y, max))
-        return max >= y
     }
-    if (reach()) return undefined
-
     const stop = () => {
         observer.disconnect()
-        window.clearTimeout(timer)
+        window.clearTimeout(limitTimer)
         USER_SCROLL_EVENTS.forEach((type) => window.removeEventListener(type, stop))
     }
-    const observer = new ResizeObserver(() => {
-        if (reach()) stop()
-    })
+    const observer = new ResizeObserver(reach)
     observer.observe(document.body)
     USER_SCROLL_EVENTS.forEach((type) => window.addEventListener(type, stop, { passive: true }))
-    const timer = window.setTimeout(stop, RESTORE_LIMIT_MS)
+    const limitTimer = window.setTimeout(stop, RESTORE_LIMIT_MS)
+    reach()
     return stop
 }
 
