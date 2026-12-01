@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import api from '../api/axios'
 import AuthCard from '../components/auth/AuthCard'
+import SocialLoginButtons from '../components/auth/SocialLoginButtons'
 import { EMPTY_AGREEMENTS } from '../components/auth/agreementItems'
 import SignupAgreements from '../components/auth/SignupAgreements'
 import { Button, ErrorNotice } from '../components/ui'
@@ -101,6 +102,7 @@ export default function SignupPage() {
             title="회원가입"
             footer={<>이미 계정이 있나요? <Link to="/login" className="font-semibold text-mb-accent-text hover:underline">로그인</Link></>}
         >
+            <SocialLoginButtons redirect="/" />
             <form onSubmit={handleSubmit} className="mt-5" noValidate>
                 <label htmlFor="signup-username" className="block text-[15px] font-semibold">아이디</label>
                 <input

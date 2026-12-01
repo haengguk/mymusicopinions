@@ -16,6 +16,9 @@ const baseURL = rawBaseUrl.endsWith('/api')
     ? rawBaseUrl.slice(0, -4)
     : rawBaseUrl
 
+// 브라우저가 직접 이동하는 주소(소셜 로그인 시작)의 출처. 개발 서버에서는 Vite 프록시를 거쳐 콜백과 같은 출처로 맞춤
+export const apiOrigin = import.meta.env.DEV ? '' : baseURL
+
 // 만료가 이 시간 안으로 다가오면 요청을 보내기 전에 먼저 갱신
 const PRE_REFRESH_MS = 30_000
 

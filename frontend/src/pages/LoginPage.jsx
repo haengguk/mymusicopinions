@@ -1,12 +1,19 @@
-import { useState } from 'react'
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import api from '../api/axios'
 import AuthCard from '../components/auth/AuthCard'
+import SocialLoginButtons from '../components/auth/SocialLoginButtons'
 import { Button, ErrorNotice } from '../components/ui'
 import { useAuth } from '../context/authState'
 import { logError } from '../utils/logError'
 import { isRateLimited, rateLimitMessage } from '../utils/rateLimit'
+import { oauthErrorMessage } from '../utils/socialLogin'
 import useDocumentTitle from '../hooks/useDocumentTitle'
+
+const NOTICE_TEXT = {
+    passwordChanged: '비밀번호를 바꿨어요. 새 비밀번호로 다시 로그인해 주세요.',
+    passwordSet: '비밀번호를 설정했어요. 이제 아이디와 비밀번호로도 로그인할 수 있어요. 다시 로그인해 주세요.',
+}
 
 const FIELD = 'mt-2 h-11 w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 text-[15px] text-mb-text placeholder:text-mb-text-2'
 
@@ -18,10 +25,20 @@ export default function LoginPage() {
     const navigate = useNavigate()
     const location = useLocation()
     const { user, notice, login } = useAuth()
+    const [searchParams, setSearchParams] = useSearchParams()
+    // 소셜 로그인이 돌려보낸 사유는 한 번만 보여 주고 주소에서 지움. 새로고침해도 다시 뜨지 않음
+    const [oauthError] = useState(() => oauthErrorMessage(searchParams.get('oauthError')))
     const from = location.state?.from
     const destination = from?.pathname
         ? from.pathname + (from.search || '') + (from.hash || '')
         : '/'
+
+    useEffect(() => {
+        if (!searchParams.has('oauthError')) return
+        const rest = new URLSearchParams(searchParams)
+        rest.delete('oauthError')
+        setSearchParams(rest, { replace: true })
+    }, [searchParams, setSearchParams])
 
     const handleSubmit = async (e) => {
         e.preventDefault()
@@ -69,11 +86,11 @@ export default function LoginPage() {
             title="로그인"
             footer={<>계정이 없나요? <Link to="/signup" className="font-semibold text-mb-accent-text hover:underline">회원가입</Link></>}
         >
-            {notice === 'passwordChanged' && (
-                <p role="status" className="mt-3 text-[15px] text-mb-text-2">
-                    비밀번호를 바꿨어요. 새 비밀번호로 다시 로그인해 주세요.
-                </p>
+            {NOTICE_TEXT[notice] && (
+                <p role="status" className="mt-3 text-[15px] text-mb-text-2">{NOTICE_TEXT[notice]}</p>
             )}
+            <ErrorNotice className="mt-3">{oauthError}</ErrorNotice>
+            <SocialLoginButtons redirect={destination} />
             <form onSubmit={handleSubmit} className="mt-5">
                 <label htmlFor="login-username" className="block text-[15px] font-semibold">아이디 또는 이메일</label>
                 <input

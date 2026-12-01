@@ -21,6 +21,13 @@
     --mb-star-edge: #b87e00;
     --mb-danger: #c62828;
 
+    /* 구글 로그인 버튼 공식 Light 테마 색. 제공자 가이드를 따르는 예외라 다른 곳에 쓰지 않음 */
+    --social-google-fill: #ffffff;
+    --social-google-border: #747775;
+    --social-google-text: #1f1f1f;
+    --social-google-hover: #eeeeee;
+    --social-google-press: #e6e6e6;
+
     /* 모션: 지속 시간과 이징(SEED Design 수치) */
     --mb-dur-1: 100ms;
     --mb-dur-2: 150ms;
