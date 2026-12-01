@@ -165,15 +165,15 @@ export default function AlbumDetailPage() {
         pendingToastRef.current = null
     }
 
-    const submitReview = async (rating, comment, listen) => {
+    const submitReview = async (rating, comment, listen, headline) => {
         const isEdit = dialog.mode === 'edit'
         let created
         try {
             if (isEdit) {
-                await api.put(`/api/reviews/${dialog.review.id}`, { rating, comment })
+                await api.put(`/api/reviews/${dialog.review.id}`, { rating, headline, comment })
             } else {
                 const listenFields = listen ? { listenedOn: listen.listenedOn, relisten: listen.relisten } : {}
-                created = (await api.post(`/api/albums/${itunesCollectionId}/reviews`, { rating, comment, ...listenFields })).data
+                created = (await api.post(`/api/albums/${itunesCollectionId}/reviews`, { rating, headline, comment, ...listenFields })).data
             }
         } catch (error) {
             logError('Album review submit failed', error)
@@ -220,7 +220,7 @@ export default function AlbumDetailPage() {
             list.reload()
         } catch (error) {
             logError('Review like failed', error)
-            setActionError({ key: reviewId, message: '도움돼요를 반영하지 못했습니다. 잠시 후 다시 시도해 주세요.' })
+            setActionError({ key: reviewId, message: '좋아요를 반영하지 못했습니다. 잠시 후 다시 시도해 주세요.' })
         }
     }
 
@@ -557,6 +557,7 @@ export default function AlbumDetailPage() {
                     title={`${data.title} 리뷰`}
                     placeholder="이 앨범에 대한 생각을 남겨 주세요."
                     initialRating={Number(dialog.review?.rating) || 0}
+                    initialHeadline={dialog.review?.headline || ''}
                     initialComment={dialog.review?.comment || ''}
                     submitLabel={dialog.mode === 'edit' ? '저장' : '등록'}
                     listenOption={dialog.mode === 'edit' ? null : { defaultRelisten: listenCount > 0 }}

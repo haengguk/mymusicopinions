@@ -13,6 +13,7 @@ import { MIN_LISTEN_DATE, todayIso, validateListenDate } from '../../utils/liste
 import DatePickerField from './DatePickerField'
 
 const MAX_COMMENT = 3000
+const MAX_HEADLINE = 100
 const CLOSE_MS = 150
 // 남은 글자가 이만큼 이하일 때만 카운터를 보임
 const COUNTER_FROM = 300
@@ -20,9 +21,10 @@ const COUNTER_FROM = 300
 const DONE_HOLD_MS = 500
 
 // 열 때마다 새로 마운트해 입력값을 initial 값으로 시작한다. onSubmit은 오류 문구(없으면 빈 값)를 돌려준다.
+// withHeadline이면 선택 입력인 제목을 받아 onSubmit 네 번째 인자로 전달. 비우면 빈 문자열
 // listenOption은 새 리뷰에서만 넘김. 있으면 "들은 날 기록"을 함께 받아 onSubmit 세 번째 인자({ listenedOn, relisten } 또는 null)로 전달.
 // target({ cover, title, sub }): 상세 화면 밖에서 열 때 무엇을 평가하는지 커버와 함께 보여 주는 넓은 배치. onBack이 있으면 이전 단계로 돌아가는 단추 표시
-export default function ReviewDialog({ title, placeholder = '이 곡에 대한 생각을 남겨 주세요.', initialRating = 0, initialComment = '', submitLabel = '등록', listenOption = null, target = null, onBack = null, onSubmit, onClose }) {
+export default function ReviewDialog({ title, placeholder = '이 곡에 대한 생각을 남겨 주세요.', initialRating = 0, initialHeadline = '', initialComment = '', withHeadline = true, submitLabel = '등록', listenOption = null, target = null, onBack = null, onSubmit, onClose }) {
     const dialogRef = useRef(null)
     const pressedBackdrop = useRef(false)
     const closeTimerRef = useRef(null)
@@ -32,6 +34,7 @@ export default function ReviewDialog({ title, placeholder = '이 곡에 대한 �
     const counterRef = useRef(null)
     const [closing, setClosing] = useState(false)
     const [rating, setRating] = useState(initialRating)
+    const [headline, setHeadline] = useState(initialHeadline)
     const [comment, setComment] = useState(initialComment)
     const [recordListen, setRecordListen] = useState(true)
     const [listenDate, setListenDate] = useState(() => todayIso())
@@ -112,7 +115,7 @@ export default function ReviewDialog({ title, placeholder = '이 곡에 대한 �
         setStatus('loading')
         setError('')
         const listen = listenOption && recordListen ? { listenedOn: listenDate, relisten } : null
-        const message = await onSubmit(rating, comment.trim(), listen)
+        const message = await onSubmit(rating, comment.trim(), listen, withHeadline ? headline.trim() : initialHeadline)
         if (message) {
             setError(message)
             setStatus('idle')
@@ -129,9 +132,27 @@ export default function ReviewDialog({ title, placeholder = '이 곡에 대한 �
         </span>
     )
 
+    const headlineField = withHeadline && (
+        <>
+            <label htmlFor="review-headline" className={`${target ? '' : 'mt-4'} block text-[15px] font-semibold`}>
+                제목 <span className="font-normal text-mb-text-2">(선택)</span>
+            </label>
+            <input
+                id="review-headline"
+                value={headline}
+                onChange={(event) => setHeadline(event.target.value)}
+                maxLength={MAX_HEADLINE}
+                placeholder="한 줄로 요약해 보세요"
+                autoComplete="off"
+                className="mb-textarea mt-2 block w-full font-semibold"
+            />
+        </>
+    )
+
     const commentField = (
         <>
-            <label htmlFor="review-comment" className={`${target ? '' : 'mt-4'} block text-[15px] font-semibold`}>리뷰</label>
+            {headlineField}
+            <label htmlFor="review-comment" className={`${target && !withHeadline ? '' : 'mt-4'} block text-[15px] font-semibold`}>리뷰</label>
             <textarea
                 id="review-comment"
                 ref={commentRef}

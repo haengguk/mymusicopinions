@@ -1,7 +1,7 @@
 import { Heart } from 'lucide-react'
 import { LikeIcon, RollingNumber } from '../ui'
 
-// 리뷰는 도움돼요(엄지), 나머지는 좋아요(하트). icon·noun으로 교체
+// 기본은 좋아요(하트). 다른 표현이 필요하면 icon·noun으로 교체
 export default function LikeButton({ count, liked, onClick, label, disabled = false, icon = Heart, noun = '좋아요' }) {
     return (
         <button

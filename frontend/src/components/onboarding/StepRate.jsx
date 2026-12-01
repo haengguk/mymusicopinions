@@ -34,7 +34,7 @@ const toEntryMap = (reviews) => {
     const map = {}
     reviews.forEach((review) => {
         if (review.songItunesTrackId) {
-            map[review.songItunesTrackId] = { reviewId: review.id, rating: review.rating, comment: review.comment }
+            map[review.songItunesTrackId] = { reviewId: review.id, rating: review.rating, headline: review.headline, comment: review.comment }
         }
     })
     return map
@@ -139,9 +139,9 @@ export default function StepRate({ me }) {
     const setCardError = (trackId, message) => setErrors((prev) => ({ ...prev, [trackId]: message }))
 
     // 저장하고 오류 문구(없으면 빈 값)를 돌려준다. ReviewDialog의 제출 규칙과 같다.
-    const saveRating = async (item, rating, comment) => {
+    const saveRating = async (item, rating, comment, headline) => {
         const existing = entries[item.trackId]
-        const body = { rating, comment: comment ?? existing?.comment ?? null }
+        const body = { rating, headline: headline ?? existing?.headline ?? null, comment: comment ?? existing?.comment ?? null }
         const update = (reviewId) => api.put(`/api/reviews/${reviewId}`, body)
 
         try {
@@ -159,6 +159,7 @@ export default function StepRate({ me }) {
                         releaseYear: item.releaseYear,
                         genre: item.genre,
                         rating,
+                        headline,
                         comment,
                     })
                 } catch (error) {
@@ -171,7 +172,7 @@ export default function StepRate({ me }) {
             }
             setEntries((prev) => ({
                 ...prev,
-                [item.trackId]: { reviewId: response.data.id, rating: response.data.rating, comment: response.data.comment },
+                [item.trackId]: { reviewId: response.data.id, rating: response.data.rating, headline: response.data.headline, comment: response.data.comment },
             }))
             return ''
         } catch (error) {
@@ -297,9 +298,10 @@ export default function StepRate({ me }) {
                     key={dialogItem.trackId}
                     title={`${dialogItem.title} 감상 남기기`}
                     initialRating={entries[dialogItem.trackId]?.rating || 0}
+                    initialHeadline={entries[dialogItem.trackId]?.headline || ''}
                     initialComment={entries[dialogItem.trackId]?.comment || ''}
                     submitLabel="저장"
-                    onSubmit={(rating, comment) => saveRating(dialogItem, rating, comment)}
+                    onSubmit={(rating, comment, listen, headline) => saveRating(dialogItem, rating, comment, headline)}
                     onClose={() => setDialogItem(null)}
                 />
             )}

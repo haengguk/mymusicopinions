@@ -28,7 +28,7 @@ function ReviewRow({ review, withCover }) {
                     <span className={`mt-1 line-clamp-2 block text-[15px] leading-snug [overflow-wrap:anywhere] ${hasText ? 'text-mb-text' : 'text-mb-text-2'}`}>
                         {hasText ? review.comment : '별점만 남긴 평가입니다'}
                     </span>
-                    <span className="mt-1 block text-sm text-mb-text-2">도움돼요 {review.likeCount || 0}</span>
+                    <span className="mt-1 block text-sm text-mb-text-2">좋아요 {review.likeCount || 0}</span>
                 </span>
             </Link>
         </li>

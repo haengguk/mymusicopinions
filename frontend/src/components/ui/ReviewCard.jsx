@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { LoaderCircle, MessageSquare, ThumbsUp } from 'lucide-react'
+import { Heart, LoaderCircle, MessageSquare } from 'lucide-react'
 import ReportButton from '../content/ReportButton'
 import Avatar from './Avatar'
 import Button from './Button'
@@ -90,7 +90,10 @@ export default function ReviewCard({
                 </div>
             </div>
 
-            <RatingStars value={review.rating} className="mt-3" />
+            {review.headline && (
+                <p className="mt-3 font-semibold leading-snug text-mb-text [overflow-wrap:anywhere]">{review.headline}</p>
+            )}
+            <RatingStars value={review.rating} className={review.headline ? 'mt-1.5' : 'mt-3'} />
 
             {comment.trim() !== '' && <ExpandableComment text={comment} />}
 
@@ -102,13 +105,13 @@ export default function ReviewCard({
                         onClick={onToggleLike}
                         className={`mb-press relative inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] hover:bg-mb-surface-2 ${review.liked ? 'font-semibold text-mb-accent-text' : 'text-mb-text-2'}`}
                     >
-                        <LikeIcon icon={ThumbsUp} liked={review.liked} className="h-4 w-4" />
-                        도움돼요 <RollingNumber value={review.likeCount || 0} />
+                        <LikeIcon icon={Heart} liked={review.liked} className="h-4 w-4" />
+                        좋아요 <RollingNumber value={review.likeCount || 0} />
                     </button>
                 ) : (
                     <span className="inline-flex h-9 items-center gap-1.5 px-2 text-sm text-mb-text-2">
-                        <ThumbsUp className="h-4 w-4" aria-hidden="true" />
-                        도움돼요 {review.likeCount || 0}
+                        <Heart className="h-4 w-4" aria-hidden="true" />
+                        좋아요 {review.likeCount || 0}
                     </span>
                 )}
 

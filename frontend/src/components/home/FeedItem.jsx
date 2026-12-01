@@ -1,11 +1,53 @@
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { MessageSquare, ThumbsUp } from 'lucide-react'
+import { Heart, MessageSquare } from 'lucide-react'
+import api from '../../api/axios'
+import { useToast } from '../../context/toastState'
 import { formatDate } from '../../utils/formatDate'
-import { Avatar, CoverArt, ExpandableComment, RatingStars, UserLink } from '../ui'
+import { logError } from '../../utils/logError'
+import { Avatar, CoverArt, RatingStars, UserLink } from '../ui'
+import LikeButton from '../content/LikeButton'
 import { reviewSubject } from '../../utils/reviewSubject'
 import ListCard from '../lists/ListCard'
 
 const largeCover = (song) => song?.imageUrl?.replace('100x100', '200x200')
+
+// 낙관적으로 먼저 뒤집고, 실패하면 이전 값으로 되돌림. 응답 전 연타는 무시
+function useLikeToggle(url, liked, likeCount, failMessage) {
+    const [state, setState] = useState({ liked: Boolean(liked), count: likeCount || 0 })
+    const pendingRef = useRef(false)
+    const toast = useToast()
+
+    const toggle = async () => {
+        if (pendingRef.current) return
+        pendingRef.current = true
+        const previous = state
+        setState({ liked: !previous.liked, count: Math.max(previous.count + (previous.liked ? -1 : 1), 0) })
+        try {
+            await api.post(url)
+        } catch (error) {
+            logError(failMessage, error)
+            setState(previous)
+            toast(failMessage)
+        } finally {
+            pendingRef.current = false
+        }
+    }
+    return [state, toggle]
+}
+
+function CommentLink({ to, count }) {
+    return (
+        <Link
+            to={to}
+            aria-label={`댓글 ${count || 0}개 보기`}
+            className="mb-press relative inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm text-mb-text-2 before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] hover:bg-mb-surface-2 hover:text-mb-text"
+        >
+            <MessageSquare className="h-4 w-4" aria-hidden="true" />
+            댓글 {count || 0}
+        </Link>
+    )
+}
 
 function Actor({ actor, verb, children }) {
     return (
@@ -24,86 +66,107 @@ function Actor({ actor, verb, children }) {
     )
 }
 
-// to가 있으면 날짜가 그 주소로 가는 링크. 눌림 영역은 위아래로 넓혀 44px를 채움
-function Meta({ children, createdAt, to }) {
+function Actions({ children, createdAt }) {
     return (
-        <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-mb-text-2">
+        <div className="-ml-2 mt-3 flex flex-wrap items-center gap-x-1 gap-y-1">
             {children}
-            {to ? (
-                <Link
-                    to={to}
-                    className="relative ml-auto inline-flex h-9 items-center rounded hover:text-mb-text hover:underline before:absolute before:-inset-y-1 before:inset-x-0 before:content-['']"
-                >
-                    {formatDate(createdAt)}
-                </Link>
-            ) : (
-                <span className="ml-auto">{formatDate(createdAt)}</span>
-            )}
-        </p>
+            <span className="ml-auto text-sm text-mb-text-2">{formatDate(createdAt)}</span>
+        </div>
     )
 }
 
-// 타임라인 리뷰 카드. 무엇을 평가했는지가 먼저 보이도록 커버·제목을 위에 두고 작성자는 아래 줄로
+// 본문이 다섯 줄을 넘으면 아래를 흐리게 자르고 전체 리뷰로 가는 더 보기 표시
+function useOverflow(text) {
+    const ref = useRef(null)
+    const [overflowing, setOverflowing] = useState(false)
+    useLayoutEffect(() => {
+        const node = ref.current
+        if (!node) return undefined
+        const check = () => setOverflowing(node.scrollHeight > node.clientHeight + 1)
+        check()
+        const observer = new ResizeObserver(check)
+        observer.observe(node)
+        return () => observer.disconnect()
+    }, [text])
+    return [ref, overflowing]
+}
+
+// 무엇을 평가했는지 위에 두고, 제목·별점·본문은 한 덩어리 링크로 리뷰 상세 연결
 function ReviewItem({ item }) {
     const { actor, review } = item
     const subject = reviewSubject(review)
+    const reviewUrl = `/reviews/${review.id}`
+    const text = review.comment?.trim()
+    const [excerptRef, overflowing] = useOverflow(text)
+    const [like, toggleLike] = useLikeToggle(`/api/reviews/${review.id}/like`, review.liked, review.likeCount, '좋아요를 반영하지 못했습니다.')
+
     return (
         <article className="rounded-lg bg-mb-surface p-4 sm:p-5">
-            <div className="flex gap-4">
+            <div className="flex items-center gap-3">
                 <Link to={subject.to} tabIndex={-1} aria-hidden="true" className="shrink-0 rounded">
-                    <CoverArt src={subject.cover?.replace('100x100', '300x300')} alt="" className="h-20 w-20 sm:h-28 sm:w-28" />
+                    <CoverArt src={subject.cover?.replace('100x100', '200x200')} alt="" size={56} />
                 </Link>
                 <div className="min-w-0 flex-1">
-                    <Link to={subject.to} className="block truncate rounded text-[17px] font-semibold text-mb-text hover:underline">{subject.title}</Link>
-                    <p className="truncate text-sm text-mb-text-2">{subject.sub}</p>
-                    <RatingStars value={review.rating} size="sm" className="mt-2" />
-                    {review.comment?.trim() && <ExpandableComment text={review.comment} />}
+                    <Link to={subject.to} className="block truncate rounded font-semibold text-mb-text hover:underline">{subject.title}</Link>
+                    <p className="truncate text-sm text-mb-text-2">{subject.isAlbum ? subject.sub : [subject.sub, '곡'].filter(Boolean).join(' · ')}</p>
                 </div>
             </div>
-            <div className="mt-4 flex items-center gap-x-4 gap-y-1 border-t border-mb-border pt-3 text-sm text-mb-text-2">
+
+            <Link to={reviewUrl} className="group mt-4 block rounded">
+                {review.headline && (
+                    <h3 className="text-[17px] font-semibold leading-snug text-mb-text [overflow-wrap:anywhere] group-hover:underline">{review.headline}</h3>
+                )}
+                <RatingStars value={review.rating} size="sm" className={review.headline ? 'mt-1.5' : ''} />
+                {text && (
+                    <p
+                        ref={excerptRef}
+                        className={`mt-2 line-clamp-5 whitespace-pre-wrap text-[15px] leading-relaxed text-mb-text [overflow-wrap:break-word] ${overflowing ? '[mask-image:linear-gradient(to_bottom,#000_55%,transparent)]' : ''}`}
+                    >
+                        {text}
+                    </p>
+                )}
+            </Link>
+            {overflowing && (
+                <Link
+                    to={reviewUrl}
+                    className="mb-press mt-2 flex h-10 items-center justify-center rounded-lg border border-mb-border text-sm font-semibold text-mb-text hover:bg-mb-surface-2"
+                >
+                    더 보기
+                </Link>
+            )}
+
+            <div className="mt-4 flex items-center">
                 <UserLink userId={actor.id} username={actor.username} className="flex min-w-0 items-center gap-2 font-semibold text-mb-text hover:underline">
                     <Avatar name={actor.username} size={28} />
                     <span className="truncate">{actor.username}</span>
                 </UserLink>
-                <span className="inline-flex shrink-0 items-center gap-1.5">
-                    <ThumbsUp className="h-4 w-4" aria-hidden="true" />
-                    {review.likeCount ?? 0}
-                    <span className="sr-only">명이 도움돼요</span>
-                </span>
-                {review.commentCount != null && (
-                    <span className="inline-flex shrink-0 items-center gap-1.5">
-                        <MessageSquare className="h-4 w-4" aria-hidden="true" />
-                        {review.commentCount}
-                        <span className="sr-only">개 댓글</span>
-                    </span>
-                )}
-                <Link
-                    to={`/reviews/${review.id}`}
-                    className="relative ml-auto inline-flex h-9 shrink-0 items-center rounded hover:text-mb-text hover:underline before:absolute before:-inset-y-1 before:inset-x-0 before:content-['']"
-                >
-                    {formatDate(item.createdAt)}
-                </Link>
             </div>
+            <Actions createdAt={item.createdAt}>
+                <LikeButton label="좋아요" count={like.count} liked={like.liked} onClick={toggleLike} />
+                <CommentLink to={`${reviewUrl}#comments`} count={review.commentCount} />
+            </Actions>
         </article>
     )
 }
 
 function PostItem({ item }) {
     const { actor, post } = item
+    const postUrl = `/board/${post.id}`
+    const [like, toggleLike] = useLikeToggle(`/api/board/${post.id}/like`, post.liked, post.likeCount, '좋아요를 반영하지 못했습니다.')
     return (
         <article className="rounded-lg bg-mb-surface p-4">
             <Actor actor={actor} verb="추천글을 썼어요" />
-            <Link to={`/board/${post.id}`} className="mt-3 flex items-center gap-3 rounded">
+            <Link to={postUrl} className="mt-3 flex items-center gap-3 rounded">
                 <CoverArt src={largeCover(post.song)} alt="" size={56} />
                 <span className="min-w-0">
                     <span className="block font-semibold leading-snug text-mb-text [overflow-wrap:anywhere]">{post.title}</span>
                     {post.song && <span className="block truncate text-sm text-mb-text-2">{post.song.title} · {post.song.artist}</span>}
                 </span>
             </Link>
-            <Meta createdAt={item.createdAt}>
-                <span className="inline-flex items-center gap-1.5"><ThumbsUp className="h-4 w-4" aria-hidden="true" />좋아요 {post.likeCount}</span>
-                <span className="inline-flex items-center gap-1.5"><MessageSquare className="h-4 w-4" aria-hidden="true" />댓글 {post.commentCount}</span>
-            </Meta>
+            <Actions createdAt={item.createdAt}>
+                <LikeButton label="좋아요" count={like.count} liked={like.liked} onClick={toggleLike} />
+                <CommentLink to={`${postUrl}#comments`} count={post.commentCount} />
+            </Actions>
         </article>
     )
 }
@@ -116,10 +179,12 @@ function ListItem({ item }) {
             <div className="-ml-3 mt-2 max-w-[372px]">
                 <ListCard list={list} />
             </div>
-            <Meta createdAt={item.createdAt}>
-                <span className="inline-flex items-center gap-1.5"><ThumbsUp className="h-4 w-4" aria-hidden="true" />좋아요 {list.likeCount}</span>
-                <span className="inline-flex items-center gap-1.5"><MessageSquare className="h-4 w-4" aria-hidden="true" />댓글 {list.commentCount}</span>
-            </Meta>
+            <Actions createdAt={item.createdAt}>
+                <span className="inline-flex h-9 items-center gap-1.5 px-2 text-sm text-mb-text-2">
+                    <Heart className="h-4 w-4" aria-hidden="true" />좋아요 {list.likeCount}
+                </span>
+                <CommentLink to={`/lists/${list.id}#comments`} count={list.commentCount} />
+            </Actions>
         </article>
     )
 }

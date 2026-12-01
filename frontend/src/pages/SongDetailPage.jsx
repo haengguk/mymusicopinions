@@ -460,7 +460,7 @@ export default function SongDetailPage() {
             await refreshStatus(songId)
         } catch (error) {
             logError('Review like failed', error)
-            setActionError({ key: reviewId, message: '도움돼요를 반영하지 못했습니다. 잠시 후 다시 시도해 주세요.' })
+            setActionError({ key: reviewId, message: '좋아요를 반영하지 못했습니다. 잠시 후 다시 시도해 주세요.' })
         }
     }
 
@@ -476,7 +476,7 @@ export default function SongDetailPage() {
         setDialog({ mode: 'create' })
     }
 
-    const submitNewReview = async (rating, comment, listen) => {
+    const submitNewReview = async (rating, comment, listen, headline) => {
         if (status.reviewed) return '이미 리뷰를 작성하셨습니다.'
         if (!songInfo) return '곡 정보를 불러오지 못했습니다.'
 
@@ -490,6 +490,7 @@ export default function SongDetailPage() {
             releaseYear: formatYear(songInfo.releaseDate),
             genre: songInfo.primaryGenreName,
             rating,
+            headline,
             comment,
         }
 
@@ -515,9 +516,9 @@ export default function SongDetailPage() {
         return ''
     }
 
-    const submitReviewEdit = async (reviewId, rating, comment) => {
+    const submitReviewEdit = async (reviewId, rating, comment, headline) => {
         try {
-            const response = await api.put(`/api/reviews/${reviewId}`, { rating, comment })
+            const response = await api.put(`/api/reviews/${reviewId}`, { rating, headline, comment })
             setReviews((prev) => prev.map((review) => (review.id === reviewId ? response.data : review)))
         } catch (error) {
             logError('Review update failed', error)
@@ -929,13 +930,14 @@ export default function SongDetailPage() {
                     key={dialog.mode}
                     title={`${songInfo.trackName} 리뷰`}
                     initialRating={dialog.review?.rating || 0}
+                    initialHeadline={dialog.review?.headline || ''}
                     initialComment={dialog.review?.comment || ''}
                     submitLabel={dialog.mode === 'edit' ? '저장' : '등록'}
                     listenOption={dialog.mode === 'edit' ? null : { defaultRelisten: status.listenCount > 0 }}
-                    onSubmit={(rating, comment, listen) => (
+                    onSubmit={(rating, comment, listen, headline) => (
                         dialog.mode === 'edit'
-                            ? submitReviewEdit(dialog.review.id, rating, comment)
-                            : submitNewReview(rating, comment, listen)
+                            ? submitReviewEdit(dialog.review.id, rating, comment, headline)
+                            : submitNewReview(rating, comment, listen, headline)
                     )}
                     onClose={() => {
                         setDialog(null)

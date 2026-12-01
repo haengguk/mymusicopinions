@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, Headphones, MessageSquare, ThumbsUp } from 'lucide-react'
+import { ArrowLeft, Headphones, MessageSquare } from 'lucide-react'
 import api from '../api/axios'
 import { useAuth } from '../context/authState'
 import { useToast } from '../context/toastState'
@@ -88,13 +88,6 @@ function ReviewDetailView({ reviewId }) {
         if (!window.location.hash) window.scrollTo(0, 0)
     }, [])
 
-    const loaded = Boolean(review)
-    useEffect(() => {
-        if (!loaded || location.hash !== '#comments') return
-        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        document.getElementById('comments')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
-    }, [loaded, location.hash, location.key])
-
     if (!review && !loadError) return <ReviewDetailSkeleton />
 
     if (!review) {
@@ -140,16 +133,16 @@ function ReviewDetailView({ reviewId }) {
             fetchReview()
         } catch (error) {
             logError('리뷰 좋아요에 실패했습니다.', error)
-            setActionError('도움돼요를 반영하지 못했습니다. 잠시 후 다시 시도해 주세요.')
+            setActionError('좋아요를 반영하지 못했습니다. 잠시 후 다시 시도해 주세요.')
             setReview(previous)
         } finally {
             likePendingRef.current = false
         }
     }
 
-    const submitEdit = async (rating, comment) => {
+    const submitEdit = async (rating, comment, listen, headline) => {
         try {
-            await api.put(`/api/reviews/${reviewId}`, { rating, comment })
+            await api.put(`/api/reviews/${reviewId}`, { rating, headline, comment })
         } catch (error) {
             logError('리뷰를 수정하지 못했습니다.', error)
             return error.response?.data?.message || '리뷰를 수정하지 못했습니다. 잠시 후 다시 시도해 주세요.'
@@ -209,7 +202,10 @@ function ReviewDetailView({ reviewId }) {
                             </p>
                         )}
 
-                        <div className="mt-4 flex items-center gap-3">
+                        {review.headline && (
+                            <h2 className="mt-4 text-xl font-semibold leading-snug text-mb-text [overflow-wrap:anywhere]">{review.headline}</h2>
+                        )}
+                        <div className={`${review.headline ? 'mt-2' : 'mt-4'} flex items-center gap-3`}>
                             <RatingStars value={review.rating} />
                             <span aria-hidden="true">
                                 <b className="font-semibold text-mb-text">{formatRating(review.rating)}</b>
@@ -226,9 +222,7 @@ function ReviewDetailView({ reviewId }) {
                         <div className="mt-5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-mb-border pt-3">
                             <div className="-ml-2 flex flex-wrap items-center gap-1">
                                 <LikeButton
-                                    label="도움돼요"
-                                    noun="도움돼요"
-                                    icon={ThumbsUp}
+                                    label="좋아요"
                                     count={review.likeCount}
                                     liked={review.liked}
                                     onClick={handleLike}
@@ -272,6 +266,7 @@ function ReviewDetailView({ reviewId }) {
                     title={`${target.title} 리뷰`}
                     placeholder={target.type === 'ALBUM' ? '이 앨범에 대한 생각을 남겨 주세요.' : undefined}
                     initialRating={Number(review.rating) || 0}
+                    initialHeadline={review.headline || ''}
                     initialComment={review.comment || ''}
                     submitLabel="저장"
                     onSubmit={submitEdit}

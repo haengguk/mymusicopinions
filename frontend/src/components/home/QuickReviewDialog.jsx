@@ -236,17 +236,17 @@ export default function QuickReviewDialog({ onClose }) {
         setPicked(option)
     }
 
-    const submit = async (rating, comment, listen) => {
+    const submit = async (rating, comment, listen, headline) => {
         const { myReview } = picked
         const listenFields = listen ? { listenedOn: listen.listenedOn, relisten: listen.relisten } : {}
         let reviewId = myReview?.id
         try {
             if (myReview) {
-                await api.put(`/api/reviews/${myReview.id}`, { rating, comment })
+                await api.put(`/api/reviews/${myReview.id}`, { rating, headline, comment })
             } else if (picked.kind === 'album') {
-                reviewId = (await api.post(`/api/albums/${picked.itunesId}/reviews`, { rating, comment, ...listenFields })).data?.id
+                reviewId = (await api.post(`/api/albums/${picked.itunesId}/reviews`, { rating, headline, comment, ...listenFields })).data?.id
             } else {
-                reviewId = (await api.post('/api/reviews', { ...songPayload(picked.raw), rating, comment, ...listenFields })).data?.id
+                reviewId = (await api.post('/api/reviews', { ...songPayload(picked.raw), rating, headline, comment, ...listenFields })).data?.id
             }
         } catch (error) {
             logError('Quick review submit failed', error)
@@ -286,6 +286,7 @@ export default function QuickReviewDialog({ onClose }) {
             }}
             placeholder={isAlbum ? '이 앨범에 대한 생각을 남겨 주세요.' : '이 곡에 대한 생각을 남겨 주세요.'}
             initialRating={Number(picked.myReview?.rating) || 0}
+            initialHeadline={picked.myReview?.headline || ''}
             initialComment={picked.myReview?.comment || ''}
             submitLabel={picked.myReview ? '저장' : '평가 등록'}
             listenOption={picked.myReview ? null : { defaultRelisten: picked.listenCount > 0 }}
