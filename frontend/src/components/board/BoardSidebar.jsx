@@ -5,6 +5,8 @@ import { Button, Card, CoverArt, Skeleton, Tabs } from '../ui'
 import { logError } from '../../utils/logError'
 import { CATEGORY_ITEMS, SORT_ITEMS } from './boardFilters'
 
+const TOP_RANKS = 3
+
 function SortToggle({ value, onChange }) {
     return (
         <div role="group" aria-label="정렬" className="inline-flex gap-1 rounded-lg bg-mb-surface-2 p-1">
@@ -89,7 +91,11 @@ export function PopularSongsPanel() {
                                 to={`/songs/${song.itunesTrackId || song.songId}`}
                                 className="flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px]"
                             >
-                                <span className="w-4 shrink-0 text-right text-sm font-semibold text-mb-text-2">{index + 1}</span>
+                                <span
+                                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${index < TOP_RANKS ? 'bg-mb-accent-soft text-mb-accent-text' : 'text-mb-text-2'}`}
+                                >
+                                    {index + 1}
+                                </span>
                                 <CoverArt src={song.imageUrl} alt="" size={40} />
                                 <span className="min-w-0 flex-1">
                                     <span className="block truncate font-semibold leading-snug text-mb-text">{song.title}</span>
