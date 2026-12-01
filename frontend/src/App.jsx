@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { Navigate, Routes, Route, useLocation } from 'react-router-dom'
+import { Navigate, Routes, Route, useLocation, useParams } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { useAuth } from './context/authState'
 import { ToastProvider } from './context/ToastProvider'
@@ -31,6 +31,7 @@ const ListDetailPage = lazy(() => import('./pages/ListDetailPage'))
 const ListEditorPage = lazy(() => import('./pages/ListEditorPage'))
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'))
 const TermsPage = lazy(() => import('./pages/TermsPage'))
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 
 // 화면 조각을 받는 동안 보여 주는 자리표시자
 function RouteFallback() {
@@ -46,7 +47,8 @@ function RouteFallback() {
 const HomeRoute = () => {
   const { user, loading } = useAuth()
 
-  if (loading) return null
+  // 로그인 사용자에게 랜딩이 번쩍이지 않도록 세션 복구가 끝날 때까지 자리표시자
+  if (loading) return <RouteFallback />
   return user ? <Dashboard /> : <LandingPage />
 }
 
@@ -54,7 +56,7 @@ const ProtectedRoute = ({ children }) => {
   const { user, loading } = useAuth()
   const location = useLocation()
 
-  if (loading) return null
+  if (loading) return <RouteFallback />
   if (!user) {
     return <Navigate to="/login" replace state={{ from: location }} />
   }
@@ -62,6 +64,11 @@ const ProtectedRoute = ({ children }) => {
   return children
 }
 
+// 숫자가 아닌 주소 조각(/songs/abc)은 화면을 열지 않고 404로 보냄
+const NumericRoute = ({ param, children }) => {
+  const params = useParams()
+  return /^\d+$/.test(params[param] ?? '') ? children : <NotFoundPage />
+}
 
 function App() {
   return (
@@ -79,9 +86,9 @@ function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/signup" element={<SignupPage />} />
             <Route path="/songs" element={<SongsPage />} />
-            <Route path="/songs/:itunesTrackId" element={<SongDetailPage />} />
-            <Route path="/albums/:itunesCollectionId" element={<AlbumDetailPage />} />
-            <Route path="/reviews/:reviewId" element={<ReviewDetailPage />} />
+            <Route path="/songs/:itunesTrackId" element={<NumericRoute param="itunesTrackId"><SongDetailPage /></NumericRoute>} />
+            <Route path="/albums/:itunesCollectionId" element={<NumericRoute param="itunesCollectionId"><AlbumDetailPage /></NumericRoute>} />
+            <Route path="/reviews/:reviewId" element={<NumericRoute param="reviewId"><ReviewDetailPage /></NumericRoute>} />
             <Route path="/rankings" element={<RankingsPage />} />
             <Route
               path="/notifications"
@@ -100,12 +107,12 @@ function App() {
                 </ProtectedRoute>
               )}
             />
-            <Route path="/lists/:listId" element={<ListDetailPage />} />
+            <Route path="/lists/:listId" element={<NumericRoute param="listId"><ListDetailPage /></NumericRoute>} />
             <Route
               path="/lists/:listId/edit"
               element={(
                 <ProtectedRoute>
-                  <ListEditorPage />
+                  <NumericRoute param="listId"><ListEditorPage /></NumericRoute>
                 </ProtectedRoute>
               )}
             />
@@ -118,7 +125,7 @@ function App() {
                 </ProtectedRoute>
               )}
             />
-            <Route path="/board/:postId" element={<PostDetailPage />} />
+            <Route path="/board/:postId" element={<NumericRoute param="postId"><PostDetailPage /></NumericRoute>} />
 
             <Route
               path="/profile"
@@ -137,10 +144,11 @@ function App() {
                 </ProtectedRoute>
               )}
             />
-            <Route path="/users/:userId" element={<UserProfilePage />} />
+            <Route path="/users/:userId" element={<NumericRoute param="userId"><UserProfilePage /></NumericRoute>} />
             <Route path="/artists/:artistName" element={<ArtistPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/terms" element={<TermsPage />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
           </Suspense>
           </main>

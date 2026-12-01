@@ -1,5 +1,12 @@
 import axios from 'axios'
-import { expireStoredSession, isTokenExpired } from '../utils/authStorage'
+import { AUTH_EXPIRED_EVENT } from '../utils/authChannel'
+import {
+    clearAccessToken,
+    getAccessToken,
+    getTokenEpoch,
+    msUntilExpiry,
+    setAccessToken,
+} from '../utils/tokenStore'
 
 // 환경변수에 등록된 백엔드 주소를 사용한다.
 const rawBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api'
@@ -9,6 +16,9 @@ const baseURL = rawBaseUrl.endsWith('/api')
     ? rawBaseUrl.slice(0, -4)
     : rawBaseUrl
 
+// 만료가 이 시간 안으로 다가오면 요청을 보내기 전에 먼저 갱신
+const PRE_REFRESH_MS = 30_000
+
 const api = axios.create({
     baseURL,
     headers: {
@@ -16,29 +26,102 @@ const api = axios.create({
     },
 })
 
-// 로그인한 요청에는 유효한 토큰만 함께 보낸다.
-api.interceptors.request.use(
-    (config) => {
-        const token = localStorage.getItem('token')
+const AUTH_PATH = '/api/auth/'
+// 응답이 리프레시 쿠키를 심거나 지우는 경로. 교차 출처에서는 withCredentials가 있어야 브라우저가 반영
+const COOKIE_PATHS = [AUTH_PATH, '/api/users/me/sessions/']
 
-        if (token && isTokenExpired(token)) {
-            expireStoredSession()
-        } else if (token) {
-            config.headers.Authorization = `Bearer ${token}`
+const pathOf = (url = '') => url.replace(baseURL, '')
+const isAuthEndpoint = (url) => pathOf(url).startsWith(AUTH_PATH)
+const usesCookie = (url) => COOKIE_PATHS.some((prefix) => pathOf(url).startsWith(prefix))
+
+let inflightRefresh = null
+let bootstrap = null
+
+// 동시에 여러 곳에서 불러도 갱신 요청은 하나만 나가고 모두 같은 결과를 기다림
+export const refreshSession = () => {
+    if (!inflightRefresh) {
+        const epoch = getTokenEpoch()
+        inflightRefresh = api.post(`${AUTH_PATH}refresh`)
+            .then((response) => {
+                // 갱신 도중 로그아웃했다면 토큰을 되살리지 않음
+                if (epoch !== getTokenEpoch()) {
+                    throw new Error('세션이 종료되었습니다.')
+                }
+                setAccessToken(response.data.accessToken, response.data.expiresIn)
+                return response.data
+            })
+            .finally(() => { inflightRefresh = null })
+    }
+    return inflightRefresh
+}
+
+// 앱 시작 때 한 번. 끝나기 전에 나가는 일반 요청은 이 결과를 기다려 로그인 상태로 나감
+export const bootstrapSession = () => {
+    if (!bootstrap) {
+        bootstrap = refreshSession().finally(() => { bootstrap = null })
+    }
+    return bootstrap
+}
+
+// 세션이 끝났음을 알리고 토큰을 비움. 로그인 상태였을 때만 알림
+export const expireSession = () => {
+    const hadSession = Boolean(getAccessToken())
+    clearAccessToken()
+    if (hadSession) {
+        window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT))
+    }
+}
+
+api.interceptors.request.use(async (config) => {
+    if (usesCookie(config.url)) {
+        config.withCredentials = true
+    }
+    // 인증 API는 토큰을 싣지 않고, 갱신 중인 요청이 스스로를 기다리는 교착도 피함
+    if (isAuthEndpoint(config.url)) return config
+
+    if (bootstrap) {
+        await bootstrap.catch(() => {})
+    }
+    if (getAccessToken() && msUntilExpiry() < PRE_REFRESH_MS) {
+        try {
+            await refreshSession()
+        } catch (error) {
+            // 네트워크 오류는 기존 토큰으로 계속 시도하고, 쿠키가 거절된 경우만 세션 종료로 처리
+            if (error.response?.status === 401) expireSession()
         }
+    }
 
-        return config
-    },
-    (error) => Promise.reject(error),
-)
+    const token = getAccessToken()
+    if (token) {
+        config.headers.Authorization = `Bearer ${token}`
+    }
+    return config
+})
 
 api.interceptors.response.use(
     (response) => response,
-    (error) => {
-        if (error.response?.status === 401) {
-            expireStoredSession()
+    async (error) => {
+        const { config, response } = error
+        if (response?.status !== 401 || !config || isAuthEndpoint(config.url) || !getAccessToken()) {
+            return Promise.reject(error)
         }
-        return Promise.reject(error)
+
+        // 한 번 다시 보냈는데도 401이면 세션이 끝난 것
+        if (config.authRetried) {
+            expireSession()
+            return Promise.reject(error)
+        }
+        config.authRetried = true
+
+        try {
+            await refreshSession()
+        } catch (refreshError) {
+            if (refreshError.response?.status === 401) expireSession()
+            return Promise.reject(error)
+        }
+
+        config.headers.Authorization = `Bearer ${getAccessToken()}`
+        return api(config)
     },
 )
 

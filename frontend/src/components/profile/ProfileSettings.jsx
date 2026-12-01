@@ -4,13 +4,15 @@ import api from '../../api/axios'
 import { useAuth } from '../../context/authState'
 import { useToast } from '../../context/toastState'
 import { Button, Card, ErrorNotice } from '../ui'
+import { PASSWORD_HINT, validatePassword } from '../../utils/credentialRules'
 import { logError } from '../../utils/logError'
+import LogoutEverywhereDialog from './LogoutEverywhereDialog'
 
 const FIELD = 'mt-2 h-11 w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 text-[15px] text-mb-text placeholder:text-mb-text-2'
 
 export default function ProfileSettings({ bio: savedBio, onSaved }) {
     const navigate = useNavigate()
-    const { logout } = useAuth()
+    const { logout, logoutEverywhere } = useAuth()
     const toast = useToast()
 
     const [bio, setBio] = useState(savedBio)
@@ -19,6 +21,8 @@ export default function ProfileSettings({ bio: savedBio, onSaved }) {
     const [passwordConfirm, setPasswordConfirm] = useState('')
     const [saving, setSaving] = useState(false)
     const [message, setMessage] = useState({ type: '', text: '' })
+
+    const [logoutAllOpen, setLogoutAllOpen] = useState(false)
 
     const [withdrawOpen, setWithdrawOpen] = useState(false)
     const [withdrawPassword, setWithdrawPassword] = useState('')
@@ -37,6 +41,11 @@ export default function ProfileSettings({ bio: savedBio, onSaved }) {
             setMessage({ type: 'error', text: '현재 비밀번호를 입력해 주세요.' })
             return
         }
+        const passwordError = password ? validatePassword(password) : ''
+        if (passwordError) {
+            setMessage({ type: 'error', text: passwordError })
+            return
+        }
 
         setSaving(true)
         try {
@@ -51,6 +60,13 @@ export default function ProfileSettings({ bio: savedBio, onSaved }) {
             setCurrentPassword('')
             setPassword('')
             setPasswordConfirm('')
+
+            // 비밀번호를 바꾸면 서버가 이 기기를 포함한 모든 로그인 유지를 끊으므로 새 비밀번호로 다시 로그인.
+            // 로그인 화면 이동은 보호 라우트가 맡고, 사유만 넘김
+            if (password) {
+                logout('passwordChanged')
+                return
+            }
             toast('프로필을 저장했습니다')
         } catch (error) {
             logError('프로필 수정에 실패했습니다.', error)
@@ -104,7 +120,7 @@ export default function ProfileSettings({ bio: savedBio, onSaved }) {
 
                 <fieldset className="mt-4">
                     <legend className="text-[15px] font-semibold">비밀번호 변경</legend>
-                    <p className="mt-1 text-sm text-mb-text-2">바꿀 때만 입력하세요.</p>
+                    <p className="mt-1 text-sm text-mb-text-2">바꿀 때만 입력하세요. 바꾸면 모든 기기에서 로그아웃돼요.</p>
                     <label htmlFor="profile-current-password" className="mt-3 block text-sm text-mb-text-2">현재 비밀번호</label>
                     <input
                         id="profile-current-password"
@@ -124,7 +140,9 @@ export default function ProfileSettings({ bio: savedBio, onSaved }) {
                                 onChange={(event) => setPassword(event.target.value)}
                                 className={FIELD}
                                 autoComplete="new-password"
+                                aria-describedby="profile-new-password-hint"
                             />
+                            <p id="profile-new-password-hint" className="mt-1 text-sm text-mb-text-2">{PASSWORD_HINT}</p>
                         </div>
                         <div>
                             <label htmlFor="profile-confirm-password" className="block text-sm text-mb-text-2">새 비밀번호 확인</label>
@@ -146,6 +164,15 @@ export default function ProfileSettings({ bio: savedBio, onSaved }) {
                     <Button type="submit" loading={saving}>{saving ? '저장 중' : '변경 저장'}</Button>
                 </div>
             </form>
+
+            <Card className="p-5">
+                <h2 className="text-xl font-semibold">로그인 유지</h2>
+                <p className="mt-2 text-sm leading-relaxed text-mb-text-2">
+                    이 기기는 로그인한 채로 최대 30일 유지됩니다. 공용 기기에서 로그인했거나 기기를 잃어버렸다면
+                    모든 기기에서 로그아웃해 로그인 유지를 끊을 수 있어요.
+                </p>
+                <Button variant="secondary" className="mt-4" onClick={() => setLogoutAllOpen(true)}>모든 기기에서 로그아웃</Button>
+            </Card>
 
             <Card className="p-5">
                 <h2 className="text-xl font-semibold text-mb-danger">회원 탈퇴</h2>
@@ -178,6 +205,13 @@ export default function ProfileSettings({ bio: savedBio, onSaved }) {
                     <Button variant="danger" className="mt-4" onClick={() => setWithdrawOpen(true)}>회원 탈퇴</Button>
                 )}
             </Card>
+
+            {logoutAllOpen && (
+                <LogoutEverywhereDialog
+                    onCancel={() => setLogoutAllOpen(false)}
+                    onConfirm={logoutEverywhere}
+                />
+            )}
         </div>
     )
 }

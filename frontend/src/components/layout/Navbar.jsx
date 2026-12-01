@@ -36,7 +36,7 @@ function SearchTrigger({ onOpen }) {
 }
 
 export default function Navbar() {
-    const { user, logout } = useAuth()
+    const { user, logout, loading } = useAuth()
     const unreadCount = useUnreadCount()
     const location = useLocation()
     // 열린 시점의 경로를 함께 저장해 페이지를 옮기면 자동으로 닫힌 상태가 된다
@@ -112,7 +112,10 @@ export default function Navbar() {
                 </nav>
 
                 <div className="ml-auto hidden items-center gap-2 md:flex">
-                    {user ? (
+                    {loading ? (
+                        // 세션 복구 중에는 로그인·가입 단추가 번쩍이지 않도록 같은 크기의 빈 자리 유지
+                        <div className="h-11 w-[164px]" aria-hidden="true" />
+                    ) : user ? (
                         <>
                         <NotificationBell count={unreadCount} />
                         <div
@@ -185,7 +188,9 @@ export default function Navbar() {
                         </NavLink>
                     ))}
                     <div className="mt-1 border-t border-mb-border pt-2">
-                        {user ? (
+                        {loading ? (
+                            <div className="h-12" aria-hidden="true" />
+                        ) : user ? (
                             <>
                                 <div className="flex h-12 items-center gap-2">
                                     <Avatar name={user.username} size={32} />
