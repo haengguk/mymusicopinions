@@ -9,7 +9,6 @@ import {
     saveBoardFilter,
 } from '../components/board/boardFilters'
 import { Button, EmptyState, ErrorNotice, Skeleton } from '../components/ui'
-import { useScrollRestoration } from '../hooks/useScrollRestoration'
 import useGoWrite from '../hooks/useGoWrite'
 import { logError } from '../utils/logError'
 import useDocumentTitle from '../hooks/useDocumentTitle'
@@ -28,7 +27,6 @@ export default function BoardPage() {
     const requestIdRef = useRef(0)
     const initializedKeyRef = useRef(null)
     const goWrite = useGoWrite()
-    useScrollRestoration(`board_scroll_${sort}`, posts, !loading)
 
     const fetchPosts = useCallback(async (sortKey, pageNum, replace = false) => {
         if (loadingRef.current) return
@@ -104,6 +102,8 @@ export default function BoardPage() {
 
     const handleSortChange = (next) => {
         if (next === sort) return
+        // 목록이 비워지며 위치가 중간에 걸리지 않도록 새 정렬은 맨 위에서 시작
+        window.scrollTo(0, 0)
         resetList()
         setSort(next)
     }

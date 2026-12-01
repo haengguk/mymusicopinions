@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Headphones, MessageSquare } from 'lucide-react'
 import api from '../api/axios'
@@ -82,11 +82,6 @@ function ReviewDetailView({ reviewId }) {
     useEffect(() => {
         if (valid) fetchReview()
     }, [valid, fetchReview])
-
-    // 이전 화면의 스크롤 위치에서 스켈레톤·본문이 그려지며 튀지 않도록 맨 위에서 시작. 해시 위치는 댓글 영역이 부드럽게 이동
-    useLayoutEffect(() => {
-        window.scrollTo(0, 0)
-    }, [])
 
     if (!review && !loadError) return <ReviewDetailSkeleton />
 

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import api from '../../api/axios'
 import { useAuth } from '../../context/authState'
 import { Avatar, Button, Card, EmptyState, ErrorNotice, UserLink } from '../ui'
 import { formatDateTime } from '../../utils/formatDate'
 import { logError } from '../../utils/logError'
+import { hasSavedScroll } from '../../utils/scrollPositions'
 import LikeButton from './LikeButton'
 import OwnerActions from './OwnerActions'
 import ReportButton from './ReportButton'
@@ -26,7 +27,10 @@ const USER_SCROLL_EVENTS = ['wheel', 'touchstart', 'keydown', 'pointerdown']
 export default function CommentSection({ baseUrl, reportType, withLikes = false, count, onChanged }) {
     const navigate = useNavigate()
     const location = useLocation()
+    const navigationType = useNavigationType()
     const { user } = useAuth()
+    // 뒤로·앞으로 가기로 돌아온 화면은 보던 위치 복원이 우선이라 주소 조각 이동 생략
+    const [restoring] = useState(() => navigationType === 'POP' && hasSavedScroll(location.key))
 
     const [comments, setComments] = useState([])
     const [commentsFailed, setCommentsFailed] = useState(false)
@@ -94,7 +98,7 @@ export default function CommentSection({ baseUrl, reportType, withLikes = false,
     // 다른 화면에서 막 들어온 경우는 맨 위에서 본문·댓글 높이가 자리 잡을 때까지 기다린 뒤 한 번에 이동,
     // 이동 중·이동 뒤 높이가 바뀌면 같은 방식으로 목표만 다시 잡음. 높이 변화가 멈추거나 사용자가 직접 스크롤하면 중단
     useEffect(() => {
-        if (location.hash !== '#comments') return undefined
+        if (restoring || location.hash !== '#comments') return undefined
         const section = document.getElementById('comments')
         if (!section) return undefined
         const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
@@ -138,13 +142,13 @@ export default function CommentSection({ baseUrl, reportType, withLikes = false,
         if (arrived) waitTimer = window.setTimeout(move, ARRIVAL_WAIT_MS)
         else move()
         return stop
-    }, [location.hash, location.key])
+    }, [location.hash, location.key, restoring])
 
     // #comment-{id} 주소는 그 댓글로 스크롤하고 잠깐 강조. 뒤쪽 페이지에 있으면 찾을 때까지 이어서 읽음.
     // 강조는 DOM 속성으로만 걸어 목록이 다시 그려져도 타이머와 무관하게 유지
     useEffect(() => {
         const match = COMMENT_ANCHOR.exec(location.hash)
-        if (!match) return
+        if (restoring || !match) return
         const key = `${location.key}${location.hash}`
         if (handledAnchorRef.current === key) return
         const target = document.getElementById(`comment-${match[1]}`)
@@ -161,7 +165,7 @@ export default function CommentSection({ baseUrl, reportType, withLikes = false,
         target.setAttribute('data-anchored', '')
         anchor.node = target
         anchor.timer = window.setTimeout(() => target.removeAttribute('data-anchored'), ANCHOR_HOLD_MS)
-    }, [location.hash, location.key, comments, commentsLast, commentsFailed, loadMoreComments])
+    }, [location.hash, location.key, comments, commentsLast, commentsFailed, loadMoreComments, restoring])
 
     useEffect(() => {
         const anchor = anchorRef.current

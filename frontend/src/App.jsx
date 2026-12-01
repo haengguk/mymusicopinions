@@ -6,6 +6,7 @@ import { ToastProvider } from './context/ToastProvider'
 import Navbar from './components/layout/Navbar'
 import SiteFooter from './components/layout/SiteFooter'
 import RouteFocus from './components/layout/RouteFocus'
+import ScrollManager from './components/layout/ScrollManager'
 import Skeleton, { SkeletonTheme } from 'react-loading-skeleton'
 import 'react-loading-skeleton/dist/skeleton.css'
 import { hideBootSplash } from './utils/bootSplash'
@@ -107,6 +108,7 @@ function App() {
           <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[60] focus:rounded-lg focus:bg-mb-surface focus:px-3 focus:py-2">본문으로 건너뛰기</a>
           <Navbar />
           <RouteFocus />
+          <ScrollManager />
           <main id="main">
           <Suspense fallback={<RouteFallback />}>
           <BootSplashRelease />
