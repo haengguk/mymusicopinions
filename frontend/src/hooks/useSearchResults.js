@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import api from '../api/axios'
 import { logError } from '../utils/logError'
+import { songKey } from '../utils/songIdentity'
 
 const DEBOUNCE_MS = 250
 const ITUNES_MIN_LENGTH = 2
@@ -20,6 +21,7 @@ const fromInternal = (song) => ({
     cover: song.imageUrl,
     title: song.title,
     artist: song.artist,
+    reviewCount: song.reviewCount ?? 0,
 })
 
 const fromItunes = (track) => {
@@ -47,11 +49,35 @@ const fromAlbum = (album) => {
     }
 }
 
-// 내부 DB 곡을 앞에 두고, 같은 iTunes ID의 곡은 하나만 남긴다.
+// 같은 곡이면 리뷰가 많은 쪽을 처음 나온 자리에 남김. 제목을 알 수 없는 곡은 묶지 않음
+function dedupeSongs(songs) {
+    const byKey = new Map()
+    const result = []
+    for (const song of songs) {
+        const key = songKey(song.title, song.artist)
+        if (key === null) {
+            result.push(song)
+            continue
+        }
+        const index = byKey.get(key)
+        if (index === undefined) {
+            byKey.set(key, result.length)
+            result.push(song)
+        } else if ((song.reviewCount ?? 0) > (result[index].reviewCount ?? 0)) {
+            result[index] = song
+        }
+    }
+    return result
+}
+
+// 리뷰가 쌓인 내부 DB 곡을 앞에 둠. iTunes 곡은 같은 ID이거나 제목·아티스트가 같은 내부 곡이 있으면 제외
 function merge(query, internal, itunes, albums) {
-    const own = internal.map(fromInternal)
-    const known = new Set(own.map((song) => song.itunesId).filter(Boolean))
-    const merged = [...own, ...itunes.map(fromItunes).filter((song) => !known.has(song.itunesId))]
+    const own = dedupeSongs(internal.map(fromInternal))
+    const knownIds = new Set(own.map((song) => song.itunesId).filter(Boolean))
+    const knownKeys = new Set(own.map((song) => songKey(song.title, song.artist)).filter(Boolean))
+    const fresh = itunes.map(fromItunes).filter((song) =>
+        !knownIds.has(song.itunesId) && !knownKeys.has(songKey(song.title, song.artist)))
+    const merged = [...own, ...fresh]
     const artists = [...new Set(merged.map((song) => song.artist).filter(Boolean))].slice(0, MAX_ARTISTS)
     return {
         query,
