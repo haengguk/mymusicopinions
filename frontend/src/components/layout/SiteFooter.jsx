@@ -2,6 +2,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/authState'
 import { SITE_NAME } from '../../brand'
 import { OPERATOR, operatorValue } from '../../legal/operator'
+import BrandLogo from './BrandLogo'
 
 const LINKS = [
     { name: '음악', to: '/songs' },
@@ -24,7 +25,7 @@ export default function SiteFooter() {
         <footer className="border-t border-mb-border">
             <div className="mx-auto flex max-w-[1200px] flex-col gap-4 px-4 py-8 text-sm text-mb-text-2 md:flex-row md:items-start md:justify-between md:px-6">
                 <div>
-                    <p className="text-base font-extrabold text-mb-text">{SITE_NAME}</p>
+                    <BrandLogo height={22} />
                     <p className="mt-1">곡 정보·앨범 이미지·미리듣기는 Apple에서 제공합니다.</p>
                     <p>권리 침해 신고: {operatorValue(OPERATOR.rightsContactEmail, '연락처')}</p>
                     <p>&copy; 2026 {SITE_NAME}</p>

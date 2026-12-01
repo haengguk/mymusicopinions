@@ -7,6 +7,7 @@ import useUnreadCount from '../../hooks/useUnreadCount'
 import useAdminPendingCount from '../../hooks/useAdminPendingCount'
 import { Avatar, Button } from '../ui'
 import CommandPalette from '../search/CommandPalette'
+import BrandLogo from './BrandLogo'
 import NotificationBell, { CountBadge } from './NotificationBell'
 import { OPEN_SEARCH_EVENT } from '../../utils/searchPalette'
 
@@ -109,8 +110,8 @@ export default function Navbar() {
     return (
         <header className="sticky top-0 z-50 border-b border-mb-border bg-mb-surface">
             <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-4 px-4 md:px-6">
-                <Link to="/" className={`text-xl font-extrabold text-mb-text md:mr-2`} aria-label={`${SITE_NAME} 홈`}>
-                    {SITE_NAME}
+                <Link to="/" className="shrink-0 rounded md:mr-2" aria-label={`${SITE_NAME} 홈`}>
+                    <BrandLogo height={28} alt="" />
                 </Link>
 
                 <SearchTrigger onOpen={() => setPaletteOpen(true)} />
