@@ -3,14 +3,12 @@ import api from '../api/axios'
 import BoardSidebar from '../components/board/BoardSidebar'
 import PostRow from '../components/board/PostRow'
 import {
-    CATEGORY_STORAGE_KEY,
     SORT_ITEMS,
     SORT_STORAGE_KEY,
-    readSavedCategory,
     readSavedSort,
     saveBoardFilter,
 } from '../components/board/boardFilters'
-import { Button, EmptyState, ErrorNotice, Skeleton, tabPanelProps } from '../components/ui'
+import { Button, EmptyState, ErrorNotice, Skeleton } from '../components/ui'
 import { useScrollRestoration } from '../hooks/useScrollRestoration'
 import useGoWrite from '../hooks/useGoWrite'
 import { logError } from '../utils/logError'
@@ -18,7 +16,6 @@ import useDocumentTitle from '../hooks/useDocumentTitle'
 
 export default function BoardPage() {
     useDocumentTitle('커뮤니티')
-    const [activeTab, setActiveTab] = useState(readSavedCategory)
     const [sort, setSort] = useState(readSavedSort)
     const [posts, setPosts] = useState([])
     const [hasMore, setHasMore] = useState(true)
@@ -31,11 +28,9 @@ export default function BoardPage() {
     const requestIdRef = useRef(0)
     const initializedKeyRef = useRef(null)
     const goWrite = useGoWrite()
-    const filterKey = `${activeTab}:${sort}`
+    useScrollRestoration(`board_scroll_${sort}`, posts, !loading)
 
-    useScrollRestoration(`board_scroll_${filterKey}`, posts, !loading)
-
-    const fetchPosts = useCallback(async (category, sortKey, pageNum, replace = false) => {
+    const fetchPosts = useCallback(async (sortKey, pageNum, replace = false) => {
         if (loadingRef.current) return
 
         const requestId = ++requestIdRef.current
@@ -44,7 +39,7 @@ export default function BoardPage() {
         setError(false)
         try {
             const sortParam = SORT_ITEMS.find((item) => item.key === sortKey).param
-            const response = await api.get(`/api/board?category=${category}&size=20&page=${pageNum}&sort=${sortParam}`)
+            const response = await api.get(`/api/board?size=20&page=${pageNum}&sort=${sortParam}`)
             if (requestId !== requestIdRef.current) return
 
             const newPosts = response.data.content
@@ -70,19 +65,18 @@ export default function BoardPage() {
     }, [])
 
     useEffect(() => {
-        if (initializedKeyRef.current === filterKey) return
+        if (initializedKeyRef.current === sort) return
 
-        initializedKeyRef.current = filterKey
+        initializedKeyRef.current = sort
         requestIdRef.current += 1
         loadingRef.current = false
         pageRef.current = 0
         hasMoreRef.current = true
-        saveBoardFilter(CATEGORY_STORAGE_KEY, activeTab)
         saveBoardFilter(SORT_STORAGE_KEY, sort)
         setHasMore(true)
         setPosts([])
-        fetchPosts(activeTab, sort, 0, true)
-    }, [activeTab, sort, filterKey, fetchPosts])
+        fetchPosts(sort, 0, true)
+    }, [sort, fetchPosts])
 
     useEffect(() => {
         if (loading || !hasMore) return
@@ -90,7 +84,7 @@ export default function BoardPage() {
         const observer = new IntersectionObserver(
             (entries) => {
                 if (entries[0].isIntersecting && hasMoreRef.current && !loadingRef.current) {
-                    fetchPosts(activeTab, sort, pageRef.current + 1)
+                    fetchPosts(sort, pageRef.current + 1)
                 }
             },
             { threshold: 1.0 }
@@ -100,18 +94,12 @@ export default function BoardPage() {
         if (sentinel) observer.observe(sentinel)
 
         return () => observer.disconnect()
-    }, [activeTab, sort, fetchPosts, hasMore, loading])
+    }, [sort, fetchPosts, hasMore, loading])
 
     const resetList = () => {
         setPosts([])
         setError(false)
         setLoading(true)
-    }
-
-    const handleTabChange = (next) => {
-        if (next === activeTab) return
-        resetList()
-        setActiveTab(next)
     }
 
     const handleSortChange = (next) => {
@@ -123,11 +111,11 @@ export default function BoardPage() {
     const retry = () => {
         hasMoreRef.current = true
         setHasMore(true)
-        if (posts.length === 0) fetchPosts(activeTab, sort, 0, true)
-        else fetchPosts(activeTab, sort, pageRef.current + 1)
+        if (posts.length === 0) fetchPosts(sort, 0, true)
+        else fetchPosts(sort, pageRef.current + 1)
     }
 
-    const handleWrite = () => goWrite(activeTab)
+    const handleWrite = () => goWrite()
 
     return (
         <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-8 md:px-6">
@@ -139,17 +127,14 @@ export default function BoardPage() {
             <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
                 <aside className="lg:sticky lg:top-20 lg:col-start-2 lg:row-start-1 lg:self-start">
                     <BoardSidebar
-                        category={activeTab}
                         sort={sort}
-                        categoryIdBase="board-category"
-                        onCategoryChange={handleTabChange}
                         onSortChange={handleSortChange}
                         onWrite={handleWrite}
                     />
                 </aside>
 
                 <div className="min-w-0 lg:col-start-1 lg:row-start-1">
-                    <div {...tabPanelProps('board-category', activeTab)}>
+                    <div>
                         {posts.length > 0 && (
                             <ul className="divide-y divide-mb-border overflow-hidden rounded-lg bg-mb-surface">
                                 {posts.map((post) => <PostRow key={post.id} post={post} now={now} />)}
@@ -160,7 +145,7 @@ export default function BoardPage() {
                             <div className="divide-y divide-mb-border overflow-hidden rounded-lg bg-mb-surface" aria-busy="true">
                                 {Array.from({ length: 4 }, (_, index) => (
                                     <div key={index} className="flex gap-4 p-4">
-                                        <Skeleton width={72} height={72} borderRadius={4} />
+                                        <Skeleton width={40} height={40} circle />
                                         <div className="flex-1">
                                             <Skeleton width="60%" />
                                             <Skeleton count={2} />
@@ -173,7 +158,7 @@ export default function BoardPage() {
                         {!loading && !error && posts.length === 0 && (
                             <EmptyState
                                 title="아직 게시글이 없습니다"
-                                description={activeTab === 'RECOMMEND' ? '추천하고 싶은 곡을 첫 글로 남겨 보세요.' : '첫 글을 남겨 이야기를 시작해 보세요.'}
+                                description="첫 글을 남겨 이야기를 시작해 보세요."
                                 actionLabel="글쓰기"
                                 onAction={handleWrite}
                             />

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../../api/axios'
-import { Button, Card, CoverArt, Skeleton, Tabs } from '../ui'
+import { Button, Card, CoverArt, Skeleton } from '../ui'
 import { logError } from '../../utils/logError'
-import { CATEGORY_ITEMS, SORT_ITEMS } from './boardFilters'
+import { SORT_ITEMS } from './boardFilters'
 
 const TOP_RANKS = 3
 
@@ -28,29 +28,12 @@ function SortToggle({ value, onChange }) {
     )
 }
 
-export function BoardFilterPanel({ category, sort, onCategoryChange, onSortChange, categoryIdBase }) {
+export function BoardFilterPanel({ sort, onSortChange }) {
     return (
         <Card>
-            <h2 className="sr-only text-xl font-semibold text-mb-text lg:not-sr-only">필터</h2>
-            <div className="flex flex-wrap gap-x-6 gap-y-3 lg:mt-4 lg:block">
-                <div>
-                    <p className="text-sm font-semibold text-mb-text">분류</p>
-                    <Tabs
-                        variant="segment"
-                        className="mt-2"
-                        label="게시글 분류"
-                        idBase={categoryIdBase}
-                        value={category}
-                        onChange={onCategoryChange}
-                        items={CATEGORY_ITEMS}
-                    />
-                </div>
-                <div className="lg:mt-4">
-                    <p className="text-sm font-semibold text-mb-text">정렬</p>
-                    <div className="mt-2">
-                        <SortToggle value={sort} onChange={onSortChange} />
-                    </div>
-                </div>
+            <h2 className="text-sm font-semibold text-mb-text lg:text-xl">정렬</h2>
+            <div className="mt-2 lg:mt-3">
+                <SortToggle value={sort} onChange={onSortChange} />
             </div>
         </Card>
     )
@@ -66,7 +49,7 @@ export function PopularSongsPanel() {
                 if (active) setState({ status: 'ready', songs: response.data })
             })
             .catch((error) => {
-                logError('많이 추천된 곡을 불러오지 못했습니다.', error)
+                logError('많이 이야기된 곡을 불러오지 못했습니다.', error)
                 if (active) setState({ status: 'error', songs: [] })
             })
         return () => {
@@ -78,7 +61,7 @@ export function PopularSongsPanel() {
 
     return (
         <Card padded={false}>
-            <h2 className="px-4 pb-1 pt-4 text-xl font-semibold text-mb-text">많이 추천된 곡</h2>
+            <h2 className="px-4 pb-1 pt-4 text-xl font-semibold text-mb-text">많이 이야기된 곡</h2>
             {state.status === 'loading' ? (
                 <div className="px-4 pb-4" aria-busy="true">
                     <Skeleton height={44} count={3} className="mt-2" />
@@ -101,7 +84,7 @@ export function PopularSongsPanel() {
                                     <span className="block truncate font-semibold leading-snug text-mb-text">{song.title}</span>
                                     <span className="block truncate text-sm text-mb-text-2">{song.artist}</span>
                                 </span>
-                                <span className="shrink-0 text-sm font-semibold text-mb-text-2">추천 {song.postCount}</span>
+                                <span className="shrink-0 text-sm font-semibold text-mb-text-2">글 {song.postCount}</span>
                             </Link>
                         </li>
                     ))}
@@ -111,7 +94,7 @@ export function PopularSongsPanel() {
     )
 }
 
-// 필터, 글쓰기, 많이 추천된 곡 순서다. 곡 목록은 좁은 화면에서 숨긴다.
+// 정렬, 글쓰기, 많이 이야기된 곡 순서. 곡 목록은 좁은 화면에서 숨김
 export default function BoardSidebar({ onWrite, ...filterProps }) {
     return (
         <div className="space-y-4">

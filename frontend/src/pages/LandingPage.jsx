@@ -10,7 +10,7 @@ import useDocumentTitle from '../hooks/useDocumentTitle'
 const RECENT_URL = '/api/songs?hasReviews=true&size=12&sort=id,desc'
 const POPULAR_REVIEWS_URL = '/api/reviews?size=3&sort=likeCount,desc'
 const LATEST_REVIEWS_URL = '/api/reviews?size=3&sort=createdAt,desc'
-const RECOMMEND_URL = '/api/board?category=RECOMMEND&size=1'
+const LATEST_POST_URL = '/api/board?size=1'
 // 테스트용 데이터가 섞이지 않도록 iTunes ID가 있는 곡만 쓴다.
 const onlyItunes = (songs) => songs.filter((song) => song.itunesTrackId)
 
@@ -19,13 +19,13 @@ export default function LandingPage() {
     const songs = useApiList(RECENT_URL, onlyItunes)
     const popular = useApiList(POPULAR_REVIEWS_URL)
     const latest = useApiList(LATEST_REVIEWS_URL)
-    const recommend = useApiList(RECOMMEND_URL)
+    const latestPost = useApiList(LATEST_POST_URL)
 
     const teasers = popular.items.slice(0, 2)
     const showTeasers = popular.state === 'ready' && teasers.length > 0
     const loadingTeasers = popular.state === 'loading'
     const sideVisible = showTeasers || loadingTeasers
-    const flowLoading = songs.state === 'loading' || popular.state === 'loading' || recommend.state === 'loading'
+    const flowLoading = songs.state === 'loading' || popular.state === 'loading' || latestPost.state === 'loading'
 
     return (
         <div>
@@ -33,10 +33,10 @@ export default function LandingPage() {
                 <section className={`grid gap-10 py-12 md:py-16 lg:gap-12 ${sideVisible ? 'lg:grid-cols-[7fr_5fr] lg:items-center' : 'justify-items-center text-center'}`}>
                     <div className={sideVisible ? '' : 'flex flex-col items-center'}>
                         <h1 className="text-[28px] font-bold leading-tight text-mb-text min-[360px]:text-[32px] sm:text-[44px]">
-                            곡을 찾고,<br />평점과 리뷰를 남기고,<br />추천글로 이야기하세요.
+                            곡을 찾고,<br />평점과 리뷰를 남기고,<br />함께 이야기하세요.
                         </h1>
                         <p className="mt-4 max-w-md text-mb-text-2">
-                            iTunes에서 곡을 검색해 평점과 리뷰를 남기고, 추천글과 댓글로 다른 리스너와 이야기합니다.
+                            iTunes에서 곡을 검색해 평점과 리뷰를 남기고, 커뮤니티 글과 댓글로 다른 리스너와 이야기합니다.
                         </p>
                         <HeroSearch className="mt-8 w-full max-w-lg" />
                         <Button to="/signup" className="mt-4 h-12 px-6">무료로 시작하기</Button>
@@ -54,7 +54,7 @@ export default function LandingPage() {
                     <FlowSection
                         song={songs.items[0]}
                         review={showTeasers ? popular.items[0] : undefined}
-                        post={recommend.items[0]}
+                        post={latestPost.items[0]}
                         loading={flowLoading}
                     />
                     <RecentSongsSection songs={songs.items} state={songs.state} onRetry={songs.retry} />

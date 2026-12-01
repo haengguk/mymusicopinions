@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ListMusic, MessageSquareText, ThumbsUp } from 'lucide-react'
+import { FileText, ListMusic, MessageSquareText } from 'lucide-react'
 import { useCursorList } from '../../hooks/useCursorList'
 import { Button, CoverArt, EmptyState, ErrorNotice, RatingStars, SectionHeader, Skeleton } from '../ui'
 import { formatRating } from '../../utils/rating'
@@ -27,7 +27,7 @@ function ActivityTile({ item }) {
         ? `${subject.isAlbum ? `앨범 ${subject.title}` : (subject.title ?? '곡')}${subject.isAlbum || !subject.sub ? '' : `, ${subject.sub}`}, ${formatRating(detail.rating)}점 평가${detail.comment?.trim() ? ', 리뷰 있음' : ''}`
         : isList
             ? `리스트 ${detail.title}, 항목 ${detail.itemCount}개`
-            : `추천글 ${detail.title}`
+            : `글 ${detail.title}`
 
     return (
         <li className="min-w-0">
@@ -44,7 +44,7 @@ function ActivityTile({ item }) {
                     ) : isList ? (
                         <span className="inline-flex items-center gap-1 text-sm"><ListMusic className="h-4 w-4" />리스트</span>
                     ) : (
-                        <span className="inline-flex items-center gap-1 text-sm"><ThumbsUp className="h-4 w-4" />추천글</span>
+                        <span className="inline-flex items-center gap-1 text-sm"><FileText className="h-4 w-4" />글</span>
                     )}
                 </span>
             </Link>
@@ -73,7 +73,7 @@ export default function RecentActivity({ userId }) {
                 </div>
             )}
             {list.state === 'ready' && list.items.length === 0 && (
-                <EmptyState title="아직 활동이 없습니다" description="리뷰나 추천글, 리스트를 남기면 여기에 쌓입니다." />
+                <EmptyState title="아직 활동이 없습니다" description="리뷰나 글, 리스트를 남기면 여기에 쌓입니다." />
             )}
             {list.state === 'ready' && list.items.length > 0 && (
                 <ul className={GRID}>

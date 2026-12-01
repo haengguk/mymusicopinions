@@ -8,7 +8,7 @@ import { useToast } from '../context/toastState'
 import AlbumTracklist from '../components/song/AlbumTracklist'
 import DetailHero from '../components/song/DetailHero'
 import RatingPanel from '../components/song/RatingPanel'
-import RecommendPostsCard from '../components/song/RecommendPostsCard'
+import SongPostsCard from '../components/song/SongPostsCard'
 import AddToListDialog from '../components/lists/AddToListDialog'
 import ListenDialog from '../components/listens/ListenDialog'
 import RelatedLists from '../components/lists/RelatedLists'
@@ -815,7 +815,7 @@ export default function SongDetailPage() {
                         {albumTracks.length > 0 && (
                             <AlbumTracklist tracks={albumTracks} currentTrackId={itunesTrackId} compact heading={tracklistHeading} className="mt-6 hidden lg:block" />
                         )}
-                        <RecommendPostsCard songId={resolvedSongId} song={songInfo} />
+                        <SongPostsCard songId={resolvedSongId} song={songInfo} />
                     </aside>
 
                     <div className="min-w-0 lg:order-1">

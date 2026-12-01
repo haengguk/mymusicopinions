@@ -47,7 +47,7 @@ function SongCard({ title, artist, imageUrl }) {
             <div className="relative min-w-0 flex-1">
                 <p className="inline-flex items-center gap-1 text-xs font-semibold text-mb-accent-text">
                     <Music className="h-3 w-3" aria-hidden="true" />
-                    추천곡
+                    첨부한 곡
                 </p>
                 <p className="truncate text-sm font-semibold text-mb-text">{title}</p>
                 {artist && <p className="truncate text-sm text-mb-text-2">{artist}</p>}
@@ -56,9 +56,9 @@ function SongCard({ title, artist, imageUrl }) {
     )
 }
 
-// 목록 패널 안의 한 행. 추천글은 본문 아래 곡 카드 첨부
+// 목록 패널 안의 한 행. 곡을 첨부한 글은 본문 아래 곡 카드 표시
 export default function PostRow({ post, now }) {
-    const hasSong = post.category === 'RECOMMEND' && Boolean(post.songTitle)
+    const hasSong = Boolean(post.songTitle)
     const author = post.username || '익명'
     const createdAt = new Date(post.createdAt).getTime()
     const isNew = now - createdAt < NEW_POST_MS

@@ -6,11 +6,11 @@ export default function useGoWrite() {
     const { user } = useAuth()
     const navigate = useNavigate()
 
-    return (category) => {
+    return () => {
         if (!user) {
             navigate('/login', { state: { from: { pathname: '/board/write' } } })
             return
         }
-        navigate('/board/write', { state: { category } })
+        navigate('/board/write')
     }
 }

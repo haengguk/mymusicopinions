@@ -5,7 +5,7 @@ import api from '../api/axios'
 import { useAuth } from '../context/authState'
 import { useToast } from '../context/toastState'
 import BoardSidebar from '../components/board/BoardSidebar'
-import { CATEGORY_STORAGE_KEY, SORT_STORAGE_KEY, readSavedSort, saveBoardFilter } from '../components/board/boardFilters'
+import { SORT_STORAGE_KEY, readSavedSort, saveBoardFilter } from '../components/board/boardFilters'
 import CommentSection from '../components/content/CommentSection'
 import LikeButton from '../components/content/LikeButton'
 import OwnerActions from '../components/content/OwnerActions'
@@ -119,7 +119,6 @@ export default function PostDetailPage() {
             const res = await api.put(`/api/board/${postId}`, {
                 title: editTitle.trim(),
                 content: editContent.trim(),
-                category: post.category,
             })
             setPost(res.data)
             setIsEditingPost(false)
@@ -200,7 +199,7 @@ export default function PostDetailPage() {
                                     <UserLink userId={post.userId} username={post.username} className="hover:underline">{post.username || '익명'}</UserLink>
                                 </p>
                                 <p className="text-sm text-mb-text-2">
-                                    {post.category === 'RECOMMEND' ? '추천글' : '자유글'} · {formatDateTime(post.createdAt)}
+                                    {formatDateTime(post.createdAt)}
                                 </p>
                             </div>
                         </div>
@@ -285,11 +284,9 @@ export default function PostDetailPage() {
 
                 <aside className="hidden lg:sticky lg:top-20 lg:block lg:self-start">
                     <BoardSidebar
-                        category={post.category}
                         sort={readSavedSort()}
-                        onCategoryChange={(next) => goBoardWith(CATEGORY_STORAGE_KEY, next)}
                         onSortChange={(next) => goBoardWith(SORT_STORAGE_KEY, next)}
-                        onWrite={() => goWrite(post.category)}
+                        onWrite={() => goWrite()}
                     />
                 </aside>
             </div>

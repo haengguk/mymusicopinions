@@ -7,8 +7,8 @@ import { logError } from '../../utils/logError'
 
 const LIMIT = 5
 
-// song: 추천글 작성 화면에 미리 연결할 곡(검색 결과와 같은 필드 이름)
-export default function RecommendPostsCard({ songId, song }) {
+// 이 곡을 첨부한 커뮤니티 글. song: 글쓰기 화면에 미리 첨부할 곡(검색 결과와 같은 필드 이름)
+export default function SongPostsCard({ songId, song }) {
     const [state, setState] = useState({ status: 'loading', posts: [] })
     const [retryKey, setRetryKey] = useState(0)
 
@@ -20,7 +20,7 @@ export default function RecommendPostsCard({ songId, song }) {
                 if (active) setState({ status: 'ready', posts: response.data })
             })
             .catch((error) => {
-                logError('추천글을 불러오지 못했습니다.', error)
+                logError('이 곡 이야기를 불러오지 못했습니다.', error)
                 if (active) setState({ status: 'error', posts: [] })
             })
         return () => {
@@ -28,19 +28,19 @@ export default function RecommendPostsCard({ songId, song }) {
         }
     }, [songId, retryKey])
 
-    // 아직 저장되지 않은 곡은 추천글이 있을 수 없다.
+    // 아직 저장되지 않은 곡은 첨부한 글도 없음
     const status = songId ? state.status : 'ready'
     const posts = songId ? state.posts : []
 
     return (
         <Card className="mt-4">
-            <h2 className="font-semibold text-mb-text">이 곡을 추천한 글</h2>
+            <h2 className="font-semibold text-mb-text">커뮤니티에서 이 곡 이야기</h2>
 
             {status === 'loading' && <Skeleton height={40} count={2} className="mt-3" />}
 
             {status === 'error' && (
                 <div className="mt-3">
-                    <ErrorNotice>추천글을 불러오지 못했습니다.</ErrorNotice>
+                    <ErrorNotice>글을 불러오지 못했습니다.</ErrorNotice>
                     <Button
                         variant="ghost"
                         className="mt-1 px-2"
@@ -68,9 +68,9 @@ export default function RecommendPostsCard({ songId, song }) {
 
             {status === 'ready' && posts.length === 0 && (
                 <div className="mt-2">
-                    <p className="text-sm text-mb-text-2">아직 추천글이 없습니다.</p>
-                    <Button to="/board/write" state={{ category: 'RECOMMEND', song }} variant="secondary" className="mt-3">
-                        추천글 쓰기
+                    <p className="text-sm text-mb-text-2">아직 이 곡을 이야기한 글이 없습니다.</p>
+                    <Button to="/board/write" state={{ song }} variant="secondary" className="mt-3">
+                        이 곡으로 글쓰기
                     </Button>
                 </div>
             )}

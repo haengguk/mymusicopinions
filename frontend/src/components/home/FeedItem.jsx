@@ -155,9 +155,9 @@ function PostItem({ item }) {
     const [like, toggleLike] = useLikeToggle(`/api/board/${post.id}/like`, post.liked, post.likeCount, '좋아요를 반영하지 못했습니다.')
     return (
         <article className="rounded-lg bg-mb-surface p-4">
-            <Actor actor={actor} verb="추천글을 썼어요" />
+            <Actor actor={actor} verb="커뮤니티에 글을 썼어요" />
             <Link to={postUrl} className="mt-3 flex items-center gap-3 rounded">
-                <CoverArt src={largeCover(post.song)} alt="" size={56} />
+                {post.song && <CoverArt src={largeCover(post.song)} alt="" size={56} />}
                 <span className="min-w-0">
                     <span className="block font-semibold leading-snug text-mb-text [overflow-wrap:anywhere]">{post.title}</span>
                     {post.song && <span className="block truncate text-sm text-mb-text-2">{post.song.title} · {post.song.artist}</span>}

@@ -43,7 +43,7 @@ const ratingsUrl = (review) => {
     return review?.songId ? `/api/songs/${review.songId}/ratings` : null
 }
 
-// song: 최근 리뷰가 달린 곡, review: 인기 리뷰 하나, post: 최근 추천글
+// song: 최근 리뷰가 달린 곡, review: 인기 리뷰 하나, post: 최근 커뮤니티 글
 export default function FlowSection({ song, review, post, loading }) {
     const ratings = useRatingSummary(ratingsUrl(review))
     const summary = ratings.data
@@ -86,7 +86,7 @@ export default function FlowSection({ song, review, post, loading }) {
                         </div>
                     )}
                 </Step>
-                <Step title="건네기" description="곡을 묶어 추천글을 쓰고 댓글로 이야기합니다.">
+                <Step title="나누기" description="커뮤니티에 글을 쓰고 댓글로 이야기합니다.">
                     {loading ? (
                         <Skeleton height={120} borderRadius={8} />
                     ) : post && (

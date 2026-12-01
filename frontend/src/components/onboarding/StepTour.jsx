@@ -96,10 +96,10 @@ export default function StepTour({ onLeave }) {
                                 <li key={post.id} className="truncate rounded-lg bg-mb-surface px-3 py-2 text-[15px] text-mb-text">{post.title}</li>
                             ))}
                         </ul>
-                    ) : <p className="text-sm text-mb-text-2">아직 올라온 추천글이 없어요.</p>}
-                    title="추천글 게시판"
-                    description="좋아하는 곡을 골라 추천글을 쓰고 이야기를 나눠요."
-                    linkLabel="게시판"
+                    ) : <p className="text-sm text-mb-text-2">아직 올라온 글이 없어요.</p>}
+                    title="커뮤니티"
+                    description="곡을 첨부해 글을 쓰고 다른 리스너와 이야기를 나눠요."
+                    linkLabel="커뮤니티"
                     to="/board"
                     onLeave={onLeave}
                 />
