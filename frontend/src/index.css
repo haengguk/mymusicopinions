@@ -356,6 +356,37 @@ dialog.mb-dialog[open].mb-dialog-closing::backdrop {
   dialog.mb-dialog[open]::backdrop { opacity: 0; }
 }
 
+/* 들은 날 달력: 최상위 층 popover라 위치는 DatePickerField가 fixed 좌표로 지정 */
+.mb-date-popover {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--mb-border);
+  border-radius: 12px;
+  background: var(--mb-surface);
+  color: var(--mb-text);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.16);
+}
+.mb-date-popover .rdp-root {
+  --rdp-accent-color: var(--mb-accent);
+  --rdp-accent-background-color: var(--mb-accent-soft);
+  --rdp-today-color: var(--mb-accent-text);
+  --rdp-day-height: 40px;
+  --rdp-day-width: 40px;
+  --rdp-day_button-height: 38px;
+  --rdp-day_button-width: 38px;
+  --rdp-nav-height: 2.5rem;
+  font-size: 15px;
+}
+.mb-date-popover .rdp-selected .rdp-day_button {
+  background: var(--mb-accent);
+  color: #fff;
+  font-weight: 600;
+}
+.mb-date-popover .rdp-dropdown_root { font-weight: 600; }
+.mb-date-popover .rdp-chevron { fill: var(--mb-text-2); }
+
 @keyframes mb-step-fade {
   from { opacity: 0; }
   to { opacity: 1; }

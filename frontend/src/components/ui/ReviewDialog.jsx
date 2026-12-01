@@ -8,7 +8,8 @@ import RollingNumber from './RollingNumber'
 import SubmitButton from './SubmitButton'
 import ListenFields from '../listens/ListenFields'
 import { kick } from '../../utils/kick'
-import { todayIso, validateListenDate } from '../../utils/listenDate'
+import { MIN_LISTEN_DATE, todayIso, validateListenDate } from '../../utils/listenDate'
+import DatePickerField from './DatePickerField'
 
 const MAX_COMMENT = 3000
 const CLOSE_MS = 150
@@ -157,7 +158,7 @@ export default function ReviewDialog({ title, placeholder = '이 곡에 대한 �
     )
 
     const listenField = listenOption && (
-        <fieldset className={target ? 'min-w-0' : 'mt-1 border-t border-mb-border pt-2'} disabled={submitting}>
+        <fieldset className="mt-1 border-t border-mb-border pt-2" disabled={submitting}>
             <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] font-semibold text-mb-text">
                 <input
                     type="checkbox"
@@ -168,7 +169,7 @@ export default function ReviewDialog({ title, placeholder = '이 곡에 대한 �
                 들은 날 기록
             </label>
             {recordListen && (
-                <div className={target ? 'pb-1' : 'pb-1 pl-8'}>
+                <div className="pb-1 pl-8">
                     <ListenFields
                         idPrefix="review-listen"
                         date={listenDate}
@@ -207,7 +208,7 @@ export default function ReviewDialog({ title, placeholder = '이 곡에 대한 �
                 if (!submitting) requestClose()
             }}
             aria-labelledby="review-dialog-title"
-            className={`mb-dialog ${closing ? 'mb-dialog-closing' : ''} ${target ? 'w-[min(760px,calc(100%-32px))]' :'w-[min(520px,calc(100%-32px))]'} rounded-lg bg-mb-surface p-0 text-mb-text backdrop:bg-black/40`}
+            className={`mb-dialog ${closing ? 'mb-dialog-closing' : ''} ${target ? 'w-[min(800px,calc(100%-32px))]' :'w-[min(520px,calc(100%-32px))]'} rounded-lg bg-mb-surface p-0 text-mb-text backdrop:bg-black/40`}
         >
             {target ? (
                 <form onSubmit={handleSubmit}>
@@ -234,12 +235,51 @@ export default function ReviewDialog({ title, placeholder = '이 곡에 대한 �
                                 </div>
                             </div>
 
-                            <div className="mt-4 flex flex-wrap items-start gap-x-8 gap-y-2">
-                                <div>
+                            {/* 평점과 들은 기록을 한 줄에 나란히. 좁은 화면에서는 평점 아래에 두 칸 */}
+                            <div className="mt-4 grid grid-cols-2 items-start gap-x-5 gap-y-3 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]">
+                                <div className="col-span-2 sm:col-span-1">
                                     <p className="mb-1 text-[15px] font-semibold">평점</p>
                                     {ratingField}
                                 </div>
-                                {listenField}
+                                {listenOption && (
+                                    <>
+                                        <div className="min-w-0">
+                                            <p className="mb-1 text-[15px] font-semibold">다시 들음</p>
+                                            <label className={`flex min-h-11 items-center gap-2 text-[15px] ${recordListen ? 'cursor-pointer text-mb-text' : 'text-mb-text-2'}`}>
+                                                <input
+                                                    type="checkbox"
+                                                    checked={relisten}
+                                                    disabled={!recordListen || submitting}
+                                                    onChange={(event) => setRelisten(event.target.checked)}
+                                                    className="h-5 w-5 shrink-0 accent-mb-accent"
+                                                />
+                                                다시 들은 음악
+                                            </label>
+                                        </div>
+                                        <div className="min-w-0">
+                                            <label className="mb-1 flex cursor-pointer items-center gap-2 text-[15px] font-semibold">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={recordListen}
+                                                    disabled={submitting}
+                                                    onChange={(event) => setRecordListen(event.target.checked)}
+                                                    className="h-4 w-4 shrink-0 accent-mb-accent"
+                                                />
+                                                들은 날 기록
+                                            </label>
+                                            <DatePickerField
+                                                id="review-listen-date"
+                                                aria-label="들은 날"
+                                                value={listenDate}
+                                                onChange={setListenDate}
+                                                min={MIN_LISTEN_DATE}
+                                                max={todayIso()}
+                                                disabled={!recordListen || submitting}
+                                                className="w-full"
+                                            />
+                                        </div>
+                                    </>
+                                )}
                             </div>
 
                             <div className="mt-4">{commentField}</div>
