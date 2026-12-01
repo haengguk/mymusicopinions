@@ -15,7 +15,6 @@ import {
     Button,
     Card,
     CoverArt,
-    CoverCard,
     EmptyState,
     ErrorNotice,
     IconSwap,
@@ -43,10 +42,20 @@ const SORT_ITEMS = [
 ]
 const POPULAR_COUNT = 3
 const REVIEW_PAGE_SIZE = 10
-const OTHER_ALBUM_COUNT = 4
+const OTHER_ALBUM_COUNT = 8
+// iTunes는 싱글·EP를 따로 구분하지 않고 이름 끝에 붙여서 내려줌
+const RELEASE_SUFFIXES = [
+    { suffix: ' - Single', label: '싱글' },
+    { suffix: ' - EP', label: 'EP' },
+]
 
 function PageShell({ children }) {
     return <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-6 md:px-6">{children}</div>
+}
+
+const splitReleaseName = (name = '') => {
+    const match = RELEASE_SUFFIXES.find(({ suffix }) => name.endsWith(suffix))
+    return match ? { title: name.slice(0, -match.suffix.length), kind: match.label } : { title: name, kind: '앨범' }
 }
 
 // 같은 아티스트의 다른 앨범. 불러오지 못하면 조용히 뺌
@@ -56,17 +65,25 @@ function OtherAlbums({ artist, albums, className = '' }) {
     return (
         <section className={className}>
             <h2 className="mb-3 text-lg font-semibold">{artist}의 다른 앨범</h2>
-            <div className="grid grid-cols-2 gap-3">
-                {albums.map((album) => (
-                    <CoverCard
-                        key={album.collectionId}
-                        to={`/albums/${album.collectionId}`}
-                        cover={album.artworkUrl100?.replace('100x100', '300x300')}
-                        title={album.collectionName}
-                        artist={album.releaseDate ? String(new Date(album.releaseDate).getFullYear()) : undefined}
-                    />
-                ))}
-            </div>
+            <Card padded={false} className="divide-y divide-mb-border overflow-hidden">
+                {albums.map((album) => {
+                    const { title, kind } = splitReleaseName(album.collectionName)
+                    const year = album.releaseDate ? new Date(album.releaseDate).getFullYear() : null
+                    return (
+                        <Link
+                            key={album.collectionId}
+                            to={`/albums/${album.collectionId}`}
+                            className="flex items-center gap-3 px-3 py-2.5 hover:bg-mb-surface-2"
+                        >
+                            <CoverArt src={album.artworkUrl100} size={48} />
+                            <span className="min-w-0">
+                                <span className="block truncate font-semibold text-mb-text">{title}</span>
+                                <span className="block text-sm text-mb-text-2">{[kind, year].filter(Boolean).join(' · ')}</span>
+                            </span>
+                        </Link>
+                    )
+                })}
+            </Card>
         </section>
     )
 }
@@ -421,9 +438,15 @@ export default function AlbumDetailPage() {
             />
 
             {tab === 'home' ? (
-                <div {...tabPanelProps('album-detail', tab)} className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+                // 수록곡은 본문 맨 위, 정보는 사이드바. 좁은 화면에서도 수록곡이 정보보다 먼저 오도록 영역을 나눠 배치
+                // 사이드바가 두 행에 걸치므로 남는 높이는 둘째 행(1fr)이 받아 수록곡과 리뷰 사이가 벌어지지 않음
+                <div {...tabPanelProps('album-detail', tab)} className="mt-6 grid gap-x-4 gap-y-8 md:grid-cols-[minmax(0,1fr)_280px] md:grid-rows-[auto_1fr] lg:grid-cols-[minmax(0,1fr)_320px]">
+                    {tracks.length > 0 && (
+                        <AlbumTracklist tracks={tracks} className="min-w-0 md:col-start-1 md:row-start-1" />
+                    )}
+
                     {/* 사이드바가 화면보다 길어 고정하지 않음 */}
-                    <aside className="lg:order-2">
+                    <aside className="md:col-start-2 md:row-span-2 md:row-start-1">
                         <ActionList items={actionItems} />
                         <div className="mt-2 flex flex-col items-start">
                             <AppleMusicLink href={data.storeUrl} />
@@ -431,8 +454,8 @@ export default function AlbumDetailPage() {
                         <span className="sr-only" role="status">{copied ? '링크를 복사했습니다' : ''}</span>
                         {actionError?.key === 'panel' && <ErrorNotice className="mt-2">{actionError.message}</ErrorNotice>}
                         <section className="mt-6" aria-labelledby="album-info-heading">
-                            <h2 id="album-info-heading" className="mb-3 text-lg font-semibold">정보</h2>
                             <Card>
+                                <h2 id="album-info-heading" className="mb-3 text-lg font-semibold">정보</h2>
                                 {summary ? (
                                     <RatingHistogram distribution={summary.distribution} />
                                 ) : ratings.state === 'error' ? (
@@ -454,13 +477,11 @@ export default function AlbumDetailPage() {
                             </Card>
                         </section>
                         {/* 모바일에서는 본문을 먼저 보이도록 페이지 맨 아래로 이동 */}
-                        <OtherAlbums artist={data.artist} albums={otherAlbums} className="mt-6 hidden lg:block" />
+                        <OtherAlbums artist={data.artist} albums={otherAlbums} className="mt-6 hidden md:block" />
                     </aside>
 
-                    <div className="min-w-0 lg:order-1">
-                        {tracks.length > 0 && <AlbumTracklist tracks={tracks} />}
-
-                        <section className={tracks.length > 0 ? 'mt-8' : ''}>
+                    <div className={`min-w-0 md:col-start-1 ${tracks.length > 0 ? 'md:row-start-2' : 'md:row-start-1'}`}>
+                        <section>
                             <SectionHeader title="인기 리뷰" />
                             {popular.loading && popular.items.length === 0 && <Skeleton height={140} borderRadius={8} />}
                             {popular.error && reviewError(popular.reload)}
@@ -476,7 +497,7 @@ export default function AlbumDetailPage() {
                         </section>
 
                         <RelatedLists key={itunesCollectionId} url={`/api/albums/${itunesCollectionId}/lists?size=3`} heading="이 앨범이 담긴 리스트" />
-                        <OtherAlbums artist={data.artist} albums={otherAlbums} className="mt-8 lg:hidden" />
+                        <OtherAlbums artist={data.artist} albums={otherAlbums} className="mt-8 md:hidden" />
                     </div>
                 </div>
             ) : (
