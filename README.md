@@ -58,7 +58,7 @@ iTunes 검색 결과에서 track ID 목록을 모은 뒤 내부 DB를 한 번에
 
 ```text
 .
-├── src/main/java/com/example/mymusicopinion
+├── src/main/java/io/github/haengguk/wavespace
 │   ├── config          인증, CORS와 공통 설정
 │   ├── controllers     HTTP API 컨트롤러
 │   ├── dto             API 요청·응답 모델

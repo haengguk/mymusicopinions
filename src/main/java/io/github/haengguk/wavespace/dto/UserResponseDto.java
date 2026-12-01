@@ -1,0 +1,51 @@
+package io.github.haengguk.wavespace.dto;
+
+import io.github.haengguk.wavespace.models.PreferredGenre;
+import io.github.haengguk.wavespace.models.User;
+import io.github.haengguk.wavespace.models.UserRole;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.util.Arrays;
+import java.util.List;
+
+@Getter
+@Setter
+@NoArgsConstructor
+public class UserResponseDto {
+    private Long id;
+    private String username;
+    private UserRole role;
+    private String bio;
+    private boolean onboardingCompleted;
+    private String email;
+    private boolean emailVerified;
+    private boolean hasPassword;
+    private List<String> linkedProviders;
+    private List<String> preferredGenres;
+    private long listenCount;
+    private long listenLaterCount;
+
+    public static UserResponseDto from(User user, long listenCount, long listenLaterCount,
+            List<String> linkedProviders) {
+        UserResponseDto dto = new UserResponseDto();
+        dto.setId(user.getId());
+        dto.setUsername(user.getUsername());
+        dto.setRole(user.getRole());
+        dto.setBio(user.getBio() != null ? user.getBio() : "");
+        dto.setOnboardingCompleted(user.isOnboardingCompleted());
+        dto.setEmail(user.getEmail());
+        dto.setEmailVerified(user.isEmailVerified());
+        dto.setHasPassword(user.hasPassword());
+        dto.setLinkedProviders(linkedProviders);
+        dto.setListenCount(listenCount);
+        dto.setListenLaterCount(listenLaterCount);
+        // 선택지 순서로 정렬해 응답을 안정적으로 유지
+        dto.setPreferredGenres(Arrays.stream(PreferredGenre.values())
+                .filter(user.getPreferredGenres()::contains)
+                .map(Enum::name)
+                .toList());
+        return dto;
+    }
+}

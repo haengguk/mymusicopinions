@@ -1,0 +1,185 @@
+package io.github.haengguk.wavespace.services.catalog;
+
+import io.github.haengguk.wavespace.config.WikimediaProperties;
+import io.github.haengguk.wavespace.services.catalog.WikimediaClient.CommonsFile;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
+
+import java.time.Duration;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.client.ExpectedCount.once;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.queryParam;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+
+class WikimediaClientTests {
+
+    private static final String USER_AGENT = "test-app/1.0 (https://example.invalid)";
+
+    private MockRestServiceServer server;
+    private WikimediaClient client;
+
+    @BeforeEach
+    void setUp() {
+        RestClient.Builder builder = RestClient.builder();
+        server = MockRestServiceServer.bindTo(builder).build();
+        client = new WikimediaClient(builder, properties(USER_AGENT));
+    }
+
+    private WikimediaProperties properties(String userAgent) {
+        return new WikimediaProperties(userAgent, Duration.ofSeconds(1), Duration.ofSeconds(5), 3,
+                Duration.ofSeconds(60), 200, Duration.ofDays(30), Duration.ofDays(14));
+    }
+
+    @Test
+    void 아티스트_ID로_위키데이터를_검색하고_User_Agent를_보낸다() {
+        server.expect(once(), requestTo(org.hamcrest.Matchers.startsWith(WikimediaClient.WIKIDATA_API)))
+                .andExpect(queryParam("action", "query"))
+                .andExpect(queryParam("list", "search"))
+                .andExpect(queryParam("srsearch", "haswbstatement%3AP2850%3D1734551937"))
+                .andExpect(header("User-Agent", USER_AGENT))
+                .andRespond(withSuccess("{\"query\":{\"search\":[{\"title\":\"Q123456\"}]}}", MediaType.APPLICATION_JSON));
+
+        assertThat(client.findItemByAppleMusicArtistId(1734551937L)).contains("Q123456");
+
+        server.verify();
+    }
+
+    @Test
+    void 검색_결과가_없으면_비어_있다() {
+        server.expect(once(), requestTo(org.hamcrest.Matchers.startsWith(WikimediaClient.WIKIDATA_API)))
+                .andRespond(withSuccess("{\"query\":{\"search\":[]}}", MediaType.APPLICATION_JSON));
+
+        assertThat(client.findItemByAppleMusicArtistId(1L)).isEmpty();
+    }
+
+    @Test
+    void 같은_ID에_항목이_둘_이상이면_모호하므로_쓰지_않는다() {
+        server.expect(once(), requestTo(org.hamcrest.Matchers.startsWith(WikimediaClient.WIKIDATA_API)))
+                .andRespond(withSuccess("{\"query\":{\"search\":[{\"title\":\"Q1\"},{\"title\":\"Q2\"}]}}",
+                        MediaType.APPLICATION_JSON));
+
+        assertThat(client.findItemByAppleMusicArtistId(1L)).isEmpty();
+    }
+
+    @Test
+    void 항목이_아닌_검색_결과는_무시한다() {
+        server.expect(once(), requestTo(org.hamcrest.Matchers.startsWith(WikimediaClient.WIKIDATA_API)))
+                .andRespond(withSuccess("{\"query\":{\"search\":[{\"title\":\"Property:P2850\"}]}}",
+                        MediaType.APPLICATION_JSON));
+
+        assertThat(client.findItemByAppleMusicArtistId(1L)).isEmpty();
+    }
+
+    @Test
+    void 사진_속성은_선호_순위를_먼저_쓰고_폐기된_값은_건너뛴다() {
+        String body = """
+                {"claims":{"P18":[
+                  {"rank":"deprecated","mainsnak":{"snaktype":"value","datavalue":{"value":"Old.jpg"}}},
+                  {"rank":"normal","mainsnak":{"snaktype":"value","datavalue":{"value":"Normal.jpg"}}},
+                  {"rank":"preferred","mainsnak":{"snaktype":"value","datavalue":{"value":"Best photo.jpg"}}}
+                ]}}
+                """;
+        server.expect(once(), requestTo(org.hamcrest.Matchers.startsWith(WikimediaClient.WIKIDATA_API)))
+                .andExpect(queryParam("action", "wbgetclaims"))
+                .andExpect(queryParam("entity", "Q9"))
+                .andExpect(queryParam("property", "P18"))
+                .andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
+
+        assertThat(client.findImageFileName("Q9")).contains("Best photo.jpg");
+    }
+
+    @Test
+    void 사진_속성이_없거나_값이_없으면_비어_있다() {
+        server.expect(once(), requestTo(org.hamcrest.Matchers.startsWith(WikimediaClient.WIKIDATA_API)))
+                .andRespond(withSuccess("{\"claims\":{}}", MediaType.APPLICATION_JSON));
+        server.expect(once(), requestTo(org.hamcrest.Matchers.startsWith(WikimediaClient.WIKIDATA_API)))
+                .andRespond(withSuccess(
+                        "{\"claims\":{\"P18\":[{\"rank\":\"normal\",\"mainsnak\":{\"snaktype\":\"somevalue\"}}]}}",
+                        MediaType.APPLICATION_JSON));
+
+        assertThat(client.findImageFileName("Q1")).isEmpty();
+        assertThat(client.findImageFileName("Q2")).isEmpty();
+    }
+
+    @Test
+    void 공용_파일의_라이선스와_작성자를_읽고_작성자의_HTML을_정리한다() {
+        String body = """
+                {"query":{"pages":[{"title":"File:Photo.jpg","imageinfo":[{"extmetadata":{
+                  "LicenseShortName":{"value":"CC BY-SA 4.0"},
+                  "LicenseUrl":{"value":"https://creativecommons.org/licenses/by-sa/4.0"},
+                  "Artist":{"value":"<a href=\\"//commons.wikimedia.org/wiki/User:Kim\\">Kim &amp; Lee</a>\\n"}
+                }}]}]}}
+                """;
+        server.expect(once(), requestTo(org.hamcrest.Matchers.startsWith(WikimediaClient.COMMONS_API)))
+                .andExpect(queryParam("prop", "imageinfo"))
+                .andExpect(queryParam("iiprop", "extmetadata"))
+                .andExpect(queryParam("titles", "File%3APhoto.jpg"))
+                .andExpect(queryParam("iiextmetadatafilter", "LicenseShortName%7CLicenseUrl%7CArtist"))
+                .andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
+
+        Optional<CommonsFile> file = client.findFileLicense("Photo.jpg");
+
+        assertThat(file).isPresent();
+        assertThat(file.get().licenseName()).isEqualTo("CC BY-SA 4.0");
+        assertThat(file.get().licenseUrl()).isEqualTo("https://creativecommons.org/licenses/by-sa/4.0");
+        assertThat(file.get().author()).isEqualTo("Kim & Lee");
+    }
+
+    @Test
+    void 파일이_없으면_비어_있다() {
+        server.expect(once(), requestTo(org.hamcrest.Matchers.startsWith(WikimediaClient.COMMONS_API)))
+                .andRespond(withSuccess("{\"query\":{\"pages\":[{\"title\":\"File:X.jpg\",\"missing\":true}]}}",
+                        MediaType.APPLICATION_JSON));
+
+        assertThat(client.findFileLicense("X.jpg")).isEmpty();
+    }
+
+    @Test
+    void 파일_이름의_특수문자는_제목_값으로_안전하게_보낸다() {
+        server.expect(once(), requestTo(org.hamcrest.Matchers.startsWith(WikimediaClient.COMMONS_API)))
+                .andExpect(queryParam("titles", "File%3AA%26B%20%231%3F.jpg"))
+                .andRespond(withSuccess("{\"query\":{\"pages\":[]}}", MediaType.APPLICATION_JSON));
+
+        assertThat(client.findFileLicense("A&B #1?.jpg")).isEmpty();
+        server.verify();
+    }
+
+    @Test
+    void 본문에_API_오류가_있으면_예외로_본다() {
+        server.expect(once(), requestTo(org.hamcrest.Matchers.startsWith(WikimediaClient.WIKIDATA_API)))
+                .andRespond(withSuccess("{\"error\":{\"code\":\"ratelimited\"}}", MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> client.findItemByAppleMusicArtistId(1L))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("ratelimited");
+    }
+
+    @Test
+    void 호출_제한_응답은_감싸지_않고_Retry_After를_읽을_수_있게_던진다() {
+        server.expect(once(), requestTo(org.hamcrest.Matchers.startsWith(WikimediaClient.WIKIDATA_API)))
+                .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS).header("Retry-After", "9"));
+
+        assertThatThrownBy(() -> client.findItemByAppleMusicArtistId(1L))
+                .isInstanceOf(RestClientResponseException.class)
+                .satisfies(e -> assertThat(ThrottledCaller.retryAfter((RestClientResponseException) e))
+                        .hasValue(Duration.ofSeconds(9)));
+    }
+
+    @Test
+    void User_Agent가_비어_있으면_설정되지_않은_것으로_본다() {
+        assertThat(properties("").configured()).isFalse();
+        assertThat(properties("  ").configured()).isFalse();
+        assertThat(properties(USER_AGENT).configured()).isTrue();
+    }
+}
