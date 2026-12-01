@@ -37,8 +37,9 @@ public class MusicSearchService {
         this.albumRepository = albumRepository;
     }
 
+    // 뮤직비디오는 곡으로 저장하지 않도록 곡 항목만 반환
     public Optional<ItunesResultDto> lookupTrack(Long trackId) {
-        return itunesClient.lookup(trackId);
+        return itunesClient.lookup(trackId).filter(SearchResultDuplicates::isSong);
     }
 
     public Optional<ItunesAlbumLookup> lookupAlbum(Long collectionId) {
@@ -63,7 +64,7 @@ public class MusicSearchService {
                 .filter(Objects::nonNull)
                 .toList();
         if (trackIds.isEmpty()) {
-            return results;
+            return SearchResultDuplicates.representatives(results);
         }
 
         Map<Long, Song> songsByTrackId = songRepository.findByItunesTrackIdIn(trackIds).stream()
@@ -75,7 +76,8 @@ public class MusicSearchService {
                 result.setAverageRating(dbSong.getAverageRating());
             }
         }
-        return results;
+        // 리뷰가 달린 버전을 대표로 고를 수 있도록 통계를 채운 뒤 중복 제거
+        return SearchResultDuplicates.representatives(results);
     }
 
     // 저장된 앨범의 통계는 캐시된 결과가 아니라 복사본에만 채움. 앨범 id는 IN 쿼리 한 번으로 조회

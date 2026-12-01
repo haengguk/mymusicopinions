@@ -12,6 +12,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
@@ -74,6 +75,37 @@ class MusicSearchServiceTests {
 
         assertThat(albums).extracting(ItunesResultDto::getTrackId).containsExactly(2L, 1L, 3L);
         assertThat(cached).containsExactly(old, recent, unknown);
+    }
+
+    @Test
+    void 곡_조회는_뮤직비디오를_곡으로_돌려주지_않는다() {
+        ItunesResultDto video = result(7L, "2017-05-02");
+        video.setKind("music-video");
+        ItunesResultDto song = result(8L, "2017-04-27");
+        song.setKind("song");
+        when(itunesClient.lookup(7L)).thenReturn(Optional.of(video));
+        when(itunesClient.lookup(8L)).thenReturn(Optional.of(song));
+
+        assertThat(musicSearchService.lookupTrack(7L)).isEmpty();
+        assertThat(musicSearchService.lookupTrack(8L)).contains(song);
+    }
+
+    @Test
+    void 곡_검색은_같은_곡의_다른_수록판을_하나로_묶는다() {
+        ItunesResultDto album = result(1L, "2017-04-27");
+        album.setTrackName("Thunder");
+        album.setArtistName("Imagine Dragons");
+        album.setCollectionName("Evolve");
+        ItunesResultDto compilation = result(2L, "2017-04-27");
+        compilation.setTrackName("Thunder");
+        compilation.setArtistName("Imagine Dragons");
+        compilation.setCollectionName("2018 Award Nominees");
+        compilation.setCollectionArtistName("Various Artists");
+        when(itunesClient.search("thunder", "song")).thenReturn(List.of(compilation, album));
+        when(songRepository.findByItunesTrackIdIn(List.of(2L, 1L))).thenReturn(List.of());
+
+        assertThat(musicSearchService.searchMusic("thunder", "song"))
+                .extracting(ItunesResultDto::getTrackId).containsExactly(1L);
     }
 
     @Test
