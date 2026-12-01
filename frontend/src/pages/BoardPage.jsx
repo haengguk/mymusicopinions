@@ -147,7 +147,7 @@ export default function BoardPage() {
                     />
                 </aside>
 
-                <main className="min-w-0 lg:col-start-1 lg:row-start-1">
+                <div className="min-w-0 lg:col-start-1 lg:row-start-1">
                     <div {...tabPanelProps('board-category', activeTab)}>
                         {posts.length > 0 && (
                             <ul className="divide-y divide-mb-border overflow-hidden rounded-lg bg-mb-surface">
@@ -189,7 +189,7 @@ export default function BoardPage() {
                     <div id="scroll-sentinel" className="flex h-12 items-center text-sm text-mb-text-2" role="status">
                         {loading && posts.length > 0 ? '게시글을 더 불러오는 중입니다' : ''}
                     </div>
-                </main>
+                </div>
             </div>
         </div>
     )
