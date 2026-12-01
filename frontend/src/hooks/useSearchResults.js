@@ -22,6 +22,7 @@ const fromInternal = (song) => ({
     title: song.title,
     artist: song.artist,
     reviewCount: song.reviewCount ?? 0,
+    raw: song,
 })
 
 const fromItunes = (track) => {
@@ -34,6 +35,7 @@ const fromItunes = (track) => {
         cover: track.artworkUrl100,
         title: track.trackName,
         artist: track.artistName,
+        raw: track,
     }
 }
 
@@ -46,6 +48,7 @@ const fromAlbum = (album) => {
         cover: album.artworkUrl100,
         title: album.collectionName,
         sub: [album.artistName, year].filter(Boolean).join(' · '),
+        raw: album,
     }
 }
 
