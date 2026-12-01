@@ -1,4 +1,4 @@
-# MMO 저장소 작업 지침
+# Wavespace 저장소 작업 지침
 
 이 파일은 저장소 전체에 적용한다. 하위 디렉터리에 별도의 `AGENTS.md` 또는
 `AGENTS.override.md`가 있으면 해당 범위에서는 더 가까운 지침을 우선한다.
@@ -82,7 +82,7 @@ npm run build
 
 ## 배포 작업
 
-- 배포나 운영 환경 변경 요청을 받으면 먼저 `.agents/skills/mmo-deploy/SKILL.md`와
+- 배포나 운영 환경 변경 요청을 받으면 먼저 `.agents/skills/wavespace-deploy/SKILL.md`와
   `docs/deployment.md`를 읽는다.
 - 외부 서비스 생성, 실제 배포 실행, 운영 환경 변수 등록, DNS 변경, 운영 DB 마이그레이션은
   사용자의 명시적인 승인 범위 안에서만 수행한다.

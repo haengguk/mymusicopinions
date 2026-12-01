@@ -15,7 +15,7 @@ web
 
 ## Product Purpose
 
-My Music Opinion(MMO)은 iTunes 검색 결과와 사용자 리뷰 데이터를 결합해 음악을 찾고,
+Wavespace는 iTunes 검색 결과와 사용자 리뷰 데이터를 결합해 음악을 찾고,
 리뷰와 추천 게시글로 의견을 나누는 커뮤니티 서비스다.
 
 성공 기준: 지인 사용자가 실제로 리뷰·게시글을 남기며 쓰고, 그 사용·운영 기록이 포트폴리오에서
@@ -46,7 +46,7 @@ My Music Opinion(MMO)은 iTunes 검색 결과와 사용자 리뷰 데이터를 �
 
 ## Brand Commitments
 
-- 서비스명: My Music Opinion, 약칭 MMO.
+- 서비스명: Wavespace. 영어 슬로건: Play. Rate. Share your wave. 한국어 슬로건은 미정.
 - UI 문구는 한국어로 쓴다. 곡명·아티스트명 등 고유명사는 원문을 유지한다.
 - 대문자 + 넓은 자간의 작은 장식 라벨(eyebrow)을 쓰지 않는다.
 - "Issue 01" 같은 잡지 흉내 콘셉트를 쓰지 않는다.
@@ -57,7 +57,7 @@ My Music Opinion(MMO)은 iTunes 검색 결과와 사용자 리뷰 데이터를 �
   - 표현은 국내 평론지형(IZM·weiv)의 절제를 따른다. 밝은 바탕, 한국어 본문 가독성 우선, 색은 커버 아트에 맡긴다.
 - 시각 방향(2026-11-29 갱신): Musicboard의 정보 구조·배치·컴포넌트·밀도를 거의 그대로 따르되,
   다크 테마는 밝은 바탕(회색 바탕 + 흰 카드, 파란 강조, 노란 별)으로 번역한다. 앱 전체에 적용한다.
-  Musicboard의 로고·이름·문구·아이콘·이미지와 MMO에 없는 기능의 UI는 가져오지 않는다.
+  Musicboard의 로고·이름·문구·아이콘·이미지와 Wavespace에 없는 기능의 UI는 가져오지 않는다.
   상세 설계는 `docs/design/musicboard-redesign.md`를 따른다.
 - 리뷰·평가가 0~3개뿐인 상태가 가장 흔하므로 적은 데이터와 빈 상태를 기본 상태로 설계한다.
 

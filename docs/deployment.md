@@ -1,6 +1,6 @@
-# MMO 무료 배포 운영 가이드
+# Wavespace 무료 배포 운영 가이드
 
-이 문서는 MMO를 무료 플랜에 배포하고 운영하기 위한 기준 문서다. 현재 목표 구성은
+이 문서는 Wavespace를 무료 플랜에 배포하고 운영하기 위한 기준 문서다. 현재 목표 구성은
 Cloudflare Pages, Render, Neon PostgreSQL이며 실제 배포 전에는 각 서비스의 공식 요금제와
 제한을 다시 확인한다.
 
@@ -172,9 +172,9 @@ git ls-files | rg '(^|/)(\.env|data/)|\.(dump|backup)$'
 명령 형태 예시:
 
 ```bash
-pg_dump --format=custom --no-owner --no-acl --file=mmo.dump "$SOURCE_DATABASE_URL"
-pg_dump --schema-only --no-owner --no-acl --file=mmo-schema.sql "$SOURCE_DATABASE_URL"
-pg_restore --clean --if-exists --no-owner --no-acl --dbname="$RESTORE_DATABASE_URL" mmo.dump
+pg_dump --format=custom --no-owner --no-acl --file=wavespace.dump "$SOURCE_DATABASE_URL"
+pg_dump --schema-only --no-owner --no-acl --file=wavespace-schema.sql "$SOURCE_DATABASE_URL"
+pg_restore --clean --if-exists --no-owner --no-acl --dbname="$RESTORE_DATABASE_URL" wavespace.dump
 ```
 
 URL과 비밀번호를 셸 기록이나 CI 로그에 남기지 않는 방식으로 실행한다. `--clean`은 운영 DB가 아닌

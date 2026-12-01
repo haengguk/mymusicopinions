@@ -1,9 +1,9 @@
 ---
-name: mmo-deploy
-description: Prepare and deploy this MMO Spring Boot, React, and PostgreSQL repository to Cloudflare Pages, Render, and Neon. Use for release checks, migrations, smoke tests, and rollback; not ordinary feature work.
+name: wavespace-deploy
+description: Prepare and deploy this Wavespace Spring Boot, React, and PostgreSQL repository to Cloudflare Pages, Render, and Neon. Use for release checks, migrations, smoke tests, and rollback; not ordinary feature work.
 ---
 
-# MMO Deploy
+# Wavespace Deploy
 
 Deploy this repository without losing user data or exposing secrets.
 

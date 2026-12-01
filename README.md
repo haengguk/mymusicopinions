@@ -1,7 +1,9 @@
-# My Music Opinion
+# Wavespace
 
-My Music Opinion(MMO)은 iTunes 검색 결과와 사용자 리뷰 데이터를 결합해 음악을 찾고,
+Wavespace는 iTunes 검색 결과와 사용자 리뷰 데이터를 결합해 음악을 찾고,
 리뷰와 추천 게시글로 의견을 나누는 커뮤니티 서비스입니다.
+
+Play. Rate. Share your wave.
 
 ## 주요 기능
 
@@ -167,7 +169,7 @@ Flyway V1, Hibernate `validate`, PostgreSQL Testcontainers와 DB readiness 검�
 ## 저장소 작업 지침
 
 Codex를 포함한 자동화 도구의 프로젝트 규칙은 [AGENTS.md](AGENTS.md)에 있습니다. 배포 관련
-작업은 저장소 전용 `mmo-deploy` Skill과 배포 운영 가이드를 함께 기준으로 삼습니다.
+작업은 저장소 전용 `wavespace-deploy` Skill과 배포 운영 가이드를 함께 기준으로 삼습니다.
 
 ## 라이선스
 

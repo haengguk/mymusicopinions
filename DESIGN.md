@@ -1,5 +1,5 @@
 ---
-name: My Music Opinion (MMO)
+name: Wavespace
 description: 곡을 찾고 평점과 리뷰로 의견을 나누는 한국어 음악 리뷰 커뮤니티의 Musicboard 라이트 테마
 colors:
   page-gray: "#f2f3f5"
@@ -136,7 +136,7 @@ components:
     rounded: "{rounded.cover}"
 ---
 
-# Design System: My Music Opinion (MMO)
+# Design System: Wavespace
 
 > 이 문서는 출하된 `frontend/` 코드(`src/index.css`, `tailwind.config.js`, `src/components/ui/*`, `src/pages/*`)에서 도출했다. 설계 문서(`docs/design/musicboard-redesign.md`)와 다르면 코드가 우선한다. 이전의 크림·Manrope·`--mmo-*`·초록 강조색 체계와 곡 상세 전용 `.song-page` 토큰은 모두 폐기되었다.
 
@@ -206,7 +206,7 @@ components:
 - **Meta** (400, 14px): 날짜, 아티스트, 통계 줄, 카운터, 보조 안내.
 
 ### Named Rules
-**The Plain Label Rule.** 라벨·탭·상태 글자는 보통의 한국어 문장 표기로 쓴다. 대문자 eyebrow, 넓은 자간, 장식 라벨을 쓰지 않는다. (자간 조정은 로고 'MMO'의 `tracking-tight` 한 곳뿐이다.)
+**The Plain Label Rule.** 라벨·탭·상태 글자는 보통의 한국어 문장 표기로 쓴다. 대문자 eyebrow, 넓은 자간, 장식 라벨을 쓰지 않는다. (자간 조정은 로고 'Wavespace'의 `tracking-tight` 한 곳뿐이다.)
 
 **The Tabular Numbers Rule.** 개수·평점·날짜·시간 등 모든 숫자는 전역 설정의 tabular-nums로 정렬한다. 숫자 열을 만들 때 다른 서체를 쓰지 않는다.
 
@@ -286,7 +286,7 @@ components:
 - **Error:** 필드 아래 14px 경고 레드 문구(`ErrorNotice`, `role="alert"`). `alert()`는 쓰지 않는다.
 
 ### Navigation
-상단 고정 64px 흰 바, 하단 헤어라인. 왼쪽 'MMO' 로고(20px 800), 검색칸(280px), '음악'·'커뮤니티' 링크(15px, 현재 페이지 700 잉크, 나머지 500 뮤트), 오른쪽에 로그인 상태면 아바타+이름 사용자 메뉴(내 프로필·로그아웃, Esc·바깥 클릭으로 닫힘), 아니면 '로그인'(Secondary)·'회원가입'(Primary). 768px 미만은 검색 아이콘과 햄버거 시트로 바뀐다.
+상단 고정 64px 흰 바, 하단 헤어라인. 왼쪽 'Wavespace' 로고(20px 800), 검색칸(280px), '음악'·'커뮤니티' 링크(15px, 현재 페이지 700 잉크, 나머지 500 뮤트), 오른쪽에 로그인 상태면 아바타+이름 사용자 메뉴(내 프로필·로그아웃, Esc·바깥 클릭으로 닫힘), 아니면 '로그인'(Secondary)·'회원가입'(Primary). 768px 미만은 검색 아이콘과 햄버거 시트로 바뀐다.
 ### Tabs
 `Tabs`는 `role="tablist"`와 방향키·Home·End 이동을 지원한다.
 - **underline:** 탭 행 하단 헤어라인에 겹치는 3px 밑줄. 활성은 코발트 밑줄 + 링크 코발트 글자, 비활성은 뮤트, hover 잉크. 상세·목록·프로필·검색 대상 탭.
@@ -365,6 +365,6 @@ components:
 
 ## Known Limits
 
-- 장르 탭은 MMO에 저장된 곡만 대상으로 한다. 곡은 리뷰·추천글이 생길 때 저장되므로 iTunes 전체 장르를 둘러볼 수는 없다.
+- 장르 탭은 Wavespace에 저장된 곡만 대상으로 한다. 곡은 리뷰·추천글이 생길 때 저장되므로 iTunes 전체 장르를 둘러볼 수는 없다.
 - 곡 상세의 '뒤로' 버튼과 미리듣기 원형 버튼 등 일부는 Button 변형 밖의 개별 스타일이다(알약형 1곳).
 - 토큰 밖 예외 값: 스켈레톤 색(`App.jsx`의 `SkeletonTheme` #E9EBEE·#F5F6F8), 스크롤바 hover(#C9CCD0), 구글 로그인 버튼 색(`index.css`의 `--social-google-*`, 구글 브랜드 가이드), 네이버 버튼 이미지의 초록(공식 PNG 그대로).

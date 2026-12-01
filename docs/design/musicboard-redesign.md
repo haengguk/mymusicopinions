@@ -1,4 +1,4 @@
-# MMO 화면 개편 설계: Musicboard 레퍼런스 라이트 번역
+# Wavespace 화면 개편 설계: Musicboard 레퍼런스 라이트 번역
 
 작성일: 2026-11-29. 이 문서는 구현 세션이 그대로 따라 작업하는 기준 문서다.
 이 문서와 `PRODUCT.md`가 충돌하면 `PRODUCT.md`의 제품 사실(기능, 데이터, 한국어 문구 원칙)이 이기고,
@@ -8,9 +8,9 @@
 
 - 레퍼런스: Musicboard(musicboard.app)의 앨범·트랙 페이지, 홈, 리뷰 카드를 **거의 비슷하게** 따른다.
   정보 구조, 배치, 컴포넌트 형태, 밀도, 탭·통계·히스토그램·액션 목록의 모양을 가져온다.
-- 테마: Musicboard는 다크 테마지만 MMO는 **라이트로 번역**한다. 회색 바탕 위 흰 카드, 파란 강조색, 노란 별.
+- 테마: Musicboard는 다크 테마지만 Wavespace는 **라이트로 번역**한다. 회색 바탕 위 흰 카드, 파란 강조색, 노란 별.
 - 범위: 앱 전체(공통 셸, 토큰, 모든 화면). 작업 순서는 9장을 따른다.
-- 가져오지 않는 것: Musicboard 로고·이름·문구·Material 아이콘·이미지, 그리고 MMO에 없는 기능의 UI
+- 가져오지 않는 것: Musicboard 로고·이름·문구·Material 아이콘·이미지, 그리고 Wavespace에 없는 기능의 UI
   (Lists, Members, 팔로우, Listen Later, 청취일, Pro, 0.5 단위 별점, 아티스트 배너 사진).
 
 ## 2. 작업 규칙
@@ -86,7 +86,7 @@ Tailwind의 `primary`(인디고)·`secondary`(보라)·`dark` 색은 마지막 �
 | `StatTriplet` | 3칸 통계(숫자 위, 라벨 아래), 칸 사이 세로 구분선 | 곡 상세: 총 평가 / 평균 평점 / 내 평점 |
 | `RatingStars` | 노란 별 1~5(정수), 크기 sm 16 / md 20 | `aria-label="5점 만점에 N점"` |
 | `RatingInput` | 별 5개 라디오 그룹, 기본값 미선택(0) | |
-| `RatingHistogram` | 막대 5개(1~5점), 노란 막대, 아래 축 라벨 `1★`과 `5★`만 양끝에 | Musicboard는 0.5 단위 10칸이지만 MMO는 정수 5칸 |
+| `RatingHistogram` | 막대 5개(1~5점), 노란 막대, 아래 축 라벨 `1★`과 `5★`만 양끝에 | Musicboard는 0.5 단위 10칸이지만 Wavespace는 정수 5칸 |
 | `ActionList` | 카드 안 세로 행 목록, 각 행은 가운데 정렬 텍스트 버튼, 행 사이 구분선 | Musicboard 사이드바의 "Write review / Add to…" 목록 |
 | `InfoGrid` | 2열 정의 목록(항목 이름 / 값), 칸 사이 구분선 | 값이 없는 항목은 렌더하지 않는다 |
 | `TrackRow` | 번호 · 곡명(굵게) + 아티스트(보조) · 재생 시간 · 미리듣기 버튼 · 별 + 평균 | 아티스트 인기 곡, 검색 결과 목록, 현재 곡은 `--mb-accent-soft` 바탕 |
@@ -103,7 +103,7 @@ Tailwind의 `primary`(인디고)·`secondary`(보라)·`dark` 색은 마지막 �
 ### 상단 내비게이션(`components/layout/Navbar.jsx` 교체)
 
 - 높이 64, 흰 바탕, 아래 1px `--mb-border`, `sticky top-0`.
-- 왼쪽부터: 로고(텍스트 "MMO" 20/800, 링크 `/`) → 검색 입력(폭 280, 반경 8, 회색 바탕 `--mb-bg`, 돋보기 아이콘,
+- 왼쪽부터: 로고(텍스트 "Wavespace" 20/800, 링크 `/`) → 검색 입력(폭 280, 반경 8, 회색 바탕 `--mb-bg`, 돋보기 아이콘,
   placeholder "곡, 아티스트 검색", Enter 시 `/songs?q=...&type=song`) → 메뉴 "음악"(`/songs`), "커뮤니티"(`/board`).
 - 오른쪽: 비로그인은 "로그인"(secondary) + "회원가입"(primary). 로그인은 `Avatar` + 사용자명, 클릭 시 메뉴
   (내 프로필 `/profile`, 로그아웃).
@@ -172,7 +172,7 @@ Musicboard의 Top Reviews / Trending Reviews 카드를 따른다.
     문구는 확정된 포지셔닝이 아니다. PRODUCT.md에 따라 지금 문구는 사실만 쓴다:
     "곡을 찾고, 평점과 리뷰를 남기고, 추천글로 이야기하세요." 같은 기능 설명으로 두고 최종 문구는 사용자에게 확인한다.
   - "최근 평가된 곡": `CoverCard` 가로 6개.
-  - "MMO에서 할 수 있는 것": 실제 기능 3개만(곡 검색·평점과 리뷰·추천글과 댓글), 아이콘 + 한 줄. 없는 기능을 쓰지 않는다.
+  - "Wavespace에서 할 수 있는 것": 실제 기능 3개만(곡 검색·평점과 리뷰·추천글과 댓글), 아이콘 + 한 줄. 없는 기능을 쓰지 않는다.
   - "인기 리뷰": `GET /api/reviews?size=3&sort=likeCount,desc`, `ReviewCard showSong`.
   - Unsplash 히어로 이미지는 제거한다.
 - **로그인(대시보드)**: 히어로 없이 "최근 평가된 곡" → "인기 리뷰" → "커뮤니티 최근 글"(`/api/board?size=5`) 순서. 2열이 아니라 1열 + 최대 폭 1200.
