@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { ArrowDown, ArrowLeft, ArrowUp, Plus, X } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, Check, Search, X } from 'lucide-react'
 import api from '../api/axios'
 import { useAuth } from '../context/authState'
 import { useToast } from '../context/toastState'
 import UnsavedDialog from '../components/content/UnsavedDialog'
-import PickDialog from '../components/profile/PickDialog'
+import ListMusicPicker from '../components/lists/ListMusicPicker'
 import { itemKey, TYPE_LABEL } from '../components/lists/listItemUtils'
 import { Button, Card, CoverArt, EmptyState, ErrorNotice, Skeleton, SubmitButton } from '../components/ui'
 import useDocumentTitle from '../hooks/useDocumentTitle'
@@ -15,7 +15,7 @@ import { logError } from '../utils/logError'
 
 const FIELD = 'w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 py-2 text-[15px] text-mb-text placeholder:text-mb-text-2'
 const ICON_BUTTON = 'mb-press inline-flex h-11 w-11 items-center justify-center rounded-lg text-mb-text-2 hover:bg-mb-surface-2 hover:text-mb-text disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent'
-const SHELL = 'mx-auto max-w-[760px] px-4 pb-0 md:px-6'
+const SHELL = 'mx-auto max-w-[1100px] px-4 pb-16 md:px-6'
 const MAX_ITEMS = 100
 const MAX_TITLE = 100
 const MAX_DESCRIPTION = 1000
@@ -51,7 +51,6 @@ function ListEditor({ listId }) {
     const [attempted, setAttempted] = useState(false)
     const [submitError, setSubmitError] = useState('')
     const [pickerOpen, setPickerOpen] = useState(false)
-    const [pickerNotice, setPickerNotice] = useState('')
     const [announcement, setAnnouncement] = useState('')
     const [focusRequest, setFocusRequest] = useState(null)
 
@@ -112,26 +111,23 @@ function ListEditor({ listId }) {
         else addButtonRef.current?.focus()
     }, [focusRequest])
 
-    const takenKeys = new Set(items.map(itemKey))
-
-    const handlePick = (picked) => {
-        if (items.length >= MAX_ITEMS) {
-            setPickerNotice(`항목은 최대 ${MAX_ITEMS}개까지 담을 수 있습니다.`)
-            return
-        }
-        setPickerNotice('')
-        uidRef.current += 1
-        setItems((prev) => prev.concat({
-            uid: `n${uidRef.current}`,
-            itemId: null,
-            type: picked.type,
-            itunesId: picked.itunesId,
-            title: picked.title,
-            artist: picked.sub,
-            imageUrl: picked.cover,
-            note: '',
-        }))
-        setAnnouncement(`${picked.title} 담음, 모두 ${items.length + 1}개`)
+    // 남긴 항목은 순서·메모를 그대로 두고 새로 고른 항목은 고른 순서대로 뒤에 붙임
+    const handlePickDone = (selection) => {
+        const selectedKeys = new Set(selection.map(itemKey))
+        const kept = items.filter((item) => selectedKeys.has(itemKey(item)))
+        const keptKeys = new Set(kept.map(itemKey))
+        const added = selection.filter((entry) => !keptKeys.has(itemKey(entry))).map((entry) => {
+            uidRef.current += 1
+            return { ...entry, uid: `n${uidRef.current}`, itemId: null, note: '' }
+        })
+        const removedCount = items.length - kept.length
+        if (added.length === 0 && removedCount === 0) return
+        setItems(kept.concat(added))
+        setAnnouncement([
+            added.length > 0 && `${added.length}개 담음`,
+            removedCount > 0 && `${removedCount}개 뺌`,
+            `모두 ${kept.length + added.length}개`,
+        ].filter(Boolean).join(', '))
     }
 
     const move = (index, delta) => {
@@ -168,7 +164,7 @@ function ListEditor({ listId }) {
 
     const handleSubmit = async (event) => {
         event.preventDefault()
-        if (status !== 'idle') return
+        if (status !== 'idle' || items.length === 0) return
         if (!title.trim()) {
             setAttempted(true)
             titleRef.current?.focus()
@@ -248,6 +244,8 @@ function ListEditor({ listId }) {
     }
 
     const titleError = attempted && !title.trim() ? '제목을 입력해 주세요.' : ''
+    const empty = items.length === 0
+    const submitLabel = empty ? '음악을 담아 주세요' : listId ? '저장' : '리스트 만들기'
 
     return (
         <div className={`${SHELL} pt-6`}>
@@ -257,87 +255,29 @@ function ListEditor({ listId }) {
             </Button>
             <h1 className="mt-2 text-[28px] font-bold text-mb-text">{listId ? '리스트 편집' : '리스트 만들기'}</h1>
 
-            <form onSubmit={handleSubmit} noValidate>
-                <Card className="mt-4 space-y-4 sm:p-6">
-                    <div>
-                        <label htmlFor="list-title" className="mb-1 block text-sm font-semibold text-mb-text">제목</label>
-                        <input
-                            id="list-title"
-                            ref={titleRef}
-                            type="text"
-                            value={title}
-                            maxLength={MAX_TITLE}
-                            onChange={(event) => setTitle(event.target.value)}
-                            placeholder="예: 비 오는 날 듣는 노래"
-                            aria-invalid={titleError ? true : undefined}
-                            aria-describedby={titleError ? 'list-title-error' : undefined}
-                            autoComplete="off"
-                            className={`${FIELD} h-12 text-base`}
-                        />
-                        <ErrorNotice id="list-title-error" className="mt-1">{titleError}</ErrorNotice>
-                    </div>
-
-                    <div>
-                        <label htmlFor="list-description" className="mb-1 block text-sm font-semibold text-mb-text">
-                            설명 <span className="font-normal text-mb-text-2">(선택)</span>
-                        </label>
-                        <textarea
-                            id="list-description"
-                            value={description}
-                            maxLength={MAX_DESCRIPTION}
-                            onChange={(event) => setDescription(event.target.value)}
-                            placeholder="이 리스트를 만든 이유나 듣는 방법을 적어 보세요."
-                            className={`${FIELD} h-28 resize-y`}
-                        />
-                    </div>
-
-                    <div className="flex items-center justify-between gap-4">
-                        <div className="min-w-0">
-                            <p id="list-ranked-label" className="font-semibold text-mb-text">순위 리스트</p>
-                            <p id="list-ranked-hint" className="text-sm text-mb-text-2">켜면 항목에 1, 2, 3… 번호가 붙고 순서가 순위가 됩니다.</p>
-                        </div>
-                        <button
-                            type="button"
-                            role="switch"
-                            aria-checked={ranked}
-                            aria-labelledby="list-ranked-label"
-                            aria-describedby="list-ranked-hint"
-                            onClick={() => setRanked((value) => !value)}
-                            className="inline-flex h-11 w-14 shrink-0 items-center justify-center"
-                        >
-                            <span
-                                aria-hidden="true"
-                                className={`relative h-7 w-12 rounded-full border-2 transition-colors ${ranked ? 'border-mb-accent bg-mb-accent' : 'border-mb-input-border bg-mb-surface-2'}`}
-                            >
-                                <span
-                                    className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full transition-transform duration-[560ms] ease-[var(--mb-spring-soft)] motion-reduce:transition-none ${ranked ? 'translate-x-5 bg-white' : 'translate-x-0 bg-mb-text-2'}`}
-                                />
-                            </span>
-                        </button>
-                    </div>
-                </Card>
-
-                <section className="mt-8" aria-labelledby="list-items-title">
-                    <div className="flex items-center justify-between gap-3">
-                        <h2 id="list-items-title" className="text-xl font-semibold text-mb-text">
-                            항목 <span className="text-mb-text-2">{items.length}/{MAX_ITEMS}</span>
-                        </h2>
-                        <Button
-                            variant="secondary"
-                            onClick={() => { setPickerNotice(''); setPickerOpen(true) }}
-                            ref={addButtonRef}
-                        >
-                            <Plus className="h-4 w-4" aria-hidden="true" />
-                            곡·앨범 담기
-                        </Button>
-                    </div>
+            <form onSubmit={handleSubmit} noValidate className="mt-6 grid gap-x-10 gap-y-10 lg:grid-cols-[minmax(0,1fr)_340px]">
+                <section aria-labelledby="list-items-title" className="min-w-0">
+                    <h2 id="list-items-title" className="text-xl font-semibold text-mb-text">
+                        음악 <span className="text-base font-normal text-mb-text-2">{items.length}/{MAX_ITEMS}</span>
+                    </h2>
+                    <button
+                        type="button"
+                        ref={addButtonRef}
+                        onClick={() => setPickerOpen(true)}
+                        aria-haspopup="dialog"
+                        className="mt-3 flex h-12 w-full items-center gap-3 rounded-lg border border-mb-input-border bg-mb-surface px-3 text-left text-[15px] text-mb-text-2 transition-colors hover:border-mb-text-2 hover:bg-mb-surface-2"
+                    >
+                        <Search className="h-5 w-5 shrink-0" aria-hidden="true" />
+                        이 리스트에 음악 담기…
+                    </button>
 
                     <p className="sr-only" role="status">{announcement}</p>
 
-                    {items.length === 0 ? (
-                        <p className="mt-3 rounded-lg bg-mb-surface px-4 py-8 text-center text-mb-text-2">
-                            아직 담긴 항목이 없습니다. 항목이 없는 리스트는 나만 볼 수 있습니다.
-                        </p>
+                    {empty ? (
+                        <div className="mt-3 rounded-lg bg-mb-surface px-4 py-14 text-center">
+                            <p className="text-mb-text">리스트가 비어 있습니다.</p>
+                            <p className="mt-1 text-sm text-mb-text-2">위 검색창에서 앨범이나 곡을 찾아 여러 개를 한 번에 담을 수 있습니다.</p>
+                        </div>
                     ) : (
                         <Card padded={false} className="mt-3 overflow-hidden">
                             <ol ref={listRef} className="divide-y divide-mb-border">
@@ -410,24 +350,79 @@ function ListEditor({ listId }) {
                     )}
                 </section>
 
-                <div className="sticky bottom-0 z-10 -mx-4 mt-6 border-t border-mb-border bg-mb-bg px-4 py-3 md:-mx-6 md:px-6">
-                    <ErrorNotice className="mb-2">{submitError}</ErrorNotice>
-                    <div className="flex items-center justify-end gap-2">
-                        <Button to={backTo} variant="ghost">취소</Button>
-                        <SubmitButton status={status} label="저장" loadingLabel="저장 중" doneLabel="저장됨" />
+                <section aria-labelledby="list-info-title" className="lg:sticky lg:top-24 lg:self-start">
+                    <h2 id="list-info-title" className="text-xl font-semibold text-mb-text">정보</h2>
+
+                    <p className="mt-4 text-sm font-semibold text-mb-text">순위</p>
+                    <label className="mt-1 flex min-h-11 cursor-pointer items-center gap-3 text-[15px] text-mb-text-2">
+                        <input
+                            type="checkbox"
+                            checked={ranked}
+                            onChange={(event) => setRanked(event.target.checked)}
+                            aria-describedby="list-ranked-hint"
+                            className="peer sr-only"
+                        />
+                        <span
+                            aria-hidden="true"
+                            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-mb-input-border bg-mb-surface-2 text-white transition-colors peer-checked:border-mb-accent peer-checked:bg-mb-accent peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-mb-accent"
+                        >
+                            <Check className={`h-4 w-4 ${ranked ? '' : 'invisible'}`} strokeWidth={3} />
+                        </span>
+                        리스트에 순위 표시
+                    </label>
+                    <p id="list-ranked-hint" className="sr-only">켜면 항목에 1, 2, 3… 번호가 붙고 순서가 순위가 됩니다.</p>
+
+                    <p className="mt-4 text-sm font-semibold text-mb-text">내용</p>
+                    <div className="mt-2">
+                        <label htmlFor="list-title" className="sr-only">제목 (필수)</label>
+                        <input
+                            id="list-title"
+                            ref={titleRef}
+                            type="text"
+                            value={title}
+                            maxLength={MAX_TITLE}
+                            onChange={(event) => setTitle(event.target.value)}
+                            placeholder="제목 *"
+                            aria-invalid={titleError ? true : undefined}
+                            aria-describedby={titleError ? 'list-title-error' : undefined}
+                            autoComplete="off"
+                            className={`${FIELD} h-12`}
+                        />
+                        <ErrorNotice id="list-title-error" className="mt-1">{titleError}</ErrorNotice>
                     </div>
-                </div>
+                    <div className="mt-3">
+                        <label htmlFor="list-description" className="sr-only">설명 (선택)</label>
+                        <textarea
+                            id="list-description"
+                            value={description}
+                            maxLength={MAX_DESCRIPTION}
+                            onChange={(event) => setDescription(event.target.value)}
+                            placeholder="설명을 적어 보세요…"
+                            aria-describedby="list-description-count"
+                            className={`${FIELD} h-48 resize-y`}
+                        />
+                        <p id="list-description-count" className="mt-1 text-right text-xs text-mb-text-2">
+                            {description.length}/{MAX_DESCRIPTION}
+                        </p>
+                    </div>
+
+                    <ErrorNotice className="mt-3">{submitError}</ErrorNotice>
+                    <SubmitButton
+                        status={status}
+                        label={submitLabel}
+                        loadingLabel="저장 중"
+                        doneLabel="저장됨"
+                        disabled={status !== 'idle' || empty}
+                        className={`mt-3 w-full ${empty ? 'disabled:!opacity-50' : ''}`}
+                    />
+                </section>
             </form>
 
             {pickerOpen && (
-                <PickDialog
-                    title="곡·앨범 담기"
-                    hint="리스트에 담을 앨범이나 곡 이름을 입력하세요"
-                    takenKeys={takenKeys}
-                    takenLabel="담김"
-                    pickLabel="담기"
-                    notice={pickerNotice}
-                    onPick={handlePick}
+                <ListMusicPicker
+                    initial={items}
+                    max={MAX_ITEMS}
+                    onDone={handlePickDone}
                     onClose={() => setPickerOpen(false)}
                 />
             )}
@@ -435,3 +430,4 @@ function ListEditor({ listId }) {
         </div>
     )
 }
+

@@ -81,18 +81,19 @@ function merge(query, internal, itunes, albums) {
     const fresh = itunes.map(fromItunes).filter((song) =>
         !knownIds.has(song.itunesId) && !knownKeys.has(songKey(song.title, song.artist)))
     const merged = [...own, ...fresh]
-    const artists = [...new Set(merged.map((song) => song.artist).filter(Boolean))].slice(0, MAX_ARTISTS)
+    const artists = [...new Set(merged.slice(0, MAX_SONGS).map((song) => song.artist).filter(Boolean))].slice(0, MAX_ARTISTS)
     return {
         query,
-        albums: albums.filter((album) => album.collectionId).map(fromAlbum).slice(0, MAX_ALBUMS),
-        songs: merged.slice(0, MAX_SONGS),
+        albums: albums.filter((album) => album.collectionId).map(fromAlbum),
+        songs: merged,
         artists,
         error: false,
     }
 }
 
 // rawQuery를 250ms 늦춰 요청한다. stale은 화면의 결과가 현재 입력보다 이전 것이라는 뜻이다.
-export function useSearchResults(rawQuery) {
+// 더 보기 때 다시 요청하지 않도록 캐시에는 받은 결과를 모두 두고 개수 제한은 돌려줄 때 적용
+export function useSearchResults(rawQuery, { albumLimit = MAX_ALBUMS, songLimit = MAX_SONGS } = {}) {
     const trimmed = rawQuery.trim()
     const [debounced, setDebounced] = useState('')
     const [fetched, setFetched] = useState(EMPTY)
@@ -144,5 +145,12 @@ export function useSearchResults(rawQuery) {
     }, [query])
 
     const data = cache.get(query) ?? fetched
-    return { ...data, stale: Boolean(trimmed) && data.query !== trimmed }
+    return {
+        ...data,
+        albums: data.albums.slice(0, albumLimit),
+        songs: data.songs.slice(0, songLimit),
+        moreAlbums: data.albums.length > albumLimit,
+        moreSongs: data.songs.length > songLimit,
+        stale: Boolean(trimmed) && data.query !== trimmed,
+    }
 }
