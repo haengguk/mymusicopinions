@@ -49,7 +49,7 @@ export default function EmailVerifyBanner({ email, verified, onRegister, classNa
             ) : onRegister ? (
                 <Button variant="ghost" size="sm" onClick={onRegister}>이메일 등록</Button>
             ) : (
-                <Button variant="ghost" size="sm" to="/profile" state={{ tab: 'settings' }}>이메일 등록</Button>
+                <Button variant="ghost" size="sm" to="/profile/edit" state={{ focus: 'email' }}>이메일 등록</Button>
             )}
             <button
                 type="button"

@@ -92,7 +92,7 @@ export default function VerifyEmailPage() {
                 <p role="alert" className="mt-3 text-[15px] leading-relaxed text-mb-text-2">
                     이 주소는 다른 계정에서 먼저 인증했어요. 다른 이메일로 바꿔 다시 인증해 주세요.
                 </p>
-                <Button to="/profile" state={{ tab: 'settings' }} className="mt-5 w-full">
+                <Button to="/profile/edit" state={{ focus: 'email' }} className="mt-5 w-full">
                     {user ? '이메일 바꾸기' : '로그인하고 이메일 바꾸기'}
                 </Button>
             </AuthCard>

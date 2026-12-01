@@ -107,7 +107,7 @@ export default function ProfileSettings({ bio: savedBio, email, emailVerified, h
     return (
         <div className="space-y-6">
             <form onSubmit={handleUpdate} className="rounded-lg bg-mb-surface p-5">
-                <h2 className="text-xl font-semibold">프로필 수정</h2>
+                <h2 className="text-xl font-semibold">기본 정보</h2>
 
                 <label htmlFor="profile-bio" className="mt-4 block text-[15px] font-semibold">소개</label>
                 <textarea

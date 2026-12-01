@@ -22,6 +22,7 @@ const FindAccountPage = lazy(() => import('./pages/FindAccountPage'))
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const ProfilePage = lazy(() => import('./pages/ProfilePage'))
+const ProfileEditPage = lazy(() => import('./pages/ProfileEditPage'))
 const UserProfilePage = lazy(() => import('./pages/UserProfilePage'))
 const ArtistPage = lazy(() => import('./pages/ArtistPage'))
 const OnboardingPage = lazy(() => import('./pages/OnboardingPage'))
@@ -154,6 +155,14 @@ function App() {
               element={(
                 <ProtectedRoute>
                   <ProfilePage />
+                </ProtectedRoute>
+              )}
+            />
+            <Route
+              path="/profile/edit"
+              element={(
+                <ProtectedRoute>
+                  <ProfileEditPage />
                 </ProtectedRoute>
               )}
             />

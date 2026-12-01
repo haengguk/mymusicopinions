@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useLocation, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import api from '../api/axios'
 import { SITE_NAME } from '../brand'
 import EmailVerifyBanner from '../components/auth/EmailVerifyBanner'
@@ -11,12 +11,9 @@ import DiaryTab from '../components/profile/DiaryTab'
 import ListenLaterTab from '../components/profile/ListenLaterTab'
 import PostRows from '../components/profile/PostRows'
 import ProfilePicks from '../components/profile/ProfilePicks'
-import ProfileSettings from '../components/profile/ProfileSettings'
 import RatingSummaryCard from '../components/profile/RatingSummaryCard'
 import { Avatar, Button, CoverCard, EmptyState, ErrorNotice, ReviewCard, Skeleton, StatTriplet, Tabs, tabPanelProps } from '../components/ui'
-import { useToast } from '../context/toastState'
 import { logError } from '../utils/logError'
-import { linkErrorMessage, providerLabel } from '../utils/socialLogin'
 import useDocumentTitle from '../hooks/useDocumentTitle'
 
 const TAB_ITEMS = [
@@ -26,7 +23,6 @@ const TAB_ITEMS = [
     { key: 'liked', label: '좋아요한 곡' },
     { key: 'posts', label: '게시글' },
     { key: 'lists', label: '리스트' },
-    { key: 'settings', label: '설정' },
 ]
 
 // 한 번에 불러오는 활동(리뷰·좋아요한 곡·게시글) 탭. 다이어리·나중에 듣기·리스트는 탭이 직접 불러옴
@@ -66,7 +62,20 @@ function SongGrid({ items, emptyTitle, emptyDescription, actionLabel, removingId
     )
 }
 
+// 예전 설정 탭 주소(?tab=settings, 소셜 연결 복귀 포함)는 프로필 수정 화면으로 연결
 export default function ProfilePage() {
+    const location = useLocation()
+    const [searchParams] = useSearchParams()
+    if ((location.state?.tab ?? searchParams.get('tab')) === 'settings') {
+        const rest = new URLSearchParams(searchParams)
+        rest.delete('tab')
+        const query = rest.toString()
+        return <Navigate to={`/profile/edit${query ? `?${query}` : ''}`} replace state={{ focus: location.state?.focus }} />
+    }
+    return <MyProfile />
+}
+
+function MyProfile() {
     useDocumentTitle('내 프로필')
     const [userInfo, setUserInfo] = useState({ id: null, username: '', bio: '', listenCount: null, email: null, emailVerified: false, hasPassword: true, linkedProviders: [] })
     const [followCounts, setFollowCounts] = useState({ followerCount: null, followingCount: null })
@@ -76,14 +85,12 @@ export default function ProfilePage() {
     const [activityLoading, setActivityLoading] = useState(true)
     const [activityError, setActivityError] = useState('')
     const location = useLocation()
-    const [searchParams, setSearchParams] = useSearchParams()
-    const toast = useToast()
-    // 소셜 연결을 마치고 돌아오면 ?tab=settings로 설정 탭에서 시작
+    const [searchParams] = useSearchParams()
+    const navigate = useNavigate()
     const [activeTab, setActiveTab] = useState(() => {
         const requested = location.state?.tab ?? searchParams.get('tab')
         return TAB_ITEMS.some((item) => item.key === requested) ? requested : 'reviews'
     })
-    const linkResultHandled = useRef(false)
     const [myReviews, setMyReviews] = useState([])
     const [myPosts, setMyPosts] = useState([])
     const [likedSongs, setLikedSongs] = useState([])
@@ -116,22 +123,6 @@ export default function ProfilePage() {
         }
     }
 
-    // 이메일이나 로그인 연결을 바꾼 뒤 서버 값을 다시 읽음. 실패해도 화면은 그대로 둠
-    const refreshAccount = async () => {
-        try {
-            const response = await api.get('/api/users/me')
-            setUserInfo((current) => ({
-                ...current,
-                email: response.data.email || null,
-                emailVerified: Boolean(response.data.emailVerified),
-                hasPassword: response.data.hasPassword !== false,
-                linkedProviders: response.data.linkedProviders || [],
-            }))
-        } catch (error) {
-            logError('계정 정보를 다시 불러오지 못했습니다.', error)
-        }
-    }
-
     const fetchMyActivity = async () => {
         setActivityLoading(true)
         setActivityError('')
@@ -157,18 +148,6 @@ export default function ProfilePage() {
         fetchMyActivity()
     }, [])
 
-    // 소셜 계정 연결 결과 안내는 한 번만 띄우고 주소에서 지움. 새로고침해도 다시 뜨지 않음
-    useEffect(() => {
-        const linked = searchParams.get('linked')
-        const linkError = searchParams.get('linkError')
-        if (linkResultHandled.current || (!linked && !linkError)) return
-        linkResultHandled.current = true
-        toast(linked ? `${providerLabel(linked)} 계정을 연결했어요.` : linkErrorMessage(linkError))
-        const rest = new URLSearchParams(searchParams)
-        ;['linked', 'linkError', 'tab'].forEach((key) => rest.delete(key))
-        setSearchParams(rest, { replace: true })
-    }, [searchParams, setSearchParams, toast])
-
     const handleRemoveLiked = async (song) => {
         setRemovingSongId(song.id)
         try {
@@ -190,10 +169,7 @@ export default function ProfilePage() {
         panelRef.current?.focus()
     }
 
-    const openEmailSettings = () => {
-        setActiveTab('settings')
-        requestAnimationFrame(() => document.getElementById('profile-email-edit')?.focus())
-    }
+    const openEmailSettings = () => navigate('/profile/edit', { state: { focus: 'email' } })
 
     if (loading) {
         return (
@@ -243,10 +219,7 @@ export default function ProfilePage() {
                     </p>
                     <FollowCounts {...followCounts} onOpen={setFollowDialog} />
                 </div>
-                <Button variant="secondary" className="self-start" onClick={() => {
-                    setActiveTab('settings')
-                    requestAnimationFrame(() => document.getElementById('profile-bio')?.focus())
-                }}>프로필 수정</Button>
+                <Button variant="secondary" className="self-start" to="/profile/edit" state={{ focus: 'bio' }}>프로필 수정</Button>
             </header>
 
             <p className="mt-2 flex flex-wrap gap-x-4 text-[15px]">
@@ -324,18 +297,6 @@ export default function ProfilePage() {
 
                 {activeTab === 'lists' && <UserLists userId={userInfo.id} mine />}
 
-                {activeTab === 'settings' && (
-                    <ProfileSettings
-                        bio={userInfo.bio}
-                        email={userInfo.email}
-                        emailVerified={userInfo.emailVerified}
-                        hasPassword={userInfo.hasPassword}
-                        linkedProviders={userInfo.linkedProviders}
-                        onSaved={(bio) => setUserInfo((current) => ({ ...current, bio }))}
-                        onEmailChanged={refreshAccount}
-                        onAccountChanged={refreshAccount}
-                    />
-                )}
             </div>
 
             {followDialog && (
