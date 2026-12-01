@@ -1,6 +1,5 @@
 package com.example.mymusicopinion.dto;
 
-import jakarta.validation.constraints.NotBlank;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -8,6 +7,6 @@ import lombok.Setter;
 @Setter
 public class WithdrawRequestDto {
 
-    @NotBlank(message = "현재 비밀번호를 입력해주세요.")
+    // 비밀번호가 없는 소셜 계정은 생략 가능해야 하므로 필수 여부는 서비스에서 판단
     private String currentPassword;
 }

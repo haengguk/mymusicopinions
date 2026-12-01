@@ -22,6 +22,7 @@ import com.example.mymusicopinion.repositories.ReviewLikeRepository;
 import com.example.mymusicopinion.repositories.ReviewRepository;
 import com.example.mymusicopinion.repositories.SongLikeRepository;
 import com.example.mymusicopinion.repositories.SongRepository;
+import com.example.mymusicopinion.repositories.UserIdentityRepository;
 import com.example.mymusicopinion.repositories.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -38,6 +39,7 @@ import java.util.function.Predicate;
 public class WithdrawalService {
 
     private final UserRepository userRepository;
+    private final UserIdentityRepository userIdentityRepository;
     private final PasswordEncoder passwordEncoder;
     private final SongRepository songRepository;
     private final ReviewRepository reviewRepository;
@@ -59,6 +61,7 @@ public class WithdrawalService {
 
     public WithdrawalService(
             UserRepository userRepository,
+            UserIdentityRepository userIdentityRepository,
             PasswordEncoder passwordEncoder,
             SongRepository songRepository,
             ReviewRepository reviewRepository,
@@ -78,6 +81,7 @@ public class WithdrawalService {
             RefreshTokenService refreshTokenService,
             EmailTokenService emailTokenService) {
         this.userRepository = userRepository;
+        this.userIdentityRepository = userIdentityRepository;
         this.passwordEncoder = passwordEncoder;
         this.songRepository = songRepository;
         this.reviewRepository = reviewRepository;
@@ -105,8 +109,14 @@ public class WithdrawalService {
                 .filter(found -> !found.isWithdrawn())
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "사용자를 찾을 수 없습니다."));
 
-        if (!passwordEncoder.matches(currentPassword, user.getPassword())) {
-            throw new BusinessException(ErrorCode.BAD_REQUEST, "현재 비밀번호가 일치하지 않습니다.");
+        // 비밀번호가 없는 소셜 계정은 확인할 비밀번호가 없어 생략
+        if (user.hasPassword()) {
+            if (currentPassword == null || currentPassword.isEmpty()) {
+                throw new BusinessException(ErrorCode.BAD_REQUEST, "현재 비밀번호를 입력해주세요.");
+            }
+            if (!passwordEncoder.matches(currentPassword, user.getPassword())) {
+                throw new BusinessException(ErrorCode.BAD_REQUEST, "현재 비밀번호가 일치하지 않습니다.");
+            }
         }
 
         // 대상 행 id 오름차순 잠금 후 실제 삭제된 좋아요만 카운터 차감, 동시 탈퇴 요청에도 한 번만 반영
@@ -139,6 +149,8 @@ public class WithdrawalService {
         refreshTokenService.revokeAll(userId);
         // 탈퇴 뒤에는 인증·재설정 링크가 남지 않도록 토큰 삭제. 이메일 주소는 user.withdraw에서 비움
         emailTokenService.deleteAllOf(userId);
+        // 같은 소셜 계정으로 다시 가입할 수 있도록 연결 삭제
+        userIdentityRepository.deleteAllByUserId(userId);
 
         // 삭제 처리된 리뷰·게시글·리스트·댓글은 조회 제외 대상이라 카운터 차감 불필요
         user.withdraw(passwordEncoder.encode(UUID.randomUUID().toString()));

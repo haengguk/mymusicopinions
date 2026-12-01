@@ -8,6 +8,7 @@ import com.example.mymusicopinion.dto.SignupRequestDto;
 import com.example.mymusicopinion.exceptions.BusinessException;
 import com.example.mymusicopinion.exceptions.ErrorCode;
 import com.example.mymusicopinion.models.User;
+import com.example.mymusicopinion.repositories.UserIdentityRepository;
 import com.example.mymusicopinion.repositories.UserRepository;
 import com.example.mymusicopinion.security.RateLimitRule;
 import com.example.mymusicopinion.security.RateLimiter;
@@ -27,6 +28,7 @@ public class AuthService {
     public static final String LOGIN_FAILED_MESSAGE = "아이디 또는 비밀번호가 올바르지 않습니다.";
 
     private final UserRepository userRepository;
+    private final UserIdentityRepository userIdentityRepository;
     private final UserService userService;
     private final RefreshTokenService refreshTokenService;
     private final PasswordEncoder passwordEncoder;
@@ -38,6 +40,7 @@ public class AuthService {
 
     public AuthService(
             UserRepository userRepository,
+            UserIdentityRepository userIdentityRepository,
             UserService userService,
             RefreshTokenService refreshTokenService,
             PasswordEncoder passwordEncoder,
@@ -45,6 +48,7 @@ public class AuthService {
             RateLimiter rateLimiter,
             EmailVerificationService emailVerificationService) {
         this.userRepository = userRepository;
+        this.userIdentityRepository = userIdentityRepository;
         this.userService = userService;
         this.refreshTokenService = refreshTokenService;
         this.passwordEncoder = passwordEncoder;
@@ -72,15 +76,20 @@ public class AuthService {
         rateLimiter.assertNotExceeded(RateLimitRule.LOGIN_FAILURE_ACCOUNT, accountKey);
 
         Optional<User> found = findLoginTarget(request.getUsername());
-        String storedHash = found.map(User::getPassword).orElse(dummyPasswordHash);
+        // 비밀번호가 없는 소셜 계정도 더미 해시와 비교해 응답 시간과 실패 문구를 일반 실패와 같게 유지
+        String storedHash = found.filter(User::hasPassword).map(User::getPassword).orElse(dummyPasswordHash);
         boolean matches = passwordEncoder.matches(request.getPassword(), storedHash);
-        if (found.isEmpty() || !matches) {
+        if (found.isEmpty() || !found.get().hasPassword() || !matches) {
             rateLimiter.record(RateLimitRule.LOGIN_FAILURE_ACCOUNT, accountKey);
             throw new BusinessException(ErrorCode.UNAUTHORIZED, LOGIN_FAILED_MESSAGE);
         }
 
         rateLimiter.reset(RateLimitRule.LOGIN_FAILURE_ACCOUNT, accountKey);
-        User user = found.get();
+        return openSession(found.get(), userAgent);
+    }
+
+    // 로그인 직후의 새 세션(리프레시 family 시작 + 액세스 토큰). 비밀번호 로그인과 소셜 가입 완료가 함께 사용
+    public AuthResult openSession(User user, String userAgent) {
         String refreshToken = refreshTokenService.issue(user.getId(), userAgent);
         return new AuthResult(accessResponse(user), refreshToken);
     }
@@ -117,7 +126,7 @@ public class AuthService {
 
     private AuthResponseDto accessResponse(User user) {
         return AuthResponseDto.bearer(jwtUtil.createJwtToken(user.getId()), jwtUtil.accessTtlSeconds(),
-                AuthUserDto.from(user));
+                AuthUserDto.from(user, userIdentityRepository.findLinkedProviderNames(user.getId())));
     }
 
     // refreshToken이 null이면 쿠키를 새로 심지 않음(유예 구간의 중복 갱신)

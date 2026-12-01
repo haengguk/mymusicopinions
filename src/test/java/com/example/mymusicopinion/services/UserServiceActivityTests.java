@@ -19,6 +19,7 @@ import com.example.mymusicopinion.repositories.PostRepository;
 import com.example.mymusicopinion.repositories.ReviewLikeRepository;
 import com.example.mymusicopinion.repositories.ReviewRepository;
 import com.example.mymusicopinion.repositories.SongLikeRepository;
+import com.example.mymusicopinion.repositories.UserIdentityRepository;
 import com.example.mymusicopinion.repositories.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -46,6 +47,8 @@ class UserServiceActivityTests {
 
     @Mock
     private UserRepository userRepository;
+    @Mock
+    private UserIdentityRepository userIdentityRepository;
     @Mock
     private PasswordEncoder passwordEncoder;
     @Mock
@@ -128,7 +131,23 @@ class UserServiceActivityTests {
     }
 
     @Test
+    void 비밀번호가_없는_소셜_계정은_현재_비밀번호_없이_비밀번호를_설정한다() {
+        UserUpdateRequestDto request = new UserUpdateRequestDto();
+        request.setPassword("new-password");
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(passwordEncoder.encode("new-password")).thenReturn("encoded-password");
+
+        userService.updateUserInfo(user.getId(), request);
+
+        assertThat(user.hasPassword()).isTrue();
+        assertThat(user.getPassword()).isEqualTo("encoded-password");
+        verify(passwordEncoder, never()).matches(anyString(), anyString());
+        verify(refreshTokenService).revokeAll(1L);
+    }
+
+    @Test
     void 현재_비밀번호_없이는_비밀번호를_바꿀_수_없다() {
+        user.setPassword("encoded-old");
         UserUpdateRequestDto request = new UserUpdateRequestDto();
         request.setPassword("new-password");
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));

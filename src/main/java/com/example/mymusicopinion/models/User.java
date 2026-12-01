@@ -28,7 +28,8 @@ public class User {
     @Column(nullable = false, unique = true)
     private String username;
 
-    @Column(nullable = false)
+    // 소셜 가입 계정은 비밀번호가 없음
+    @Column
     private String password;
 
     @Column
@@ -55,6 +56,14 @@ public class User {
     public User(String username, String password) {
         this.username = username;
         this.password = password;
+    }
+
+    public static User socialSignup(String username) {
+        return new User(username, null);
+    }
+
+    public boolean hasPassword() {
+        return password != null;
     }
 
     public boolean isOnboardingCompleted() {

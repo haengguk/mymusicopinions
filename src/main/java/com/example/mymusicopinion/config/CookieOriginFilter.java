@@ -18,7 +18,8 @@ import java.util.Set;
 // 쿠키만으로 동작하는 엔드포인트의 CSRF 방어. SameSite=Strict와 겹쳐 쓰는 이중 방어
 public class CookieOriginFilter extends OncePerRequestFilter {
 
-    static final Set<String> COOKIE_ENDPOINTS = Set.of("/api/auth/refresh", "/api/auth/logout");
+    static final Set<String> COOKIE_ENDPOINTS = Set.of(
+            "/api/auth/refresh", "/api/auth/logout", "/api/auth/social/signup");
 
     private final CorsConfiguration originMatcher = new CorsConfiguration();
 

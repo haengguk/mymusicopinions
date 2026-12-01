@@ -130,6 +130,10 @@ public class EmailVerificationService {
     }
 
     private void confirmPassword(User user, String currentPassword) {
+        // 비밀번호가 없는 소셜 계정은 확인할 비밀번호가 없어 생략
+        if (!user.hasPassword()) {
+            return;
+        }
         if (currentPassword == null || currentPassword.isEmpty()) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "현재 비밀번호를 입력해주세요.");
         }

@@ -22,6 +22,7 @@ import com.example.mymusicopinion.repositories.PostRepository;
 import com.example.mymusicopinion.models.Review;
 import com.example.mymusicopinion.repositories.ReviewLikeRepository;
 import com.example.mymusicopinion.repositories.ReviewRepository;
+import com.example.mymusicopinion.repositories.UserIdentityRepository;
 import com.example.mymusicopinion.repositories.UserRepository;
 import com.example.mymusicopinion.validation.EmailAddresses;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -43,10 +44,11 @@ import java.util.stream.Collectors;
 @Service
 public class UserService {
 
-    private static final String DUPLICATE_USERNAME_MESSAGE = "이미 사용 중인 아이디입니다.";
+    static final String DUPLICATE_USERNAME_MESSAGE = "이미 사용 중인 아이디입니다.";
     private static final int MAX_BIO_LENGTH = 255;
 
     private final UserRepository userRepository;
+    private final UserIdentityRepository userIdentityRepository;
     private final PasswordEncoder passwordEncoder;
     private final RefreshTokenService refreshTokenService;
     private final ReviewRepository reviewRepository;
@@ -60,6 +62,7 @@ public class UserService {
 
     public UserService(
             UserRepository userRepository,
+            UserIdentityRepository userIdentityRepository,
             PasswordEncoder passwordEncoder,
             RefreshTokenService refreshTokenService,
             ReviewRepository reviewRepository,
@@ -71,6 +74,7 @@ public class UserService {
             FollowRepository followRepository,
             Clock clock) {
         this.userRepository = userRepository;
+        this.userIdentityRepository = userIdentityRepository;
         this.passwordEncoder = passwordEncoder;
         this.refreshTokenService = refreshTokenService;
         this.reviewRepository = reviewRepository;
@@ -128,13 +132,16 @@ public class UserService {
         User persistentUser = findUser(userId);
 
         if (requestDto.getPassword() != null && !requestDto.getPassword().isEmpty()) {
-            // 토큰만 탈취된 경우 계정까지 넘어가지 않도록 현재 비밀번호를 다시 확인한다.
-            String currentPassword = requestDto.getCurrentPassword();
-            if (currentPassword == null || currentPassword.isEmpty()) {
-                throw new BusinessException(ErrorCode.BAD_REQUEST, "현재 비밀번호를 입력해주세요.");
-            }
-            if (!passwordEncoder.matches(currentPassword, persistentUser.getPassword())) {
-                throw new BusinessException(ErrorCode.BAD_REQUEST, "현재 비밀번호가 일치하지 않습니다.");
+            // 비밀번호가 없는 소셜 계정은 확인할 현재 비밀번호가 없어 "설정"으로 동작
+            if (persistentUser.hasPassword()) {
+                // 토큰만 탈취된 경우 계정까지 넘어가지 않도록 현재 비밀번호를 다시 확인한다.
+                String currentPassword = requestDto.getCurrentPassword();
+                if (currentPassword == null || currentPassword.isEmpty()) {
+                    throw new BusinessException(ErrorCode.BAD_REQUEST, "현재 비밀번호를 입력해주세요.");
+                }
+                if (!passwordEncoder.matches(currentPassword, persistentUser.getPassword())) {
+                    throw new BusinessException(ErrorCode.BAD_REQUEST, "현재 비밀번호가 일치하지 않습니다.");
+                }
             }
             persistentUser.setPassword(passwordEncoder.encode(requestDto.getPassword()));
             // 비밀번호를 바꾸면 다른 기기의 세션도 이어지지 않도록 리프레시 토큰 전체 폐기
@@ -155,7 +162,8 @@ public class UserService {
 
     private UserResponseDto toMyInfo(User user) {
         return UserResponseDto.from(user, listenRepository.countByUserId(user.getId()),
-                listenLaterRepository.countByUserId(user.getId()));
+                listenLaterRepository.countByUserId(user.getId()),
+                userIdentityRepository.findLinkedProviderNames(user.getId()));
     }
 
     @Transactional

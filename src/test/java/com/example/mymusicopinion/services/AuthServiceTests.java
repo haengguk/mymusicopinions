@@ -7,6 +7,7 @@ import com.example.mymusicopinion.exceptions.BusinessException;
 import com.example.mymusicopinion.exceptions.ErrorCode;
 import com.example.mymusicopinion.exceptions.RateLimitExceededException;
 import com.example.mymusicopinion.models.User;
+import com.example.mymusicopinion.repositories.UserIdentityRepository;
 import com.example.mymusicopinion.repositories.UserRepository;
 import com.example.mymusicopinion.security.RateLimitRule;
 import com.example.mymusicopinion.security.RateLimiter;
@@ -18,6 +19,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -40,6 +42,8 @@ class AuthServiceTests {
     @Mock
     private UserRepository userRepository;
     @Mock
+    private UserIdentityRepository userIdentityRepository;
+    @Mock
     private UserService userService;
     @Mock
     private RefreshTokenService refreshTokenService;
@@ -58,7 +62,8 @@ class AuthServiceTests {
     @BeforeEach
     void setUp() {
         when(passwordEncoder.encode(anyString())).thenReturn(DUMMY_HASH);
-        authService = new AuthService(userRepository, userService, refreshTokenService, passwordEncoder, jwtUtil,
+        authService = new AuthService(userRepository, userIdentityRepository, userService, refreshTokenService,
+                passwordEncoder, jwtUtil,
                 rateLimiter, emailVerificationService);
         user =new User("musicfan", "encoded");
         user.setId(1L);
@@ -234,6 +239,38 @@ class AuthServiceTests {
         authService.login(request("musicfan", "password-1"), "ip", "ua");
 
         verify(userRepository, never()).findActiveByVerifiedEmail(anyString());
+    }
+
+    @Test
+    void 비밀번호가_없는_소셜_계정은_더미_해시와_비교하고_일반_실패와_같은_오류로_거절한다() {
+        User social = User.socialSignup("socialfan");
+        social.setId(2L);
+        when(userRepository.findByUsername("socialfan")).thenReturn(Optional.of(social));
+        // 더미 해시와 우연히 일치하더라도 비밀번호가 없는 계정은 통과시키지 않음
+        when(passwordEncoder.matches("password-1", DUMMY_HASH)).thenReturn(true);
+
+        assertThatThrownBy(() -> authService.login(request("socialfan", "password-1"), "ip", "ua"))
+                .isInstanceOf(BusinessException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.UNAUTHORIZED)
+                .hasMessage(AuthService.LOGIN_FAILED_MESSAGE);
+
+        verify(passwordEncoder).matches("password-1", DUMMY_HASH);
+        verify(rateLimiter).record(RateLimitRule.LOGIN_FAILURE_ACCOUNT, "socialfan");
+        verify(refreshTokenService, never()).issue(anyLong(), any());
+    }
+
+    @Test
+    void 로그인_응답에_비밀번호_유무와_연결된_제공자를_싣는다() {
+        when(userRepository.findByUsername("musicfan")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("password-1", "encoded")).thenReturn(true);
+        when(refreshTokenService.issue(1L, "ua")).thenReturn("raw-refresh");
+        when(jwtUtil.createJwtToken(1L)).thenReturn("access");
+        when(userIdentityRepository.findLinkedProviderNames(1L)).thenReturn(List.of("google"));
+
+        AuthResult result = authService.login(request("musicfan", "password-1"), "ip", "ua");
+
+        assertThat(result.body().user().hasPassword()).isTrue();
+        assertThat(result.body().user().linkedProviders()).containsExactly("google");
     }
 
     private LoginRequestDto request(String username, String password) {

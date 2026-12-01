@@ -22,9 +22,17 @@ import com.example.mymusicopinion.controllers.ProfilePickController;
 import com.example.mymusicopinion.controllers.RankingController;
 import com.example.mymusicopinion.controllers.ReviewCommentController;
 import com.example.mymusicopinion.controllers.ReviewController;
+import com.example.mymusicopinion.controllers.SocialAuthController;
 import com.example.mymusicopinion.controllers.UserController;
 import com.example.mymusicopinion.controllers.UserEmailController;
+import com.example.mymusicopinion.controllers.UserIdentityController;
 import com.example.mymusicopinion.controllers.UserSessionController;
+import com.example.mymusicopinion.dto.LinkTicketResponseDto;
+import com.example.mymusicopinion.dto.SocialPendingResponseDto;
+import com.example.mymusicopinion.oauth.SocialCookies;
+import com.example.mymusicopinion.services.SocialAuthService;
+import com.example.mymusicopinion.services.SocialSignupService;
+import com.example.mymusicopinion.services.UserIdentityService;
 import com.example.mymusicopinion.exceptions.BusinessException;
 import com.example.mymusicopinion.exceptions.ErrorCode;
 import com.example.mymusicopinion.exceptions.RateLimitExceededException;
@@ -57,6 +65,7 @@ import com.example.mymusicopinion.services.ReviewService;
 import com.example.mymusicopinion.services.UserService;
 import com.example.mymusicopinion.services.WithdrawalService;
 import com.example.mymusicopinion.services.YoutubeService;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -74,8 +83,10 @@ import java.util.List;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasItems;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -109,9 +120,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         ListenLaterController.class,
         ApiAuthController.class,
         UserSessionController.class,
-        UserEmailController.class
+        UserEmailController.class,
+        SocialAuthController.class,
+        UserIdentityController.class
 })
-@Import({SecurityConfig.class, AuthCookies.class, ClientIpResolver.class})
+@Import({SecurityConfig.class, AuthCookies.class, ClientIpResolver.class, SocialCookies.class})
 class SecurityAccessPolicyTests {
 
     @Autowired
@@ -143,6 +156,12 @@ class SecurityAccessPolicyTests {
     private PasswordResetService passwordResetService;
     @MockitoBean
     private WithdrawalService withdrawalService;
+    @MockitoBean
+    private SocialAuthService socialAuthService;
+    @MockitoBean
+    private SocialSignupService socialSignupService;
+    @MockitoBean
+    private UserIdentityService userIdentityService;
     @MockitoBean
     private FollowService followService;
     @MockitoBean
@@ -519,7 +538,7 @@ class SecurityAccessPolicyTests {
     @Test
     void 로그인과_가입은_인증_없이_접근할_수_있다() throws Exception {
         when(authService.login(any(), any(), any())).thenReturn(new AuthResult(
-                AuthResponseDto.bearer("access", 900, new AuthUserDto(1L, "listener", true, "listener@mail.test", true)), "refresh-raw"));
+                AuthResponseDto.bearer("access", 900, new AuthUserDto(1L, "listener", true, "listener@mail.test", true, true, List.of())), "refresh-raw"));
 
         mockMvc.perform(post("/api/auth/login").contentType("application/json")
                         .content("{\"username\":\"listener\",\"password\":\"password-1\"}"))
@@ -660,7 +679,7 @@ class SecurityAccessPolicyTests {
     @Test
     void Origin_검사는_로그인과_가입에는_적용되지_않는다() throws Exception {
         when(authService.login(any(), any(), any())).thenReturn(new AuthResult(
-                AuthResponseDto.bearer("access", 900, new AuthUserDto(1L, "listener", false, null, false)), "refresh-raw"));
+                AuthResponseDto.bearer("access", 900, new AuthUserDto(1L, "listener", false, null, false, true, List.of())), "refresh-raw"));
 
         mockMvc.perform(post("/api/auth/login").contentType("application/json")
                         .content("{\"username\":\"listener\",\"password\":\"password-1\"}"))
@@ -670,7 +689,7 @@ class SecurityAccessPolicyTests {
     @Test
     void 유예_구간의_갱신_응답은_쿠키를_새로_심지_않는다() throws Exception {
         when(authService.refresh(any(), any(), any())).thenReturn(new AuthResult(
-                AuthResponseDto.bearer("access", 900, new AuthUserDto(1L, "listener", true, "listener@mail.test", true)), null));
+                AuthResponseDto.bearer("access", 900, new AuthUserDto(1L, "listener", true, "listener@mail.test", true, true, List.of())), null));
 
         mockMvc.perform(post("/api/auth/refresh").header(HttpHeaders.ORIGIN, "http://localhost:5173"))
                 .andExpect(status().isOk())
@@ -688,6 +707,123 @@ class SecurityAccessPolicyTests {
                 .andExpect(jsonPath("$.code").value("TOO_MANY_REQUESTS"))
                 .andExpect(jsonPath("$.message").value(RateLimitExceededException.MESSAGE))
                 .andExpect(header().string(HttpHeaders.SET_COOKIE, not(containsString("mmo_rt"))));
+    }
+
+    @Test
+    void 켜진_소셜_로그인_제공자_목록은_로그인_없이_조회할_수_있다() throws Exception {
+        when(socialAuthService.enabledProviderNames()).thenReturn(List.of("google", "naver"));
+
+        mockMvc.perform(get("/api/auth/providers"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0]").value("google"))
+                .andExpect(jsonPath("$[1]").value("naver"));
+    }
+
+    @Test
+    void 소셜_가입_대기_정보는_로그인_없이_가입_쿠키로_조회한다() throws Exception {
+        when(socialSignupService.pending("ticket-raw"))
+                .thenReturn(new SocialPendingResponseDto("google", "a@mail.test", "listener"));
+
+        mockMvc.perform(get("/api/auth/social/pending").cookie(new Cookie(SocialCookies.SIGNUP_COOKIE, "ticket-raw")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.provider").value("google"))
+                .andExpect(jsonPath("$.email").value("a@mail.test"))
+                .andExpect(jsonPath("$.suggestedUsername").value("listener"));
+    }
+
+    @Test
+    void 가입_쿠키가_없거나_만료되면_404와_함께_쿠키를_지운다() throws Exception {
+        when(socialSignupService.pending(any()))
+                .thenThrow(new BusinessException(ErrorCode.NOT_FOUND, "가입 정보가 만료되었습니다."));
+
+        mockMvc.perform(get("/api/auth/social/pending"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"))
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("mmo_social_signup=")))
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("Max-Age=0")));
+    }
+
+    @Test
+    void 소셜_가입_완료는_허용된_Origin에서만_서비스에_닿고_쿠키를_바꾼다() throws Exception {
+        String body = "{\"username\":\"listener\",\"agreements\":{\"terms\":true,\"privacy\":true,\"age14\":true}}";
+        when(socialSignupService.complete(eq("ticket-raw"), any(), any(), any())).thenReturn(new AuthResult(
+                AuthResponseDto.bearer("access", 900, new AuthUserDto(1L, "listener", false, null, false, false, List.of("google"))),
+                "refresh-raw"));
+
+        mockMvc.perform(post("/api/auth/social/signup").contentType("application/json").content(body)
+                        .cookie(new Cookie(SocialCookies.SIGNUP_COOKIE, "ticket-raw")))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/auth/social/signup").contentType("application/json").content(body)
+                        .header(HttpHeaders.ORIGIN, "http://evil.example")
+                        .cookie(new Cookie(SocialCookies.SIGNUP_COOKIE, "ticket-raw")))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(socialSignupService);
+
+        mockMvc.perform(post("/api/auth/social/signup").contentType("application/json").content(body)
+                        .header(HttpHeaders.ORIGIN, "http://localhost:5173")
+                        .cookie(new Cookie(SocialCookies.SIGNUP_COOKIE, "ticket-raw")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.user.hasPassword").value(false))
+                .andExpect(jsonPath("$.user.linkedProviders[0]").value("google"))
+                .andExpect(header().stringValues(HttpHeaders.SET_COOKIE,
+                        hasItems(containsString("mmo_rt=refresh-raw"),
+                                containsString("mmo_social_signup=; Path=/api/auth/social; Max-Age=0"))));
+    }
+
+    @Test
+    void 소셜_가입은_아이디_규칙과_세_가지_동의를_모두_요구한다() throws Exception {
+        List<String> invalid = List.of(
+                "{\"username\":\"a\",\"agreements\":{\"terms\":true,\"privacy\":true,\"age14\":true}}",
+                "{\"username\":\"listener\"}",
+                "{\"username\":\"listener\",\"agreements\":{\"terms\":true,\"privacy\":false,\"age14\":true}}");
+
+        for (String body : invalid) {
+            mockMvc.perform(post("/api/auth/social/signup").contentType("application/json").content(body)
+                            .header(HttpHeaders.ORIGIN, "http://localhost:5173"))
+                    .andExpect(status().isBadRequest());
+        }
+
+        verifyNoInteractions(socialSignupService);
+    }
+
+    @Test
+    void 소셜_연결_티켓_발급과_연결_해제는_로그인이_필요하다() throws Exception {
+        mockMvc.perform(post("/api/users/me/identities/link-ticket"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+        mockMvc.perform(delete("/api/users/me/identities/google"))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(userIdentityService);
+    }
+
+    @Test
+    void 로그인한_사용자는_연결_티켓을_받고_연결을_해제할_수_있다() throws Exception {
+        AuthUser principal = new AuthUser(5L, "listener");
+        when(userIdentityService.issueLinkTicket(5L)).thenReturn(new LinkTicketResponseDto("link-raw", 120));
+
+        mockMvc.perform(post("/api/users/me/identities/link-ticket")
+                        .with(authentication(new UsernamePasswordAuthenticationToken(principal, null, List.of()))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ticket").value("link-raw"))
+                .andExpect(jsonPath("$.expiresInSeconds").value(120));
+        mockMvc.perform(delete("/api/users/me/identities/google")
+                        .with(authentication(new UsernamePasswordAuthenticationToken(principal, null, List.of()))))
+                .andExpect(status().isNoContent());
+
+        verify(userIdentityService).unlink(5L, "google");
+    }
+
+    @Test
+    void 마지막_로그인_수단_해제는_409로_응답한다() throws Exception {
+        AuthUser principal = new AuthUser(5L, "listener");
+        doThrow(new BusinessException(ErrorCode.CONFLICT, "비밀번호를 먼저 설정해 주세요."))
+                .when(userIdentityService).unlink(5L, "google");
+
+        mockMvc.perform(delete("/api/users/me/identities/google")
+                        .with(authentication(new UsernamePasswordAuthenticationToken(principal, null, List.of()))))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CONFLICT"));
     }
 
     @Test

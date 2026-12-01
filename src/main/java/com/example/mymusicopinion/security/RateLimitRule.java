@@ -11,7 +11,10 @@ public enum RateLimitRule {
     REFRESH_IP(60, Duration.ofMinutes(1)),
     // 인증 재발송·이메일 변경·계정 찾기가 함께 쓰는 한도. 대상 주소별 한도는 남의 주소로 메일을 퍼붓는 것을 막음
     MAIL_IP(5, Duration.ofHours(1)),
-    MAIL_TARGET(3, Duration.ofHours(1));
+    MAIL_TARGET(3, Duration.ofHours(1)),
+    SOCIAL_START_IP(30, Duration.ofMinutes(10)),
+    // 연결 티켓은 메모리 캐시에 쌓이므로 사용자별로 발급 횟수를 제한
+    SOCIAL_LINK_TICKET_USER(10, Duration.ofMinutes(10));
 
     private final int limit;
     private final Duration window;

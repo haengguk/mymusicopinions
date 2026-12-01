@@ -2,8 +2,10 @@ package com.example.mymusicopinion.config;
 
 import com.example.mymusicopinion.exceptions.ApiErrorWriter;
 import com.example.mymusicopinion.exceptions.ErrorCode;
+import com.example.mymusicopinion.oauth.SocialLoginSecurity;
 import com.example.mymusicopinion.repositories.UserRepository;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -31,14 +33,17 @@ public class SecurityConfig {
     private final JwtUtil jwtUtil;
     private final UserRepository userRepository;
 
+    private final ObjectProvider<SocialLoginSecurity> socialLoginSecurity;
     private final List<String> allowedOriginPatterns;
 
     public SecurityConfig(
             JwtUtil jwtUtil,
             UserRepository userRepository,
+            ObjectProvider<SocialLoginSecurity> socialLoginSecurity,
             @Value("${app.cors.allowed-origin-patterns}") List<String> allowedOriginPatterns) {
         this.jwtUtil = jwtUtil;
         this.userRepository = userRepository;
+        this.socialLoginSecurity = socialLoginSecurity;
         this.allowedOriginPatterns = validateOriginPatterns(allowedOriginPatterns);
     }
 
@@ -131,6 +136,12 @@ public class SecurityConfig {
                 UsernamePasswordAuthenticationFilter.class);
         http.addFilterBefore(new JwtAuthenticationFilter(jwtUtil, userRepository),
                 UsernamePasswordAuthenticationFilter.class);
+
+        // 소셜 로그인 키가 없으면 빈이 없어 OAuth 경로 자체가 만들어지지 않음
+        SocialLoginSecurity socialLogin = socialLoginSecurity.getIfAvailable();
+        if (socialLogin != null) {
+            socialLogin.apply(http);
+        }
 
         return http.build();
     }
