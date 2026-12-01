@@ -8,6 +8,7 @@ import useAdminPendingCount from '../../hooks/useAdminPendingCount'
 import { Avatar, Button } from '../ui'
 import CommandPalette from '../search/CommandPalette'
 import NotificationBell, { CountBadge } from './NotificationBell'
+import { OPEN_SEARCH_EVENT } from '../../utils/searchPalette'
 
 const NAV_LINKS = [
     { name: '음악', path: '/songs' },
@@ -90,8 +91,13 @@ export default function Navbar() {
             event.preventDefault()
             setPaletteOpen(true)
         }
+        const onOpenRequest = () => setPaletteOpen(true)
         document.addEventListener('keydown', onKeyDown)
-        return () => document.removeEventListener('keydown', onKeyDown)
+        window.addEventListener(OPEN_SEARCH_EVENT, onOpenRequest)
+        return () => {
+            document.removeEventListener('keydown', onKeyDown)
+            window.removeEventListener(OPEN_SEARCH_EVENT, onOpenRequest)
+        }
     }, [])
 
     const handleLogout = () => {

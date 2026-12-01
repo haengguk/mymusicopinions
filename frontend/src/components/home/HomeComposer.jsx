@@ -1,0 +1,35 @@
+import { Link } from 'react-router-dom'
+import { ListPlus, Star } from 'lucide-react'
+import { Avatar } from '../ui'
+import { openSearchPalette } from '../../utils/searchPalette'
+
+const ACTION_CLASS = 'flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg text-[15px] font-semibold text-mb-text hover:bg-mb-surface-2'
+
+// 홈 맨 위 기록 시작점. 입력처럼 보이는 단추로 검색을 열어 곡을 찾고 바로 평가
+export default function HomeComposer({ username }) {
+    return (
+        <section aria-label="기록 시작" className="rounded-lg bg-mb-surface p-4">
+            <div className="flex items-center gap-3">
+                <Avatar name={username} size={40} />
+                <button
+                    type="button"
+                    onClick={openSearchPalette}
+                    aria-haspopup="dialog"
+                    className="flex h-11 min-w-0 flex-1 items-center rounded-full bg-mb-bg px-4 text-left text-[15px] text-mb-text-2 hover:text-mb-text"
+                >
+                    <span className="truncate">오늘은 무엇을 들었나요?</span>
+                </button>
+            </div>
+            <div className="mt-3 flex gap-2 border-t border-mb-border pt-3">
+                <Link to="/songs" className={ACTION_CLASS}>
+                    <Star className="h-4 w-4 fill-mb-star text-mb-star-edge" aria-hidden="true" />
+                    곡 평가하기
+                </Link>
+                <Link to="/lists/new" className={ACTION_CLASS}>
+                    <ListPlus className="h-4 w-4 text-mb-accent-text" aria-hidden="true" />
+                    새 리스트 만들기
+                </Link>
+            </div>
+        </section>
+    )
+}

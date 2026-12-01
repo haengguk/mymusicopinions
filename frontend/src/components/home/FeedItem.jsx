@@ -43,28 +43,47 @@ function Meta({ children, createdAt, to }) {
     )
 }
 
+// 타임라인 리뷰 카드. 무엇을 평가했는지가 먼저 보이도록 커버·제목을 위에 두고 작성자는 아래 줄로
 function ReviewItem({ item }) {
     const { actor, review } = item
     const subject = reviewSubject(review)
     return (
-        <article className="rounded-lg bg-mb-surface p-4">
-            <Actor actor={actor} verb="평가했어요">
-                <RatingStars value={review.rating} size="sm" className="mt-0.5" />
-            </Actor>
-            <Link to={subject.to} className="mt-3 flex items-center gap-3 rounded">
-                <CoverArt src={subject.cover?.replace('100x100', '200x200')} alt="" size={56} />
-                <span className="min-w-0">
-                    <span className="block truncate font-semibold text-mb-text">{subject.title}</span>
-                    <span className="block truncate text-sm text-mb-text-2">{subject.sub}</span>
-                </span>
-            </Link>
-            {review.comment?.trim() && <ExpandableComment text={review.comment} />}
-            <Meta createdAt={item.createdAt} to={`/reviews/${review.id}`}>
-                <span className="inline-flex items-center gap-1.5">
+        <article className="rounded-lg bg-mb-surface p-4 sm:p-5">
+            <div className="flex gap-4">
+                <Link to={subject.to} tabIndex={-1} aria-hidden="true" className="shrink-0 rounded">
+                    <CoverArt src={subject.cover?.replace('100x100', '300x300')} alt="" className="h-20 w-20 sm:h-28 sm:w-28" />
+                </Link>
+                <div className="min-w-0 flex-1">
+                    <Link to={subject.to} className="block truncate rounded text-[17px] font-semibold text-mb-text hover:underline">{subject.title}</Link>
+                    <p className="truncate text-sm text-mb-text-2">{subject.sub}</p>
+                    <RatingStars value={review.rating} size="sm" className="mt-2" />
+                    {review.comment?.trim() && <ExpandableComment text={review.comment} />}
+                </div>
+            </div>
+            <div className="mt-4 flex items-center gap-x-4 gap-y-1 border-t border-mb-border pt-3 text-sm text-mb-text-2">
+                <UserLink userId={actor.id} username={actor.username} className="flex min-w-0 items-center gap-2 font-semibold text-mb-text hover:underline">
+                    <Avatar name={actor.username} size={28} />
+                    <span className="truncate">{actor.username}</span>
+                </UserLink>
+                <span className="inline-flex shrink-0 items-center gap-1.5">
                     <ThumbsUp className="h-4 w-4" aria-hidden="true" />
-                    도움돼요 {review.likeCount}
+                    {review.likeCount ?? 0}
+                    <span className="sr-only">명이 도움돼요</span>
                 </span>
-            </Meta>
+                {review.commentCount != null && (
+                    <span className="inline-flex shrink-0 items-center gap-1.5">
+                        <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                        {review.commentCount}
+                        <span className="sr-only">개 댓글</span>
+                    </span>
+                )}
+                <Link
+                    to={`/reviews/${review.id}`}
+                    className="relative ml-auto inline-flex h-9 shrink-0 items-center rounded hover:text-mb-text hover:underline before:absolute before:-inset-y-1 before:inset-x-0 before:content-['']"
+                >
+                    {formatDate(item.createdAt)}
+                </Link>
+            </div>
         </article>
     )
 }
