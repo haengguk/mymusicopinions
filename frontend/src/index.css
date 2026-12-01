@@ -157,6 +157,16 @@ h1[tabindex='-1']:focus-visible {
   color: var(--mb-text-2);
 }
 
+/* 글쓰기 첨부 곡: 고른 곡 카드가 시트 머리에 settle 스프링으로 내려앉음 */
+@keyframes mb-attach-in {
+  from { opacity: 0; transform: translateY(-10px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+.mb-attach-in {
+  transform-origin: top left;
+  animation: mb-attach-in var(--mb-spring-settle-time) var(--mb-spring-settle) both;
+}
+
 /* 사용자 미리보기 카드: 4px 이동하며 나타난다(위로 뒤집히면 반대 방향) */
 @keyframes mb-preview-in {
   from { opacity: 0; transform: translateY(4px); }
@@ -483,6 +493,7 @@ dialog.mb-dialog[open].mb-dialog-closing::backdrop {
   .mb-lift:hover, .mb-more:hover .mb-more-arrow, .mb-more:focus-visible .mb-more-arrow { transform: none; }
   .mb-lift, .mb-more-arrow { transition: none; }
   .mb-cmd-active { transition: none; }
+  .mb-attach-in { animation: mb-step-fade var(--mb-dur-2) linear both; }
   .mb-preview, .mb-preview[data-placement='top'] { animation: mb-step-fade var(--mb-dur-2) linear both; }
   .mb-stack-item { transition: none; }
   .mb-stack-item, .mb-stack-item:hover, .mb-stack-item:hover + .mb-stack-item, .mb-stack-item:has(+ .mb-stack-item:hover),

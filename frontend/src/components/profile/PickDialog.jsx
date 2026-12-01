@@ -26,9 +26,23 @@ function ResultRow({ item, taken, takenLabel, pickLabel, onPick }) {
     )
 }
 
+const ALL_TYPES = ['ALBUM', 'SONG']
+
 // 열 때마다 새로 마운트. takenKeys는 이미 담긴 "SONG:번호" 형태의 키.
 // pickLabel을 주면 고른 뒤에도 닫지 않고 이어서 고를 수 있는 목록으로 쓰며, notice는 그때 보일 오류 문구.
-export default function PickDialog({ title, hint = '앨범이나 곡 이름을 입력하세요', takenKeys, takenLabel = '이미 고름', pickLabel, notice, onPick, onClose }) {
+// types로 고를 수 있는 종류 제한. 곡만 받는 글 첨부 등에 사용
+export default function PickDialog({
+    title,
+    hint = '앨범이나 곡 이름을 입력하세요',
+    placeholder = '앨범이나 곡 이름',
+    types = ALL_TYPES,
+    takenKeys,
+    takenLabel = '이미 고름',
+    pickLabel,
+    notice,
+    onPick,
+    onClose,
+}) {
     const dialogRef = useRef(null)
     const inputRef = useRef(null)
     const closeTimerRef = useRef(null)
@@ -57,8 +71,11 @@ export default function PickDialog({ title, hint = '앨범이나 곡 이름을 �
     }
 
     // iTunes 번호가 없는 내부 곡은 서버에 보낼 수 없어 제외
-    const albumItems = albums.map((album) => ({ ...album, type: 'ALBUM' }))
-    const songItems = songs.filter((song) => song.itunesId).map((song) => ({ ...song, sub: song.artist, type: 'SONG' }))
+    const albumItems = types.includes('ALBUM') ? albums.map((album) => ({ ...album, type: 'ALBUM' })) : []
+    const songItems = types.includes('SONG')
+        ? songs.filter((song) => song.itunesId).map((song) => ({ ...song, sub: song.artist, type: 'SONG' }))
+        : []
+    const searchLabel = types.length === 1 && types[0] === 'SONG' ? '곡 검색' : '앨범, 곡 검색'
     const found = trimmed !== '' && !stale
     const noMatch = found && !error && albumItems.length === 0 && songItems.length === 0
     const loadingEmpty = trimmed !== '' && stale && albumItems.length === 0 && songItems.length === 0
@@ -100,10 +117,10 @@ export default function PickDialog({ title, hint = '앨범이나 곡 이름을 �
                     <input
                         type="text"
                         ref={inputRef}
-                        aria-label="앨범, 곡 검색"
+                        aria-label={searchLabel}
                         value={query}
                         onChange={(event) => setQuery(event.target.value)}
-                        placeholder="앨범이나 곡 이름"
+                        placeholder={placeholder}
                         autoComplete="off"
                         spellCheck={false}
                         className="h-12 min-w-0 flex-1 bg-transparent text-base text-mb-text placeholder:text-mb-text-2 focus-visible:outline-none"
@@ -121,7 +138,7 @@ export default function PickDialog({ title, hint = '앨범이나 곡 이름을 �
                     {noMatch && <p className="px-5 pt-4 text-mb-text-2">‘{trimmed}’와 맞는 결과가 없습니다</p>}
                     {found && error && <ErrorNotice className="px-5 pt-4">검색하지 못했습니다. 잠시 뒤 다시 시도해 주세요.</ErrorNotice>}
                     <p className="sr-only" role="status">
-                        {!trimmed ? '' : stale ? '검색 중입니다' : `앨범 ${albumItems.length}개, 곡 ${songItems.length}개`}
+                        {!trimmed ? '' : stale ? '검색 중입니다' : types.includes('ALBUM') ? `앨범 ${albumItems.length}개, 곡 ${songItems.length}개` : `곡 ${songItems.length}개`}
                     </p>
                     {trimmed !== '' && groups.map((group) => (
                         <section key={group.title}>

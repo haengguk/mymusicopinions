@@ -1,77 +1,94 @@
-import { useEffect, useRef, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
-import { ArrowLeft, Music, Search } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { ArrowLeft, Music, X } from 'lucide-react'
 import api from '../api/axios'
+import AttachedSongCard from '../components/board/AttachedSongCard'
+import UnsavedDialog from '../components/content/UnsavedDialog'
+import PickDialog from '../components/profile/PickDialog'
 import { useToast } from '../context/toastState'
-import { Button, Card, CoverArt, ErrorNotice, Skeleton, SubmitButton } from '../components/ui'
+import { Button, ErrorNotice, SubmitButton } from '../components/ui'
+import useDocumentTitle from '../hooks/useDocumentTitle'
+import useUnsavedGuard from '../hooks/useUnsavedGuard'
 import { kick } from '../utils/kick'
 import { logError } from '../utils/logError'
-import useDocumentTitle from '../hooks/useDocumentTitle'
 
-const FIELD = 'w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 py-2 text-[15px] text-mb-text placeholder:text-mb-text-2'
-const MAX_RESULTS = 10
-// 등록됨 표시를 잠깐 보여 준 뒤 이동한다
+// DB 기본 문자열 칸 길이
+const TITLE_MAX = 255
+// 등록됨 표시를 잠깐 보여 준 뒤 이동
 const DONE_HOLD_MS = 500
+const SONG_ONLY = ['SONG']
+const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
+
+// 곡 상세에서 넘어온 iTunes 곡과 검색 대화상자의 결과를 같은 첨부 형식으로 맞춤
+function fromTrack(track) {
+    if (!track?.trackId) return null
+    return {
+        itunesTrackId: String(track.trackId),
+        title: track.trackName,
+        artist: track.artistName,
+        imageUrl: track.artworkUrl100,
+        previewUrl: track.previewUrl,
+    }
+}
+
+function fromPicked(item) {
+    const raw = item.raw ?? {}
+    return {
+        itunesTrackId: item.itunesId,
+        title: item.title,
+        artist: item.artist,
+        imageUrl: item.cover,
+        previewUrl: raw.previewUrl,
+    }
+}
 
 export default function PostWritePage() {
     useDocumentTitle('글쓰기')
-    const navigate = useNavigate()
     const toast = useToast()
     const location = useLocation()
 
     const [title, setTitle] = useState('')
     const [content, setContent] = useState('')
+    const [song, setSong] = useState(() => fromTrack(location.state?.song))
+    // 새로 고른 곡만 내려앉는 움직임. 곡 상세에서 미리 붙여 온 곡은 처음부터 제자리
+    const [songKey, setSongKey] = useState(0)
+    const [pickerOpen, setPickerOpen] = useState(false)
     const [status, setStatus] = useState('idle')
-    const holdTimerRef = useRef(null)
-    useEffect(() => () => clearTimeout(holdTimerRef.current), [])
     const [submitError, setSubmitError] = useState('')
-    // 등록을 한 번 시도한 뒤에만 빠진 항목을 알려 준다.
+    // 등록을 한 번 시도한 뒤에만 빠진 항목 안내
     const [attempted, setAttempted] = useState(false)
-    // 곡 상세에서 넘어온 곡은 미리 첨부
-    const [selectedSong, setSelectedSong] = useState(location.state?.song || null)
-    const [searching, setSearching] = useState(false)
-    const [searchQuery, setSearchQuery] = useState('')
-    const [searchResults, setSearchResults] = useState(null)
-    const [searchLoading, setSearchLoading] = useState(false)
-    const [searchError, setSearchError] = useState('')
-    const searchIdRef = useRef(0)
-    const songFieldRef = useRef(null)
+
+    const formRef = useRef(null)
     const titleRef = useRef(null)
     const contentRef = useRef(null)
+    const holdTimerRef = useRef(null)
+    useEffect(() => () => clearTimeout(holdTimerRef.current), [])
+
+    const dirty = status === 'idle' && (title.trim() !== '' || content.trim() !== '')
+    const { pending, confirmLeave, stay, leave } = useUnsavedGuard(dirty)
+
+    // 본문 칸은 내용만큼 늘어나 시트 안에서 스크롤이 겹치지 않음
+    useLayoutEffect(() => {
+        const field = contentRef.current
+        if (!field) return
+        field.style.height = 'auto'
+        field.style.height = `${field.scrollHeight}px`
+    }, [content])
 
     const errors = {
         title: !title.trim() ? '제목을 입력해 주세요.' : '',
         content: !content.trim() ? '본문을 입력해 주세요.' : '',
     }
 
-    const handleSearch = async (e) => {
-        e.preventDefault()
-        const term = searchQuery.trim()
-        if (!term) return
-
-        const searchId = ++searchIdRef.current
-        setSearchLoading(true)
-        setSearchError('')
-        try {
-            const res = await api.get(`/api/music/search?term=${encodeURIComponent(term)}`)
-            if (searchId === searchIdRef.current) setSearchResults(res.data.slice(0, MAX_RESULTS))
-        } catch (err) {
-            logError(err)
-            if (searchId === searchIdRef.current) setSearchError('검색하지 못했습니다. 잠시 후 다시 시도해 주세요.')
-        } finally {
-            if (searchId === searchIdRef.current) setSearchLoading(false)
-        }
+    const handlePick = (item) => {
+        setSong(fromPicked(item))
+        setSongKey((key) => key + 1)
+        setPickerOpen(false)
+        contentRef.current?.focus({ preventScroll: true })
     }
 
-    const handleSelectSong = (song) => {
-        setSelectedSong(song)
-        setSearching(false)
-        setSearchResults(null)
-        setSearchQuery('')
-    }
-
-    const handleSubmit = async (e) => {
-        e.preventDefault()
+    const handleSubmit = async (event) => {
+        event.preventDefault()
         if (status !== 'idle') return
         if (errors.title || errors.content) {
             setAttempted(true)
@@ -87,151 +104,159 @@ export default function PostWritePage() {
             const payload = {
                 title: title.trim(),
                 content: content.trim(),
-                ...(selectedSong && {
-                        itunesTrackId: selectedSong.trackId,
-                        songTitle: selectedSong.trackName,
-                        songArtist: selectedSong.artistName,
-                        songImageUrl: selectedSong.artworkUrl100,
-                        previewUrl: selectedSong.previewUrl,
-                    }),
+                ...(song && {
+                    itunesTrackId: Number(song.itunesTrackId),
+                    songTitle: song.title,
+                    songArtist: song.artist,
+                    songImageUrl: song.imageUrl,
+                    previewUrl: song.previewUrl,
+                }),
             }
-
-            const res = await api.post('/api/board', payload)
+            const response = await api.post('/api/board', payload)
             setStatus('done')
             holdTimerRef.current = setTimeout(() => {
                 toast('글을 등록했습니다')
-                if (res.data?.id) {
-                    navigate(`/board/${res.data.id}`, { replace: true })
-                } else {
-                    navigate('/board')
-                }
+                leave(response.data?.id ? `/board/${response.data.id}` : '/board')
             }, DONE_HOLD_MS)
-        } catch (err) {
-            logError(err)
-            setSubmitError(err.response?.data?.message || '글 작성에 실패했습니다. 잠시 후 다시 시도해 주세요.')
+        } catch (error) {
+            logError(error)
+            setSubmitError(error.response?.data?.message || '글을 등록하지 못했습니다. 잠시 후 다시 시도해 주세요.')
             setStatus('idle')
         }
     }
 
+    const handleKeyDown = (event) => {
+        if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey) || event.nativeEvent.isComposing) return
+        event.preventDefault()
+        formRef.current?.requestSubmit()
+    }
+
+    // 시트의 빈 곳을 눌러도 본문에 이어 쓰도록 초점 이동
+    const focusBody = (event) => {
+        if (event.target === event.currentTarget) contentRef.current?.focus()
+    }
+
+    // 대화상자는 폼 밖에 두어 검색칸의 Enter가 글 등록으로 이어지지 않음
     return (
-        <div className="mx-auto max-w-[760px] px-4 pb-16 pt-6 md:px-6">
-            <Button to="/board" variant="ghost" className="-ml-3">
-                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                커뮤니티
-            </Button>
+        <>
+            <form ref={formRef} onSubmit={handleSubmit} onKeyDown={handleKeyDown} noValidate className="pb-16">
+                <div className="sticky top-16 z-30 border-b border-mb-border bg-mb-surface">
+                    <div className="mx-auto grid h-14 max-w-[760px] grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 md:px-6">
+                        <Link
+                            to="/board"
+                            className="-ml-2 inline-flex h-11 items-center gap-1.5 justify-self-start rounded-lg px-2 text-[15px] font-semibold text-mb-text-2 hover:bg-mb-surface-2 hover:text-mb-text"
+                        >
+                            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                            커뮤니티
+                        </Link>
+                        <h1 className="text-[17px] font-semibold text-mb-text">새 글</h1>
+                        <SubmitButton
+                            status={status}
+                            label="등록"
+                            loadingLabel="등록 중"
+                            doneLabel="등록됨"
+                            aria-keyshortcuts="Control+Enter Meta+Enter"
+                            className="justify-self-end"
+                        />
+                    </div>
+                </div>
 
-            <h1 className="mt-2 text-[28px] font-bold text-mb-text">글쓰기</h1>
+                <div className="mx-auto max-w-[760px] px-4 pt-6 md:px-6">
+                    <div className="flex min-h-[calc(100dvh-64px-56px-24px-64px)] flex-col rounded-lg bg-mb-surface">
+                        <div className="flex flex-1 cursor-text flex-col px-5 pb-6 pt-6 sm:px-8 sm:pt-8" onClick={focusBody}>
+                            {song && (
+                                <AttachedSongCard
+                                    key={songKey}
+                                    title={song.title}
+                                    artist={song.artist}
+                                    imageUrl={song.imageUrl?.replace('100x100', '200x200')}
+                                    className={`mb-6 cursor-default ${songKey > 0 ? 'mb-attach-in' : ''}`}
+                                    action={(
+                                        <button
+                                            type="button"
+                                            onClick={() => setSong(null)}
+                                            aria-label={`첨부한 곡 ${song.title} 빼기`}
+                                            className="flex h-11 w-11 items-center justify-center rounded-lg text-mb-text-2 hover:bg-mb-surface hover:text-mb-text"
+                                        >
+                                            <X className="h-5 w-5" aria-hidden="true" />
+                                        </button>
+                                    )}
+                                />
+                            )}
 
-            <form onSubmit={handleSubmit} noValidate>
-                <Card className="mt-4 sm:p-6">
-                    <label htmlFor="post-title" className="sr-only">제목</label>
-                    <input
-                        id="post-title"
-                        ref={titleRef}
-                        type="text"
-                        value={title}
-                        onChange={(e) => setTitle(e.target.value)}
-                        aria-invalid={attempted && Boolean(errors.title)}
-                        className="w-full border-0 border-b border-mb-input-border bg-transparent px-0 pb-3 text-xl font-semibold text-mb-text placeholder:text-mb-text-2"
-                        placeholder="제목을 입력하세요"
-                    />
-                    {attempted && <ErrorNotice className="mt-2">{errors.title}</ErrorNotice>}
+                            <label htmlFor="post-title" className="sr-only">제목</label>
+                            <input
+                                id="post-title"
+                                ref={titleRef}
+                                type="text"
+                                value={title}
+                                maxLength={TITLE_MAX}
+                                onChange={(event) => setTitle(event.target.value)}
+                                aria-invalid={attempted && Boolean(errors.title)}
+                                aria-describedby={attempted && errors.title ? 'post-title-error' : undefined}
+                                autoComplete="off"
+                                placeholder="제목"
+                                className="w-full bg-transparent text-[24px] font-bold leading-tight text-mb-text placeholder:text-mb-text-2 focus-visible:outline-none sm:text-[28px]"
+                            />
+                            {attempted && <ErrorNotice id="post-title-error" className="mt-2">{errors.title}</ErrorNotice>}
 
-                    <label htmlFor="post-content" className="sr-only">본문</label>
-                    <textarea
-                        id="post-content"
-                        ref={contentRef}
-                        value={content}
-                        onChange={(e) => setContent(e.target.value)}
-                        aria-invalid={attempted && Boolean(errors.content)}
-                        className={`${FIELD} mt-4 h-64 resize-y leading-relaxed`}
-                        placeholder="자유롭게 이야기를 나누어 보세요."
-                    />
-                    {attempted && <ErrorNotice className="mt-2">{errors.content}</ErrorNotice>}
-                </Card>
+                            <div className="my-5 h-px bg-mb-border" aria-hidden="true" />
 
-                <Card className="mt-4 sm:p-6">
-                    <h2 className="text-lg font-semibold text-mb-text">
-                        곡 첨부 <span className="text-[15px] font-normal text-mb-text-2">(선택)</span>
-                    </h2>
-
-                    {!selectedSong && !searching ? (
-                        <Button variant="secondary" className="mt-3" onClick={() => setSearching(true)}>
-                            <Music className="h-4 w-4" aria-hidden="true" />
-                            이야기할 곡 고르기
-                        </Button>
-                    ) : selectedSong && !searching ? (
-                        <div className="mt-4 flex items-center gap-4">
-                            <CoverArt src={selectedSong.artworkUrl100?.replace('100x100', '300x300')} alt="" className="h-24 w-24 sm:h-[120px] sm:w-[120px]" />
-                            <div className="min-w-0 flex-1">
-                                <p className="line-clamp-2 text-lg font-semibold leading-snug text-mb-text">{selectedSong.trackName}</p>
-                                <p className="truncate text-mb-text-2">{selectedSong.artistName}</p>
-                            </div>
-                            <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
-                                <Button variant="secondary" onClick={() => setSearching(true)}>변경</Button>
-                                <Button variant="ghost" onClick={() => setSelectedSong(null)}>빼기</Button>
-                            </div>
+                            <label htmlFor="post-content" className="sr-only">본문</label>
+                            {/* 본문 칸은 최소 높이가 커서 오류를 입력 위치 바로 위에 둠 */}
+                            {attempted && <ErrorNotice id="post-content-error" className="mb-2">{errors.content}</ErrorNotice>}
+                            <textarea
+                                id="post-content"
+                                ref={contentRef}
+                                value={content}
+                                onChange={(event) => setContent(event.target.value)}
+                                aria-invalid={attempted && Boolean(errors.content)}
+                                aria-describedby={attempted && errors.content ? 'post-content-error' : undefined}
+                                rows={8}
+                                placeholder={song ? '이 곡에 대한 이야기를 자유롭게 적어 보세요.' : '요즘 듣는 음악, 추천하고 싶은 앨범을 자유롭게 적어 보세요.'}
+                                className="min-h-[200px] w-full resize-none overflow-hidden bg-transparent text-[17px] leading-[1.75] text-mb-text placeholder:text-mb-text-2 focus-visible:outline-none"
+                            />
                         </div>
-                    ) : (
-                        <div className="mt-4">
-                            <div className="flex gap-2">
-                                <div className="relative flex-1">
-                                    <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-mb-text-2" aria-hidden="true" />
-                                    <input
-                                        ref={songFieldRef}
-                                        type="search"
-                                        value={searchQuery}
-                                        onChange={(e) => setSearchQuery(e.target.value)}
-                                        onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) handleSearch(e) }}
-                                        autoFocus={searching}
-                                        aria-label="첨부할 곡 검색"
-                                        placeholder="곡 제목 또는 아티스트"
-                                        className={`${FIELD} h-12 pl-10 text-base`}
-                                    />
-                                </div>
-                                <Button variant="secondary" className="h-12" onClick={handleSearch} loading={searchLoading} disabled={!searchQuery.trim()}>검색</Button>
-                                <Button variant="ghost" className="h-12" onClick={() => setSearching(false)}>취소</Button>
-                            </div>
 
-                            <ErrorNotice className="mt-2">{searchError}</ErrorNotice>
-                            <p className="sr-only" role="status">
-                                {searchLoading ? '검색 중입니다' : searchResults ? `검색 결과 ${searchResults.length}건` : ''}
+                        <ErrorNotice className="px-5 pb-3 sm:px-8">{submitError}</ErrorNotice>
+
+                        <div className="sticky bottom-0 flex items-center justify-between gap-3 rounded-b-lg border-t border-mb-border bg-mb-surface px-3 py-2 sm:px-6">
+                            <Button variant="ghost" onClick={() => setPickerOpen(true)} aria-haspopup="dialog">
+                                <Music className="h-4 w-4 text-mb-accent-text" aria-hidden="true" />
+                                {song ? '곡 바꾸기' : '곡 첨부'}
+                            </Button>
+                            <p className="hidden items-center gap-1 text-sm text-mb-text-2 sm:flex">
+                                <kbd className="mb-kbd">{isMac ? '⌘' : 'Ctrl'}</kbd>
+                                <kbd className="mb-kbd">Enter</kbd>
+                                <span className="ml-1">등록</span>
                             </p>
-
-                            {searchLoading && <Skeleton height={48} count={3} className="mt-2" />}
-                            {!searchLoading && searchResults && searchResults.length === 0 && (
-                                <p className="mt-2 text-sm text-mb-text-2">검색 결과가 없습니다. 철자를 확인해 보세요.</p>
-                            )}
-                            {!searchLoading && searchResults && searchResults.length > 0 && (
-                                <ul className="mt-3 max-h-80 divide-y divide-mb-border overflow-y-auto rounded-lg border border-mb-border">
-                                    {searchResults.map((song) => (
-                                        <li key={song.trackId}>
-                                            <button
-                                                type="button"
-                                                onClick={() => handleSelectSong(song)}
-                                                className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px]"
-                                            >
-                                                <CoverArt src={song.artworkUrl100} alt="" size={40} />
-                                                <span className="min-w-0">
-                                                    <span className="block truncate font-semibold text-mb-text">{song.trackName}</span>
-                                                    <span className="block truncate text-sm text-mb-text-2">{song.artistName}</span>
-                                                </span>
-                                            </button>
-                                        </li>
-                                    ))}
-                                </ul>
-                            )}
                         </div>
-                    )}
-                </Card>
-
-
-                <ErrorNotice className="mt-3">{submitError}</ErrorNotice>
-
-                <div className="mt-4 flex justify-end">
-                    <SubmitButton status={status} label="등록하기" loadingLabel="등록 중" doneLabel="등록됨" />
+                    </div>
                 </div>
             </form>
-        </div>
+
+            {pickerOpen && (
+                <PickDialog
+                    title="첨부할 곡 찾기"
+                    hint="이야기할 곡의 제목이나 아티스트를 입력하세요"
+                    placeholder="곡 제목 또는 아티스트"
+                    types={SONG_ONLY}
+                    takenKeys={new Set(song ? [`SONG:${song.itunesTrackId}`] : [])}
+                    takenLabel="첨부됨"
+                    onPick={handlePick}
+                    onClose={() => setPickerOpen(false)}
+                />
+            )}
+            {pending && (
+                <UnsavedDialog
+                    title="쓰던 글을 두고 나갈까요?"
+                    description="아직 등록하지 않은 글입니다. 지금 나가면 쓴 내용이 사라집니다."
+                    leaveLabel="나가기"
+                    stayLabel="계속 쓰기"
+                    onStay={stay}
+                    onLeave={confirmLeave}
+                />
+            )}
+        </>
     )
 }
