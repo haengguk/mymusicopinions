@@ -66,6 +66,7 @@ class RefreshTokenIntegrationTests {
     @AfterEach
     void cleanUpTokens() {
         jdbcTemplate.update("DELETE FROM refresh_tokens");
+        jdbcTemplate.update("DELETE FROM email_tokens");
     }
 
     @Test

@@ -11,6 +11,8 @@ import com.example.mymusicopinion.models.User;
 import com.example.mymusicopinion.repositories.UserRepository;
 import com.example.mymusicopinion.security.RateLimitRule;
 import com.example.mymusicopinion.security.RateLimiter;
+import com.example.mymusicopinion.validation.EmailAddresses;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -18,6 +20,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
+@Slf4j
 @Service
 public class AuthService {
 
@@ -29,6 +32,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
     private final RateLimiter rateLimiter;
+    private final EmailVerificationService emailVerificationService;
     // 없는 아이디도 bcrypt 비교를 거치게 해 응답 시간으로 계정 존재 여부가 드러나지 않도록 함
     private final String dummyPasswordHash;
 
@@ -38,19 +42,27 @@ public class AuthService {
             RefreshTokenService refreshTokenService,
             PasswordEncoder passwordEncoder,
             JwtUtil jwtUtil,
-            RateLimiter rateLimiter) {
+            RateLimiter rateLimiter,
+            EmailVerificationService emailVerificationService) {
         this.userRepository = userRepository;
         this.userService = userService;
         this.refreshTokenService = refreshTokenService;
         this.passwordEncoder = passwordEncoder;
         this.jwtUtil = jwtUtil;
         this.rateLimiter = rateLimiter;
+        this.emailVerificationService = emailVerificationService;
         this.dummyPasswordHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
     public void signup(SignupRequestDto request, String clientIp) {
         rateLimiter.consume(RateLimitRule.SIGNUP_IP, clientIp);
-        userService.signup(request);
+        Long userId = userService.signup(request);
+        // 메일 준비에 실패해도 가입은 이미 끝났으므로 실패로 돌려주지 않음. 사용자는 인증 메일 다시 보내기로 회복
+        try {
+            emailVerificationService.sendForSignup(userId);
+        } catch (RuntimeException e) {
+            log.warn("가입 인증 메일 준비 실패: {}", e.getClass().getSimpleName());
+        }
     }
 
     // bcrypt 비교 동안 DB 연결을 잡지 않도록 이 메서드 자체는 트랜잭션 밖에서 실행
@@ -59,8 +71,7 @@ public class AuthService {
         String accountKey = request.getUsername().trim().toLowerCase(Locale.ROOT);
         rateLimiter.assertNotExceeded(RateLimitRule.LOGIN_FAILURE_ACCOUNT, accountKey);
 
-        Optional<User> found = userRepository.findByUsername(request.getUsername())
-                .filter(user -> !user.isWithdrawn());
+        Optional<User> found = findLoginTarget(request.getUsername());
         String storedHash = found.map(User::getPassword).orElse(dummyPasswordHash);
         boolean matches = passwordEncoder.matches(request.getPassword(), storedHash);
         if (found.isEmpty() || !matches) {
@@ -91,6 +102,17 @@ public class AuthService {
 
     public void revokeAllSessions(Long userId) {
         refreshTokenService.revokeAll(userId);
+    }
+
+    // @가 있으면 인증된 이메일로 먼저 찾음. 규칙 이전에 만든 아이디에 @가 있을 수 있어 못 찾으면 아이디로도 조회
+    private Optional<User> findLoginTarget(String input) {
+        if (input.indexOf('@') >= 0) {
+            Optional<User> byEmail = userRepository.findActiveByVerifiedEmail(EmailAddresses.normalize(input));
+            if (byEmail.isPresent()) {
+                return byEmail;
+            }
+        }
+        return userRepository.findByUsername(input).filter(user -> !user.isWithdrawn());
     }
 
     private AuthResponseDto accessResponse(User user) {

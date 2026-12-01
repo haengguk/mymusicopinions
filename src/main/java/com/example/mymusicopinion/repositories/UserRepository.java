@@ -20,6 +20,19 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query("select u from User u where u.id = :id")
     Optional<User> findByIdForUpdate(@Param("id") Long id);
 
+    // 인증된 이메일만 로그인·계정 찾기에 쓰이며, lower(email)은 인증 이메일 유니크 인덱스와 같은 식
+    @Query("""
+            select u from User u
+            where lower(u.email) = :email and u.emailVerifiedAt is not null and u.deletedAt is null
+            """)
+    Optional<User> findActiveByVerifiedEmail(@Param("email") String email);
+
+    @Query("""
+            select count(u) > 0 from User u
+            where lower(u.email) = :email and u.emailVerifiedAt is not null and u.id <> :userId
+            """)
+    boolean existsVerifiedEmailOfOther(@Param("email") String email, @Param("userId") Long userId);
+
     // 겹치는 선호 장르 수 → 최근 곡 리뷰 수 → 최신 가입 순. 정렬과 limit을 DB에서 처리해 후보를 전부 읽지 않음.
     @Query(value = """
             SELECT u.id FROM users u

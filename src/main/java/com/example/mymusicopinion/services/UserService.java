@@ -23,6 +23,7 @@ import com.example.mymusicopinion.models.Review;
 import com.example.mymusicopinion.repositories.ReviewLikeRepository;
 import com.example.mymusicopinion.repositories.ReviewRepository;
 import com.example.mymusicopinion.repositories.UserRepository;
+import com.example.mymusicopinion.validation.EmailAddresses;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -31,6 +32,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
@@ -53,6 +56,7 @@ public class UserService {
     private final ListenLaterRepository listenLaterRepository;
     private final SongLikeRepository songLikeRepository;
     private final FollowRepository followRepository;
+    private final Clock clock;
 
     public UserService(
             UserRepository userRepository,
@@ -64,7 +68,8 @@ public class UserService {
             ListenRepository listenRepository,
             ListenLaterRepository listenLaterRepository,
             SongLikeRepository songLikeRepository,
-            FollowRepository followRepository) {
+            FollowRepository followRepository,
+            Clock clock) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.refreshTokenService = refreshTokenService;
@@ -75,9 +80,11 @@ public class UserService {
         this.listenLaterRepository = listenLaterRepository;
         this.songLikeRepository = songLikeRepository;
         this.followRepository = followRepository;
+        this.clock = clock;
     }
 
-    public void signup(SignupRequestDto signupRequestDto) {
+    // 이메일은 미인증 상태로 저장. 같은 주소를 다른 계정이 인증했더라도 가입은 막지 않고 인증 단계에서 409
+    public Long signup(SignupRequestDto signupRequestDto) {
         String username = signupRequestDto.getUsername();
 
         if (userRepository.findByUsername(username).isPresent()) {
@@ -85,11 +92,14 @@ public class UserService {
         }
 
         User user = new User(username, passwordEncoder.encode(signupRequestDto.getPassword()));
+        user.changeUnverifiedEmail(EmailAddresses.normalize(signupRequestDto.getEmail()));
+        user.setTermsAgreedAt(LocalDateTime.now(clock));
         try {
             userRepository.saveAndFlush(user);
         } catch (DataIntegrityViolationException e) {
             throw new BusinessException(ErrorCode.CONFLICT, DUPLICATE_USERNAME_MESSAGE);
         }
+        return user.getId();
     }
 
     @Transactional(readOnly = true)

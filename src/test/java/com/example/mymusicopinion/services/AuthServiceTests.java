@@ -49,6 +49,8 @@ class AuthServiceTests {
     private JwtUtil jwtUtil;
     @Mock
     private RateLimiter rateLimiter;
+    @Mock
+    private EmailVerificationService emailVerificationService;
 
     private AuthService authService;
     private User user;
@@ -57,8 +59,8 @@ class AuthServiceTests {
     void setUp() {
         when(passwordEncoder.encode(anyString())).thenReturn(DUMMY_HASH);
         authService = new AuthService(userRepository, userService, refreshTokenService, passwordEncoder, jwtUtil,
-                rateLimiter);
-        user = new User("musicfan", "encoded");
+                rateLimiter, emailVerificationService);
+        user =new User("musicfan", "encoded");
         user.setId(1L);
     }
 
@@ -164,10 +166,74 @@ class AuthServiceTests {
         request.setUsername("musicfan");
         request.setPassword("password-1");
 
+        when(userService.signup(request)).thenReturn(1L);
+
         authService.signup(request, "ip");
 
         verify(rateLimiter).consume(eq(RateLimitRule.SIGNUP_IP), eq("ip"));
         verify(userService).signup(request);
+        verify(emailVerificationService).sendForSignup(1L);
+    }
+
+    @Test
+    void 인증_메일_준비가_실패해도_가입은_성공으로_끝난다() {
+        SignupRequestDto request = new SignupRequestDto();
+        when(userService.signup(request)).thenReturn(1L);
+        doThrow(new IllegalStateException("mail down")).when(emailVerificationService).sendForSignup(1L);
+
+        authService.signup(request, "ip");
+
+        verify(emailVerificationService).sendForSignup(1L);
+    }
+
+    @Test
+    void 가입이_실패하면_인증_메일을_준비하지_않는다() {
+        SignupRequestDto request = new SignupRequestDto();
+        when(userService.signup(request)).thenThrow(new BusinessException(ErrorCode.CONFLICT, "dup"));
+
+        assertThatThrownBy(() -> authService.signup(request, "ip")).isInstanceOf(BusinessException.class);
+
+        verify(emailVerificationService, never()).sendForSignup(anyLong());
+    }
+
+    @Test
+    void 골뱅이가_있는_입력은_인증된_이메일로_먼저_찾는다() {
+        when(userRepository.findActiveByVerifiedEmail("fan@mail.test")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("password-1", "encoded")).thenReturn(true);
+        when(refreshTokenService.issue(1L, "ua")).thenReturn("raw-refresh");
+        when(jwtUtil.createJwtToken(1L)).thenReturn("access");
+
+        AuthResult result = authService.login(request(" Fan@Mail.test ", "password-1"), "ip", "ua");
+
+        assertThat(result.body().user().username()).isEqualTo("musicfan");
+        verify(userRepository, never()).findByUsername(anyString());
+    }
+
+    @Test
+    void 골뱅이가_있어도_인증된_이메일이_없으면_아이디로_다시_찾는다() {
+        User atUser = new User("a@b", "encoded");
+        atUser.setId(2L);
+        when(userRepository.findActiveByVerifiedEmail("a@b")).thenReturn(Optional.empty());
+        when(userRepository.findByUsername("a@b")).thenReturn(Optional.of(atUser));
+        when(passwordEncoder.matches("password-1", "encoded")).thenReturn(true);
+        when(refreshTokenService.issue(2L, "ua")).thenReturn("raw-refresh");
+        when(jwtUtil.createJwtToken(2L)).thenReturn("access");
+
+        AuthResult result = authService.login(request("a@b", "password-1"), "ip", "ua");
+
+        assertThat(result.body().user().username()).isEqualTo("a@b");
+    }
+
+    @Test
+    void 아이디_입력은_이메일_조회를_거치지_않는다() {
+        when(userRepository.findByUsername("musicfan")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("password-1", "encoded")).thenReturn(true);
+        when(refreshTokenService.issue(1L, "ua")).thenReturn("raw-refresh");
+        when(jwtUtil.createJwtToken(1L)).thenReturn("access");
+
+        authService.login(request("musicfan", "password-1"), "ip", "ua");
+
+        verify(userRepository, never()).findActiveByVerifiedEmail(anyString());
     }
 
     private LoginRequestDto request(String username, String password) {

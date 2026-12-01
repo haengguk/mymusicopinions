@@ -173,6 +173,7 @@ class WithdrawalApiIntegrationTests {
     @AfterEach
     void cleanUpGenres() {
         jdbcTemplate.update("DELETE FROM user_preferred_genres");
+        jdbcTemplate.update("DELETE FROM email_tokens");
     }
 
     @Test
@@ -268,7 +269,10 @@ class WithdrawalApiIntegrationTests {
 
         mockMvc.perform(post("/api/auth/signup")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(credentials(oldUsername)))
+                        .content("""
+                                {"username":"%s","password":"%s","email":"reborn-%d@mail.test",
+                                 "agreements":{"terms":true,"privacy":true,"age14":true}}
+                                """.formatted(oldUsername, PASSWORD, System.nanoTime())))
                 .andExpect(status().isCreated());
 
         mockMvc.perform(get("/api/users/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + oldToken))

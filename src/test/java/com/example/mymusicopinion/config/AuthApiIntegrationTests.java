@@ -66,6 +66,7 @@ class AuthApiIntegrationTests {
     @AfterEach
     void cleanUpTokens() {
         jdbcTemplate.update("DELETE FROM refresh_tokens");
+        jdbcTemplate.update("DELETE FROM email_tokens");
     }
 
     @Test
@@ -93,13 +94,13 @@ class AuthApiIntegrationTests {
     }
 
     @Test
-    void 로그인_응답의_user에는_id_아이디_온보딩_여부만_담긴다() throws Exception {
+    void 로그인_응답의_user에는_id_아이디_온보딩_여부와_이메일_인증_상태가_담긴다() throws Exception {
         Session session = client.signUpAndLogin("auth");
         JsonNode user = session.body().get("user");
 
         List<String> fields = new ArrayList<>();
         user.fieldNames().forEachRemaining(fields::add);
-        assertThat(fields).containsExactlyInAnyOrder("id", "username", "onboardingCompleted");
+        assertThat(fields).containsExactlyInAnyOrder("id", "username", "onboardingCompleted", "email", "emailVerified");
         assertThat(user.get("username").asText()).isEqualTo(session.username());
         assertThat(user.get("id").asLong()).isEqualTo(userRepository.findByUsername(session.username()).orElseThrow().getId());
         assertThat(user.get("onboardingCompleted").asBoolean()).isFalse();

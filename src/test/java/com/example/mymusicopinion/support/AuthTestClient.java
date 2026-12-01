@@ -53,11 +53,29 @@ public class AuthTestClient {
         return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(raw.getBytes(StandardCharsets.UTF_8)));
     }
 
+    // 가입마다 겹치지 않는 이메일(사용자 이름에 한글이 있어도 쓸 수 있도록 별도 순번 사용)
+    public static String uniqueEmail() {
+        return "user" + NAME_SEQUENCE.incrementAndGet() + "@mail.test";
+    }
+
+    public static Map<String, Boolean> allAgreements() {
+        return Map.of("terms", true, "privacy", true, "age14", true);
+    }
+
     public ResultActions signup(String username, String password, String ip) throws Exception {
+        return signup(username, password, uniqueEmail(), ip);
+    }
+
+    public ResultActions signup(String username, String password, String email, String ip) throws Exception {
+        return signup(Map.of("username", username, "password", password, "email", email,
+                "agreements", allAgreements()), ip);
+    }
+
+    public ResultActions signup(Map<String, Object> body, String ip) throws Exception {
         return mockMvc.perform(post("/api/auth/signup")
                 .header(IP_HEADER, ip)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(credentials(username, password)));
+                .content(objectMapper.writeValueAsString(body)));
     }
 
     public String signUpUser(String prefix) throws Exception {

@@ -23,6 +23,7 @@ import com.example.mymusicopinion.controllers.RankingController;
 import com.example.mymusicopinion.controllers.ReviewCommentController;
 import com.example.mymusicopinion.controllers.ReviewController;
 import com.example.mymusicopinion.controllers.UserController;
+import com.example.mymusicopinion.controllers.UserEmailController;
 import com.example.mymusicopinion.controllers.UserSessionController;
 import com.example.mymusicopinion.exceptions.BusinessException;
 import com.example.mymusicopinion.exceptions.ErrorCode;
@@ -36,6 +37,8 @@ import com.example.mymusicopinion.models.ReviewTargetType;
 import com.example.mymusicopinion.services.AlbumService;
 import com.example.mymusicopinion.services.AuthService;
 import com.example.mymusicopinion.services.AuthService.AuthResult;
+import com.example.mymusicopinion.services.EmailVerificationService;
+import com.example.mymusicopinion.services.PasswordResetService;
 import com.example.mymusicopinion.services.RefreshTokenService;
 import com.example.mymusicopinion.services.FeedService;
 import com.example.mymusicopinion.services.FollowService;
@@ -105,7 +108,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         ListenController.class,
         ListenLaterController.class,
         ApiAuthController.class,
-        UserSessionController.class
+        UserSessionController.class,
+        UserEmailController.class
 })
 @Import({SecurityConfig.class, AuthCookies.class, ClientIpResolver.class})
 class SecurityAccessPolicyTests {
@@ -133,6 +137,10 @@ class SecurityAccessPolicyTests {
     private UserService userService;
     @MockitoBean
     private AuthService authService;
+    @MockitoBean
+    private EmailVerificationService emailVerificationService;
+    @MockitoBean
+    private PasswordResetService passwordResetService;
     @MockitoBean
     private WithdrawalService withdrawalService;
     @MockitoBean
@@ -511,7 +519,7 @@ class SecurityAccessPolicyTests {
     @Test
     void 로그인과_가입은_인증_없이_접근할_수_있다() throws Exception {
         when(authService.login(any(), any(), any())).thenReturn(new AuthResult(
-                AuthResponseDto.bearer("access", 900, new AuthUserDto(1L, "listener", true)), "refresh-raw"));
+                AuthResponseDto.bearer("access", 900, new AuthUserDto(1L, "listener", true, "listener@mail.test", true)), "refresh-raw"));
 
         mockMvc.perform(post("/api/auth/login").contentType("application/json")
                         .content("{\"username\":\"listener\",\"password\":\"password-1\"}"))
@@ -522,8 +530,103 @@ class SecurityAccessPolicyTests {
                 .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("SameSite=Strict")))
                 .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("Path=/api/auth")));
         mockMvc.perform(post("/api/auth/signup").contentType("application/json")
-                        .content("{\"username\":\"listener\",\"password\":\"password-1\"}"))
+                        .content("{\"username\":\"listener\",\"password\":\"password-1\",\"email\":\"listener@mail.test\","
+                                + "\"agreements\":{\"terms\":true,\"privacy\":true,\"age14\":true}}"))
                 .andExpect(status().isCreated());
+    }
+
+    @Test
+    void 이메일_인증과_비밀번호_재설정은_로그인_없이_접근할_수_있다() throws Exception {
+        mockMvc.perform(post("/api/auth/email/verify").contentType("application/json")
+                        .content("{\"token\":\"raw-token\"}"))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(post("/api/auth/password-reset/request").contentType("application/json")
+                        .content("{\"email\":\"listener@mail.test\"}"))
+                .andExpect(status().isAccepted());
+        mockMvc.perform(post("/api/auth/password-reset/confirm").contentType("application/json")
+                        .content("{\"token\":\"raw-token\",\"newPassword\":\"new-password-1\"}"))
+                .andExpect(status().isNoContent());
+
+        verify(emailVerificationService).verify("raw-token");
+        verify(passwordResetService).request(eq("listener@mail.test"), any());
+        verify(passwordResetService).confirm("raw-token", "new-password-1");
+    }
+
+    @Test
+    void 가입은_이메일과_세_가지_동의가_모두_있어야_한다() throws Exception {
+        String agreed = "\"agreements\":{\"terms\":true,\"privacy\":true,\"age14\":true}";
+        List<String> invalid = List.of(
+                "{\"username\":\"listener\",\"password\":\"password-1\"," + agreed + "}",
+                "{\"username\":\"listener\",\"password\":\"password-1\",\"email\":\"not-an-email\"," + agreed + "}",
+                "{\"username\":\"listener\",\"password\":\"password-1\",\"email\":\"listener@mail.test\"}",
+                "{\"username\":\"listener\",\"password\":\"password-1\",\"email\":\"listener@mail.test\","
+                        + "\"agreements\":{\"terms\":true,\"privacy\":true,\"age14\":false}}",
+                "{\"username\":\"listener\",\"password\":\"password-1\",\"email\":\"listener@mail.test\","
+                        + "\"agreements\":{\"terms\":false,\"privacy\":true,\"age14\":true}}",
+                "{\"username\":\"listener\",\"password\":\"password-1\",\"email\":\"listener@mail.test\","
+                        + "\"agreements\":{\"terms\":true,\"privacy\":false,\"age14\":true}}");
+        for (String body : invalid) {
+            mockMvc.perform(post("/api/auth/signup").contentType("application/json").content(body))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+        }
+
+        verifyNoInteractions(authService);
+    }
+
+    @Test
+    void 이메일_변경과_인증_재발송은_로그인이_필요하다() throws Exception {
+        mockMvc.perform(put("/api/users/me/email").contentType("application/json")
+                        .content("{\"email\":\"new@mail.test\",\"currentPassword\":\"password-1\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+        mockMvc.perform(post("/api/users/me/email/verification"))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(emailVerificationService);
+    }
+
+    @Test
+    void 로그인한_사용자는_이메일을_바꾸고_인증_메일을_다시_받을_수_있다() throws Exception {
+        AuthUser principal = new AuthUser(5L, "listener");
+
+        mockMvc.perform(put("/api/users/me/email")
+                        .with(authentication(new UsernamePasswordAuthenticationToken(principal, null, List.of())))
+                        .contentType("application/json")
+                        .content("{\"email\":\"New@Mail.test\",\"currentPassword\":\"password-1\"}"))
+                .andExpect(status().isAccepted());
+        mockMvc.perform(post("/api/users/me/email/verification")
+                        .with(authentication(new UsernamePasswordAuthenticationToken(principal, null, List.of()))))
+                .andExpect(status().isAccepted());
+
+        verify(emailVerificationService).changeEmail(eq(5L), eq("New@Mail.test"), eq("password-1"), any());
+        verify(emailVerificationService).resend(eq(5L), any());
+    }
+
+    @Test
+    void 이메일_변경은_올바른_주소만_받는다() throws Exception {
+        AuthUser principal = new AuthUser(5L, "listener");
+
+        mockMvc.perform(put("/api/users/me/email")
+                        .with(authentication(new UsernamePasswordAuthenticationToken(principal, null, List.of())))
+                        .contentType("application/json")
+                        .content("{\"email\":\"no-at-sign\",\"currentPassword\":\"password-1\"}"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(emailVerificationService);
+    }
+
+    @Test
+    void 비밀번호_재설정은_새_비밀번호_규칙을_적용한다() throws Exception {
+        mockMvc.perform(post("/api/auth/password-reset/confirm").contentType("application/json")
+                        .content("{\"token\":\"raw-token\",\"newPassword\":\"short\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("비밀번호는 8~72자로 입력해주세요."));
+        mockMvc.perform(post("/api/auth/password-reset/request").contentType("application/json")
+                        .content("{\"email\":\"not-an-email\"}"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(passwordResetService);
     }
 
     @Test
@@ -557,7 +660,7 @@ class SecurityAccessPolicyTests {
     @Test
     void Origin_검사는_로그인과_가입에는_적용되지_않는다() throws Exception {
         when(authService.login(any(), any(), any())).thenReturn(new AuthResult(
-                AuthResponseDto.bearer("access", 900, new AuthUserDto(1L, "listener", false)), "refresh-raw"));
+                AuthResponseDto.bearer("access", 900, new AuthUserDto(1L, "listener", false, null, false)), "refresh-raw"));
 
         mockMvc.perform(post("/api/auth/login").contentType("application/json")
                         .content("{\"username\":\"listener\",\"password\":\"password-1\"}"))
@@ -567,7 +670,7 @@ class SecurityAccessPolicyTests {
     @Test
     void 유예_구간의_갱신_응답은_쿠키를_새로_심지_않는다() throws Exception {
         when(authService.refresh(any(), any(), any())).thenReturn(new AuthResult(
-                AuthResponseDto.bearer("access", 900, new AuthUserDto(1L, "listener", true)), null));
+                AuthResponseDto.bearer("access", 900, new AuthUserDto(1L, "listener", true, "listener@mail.test", true)), null));
 
         mockMvc.perform(post("/api/auth/refresh").header(HttpHeaders.ORIGIN, "http://localhost:5173"))
                 .andExpect(status().isOk())

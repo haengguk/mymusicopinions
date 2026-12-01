@@ -50,7 +50,7 @@ class ApiErrorResponseIntegrationTests {
 
         mockMvc.perform(post("/api/auth/signup")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(credentials(username, "long-enough-password")))
+                        .content(signupBody(username)))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CONFLICT"));
     }
@@ -59,7 +59,7 @@ class ApiErrorResponseIntegrationTests {
     void 입력값_검증_실패는_400과_검증_메시지로_응답한다() throws Exception {
         mockMvc.perform(post("/api/auth/signup")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(credentials("", "long-enough-password")))
+                        .content(signupBody("")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("BAD_REQUEST"))
                 .andExpect(jsonPath("$.message").value("아이디는 필수 입력 값입니다."));
@@ -76,6 +76,13 @@ class ApiErrorResponseIntegrationTests {
         mockMvc.perform(get("/api/songs/not-a-number"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("BAD_REQUEST"));
+    }
+
+    private String signupBody(String username) {
+        return """
+                {"username":"%s","password":"long-enough-password","email":"signup-%d@mail.test",
+                 "agreements":{"terms":true,"privacy":true,"age14":true}}
+                """.formatted(username, System.nanoTime());
     }
 
     private String credentials(String username, String password) {

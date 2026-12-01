@@ -8,7 +8,10 @@ public enum RateLimitRule {
     LOGIN_ATTEMPT_IP(20, Duration.ofMinutes(10)),
     LOGIN_FAILURE_ACCOUNT(5, Duration.ofMinutes(15)),
     SIGNUP_IP(5, Duration.ofHours(1)),
-    REFRESH_IP(60, Duration.ofMinutes(1));
+    REFRESH_IP(60, Duration.ofMinutes(1)),
+    // 인증 재발송·이메일 변경·계정 찾기가 함께 쓰는 한도. 대상 주소별 한도는 남의 주소로 메일을 퍼붓는 것을 막음
+    MAIL_IP(5, Duration.ofHours(1)),
+    MAIL_TARGET(3, Duration.ofHours(1));
 
     private final int limit;
     private final Duration window;

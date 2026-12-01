@@ -17,6 +17,8 @@ public class UserResponseDto {
     private String username;
     private String bio;
     private boolean onboardingCompleted;
+    private String email;
+    private boolean emailVerified;
     private List<String> preferredGenres;
     private long listenCount;
     private long listenLaterCount;
@@ -27,6 +29,8 @@ public class UserResponseDto {
         dto.setUsername(user.getUsername());
         dto.setBio(user.getBio() != null ? user.getBio() : "");
         dto.setOnboardingCompleted(user.isOnboardingCompleted());
+        dto.setEmail(user.getEmail());
+        dto.setEmailVerified(user.isEmailVerified());
         dto.setListenCount(listenCount);
         dto.setListenLaterCount(listenLaterCount);
         // 선택지 순서로 정렬해 응답을 안정적으로 유지

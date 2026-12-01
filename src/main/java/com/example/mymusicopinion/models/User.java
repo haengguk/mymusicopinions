@@ -19,6 +19,7 @@ public class User {
 
     public static final String WITHDRAWN_DISPLAY_NAME = "탈퇴한 사용자";
     private static final String WITHDRAWN_USERNAME_PREFIX = "deleted-";
+    public static final int MAX_EMAIL_LENGTH = 254;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -36,6 +37,13 @@ public class User {
     private LocalDateTime deletedAt;
 
     private LocalDateTime onboardedAt;
+
+    @Column(length = MAX_EMAIL_LENGTH)
+    private String email;
+
+    private LocalDateTime emailVerifiedAt;
+
+    private LocalDateTime termsAgreedAt;
 
     @ElementCollection
     @Enumerated(EnumType.STRING)
@@ -60,6 +68,21 @@ public class User {
         }
     }
 
+    public boolean isEmailVerified() {
+        return emailVerifiedAt != null;
+    }
+
+    // 미인증 주소는 언제든 바꿀 수 있고, 인증 상태는 새 주소에서 다시 시작
+    public void changeUnverifiedEmail(String normalizedEmail) {
+        this.email = normalizedEmail;
+        this.emailVerifiedAt = null;
+    }
+
+    public void verifyEmail(String normalizedEmail, LocalDateTime now) {
+        this.email = normalizedEmail;
+        this.emailVerifiedAt = now;
+    }
+
     public void replacePreferredGenres(Set<PreferredGenre> genres) {
         preferredGenres.clear();
         preferredGenres.addAll(genres);
@@ -80,6 +103,9 @@ public class User {
         this.username = WITHDRAWN_USERNAME_PREFIX + id;
         this.password = unusableEncodedPassword;
         this.bio = null;
+        // 인증 주소 유니크 인덱스에서 빠져 같은 주소로 다시 가입·인증 가능
+        this.email = null;
+        this.emailVerifiedAt = null;
         this.preferredGenres.clear();
     }
 }
