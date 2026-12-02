@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import useHeightGlide from '../../hooks/useHeightGlide'
 
 const CLAMP_CLASS = { 3: 'line-clamp-3', 4: 'line-clamp-4', 6: 'line-clamp-6' }
 const BODY_CLASS = 'mt-2 max-w-[68ch] whitespace-pre-wrap text-[15px] leading-relaxed text-mb-text [overflow-wrap:break-word]'
@@ -12,7 +13,7 @@ export default function ExpandableComment({ text, lines = 6, className = BODY_CL
     const [clamped, setClamped] = useState(true)
     const [overflowing, setOverflowing] = useState(false)
     const ref = useRef(null)
-    const cleanupRef = useRef(null)
+    const { glide, stop } = useHeightGlide(ref)
 
     useLayoutEffect(() => {
         const node = ref.current
@@ -24,39 +25,12 @@ export default function ExpandableComment({ text, lines = 6, className = BODY_CL
         return () => observer.disconnect()
     }, [clamped, text])
 
-    useLayoutEffect(() => () => cleanupRef.current?.(), [])
-
-    const glide = (from, to, onDone, easing = 'var(--mb-spring-settle)', duration = 'var(--mb-spring-settle-time)') => {
-        const node = ref.current
-        node.style.transition = 'none'
-        node.style.overflow = 'hidden'
-        node.style.height = `${from}px`
-        void node.offsetHeight
-        node.style.transition = `height ${duration} ${easing}`
-        node.style.height = `${to}px`
-        const finish = () => {
-            cleanupRef.current = null
-            node.removeEventListener('transitionend', handleEnd)
-            clearTimeout(timer)
-            node.style.transition = ''
-            node.style.overflow = ''
-            node.style.height = ''
-            onDone?.()
-        }
-        const handleEnd = (event) => {
-            if (event.target === node && event.propertyName === 'height') finish()
-        }
-        node.addEventListener('transitionend', handleEnd)
-        const timer = setTimeout(finish, 1200)
-        cleanupRef.current = finish
-    }
-
     const toggle = () => {
         const node = ref.current
         const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
         const from = node.getBoundingClientRect().height
-        // 진행 중이던 전환은 현재 높이에서 끊고 이어 간다.
-        cleanupRef.current?.()
+        // 진행 중이던 전환은 현재 높이에서 끊고 이어 감
+        stop()
 
         if (!expanded) {
             flushSync(() => { setExpanded(true); setClamped(false) })
@@ -71,8 +45,7 @@ export default function ExpandableComment({ text, lines = 6, className = BODY_CL
             return
         }
         const lineHeight = parseFloat(getComputedStyle(node).lineHeight)
-        // 접을 때는 넘침 없는 곡선으로 줄여 마지막 줄이 잘리지 않게 함
-        glide(from, Math.min(from, lineHeight * lines), () => setClamped(true), 'var(--mb-ease-standard)', 'var(--mb-dur-5)')
+        glide(from, Math.min(from, lineHeight * lines), { onDone: () => setClamped(true), collapse: true })
     }
 
     return (

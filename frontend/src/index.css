@@ -628,9 +628,20 @@ dialog.mb-dialog[open].mb-dialog-closing::backdrop {
 .mb-exit { grid-template-rows: 1fr; }
 .mb-exit[data-leaving] { grid-template-rows: 0fr; opacity: 0; }
 
+/* 수록곡 접힘 안개: 색이 아닌 불투명도 마스크라 행 hover 색·다크 모드와 무관. 아래 80px, 끝으로 갈수록 빨리 흐려지는 곡선 */
+.mb-fog-bottom {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 80px), rgb(0 0 0 / 0.85) calc(100% - 56px), rgb(0 0 0 / 0.5) calc(100% - 32px), rgb(0 0 0 / 0.15) calc(100% - 12px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 80px), rgb(0 0 0 / 0.85) calc(100% - 56px), rgb(0 0 0 / 0.5) calc(100% - 32px), rgb(0 0 0 / 0.15) calc(100% - 12px), transparent);
+}
+
+/* 펼침 단추 화살표 뒤집기 */
+.mb-chevron-flip { transition: transform var(--mb-dur-3) var(--mb-ease-standard); }
+.mb-chevron-flip[data-flipped] { transform: rotate(180deg); }
+
 /* 이동·확대 모션은 끄고 색·불투명도 변화만 남긴다 */
 @media (prefers-reduced-motion: reduce) {
   .mb-reveal, .mb-exit { transition: none; }
+  .mb-chevron-flip { transition: none; }
   .mb-bar, .mb-pop, .mb-star-pop, .mb-heart-on, .mb-heart-off, .mb-burst > i { animation: none; }
   .mb-burst { display: none; }
   .mb-drum-in, .mb-tip-in { animation: mb-step-fade var(--mb-dur-2) linear both; }
