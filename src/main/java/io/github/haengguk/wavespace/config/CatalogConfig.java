@@ -6,12 +6,14 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
-@EnableConfigurationProperties({CatalogSyncProperties.class, WikimediaProperties.class})
+@EnableConfigurationProperties({CatalogSyncProperties.class, WikimediaProperties.class,
+        MusicBrainzProperties.class})
 public class CatalogConfig {
 
     public static final String CHART_FEED_CALLER = "chartFeedCaller";
     public static final String ITUNES_BATCH_CALLER = "itunesBatchCaller";
     public static final String WIKIMEDIA_CALLER = "wikimediaCaller";
+    public static final String MUSICBRAINZ_CALLER = "musicBrainzCaller";
 
     @Bean(CHART_FEED_CALLER)
     public ThrottledCaller chartFeedCaller(CatalogSyncProperties properties) {
@@ -26,6 +28,12 @@ public class CatalogConfig {
     @Bean(WIKIMEDIA_CALLER)
     public ThrottledCaller wikimediaCaller(WikimediaProperties properties) {
         return new ThrottledCaller("위키미디어", properties.minInterval(), properties.baseBackoff(),
+                properties.maxRetries(), properties.maxWait());
+    }
+
+    @Bean(MUSICBRAINZ_CALLER)
+    public ThrottledCaller musicBrainzCaller(MusicBrainzProperties properties) {
+        return new ThrottledCaller("MusicBrainz", properties.minInterval(), properties.baseBackoff(),
                 properties.maxRetries(), properties.maxWait());
     }
 

@@ -8,10 +8,12 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.util.HtmlUtils;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
-// 위키데이터와 위키미디어 공용의 일반 API 클라이언트. 이름으로는 찾지 않고 Apple Music 아티스트 ID(P2850)로만 찾는다.
+// 위키데이터와 위키미디어 공용의 일반 API 클라이언트. 항목은 이름이 아닌 Apple Music 아티스트 ID(P2850)로만 검색
 // HTTP 오류는 호출 제한 처리를 위해 감싸지 않고 그대로 던진다.
 @Component
 public class WikimediaClient {
@@ -21,8 +23,18 @@ public class WikimediaClient {
     private static final int MAX_SEARCH_RESULTS = 2;
     private static final int MAX_AUTHOR_LENGTH = 255;
 
+    static final String PHOTO_PROPERTY = "P18";
+    static final String MUSICBRAINZ_ARTIST_PROPERTY = "P434";
+    // 공연 출연진이 한국어 또는 영어로 적히므로 두 언어 이름만 사용
+    private static final List<String> NAME_LANGUAGES = List.of("ko", "en");
+
     // 공용 파일의 작성자와 라이선스. 허용 여부는 호출한 쪽이 ImageLicensePolicy로 판단한다.
     public record CommonsFile(String fileName, String author, String licenseName, String licenseUrl) {
+    }
+
+    // 위키데이터 항목에서 쓰는 값. 이름은 한국어·영어 순, 사진이 없으면 imageFile은 null
+    public record WikidataEntity(String id, String imageFile, List<String> musicbrainzIds, List<String> labels,
+            List<String> aliases) {
     }
 
     private final RestClient restClient;
@@ -49,26 +61,24 @@ public class WikimediaClient {
         return items.size() == 1 ? Optional.of(items.get(0)) : Optional.empty();
     }
 
-    // 사진 속성(P18)의 공용 파일 이름. 폐기된 값은 건너뛰고 선호 순위 값을 먼저 쓴다.
-    public Optional<String> findImageFileName(String wikidataId) {
-        JsonNode body = get(WIKIDATA_API + "?action=wbgetclaims&entity={entity}&property=P18&format=json",
-                wikidataId);
-        String normal = null;
-        for (JsonNode claim : body.path("claims").path("P18")) {
-            String rank = claim.path("rank").asText("normal");
-            JsonNode snak = claim.path("mainsnak");
-            String value = snak.path("datavalue").path("value").asText("");
-            if ("deprecated".equals(rank) || !"value".equals(snak.path("snaktype").asText("")) || value.isBlank()) {
-                continue;
+    // 사진(P18), MusicBrainz 아티스트 ID(P434), 한국어·영어 이름과 별칭을 한 번의 호출로 조회
+    public Optional<WikidataEntity> findEntity(String wikidataId) {
+        JsonNode body = get(WIKIDATA_API + "?action=wbgetentities&ids={ids}&props=claims|labels|aliases"
+                + "&languages=" + String.join("|", NAME_LANGUAGES) + "&format=json&formatversion=2", wikidataId);
+        // 넘겨주기(redirect)된 항목은 다른 ID 키로 오므로 첫 항목을 사용
+        for (JsonNode entity : body.path("entities")) {
+            if (entity.has("missing")) {
+                return Optional.empty();
             }
-            if ("preferred".equals(rank)) {
-                return Optional.of(value);
-            }
-            if (normal == null) {
-                normal = value;
-            }
+            JsonNode claims = entity.path("claims");
+            return Optional.of(new WikidataEntity(
+                    entity.path("id").asText(wikidataId),
+                    preferredValue(claims.path(PHOTO_PROPERTY)).orElse(null),
+                    distinctValues(claims.path(MUSICBRAINZ_ARTIST_PROPERTY)),
+                    labels(entity.path("labels")),
+                    aliases(entity.path("aliases"))));
         }
-        return Optional.ofNullable(normal);
+        return Optional.empty();
     }
 
     public Optional<CommonsFile> findFileLicense(String fileName) {
@@ -102,6 +112,65 @@ public class WikimediaClient {
             throw new IllegalStateException("위키미디어 API 오류: " + body.path("error").path("code").asText("unknown"));
         }
         return body;
+    }
+
+    // 폐기 순위와 값 없는 항목은 건너뛰고 선호 순위 값을 먼저 사용
+    private static Optional<String> preferredValue(JsonNode claims) {
+        String normal = null;
+        for (JsonNode claim : claims) {
+            Optional<String> value = usableValue(claim);
+            if (value.isEmpty()) {
+                continue;
+            }
+            if ("preferred".equals(claim.path("rank").asText("normal"))) {
+                return value;
+            }
+            if (normal == null) {
+                normal = value.get();
+            }
+        }
+        return Optional.ofNullable(normal);
+    }
+
+    private static List<String> distinctValues(JsonNode claims) {
+        Set<String> values = new LinkedHashSet<>();
+        for (JsonNode claim : claims) {
+            usableValue(claim).ifPresent(values::add);
+        }
+        return List.copyOf(values);
+    }
+
+    private static Optional<String> usableValue(JsonNode claim) {
+        JsonNode snak = claim.path("mainsnak");
+        String value = snak.path("datavalue").path("value").asText("").trim();
+        boolean usable = !"deprecated".equals(claim.path("rank").asText("normal"))
+                && "value".equals(snak.path("snaktype").asText(""))
+                && !value.isBlank();
+        return usable ? Optional.of(value) : Optional.empty();
+    }
+
+    private static List<String> labels(JsonNode labels) {
+        List<String> values = new ArrayList<>();
+        for (String language : NAME_LANGUAGES) {
+            String value = labels.path(language).path("value").asText("").trim();
+            if (!value.isEmpty()) {
+                values.add(value);
+            }
+        }
+        return values;
+    }
+
+    private static List<String> aliases(JsonNode aliases) {
+        List<String> values = new ArrayList<>();
+        for (String language : NAME_LANGUAGES) {
+            for (JsonNode alias : aliases.path(language)) {
+                String value = alias.path("value").asText("").trim();
+                if (!value.isEmpty()) {
+                    values.add(value);
+                }
+            }
+        }
+        return values;
     }
 
     // 작성자 값은 HTML이므로 태그를 떼고 공백을 정리한다.

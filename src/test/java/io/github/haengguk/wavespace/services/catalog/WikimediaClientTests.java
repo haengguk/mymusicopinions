@@ -2,6 +2,7 @@ package io.github.haengguk.wavespace.services.catalog;
 
 import io.github.haengguk.wavespace.config.WikimediaProperties;
 import io.github.haengguk.wavespace.services.catalog.WikimediaClient.CommonsFile;
+import io.github.haengguk.wavespace.services.catalog.WikimediaClient.WikidataEntity;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -82,34 +83,97 @@ class WikimediaClientTests {
     }
 
     @Test
-    void 사진_속성은_선호_순위를_먼저_쓰고_폐기된_값은_건너뛴다() {
+    void 항목_하나를_한_번에_조회하고_사진_MBID_이름_별칭을_읽는다() {
         String body = """
-                {"claims":{"P18":[
-                  {"rank":"deprecated","mainsnak":{"snaktype":"value","datavalue":{"value":"Old.jpg"}}},
-                  {"rank":"normal","mainsnak":{"snaktype":"value","datavalue":{"value":"Normal.jpg"}}},
-                  {"rank":"preferred","mainsnak":{"snaktype":"value","datavalue":{"value":"Best photo.jpg"}}}
-                ]}}
+                {"entities":{"Q13580495":{"id":"Q13580495",
+                  "labels":{"ko":{"language":"ko","value":"방탄소년단"},"en":{"language":"en","value":"BTS"}},
+                  "aliases":{"ko":[{"language":"ko","value":"비티에스"}],"en":[{"language":"en","value":"Bangtan Boys"}]},
+                  "claims":{
+                    "P18":[{"rank":"normal","mainsnak":{"snaktype":"value","datavalue":{"value":"BTS.jpg"}}}],
+                    "P434":[{"rank":"normal","mainsnak":{"snaktype":"value",
+                             "datavalue":{"value":"0d79fe8e-ba27-4859-bb8c-2f255f346853"}}}]
+                  }}}}
                 """;
         server.expect(once(), requestTo(org.hamcrest.Matchers.startsWith(WikimediaClient.WIKIDATA_API)))
-                .andExpect(queryParam("action", "wbgetclaims"))
-                .andExpect(queryParam("entity", "Q9"))
-                .andExpect(queryParam("property", "P18"))
+                .andExpect(queryParam("action", "wbgetentities"))
+                .andExpect(queryParam("ids", "Q13580495"))
+                .andExpect(queryParam("props", "claims%7Clabels%7Caliases"))
+                .andExpect(queryParam("languages", "ko%7Cen"))
+                .andExpect(header("User-Agent", USER_AGENT))
                 .andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
 
-        assertThat(client.findImageFileName("Q9")).contains("Best photo.jpg");
+        WikidataEntity entity = client.findEntity("Q13580495").orElseThrow();
+
+        assertThat(entity.id()).isEqualTo("Q13580495");
+        assertThat(entity.imageFile()).isEqualTo("BTS.jpg");
+        assertThat(entity.musicbrainzIds()).containsExactly("0d79fe8e-ba27-4859-bb8c-2f255f346853");
+        assertThat(entity.labels()).containsExactly("방탄소년단", "BTS");
+        assertThat(entity.aliases()).containsExactly("비티에스", "Bangtan Boys");
+        server.verify();
     }
 
     @Test
-    void 사진_속성이_없거나_값이_없으면_비어_있다() {
+    void 사진_속성은_선호_순위를_먼저_쓰고_폐기된_값은_건너뛴다() {
+        String body = """
+                {"entities":{"Q9":{"id":"Q9","claims":{"P18":[
+                  {"rank":"deprecated","mainsnak":{"snaktype":"value","datavalue":{"value":"Old.jpg"}}},
+                  {"rank":"normal","mainsnak":{"snaktype":"value","datavalue":{"value":"Normal.jpg"}}},
+                  {"rank":"preferred","mainsnak":{"snaktype":"value","datavalue":{"value":"Best photo.jpg"}}}
+                ]}}}}
+                """;
         server.expect(once(), requestTo(org.hamcrest.Matchers.startsWith(WikimediaClient.WIKIDATA_API)))
-                .andRespond(withSuccess("{\"claims\":{}}", MediaType.APPLICATION_JSON));
+                .andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
+
+        assertThat(client.findEntity("Q9").orElseThrow().imageFile()).isEqualTo("Best photo.jpg");
+    }
+
+    @Test
+    void 사진_속성이_없거나_값이_없으면_사진은_비어_있다() {
         server.expect(once(), requestTo(org.hamcrest.Matchers.startsWith(WikimediaClient.WIKIDATA_API)))
-                .andRespond(withSuccess(
-                        "{\"claims\":{\"P18\":[{\"rank\":\"normal\",\"mainsnak\":{\"snaktype\":\"somevalue\"}}]}}",
+                .andRespond(withSuccess("{\"entities\":{\"Q1\":{\"id\":\"Q1\",\"claims\":{}}}}",
+                        MediaType.APPLICATION_JSON));
+        server.expect(once(), requestTo(org.hamcrest.Matchers.startsWith(WikimediaClient.WIKIDATA_API)))
+                .andRespond(withSuccess("""
+                        {"entities":{"Q2":{"id":"Q2","claims":{"P18":[
+                          {"rank":"normal","mainsnak":{"snaktype":"somevalue"}}]}}}}
+                        """, MediaType.APPLICATION_JSON));
+
+        assertThat(client.findEntity("Q1").orElseThrow().imageFile()).isNull();
+        assertThat(client.findEntity("Q2").orElseThrow().imageFile()).isNull();
+    }
+
+    @Test
+    void MBID는_폐기된_값을_빼고_중복_없이_모두_돌려준다() {
+        String body = """
+                {"entities":{"Q5":{"id":"Q5","claims":{"P434":[
+                  {"rank":"normal","mainsnak":{"snaktype":"value","datavalue":{"value":"aaaa"}}},
+                  {"rank":"deprecated","mainsnak":{"snaktype":"value","datavalue":{"value":"old"}}},
+                  {"rank":"preferred","mainsnak":{"snaktype":"value","datavalue":{"value":"bbbb"}}},
+                  {"rank":"normal","mainsnak":{"snaktype":"value","datavalue":{"value":"aaaa"}}}
+                ]}}}}
+                """;
+        server.expect(once(), requestTo(org.hamcrest.Matchers.startsWith(WikimediaClient.WIKIDATA_API)))
+                .andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
+
+        assertThat(client.findEntity("Q5").orElseThrow().musicbrainzIds()).containsExactly("aaaa", "bbbb");
+    }
+
+    @Test
+    void 넘겨주기된_항목은_대상_항목의_ID로_읽는다() {
+        server.expect(once(), requestTo(org.hamcrest.Matchers.startsWith(WikimediaClient.WIKIDATA_API)))
+                .andRespond(withSuccess("{\"entities\":{\"Q200\":{\"id\":\"Q200\",\"claims\":{}}}}",
                         MediaType.APPLICATION_JSON));
 
-        assertThat(client.findImageFileName("Q1")).isEmpty();
-        assertThat(client.findImageFileName("Q2")).isEmpty();
+        assertThat(client.findEntity("Q100").orElseThrow().id()).isEqualTo("Q200");
+    }
+
+    @Test
+    void 없는_항목이면_비어_있다() {
+        server.expect(once(), requestTo(org.hamcrest.Matchers.startsWith(WikimediaClient.WIKIDATA_API)))
+                .andRespond(withSuccess("{\"entities\":{\"Q999\":{\"id\":\"Q999\",\"missing\":\"\"}}}",
+                        MediaType.APPLICATION_JSON));
+
+        assertThat(client.findEntity("Q999")).isEmpty();
     }
 
     @Test

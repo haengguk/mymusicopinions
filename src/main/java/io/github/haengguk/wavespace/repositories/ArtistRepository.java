@@ -29,11 +29,13 @@ public interface ArtistRepository extends JpaRepository<Artist, Long> {
     List<ArtistSeed> findUnregistered(Pageable pageable);
 
     // 처음 보는 아티스트가 먼저, 그다음 FOUND는 foundBefore, NONE은 noneBefore 이전에 확인한 순서대로
+    // MBID를 한 번도 확인하지 않은 아티스트도 포함. 수동 지정 MBID는 다시 볼 필요 없음
     @Query("""
             select artist from Artist artist
             where artist.imageStatus = PENDING
                or (artist.imageStatus = FOUND and artist.imageCheckedAt < :foundBefore)
                or (artist.imageStatus = NONE and artist.imageCheckedAt < :noneBefore)
+               or (artist.mbidCheckedAt is null and (artist.mbidSource is null or artist.mbidSource <> MANUAL))
             order by artist.imageCheckedAt asc nulls first, artist.id asc
             """)
     List<Artist> findDueForImageCheck(@Param("foundBefore") LocalDateTime foundBefore,
