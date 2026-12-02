@@ -9,6 +9,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -52,6 +53,17 @@ public class Artist {
     private ArtistImageStatus imageStatus = ArtistImageStatus.PENDING;
     private LocalDateTime imageCheckedAt;
 
+    // setlist.fm 조회용. 값과 출처는 함께 비거나 함께 채워짐
+    @Setter(AccessLevel.NONE)
+    @Column(length = 36)
+    private String musicbrainzId;
+    @Setter(AccessLevel.NONE)
+    @Enumerated(EnumType.STRING)
+    @Column(length = 16)
+    private MbidSource mbidSource;
+    @Setter(AccessLevel.NONE)
+    private LocalDateTime mbidCheckedAt;
+
     public Artist(Long itunesArtistId, String name) {
         this.itunesArtistId = itunesArtistId;
         this.name = name;
@@ -66,6 +78,28 @@ public class Artist {
         this.imageLicenseUrl = licenseUrl;
         this.imageStatus = ArtistImageStatus.FOUND;
         this.imageCheckedAt = checkedAt;
+    }
+
+    // mbid가 null이면 연결 해제. 수동 지정 값은 배치가 덮어쓰지 않음
+    public void recordMusicbrainzId(String mbid, MbidSource source, LocalDateTime checkedAt) {
+        if (mbidSource == MbidSource.MANUAL) {
+            return;
+        }
+        this.musicbrainzId = mbid;
+        this.mbidSource = mbid == null ? null : source;
+        this.mbidCheckedAt = checkedAt;
+    }
+
+    // MusicBrainz를 확인하지 못한 실행. 위키데이터에서 온 값만 위키데이터 결과로 해제
+    public void recordMusicbrainzIdMissingOnWikidata(LocalDateTime checkedAt) {
+        if (mbidSource == MbidSource.MANUAL) {
+            return;
+        }
+        if (mbidSource == MbidSource.WIKIDATA) {
+            this.musicbrainzId = null;
+            this.mbidSource = null;
+        }
+        this.mbidCheckedAt = checkedAt;
     }
 
     // 사진이 없거나 쓸 수 없는 라이선스일 때. 이전에 찾은 사진 정보는 함께 지운다.

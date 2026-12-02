@@ -42,12 +42,78 @@ class FlywayPostgreSqlIntegrationTests {
         Integer success = jdbcTemplate.queryForObject("""
                 SELECT COUNT(*)
                 FROM flyway_schema_history
-                WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26') AND success = TRUE
+                WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26', '27') AND success = TRUE
                 """, Integer.class);
 
-        assertThat(success).isEqualTo(26);
+        assertThat(success).isEqualTo(27);
         assertThat(flyway.info().current()).isNotNull();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("26");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("27");
+    }
+
+    @Test
+    void 공연은_KOPIS_ID가_유니크하고_기간과_상태_값을_검사한다() {
+        List<String> uniqueConstraints = uniqueConstraintsOf("concerts", "concert_venues", "concert_artists",
+                "artist_aliases");
+
+        assertThat(uniqueConstraints).containsExactlyInAnyOrder(
+                "concerts:kopis_id",
+                "concert_venues:kopis_facility_id",
+                "concert_artists:concert_id,artist_id",
+                "artist_aliases:artist_id,normalized");
+        assertThatCode(() -> jdbcTemplate.update("""
+                INSERT INTO concerts (kopis_id, title, genre_name, start_date, end_date, venue_name,
+                                      created_at, updated_at)
+                VALUES ('PF-PERIOD', '기간 역전', '대중음악', DATE '2026-12-02', DATE '2026-12-01', '공연장', now(), now())
+                """)).hasMessageContaining("ck_concerts_period");
+        assertThatCode(() -> jdbcTemplate.update("""
+                INSERT INTO concerts (kopis_id, title, genre_name, start_date, end_date, venue_name, catalog_status,
+                                      created_at, updated_at)
+                VALUES ('PF-STATUS', '상태', '대중음악', DATE '2026-12-01', DATE '2026-12-01', '공연장', 'DELETED',
+                        now(), now())
+                """)).hasMessageContaining("ck_concerts_catalog_status");
+    }
+
+    @Test
+    void 공연_아티스트_연결과_별칭은_정해진_값만_받는다() {
+        assertThatCode(() -> jdbcTemplate.update("""
+                INSERT INTO concert_artists (concert_id, artist_id, status, match_source, created_at, updated_at)
+                VALUES (-1, -1, 'MAYBE', 'CAST', now(), now())
+                """)).hasMessageContaining("ck_concert_artists_status");
+        assertThatCode(() -> jdbcTemplate.update("""
+                INSERT INTO artist_aliases (artist_id, alias, normalized, source) VALUES (-1, 'a', 'a', 'GUESS')
+                """)).hasMessageContaining("ck_artist_aliases_source");
+    }
+
+    @Test
+    void 아티스트_MBID는_출처와_함께_비거나_함께_채워진다() {
+        String nullable = jdbcTemplate.queryForObject("""
+                SELECT is_nullable FROM information_schema.columns
+                WHERE table_name = 'artists' AND column_name = 'musicbrainz_id'
+                """, String.class);
+
+        assertThat(nullable).isEqualTo("YES");
+        assertThatCode(() -> jdbcTemplate.update("""
+                INSERT INTO artists (itunes_artist_id, name, musicbrainz_id)
+                VALUES (-2, '출처 없음', '0d79fe8e-ba27-4859-bb8c-2f255f346853')
+                """)).hasMessageContaining("ck_artists_mbid_pair");
+        assertThatCode(() -> jdbcTemplate.update("""
+                INSERT INTO artists (itunes_artist_id, name, musicbrainz_id, mbid_source)
+                VALUES (-3, '잘못된 출처', '0d79fe8e-ba27-4859-bb8c-2f255f346853', 'GUESS')
+                """)).hasMessageContaining("ck_artists_mbid_source");
+    }
+
+    private List<String> uniqueConstraintsOf(String... tables) {
+        return jdbcTemplate.queryForList("""
+                SELECT tc.table_name || ':' || string_agg(kcu.column_name, ',' ORDER BY kcu.ordinal_position)
+                FROM information_schema.table_constraints tc
+                JOIN information_schema.key_column_usage kcu
+                  ON tc.constraint_schema = kcu.constraint_schema
+                 AND tc.constraint_name = kcu.constraint_name
+                WHERE tc.constraint_schema = current_schema()
+                  AND tc.constraint_type = 'UNIQUE'
+                  AND tc.table_name = ANY (?)
+                GROUP BY tc.table_name, tc.constraint_name
+                """, String.class, (Object) tables);
     }
 
     @Test
