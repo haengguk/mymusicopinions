@@ -24,7 +24,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -81,11 +80,7 @@ public class RankingCalculator {
     @Cacheable(cacheNames = CacheConfig.RANKINGS, key = "#condition")
     @Transactional(readOnly = true)
     public RankingSnapshot calculate(RankingCondition condition) {
-        List<String> genreNames = condition.genre() == null
-                ? List.of()
-                : condition.genre().getItunesGenres().stream()
-                        .map(name -> name.toLowerCase(Locale.ROOT))
-                        .toList();
+        List<String> genreNames = CatalogFilters.itunesGenreNames(condition.genre());
         RankingFilter filter = new RankingFilter(condition.yearFrom(), condition.yearTo(), genreNames);
         boolean song = condition.type() == ReviewTargetType.SONG;
         RankingSort sort = condition.sort();

@@ -9,7 +9,6 @@ import io.github.haengguk.wavespace.dto.SongStatusResponseDto;
 import io.github.haengguk.wavespace.exceptions.BusinessException;
 import io.github.haengguk.wavespace.exceptions.ErrorCode;
 import io.github.haengguk.wavespace.models.CatalogStatus;
-import io.github.haengguk.wavespace.models.PreferredGenre;
 import io.github.haengguk.wavespace.models.Song;
 import io.github.haengguk.wavespace.models.SongLike;
 import io.github.haengguk.wavespace.models.User;
@@ -32,7 +31,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 
 @Service
@@ -161,9 +159,7 @@ public class SongService {
         }
         List<String> names = new ArrayList<>();
         for (String code : genreCodes) {
-            PreferredGenre genre = PreferredGenre.findByCode(code)
-                    .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "알 수 없는 장르입니다."));
-            genre.getItunesGenres().forEach(name -> names.add(name.toLowerCase(Locale.ROOT)));
+            names.addAll(CatalogFilters.itunesGenreNames(CatalogFilters.genre(code)));
         }
         return names;
     }
