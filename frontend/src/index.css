@@ -153,10 +153,12 @@ h1[tabindex='-1']:focus-visible {
    닫힘 키프레임이 끝날 때까지 Radix Presence가 목록 유지. 위로 뒤집혀 열리면 아래에서 등장 */
 .mb-select-pop { transform-origin: var(--radix-select-content-transform-origin); }
 .mb-select-pop[data-side='top'] { --mb-pop-y: 4px; }
-.mb-select-pop[data-state='open'] {
+/* 내비 음악 메뉴 패널도 같은 열림·닫힘. 단추 왼쪽 아래 모서리 기준 */
+.mb-menu-pop { transform-origin: top left; }
+.mb-select-pop[data-state='open'], .mb-menu-pop[data-state='open'] {
   animation: mb-select-in var(--mb-spring-fade-time) var(--mb-spring-fade) both, mb-step-fade var(--mb-dur-2) var(--mb-ease-enter) both;
 }
-.mb-select-pop[data-state='closed'] {
+.mb-select-pop[data-state='closed'], .mb-menu-pop[data-state='closed'] {
   animation: mb-select-out var(--mb-dur-1) var(--mb-ease-exit) both;
 }
 @keyframes mb-select-in {
@@ -673,8 +675,8 @@ dialog.mb-dialog[open].mb-dialog-closing::backdrop {
   .mb-ext-arrow { transition: none; }
   .mb-rise { animation: mb-step-fade var(--mb-dur-2) linear both; }
   .mb-cmd-active, .mb-select-active { transition: none; }
-  .mb-select-pop[data-state='open'] { animation: mb-step-fade var(--mb-dur-2) linear both; }
-  .mb-select-pop[data-state='closed'] { animation: mb-step-fade-out var(--mb-dur-2) linear both; }
+  .mb-select-pop[data-state='open'], .mb-menu-pop[data-state='open'] { animation: mb-step-fade var(--mb-dur-2) linear both; }
+  .mb-select-pop[data-state='closed'], .mb-menu-pop[data-state='closed'] { animation: mb-step-fade-out var(--mb-dur-2) linear both; }
   .mb-attach-in { animation: mb-step-fade var(--mb-dur-2) linear both; }
   .mb-logo-wave[data-playing] rect { animation: none; }
   .mb-eq i { animation: none; }

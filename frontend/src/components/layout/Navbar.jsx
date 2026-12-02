@@ -9,11 +9,12 @@ import usePageBusy from '../../hooks/usePageBusy'
 import { Avatar, Button } from '../ui'
 import CommandPalette from '../search/CommandPalette'
 import BrandLogo from './BrandLogo'
+import { MusicMenu, MusicSheetLinks } from './MusicMenu'
 import NotificationBell, { CountBadge } from './NotificationBell'
 import { OPEN_SEARCH_EVENT } from '../../utils/searchPalette'
 
+// 음악은 순위 바로가기 메뉴가 붙어 MusicMenu가 따로 그림
 const NAV_LINKS = [
-    { name: '음악', path: '/songs' },
     { name: '리스트', path: '/lists' },
     { name: '공연', path: '/concerts' },
     { name: '커뮤니티', path: '/board' },
@@ -21,10 +22,27 @@ const NAV_LINKS = [
 
 const ADMIN_LINK = { name: '관리', path: '/admin/reports' }
 
-const menuLinkClass = ({ isActive }) =>
-    `text-[15px] ${isActive ? 'font-semibold text-mb-text' : 'font-semibold text-mb-text-2 hover:text-mb-text'}`
+const navLinkClass = (active) =>
+    `text-[15px] font-semibold ${active ? 'text-mb-text' : 'text-mb-text-2 hover:text-mb-text'}`
+const menuLinkClass = ({ isActive }) => navLinkClass(isActive)
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
+
+// 1024px 미만에서는 검색칸이 메뉴와 로그인 단추를 밀어내므로 모바일처럼 아이콘 단추
+function SearchIconButton({ onOpen, className = '' }) {
+    return (
+        <button
+            type="button"
+            onClick={onOpen}
+            aria-label="검색"
+            aria-haspopup="dialog"
+            aria-keyshortcuts="Control+K Meta+K"
+            className={`h-11 w-11 items-center justify-center rounded-lg text-mb-text hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px] ${className}`}
+        >
+            <Search className="h-5 w-5" aria-hidden="true" />
+        </button>
+    )
+}
 
 function SearchTrigger({ onOpen }) {
     return (
@@ -33,7 +51,7 @@ function SearchTrigger({ onOpen }) {
             onClick={onOpen}
             aria-haspopup="dialog"
             aria-keyshortcuts="Control+K Meta+K"
-            className="hidden h-10 w-[280px] items-center gap-2 rounded-lg bg-mb-bg px-3 text-left text-[15px] text-mb-text-2 hover:text-mb-text md:flex"
+            className="hidden h-10 w-[280px] items-center gap-2 rounded-lg bg-mb-bg px-3 text-left text-[15px] text-mb-text-2 hover:text-mb-text lg:flex"
         >
             <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="flex-1 truncate">곡, 아티스트 검색</span>
@@ -119,7 +137,8 @@ export default function Navbar() {
 
                 <SearchTrigger onOpen={() => setPaletteOpen(true)} />
 
-                <nav aria-label="주요 메뉴" className="hidden items-center gap-6 md:flex">
+                <nav aria-label="주요 메뉴" className="hidden items-center gap-5 md:flex lg:gap-6">
+                    <MusicMenu linkClassName={navLinkClass} />
                     {NAV_LINKS.map((link) => (
                         <NavLink key={link.path} to={link.path} className={menuLinkClass}>
                             {link.name}
@@ -134,6 +153,7 @@ export default function Navbar() {
                 </nav>
 
                 <div className="ml-auto hidden items-center gap-2 md:flex">
+                    <SearchIconButton onOpen={() => setPaletteOpen(true)} className="hidden md:flex lg:hidden" />
                     {loading ? (
                         // 세션 복구 중에는 로그인·가입 단추가 번쩍이지 않도록 같은 크기의 빈 자리 유지
                         <div className="h-11 w-[164px]" aria-hidden="true" />
@@ -177,15 +197,7 @@ export default function Navbar() {
                 </div>
 
                 <div className="ml-auto flex items-center gap-1 md:hidden">
-                    <button
-                        type="button"
-                        onClick={() => setPaletteOpen(true)}
-                        aria-label="검색"
-                        aria-haspopup="dialog"
-                        className="flex h-11 w-11 items-center justify-center rounded-lg text-mb-text hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px]"
-                    >
-                        <Search className="h-5 w-5" aria-hidden="true" />
-                    </button>
+                    <SearchIconButton onOpen={() => setPaletteOpen(true)} className="flex" />
                     {user && <NotificationBell count={unreadCount} />}
                     <button
                         ref={sheetButtonRef}
@@ -204,7 +216,8 @@ export default function Navbar() {
             {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} />}
 
             {sheetOpen && (
-                <nav aria-label="모바일 메뉴" className="border-t border-mb-border bg-mb-surface px-4 py-2 md:hidden">
+                <nav aria-label="모바일 메뉴" className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-mb-border bg-mb-surface px-4 py-2 md:hidden">
+                    <MusicSheetLinks linkClassName={navLinkClass} />
                     {NAV_LINKS.map((link) => (
                         <NavLink key={link.path} to={link.path} className={(state) => `flex h-12 items-center ${menuLinkClass(state)}`}>
                             {link.name}
