@@ -67,6 +67,7 @@ function ResultRow({ option, busy, disabled, onPick }) {
 
 function MusicPicker({ query, onQueryChange, onPick, onClose }) {
     const dialogRef = useRef(null)
+    const inputRef = useRef(null)
     const pressedBackdrop = useRef(false)
     const closeTimerRef = useRef(null)
     const [closing, setClosing] = useState(false)
@@ -77,9 +78,13 @@ function MusicPicker({ query, onQueryChange, onPick, onClose }) {
 
     useEffect(() => () => clearTimeout(closeTimerRef.current), [])
 
+    // showModal이 첫 포커스 요소(닫기)로 포커스를 옮겨 autoFocus가 덮이므로 열린 직후 검색칸으로 직접 이동
     const mountDialog = (node) => {
         dialogRef.current = node
-        if (node && !node.open) node.showModal()
+        if (node && !node.open) {
+            node.showModal()
+            inputRef.current?.focus()
+        }
     }
 
     const requestClose = () => {
@@ -175,7 +180,7 @@ function MusicPicker({ query, onQueryChange, onPick, onClose }) {
                             placeholder="곡 또는 앨범 이름"
                             autoComplete="off"
                             spellCheck={false}
-                            autoFocus
+                            ref={inputRef}
                             className="h-full min-w-0 flex-1 bg-transparent text-base text-mb-text placeholder:text-mb-text-2 focus-visible:outline-none"
                         />
                     </div>
