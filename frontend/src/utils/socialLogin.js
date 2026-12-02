@@ -1,11 +1,12 @@
 import { apiOrigin } from '../api/axios'
 
 // 서버 registrationId 순서와 상관없이 화면에는 이 순서로 보임
-export const PROVIDER_ORDER = ['google', 'naver']
+export const PROVIDER_ORDER = ['google', 'naver', 'kakao']
 
 export const PROVIDER_LABEL = {
     google: '구글',
     naver: '네이버',
+    kakao: '카카오',
 }
 
 export const providerLabel = (provider) => PROVIDER_LABEL[provider] ?? '소셜'

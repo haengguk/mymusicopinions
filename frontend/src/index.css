@@ -28,6 +28,11 @@
     --social-google-hover: #eeeeee;
     --social-google-press: #e6e6e6;
 
+    /* 카카오 로그인 버튼 디자인 가이드 색. 구글과 같은 예외 */
+    --social-kakao-fill: #fee500;
+    --social-kakao-symbol: #000000;
+    --social-kakao-text: rgba(0, 0, 0, 0.85);
+
     /* 모션: 지속 시간과 이징(SEED Design 수치) */
     --mb-dur-1: 100ms;
     --mb-dur-2: 150ms;

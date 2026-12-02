@@ -1,7 +1,7 @@
 import naverButton from '../../assets/social/NAVER_login_KR/NAVER_login_Light_KR_green_center_H48.png'
 import useSocialProviders from '../../hooks/useSocialProviders'
 import { socialStartUrl } from '../../utils/socialLogin'
-import { GoogleMark } from './SocialMarks'
+import { GoogleMark, KakaoSymbol } from './SocialMarks'
 
 const BUTTON = 'block h-12 w-full overflow-hidden rounded-lg'
 
@@ -26,9 +26,23 @@ function NaverButton({ href }) {
     )
 }
 
+// 카카오 디자인 가이드 수치(노란 바탕, 검정 심볼, 85% 검정 문구)로 직접 그림
+function KakaoButton({ href }) {
+    return (
+        <a
+            href={href}
+            className={`${BUTTON} flex items-center justify-center gap-2 bg-[var(--social-kakao-fill)] px-3 text-[15px] font-medium text-[var(--social-kakao-text)] transition-[filter] hover:brightness-95 active:brightness-90`}
+        >
+            <KakaoSymbol />
+            카카오 로그인
+        </a>
+    )
+}
+
 const BUTTONS = {
     google: GoogleButton,
     naver: NaverButton,
+    kakao: KakaoButton,
 }
 
 // 켜진 제공자의 버튼과 "또는" 구분선. 켜진 제공자가 없거나 아직 모르면 아무것도 그리지 않아 이메일 로그인만 남음
