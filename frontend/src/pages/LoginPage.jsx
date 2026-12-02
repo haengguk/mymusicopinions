@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react
 import api from '../api/axios'
 import AuthCard from '../components/auth/AuthCard'
 import SocialLoginButtons from '../components/auth/SocialLoginButtons'
-import { Button, ErrorNotice } from '../components/ui'
+import { Button, ErrorNotice, FIELD_CLASS } from '../components/ui'
 import { useAuth } from '../context/authState'
 import { logError } from '../utils/logError'
 import { isRateLimited, rateLimitMessage } from '../utils/rateLimit'
@@ -16,7 +16,7 @@ const NOTICE_TEXT = {
     passwordSet: '비밀번호를 설정했어요. 이제 아이디와 비밀번호로도 로그인할 수 있어요. 다시 로그인해 주세요.',
 }
 
-const FIELD = 'mt-2 h-11 w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 text-[15px] text-mb-text placeholder:text-mb-text-2'
+const FIELD = `mt-2 h-11 ${FIELD_CLASS}`
 
 // 정지 안내 뒤에 붙이는 문의 경로. 운영자 연락처는 개인정보처리방침·푸터와 같은 값
 const SUSPENSION_CONTACT = `문의: ${operatorValue(OPERATOR.contactEmail, '연락처')}`

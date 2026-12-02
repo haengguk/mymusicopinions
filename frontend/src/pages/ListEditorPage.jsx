@@ -7,13 +7,13 @@ import { useToast } from '../context/toastState'
 import UnsavedDialog from '../components/content/UnsavedDialog'
 import ListMusicPicker from '../components/lists/ListMusicPicker'
 import { itemKey, TYPE_LABEL } from '../components/lists/listItemUtils'
-import { Button, Card, CoverArt, EmptyState, ErrorNotice, Skeleton, SubmitButton } from '../components/ui'
+import { Button, Card, CoverArt, EmptyState, ErrorNotice, Skeleton, SubmitButton, FIELD_CLASS } from '../components/ui'
 import useDocumentTitle from '../hooks/useDocumentTitle'
 import useUnsavedGuard from '../hooks/useUnsavedGuard'
 import { kick } from '../utils/kick'
 import { logError } from '../utils/logError'
 
-const FIELD = 'w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 py-2 text-[15px] text-mb-text placeholder:text-mb-text-2'
+const FIELD = `${FIELD_CLASS} py-2`
 const ICON_BUTTON = 'mb-press inline-flex h-11 w-11 items-center justify-center rounded-lg text-mb-text-2 hover:bg-mb-surface-2 hover:text-mb-text disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent'
 const SHELL = 'mx-auto max-w-[1100px] px-4 pb-16 md:px-6'
 const MAX_ITEMS = 100

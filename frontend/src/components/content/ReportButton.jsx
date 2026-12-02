@@ -2,7 +2,7 @@ import { useId, useRef, useState } from 'react'
 import { Flag } from 'lucide-react'
 import api from '../../api/axios'
 import { useAuth } from '../../context/authState'
-import { Button, ErrorNotice } from '../ui'
+import { Button, ErrorNotice, FIELD_CLASS } from '../ui'
 import { logError } from '../../utils/logError'
 
 const REASONS = [
@@ -102,7 +102,7 @@ export default function ReportButton({ targetType, targetId, label = '신고' })
                             value={details}
                             onChange={(event) => setDetails(event.target.value)}
                             maxLength={MAX_DETAILS}
-                            className="mt-2 h-28 w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 py-2 text-[15px] leading-relaxed"
+                            className={`mt-2 h-28 ${FIELD_CLASS} py-2 leading-relaxed`}
                         />
                         <ErrorNotice className="mt-1">{error}</ErrorNotice>
 

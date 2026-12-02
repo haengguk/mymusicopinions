@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { Button, ErrorNotice } from '../ui'
+import { Button, ErrorNotice, FIELD_CLASS } from '../ui'
 import ReportActionDialog from './ReportActionDialog'
 import { SUSPEND_OPTIONS } from './reportLabels'
 
@@ -40,7 +40,7 @@ export default function ReportActionPanel({ group, onHandled }) {
                 onChange={(event) => setNote(event.target.value)}
                 maxLength={MAX_TEXT}
                 rows={2}
-                className="mt-2 w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 py-2 text-[15px] leading-relaxed"
+                className={`mt-2 ${FIELD_CLASS} py-2 leading-relaxed`}
             />
 
             <fieldset className="mt-4" disabled={!canSuspend}>
@@ -76,7 +76,7 @@ export default function ReportActionPanel({ group, onHandled }) {
                             maxLength={MAX_TEXT}
                             aria-invalid={Boolean(reasonError)}
                             aria-describedby={reasonError ? reasonErrorId : undefined}
-                            className="mt-2 h-11 w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 text-[15px]"
+                            className={`mt-2 h-11 ${FIELD_CLASS}`}
                         />
                         <ErrorNotice id={reasonErrorId} className="mt-1">{reasonError}</ErrorNotice>
                     </div>

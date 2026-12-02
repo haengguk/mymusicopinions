@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import api from '../../api/axios'
-import { Avatar, Card } from '../ui'
+import { Avatar, Card, FIELD_CLASS } from '../ui'
 import { StepFrame } from './OnboardingLayout'
 
 const MAX_BIO = 255
-const FIELD = 'mt-2 w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 text-[15px] text-mb-text placeholder:text-mb-text-2'
+const FIELD = `mt-2 ${FIELD_CLASS}`
 
 export default function StepProfile({ me, updateMe, saveRef }) {
     const [bio, setBio] = useState(me.bio || '')

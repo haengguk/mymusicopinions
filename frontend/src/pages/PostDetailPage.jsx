@@ -11,12 +11,12 @@ import LikeButton from '../components/content/LikeButton'
 import OwnerActions from '../components/content/OwnerActions'
 import ReportButton from '../components/content/ReportButton'
 import useGoWrite from '../hooks/useGoWrite'
-import { Avatar, Button, CoverArt, EmptyState, ErrorNotice, Skeleton, UserLink } from '../components/ui'
+import { Avatar, Button, CoverArt, EmptyState, ErrorNotice, Skeleton, UserLink, FIELD_CLASS } from '../components/ui'
 import { formatDateTime } from '../utils/formatDate'
 import { logError } from '../utils/logError'
 import useDocumentTitle from '../hooks/useDocumentTitle'
 
-const FIELD = 'w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 py-2 text-[15px] text-mb-text placeholder:text-mb-text-2'
+const FIELD = `${FIELD_CLASS} py-2`
 
 export default function PostDetailPage() {
     const { postId } = useParams()

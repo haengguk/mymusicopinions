@@ -5,7 +5,7 @@ import AuthCard from '../components/auth/AuthCard'
 import { EMPTY_AGREEMENTS } from '../components/auth/agreementItems'
 import { ProviderMark } from '../components/auth/SocialMarks'
 import SignupAgreements from '../components/auth/SignupAgreements'
-import { Button, ErrorNotice } from '../components/ui'
+import { Button, ErrorNotice, FIELD_CLASS } from '../components/ui'
 import { useAuth } from '../context/authState'
 import { useToast } from '../context/toastState'
 import useDocumentTitle from '../hooks/useDocumentTitle'
@@ -15,7 +15,7 @@ import { logError } from '../utils/logError'
 import { isRateLimited, rateLimitMessage } from '../utils/rateLimit'
 import { providerLabel } from '../utils/socialLogin'
 
-const FIELD = 'mt-2 h-11 w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 text-[15px] text-mb-text placeholder:text-mb-text-2'
+const FIELD = `mt-2 h-11 ${FIELD_CLASS}`
 const HINT = 'mt-1 text-sm text-mb-text-2'
 
 // 소셜 계정으로 처음 온 사람이 아이디와 약관 동의만 마치는 화면. 제공자 정보는 서버가 서명한 쿠키에 있고 여기서는 읽어 보여 줄 뿐

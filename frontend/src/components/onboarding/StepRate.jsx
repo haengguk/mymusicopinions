@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Search } from 'lucide-react'
 import api from '../../api/axios'
-import { Button, EmptyState, ErrorNotice, ReviewDialog, Skeleton } from '../ui'
+import { Button, EmptyState, ErrorNotice, ReviewDialog, Skeleton, FIELD_CLASS } from '../ui'
 import OnboardingRateCard from './OnboardingRateCard'
 import { StepFrame } from './OnboardingLayout'
 
@@ -239,7 +239,7 @@ export default function StepRate({ me }) {
                     onChange={(event) => setQuery(event.target.value)}
                     placeholder="좋아하는 곡을 검색해 보세요"
                     aria-label="곡 검색"
-                    className="h-11 w-full rounded-lg border border-mb-input-border bg-mb-surface pl-9 pr-3 text-[15px] text-mb-text placeholder:text-mb-text-2"
+                    className={`h-11 ${FIELD_CLASS} pl-9`}
                 />
             </div>
 

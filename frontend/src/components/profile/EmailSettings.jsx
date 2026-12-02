@@ -6,9 +6,9 @@ import { useToast } from '../../context/toastState'
 import { EMAIL_HINT, validateEmail } from '../../utils/emailRules'
 import { logError } from '../../utils/logError'
 import { isRateLimited, rateLimitMessage } from '../../utils/rateLimit'
-import { Button, Card, ErrorNotice } from '../ui'
+import { Button, Card, ErrorNotice, FIELD_CLASS } from '../ui'
 
-const FIELD = 'mt-2 h-11 w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 text-[15px] text-mb-text placeholder:text-mb-text-2'
+const FIELD = `mt-2 h-11 ${FIELD_CLASS}`
 
 const failureMessage = (error, action) => {
     if (isRateLimited(error)) return rateLimitMessage(error, action)

@@ -1,5 +1,6 @@
 export { default as Button } from './Button'
 export { default as Card } from './Card'
+export { FIELD_CLASS } from './fieldClass'
 export { default as SectionHeader } from './SectionHeader'
 export { default as Tabs } from './Tabs'
 export { tabPanelProps } from './tabIds'

@@ -3,14 +3,14 @@ import { useNavigate } from 'react-router-dom'
 import api from '../../api/axios'
 import { useAuth } from '../../context/authState'
 import { useToast } from '../../context/toastState'
-import { Button, Card, ErrorNotice } from '../ui'
+import { Button, Card, ErrorNotice, FIELD_CLASS } from '../ui'
 import { PASSWORD_HINT, validatePassword } from '../../utils/credentialRules'
 import { logError } from '../../utils/logError'
 import EmailSettings from './EmailSettings'
 import IdentitySettings from './IdentitySettings'
 import LogoutEverywhereDialog from './LogoutEverywhereDialog'
 
-const FIELD = 'mt-2 h-11 w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 text-[15px] text-mb-text placeholder:text-mb-text-2'
+const FIELD = `mt-2 h-11 ${FIELD_CLASS}`
 
 export default function ProfileSettings({ bio: savedBio, email, emailVerified, hasPassword, linkedProviders, onSaved, onEmailChanged, onAccountChanged }) {
     const navigate = useNavigate()
@@ -115,7 +115,7 @@ export default function ProfileSettings({ bio: savedBio, email, emailVerified, h
                     value={bio}
                     onChange={(event) => setBio(event.target.value)}
                     maxLength={200}
-                    className="mt-2 h-28 w-full resize-none rounded-lg border border-mb-input-border bg-mb-surface px-3 py-2 text-[15px] leading-relaxed text-mb-text placeholder:text-mb-text-2"
+                    className={`mt-2 h-28 resize-none ${FIELD_CLASS} py-2 leading-relaxed`}
                     placeholder="나를 표현하는 소개를 입력하세요."
                 />
                 <p className="mt-1 text-right text-sm text-mb-text-2">{bio.length}/200</p>

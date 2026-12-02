@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import api from '../api/axios'
 import AuthCard from '../components/auth/AuthCard'
-import { Button, ErrorNotice } from '../components/ui'
+import { Button, ErrorNotice, FIELD_CLASS } from '../components/ui'
 import { useAuth } from '../context/authState'
 import { useToast } from '../context/toastState'
 import useDocumentTitle from '../hooks/useDocumentTitle'
@@ -12,7 +12,7 @@ import { PASSWORD_HINT, validatePassword } from '../utils/credentialRules'
 import { logError } from '../utils/logError'
 import { isRateLimited, rateLimitMessage } from '../utils/rateLimit'
 
-const FIELD = 'mt-2 h-11 w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 text-[15px] text-mb-text placeholder:text-mb-text-2'
+const FIELD = `mt-2 h-11 ${FIELD_CLASS}`
 const HINT = 'mt-1 text-sm text-mb-text-2'
 
 // 서버는 링크 문제와 비밀번호 규칙 위반을 모두 400으로 주고, 링크 문제 문구에만 '링크'가 들어 있음

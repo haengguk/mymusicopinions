@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import api from '../../api/axios'
 import { useAuth } from '../../context/authState'
-import { Avatar, Button, Card, EmptyState, ErrorNotice, UserLink } from '../ui'
+import { Avatar, Button, Card, EmptyState, ErrorNotice, UserLink, FIELD_CLASS } from '../ui'
 import { formatDateTime } from '../../utils/formatDate'
 import { logError } from '../../utils/logError'
 import { hasSavedScroll, scrollKeyOf } from '../../utils/scrollPositions'
@@ -10,7 +10,7 @@ import LikeButton from './LikeButton'
 import OwnerActions from './OwnerActions'
 import ReportButton from './ReportButton'
 
-const FIELD = 'w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 py-2 text-[15px] text-mb-text placeholder:text-mb-text-2'
+const FIELD = `${FIELD_CLASS} py-2`
 const COMMENT_PAGE_SIZE = 50
 const COMMENT_ANCHOR = /^#comment-(\d+)$/
 // 알림 등으로 들어온 댓글을 강조해 두는 시간

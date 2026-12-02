@@ -5,7 +5,7 @@ import AuthCard from '../components/auth/AuthCard'
 import SocialLoginButtons from '../components/auth/SocialLoginButtons'
 import { EMPTY_AGREEMENTS } from '../components/auth/agreementItems'
 import SignupAgreements from '../components/auth/SignupAgreements'
-import { Button, ErrorNotice } from '../components/ui'
+import { Button, ErrorNotice, FIELD_CLASS } from '../components/ui'
 import { useAuth } from '../context/authState'
 import { useToast } from '../context/toastState'
 import { PASSWORD_HINT, USERNAME_HINT, validatePassword, validateUsername } from '../utils/credentialRules'
@@ -14,7 +14,7 @@ import { logError } from '../utils/logError'
 import { isRateLimited, rateLimitMessage } from '../utils/rateLimit'
 import useDocumentTitle from '../hooks/useDocumentTitle'
 
-const FIELD = 'mt-2 h-11 w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 text-[15px] text-mb-text placeholder:text-mb-text-2'
+const FIELD = `mt-2 h-11 ${FIELD_CLASS}`
 const HINT = 'mt-1 text-sm text-mb-text-2'
 
 export default function SignupPage() {

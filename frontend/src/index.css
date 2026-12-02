@@ -420,6 +420,10 @@ dialog.mb-dialog[open].mb-dialog-closing::backdrop {
   transition: box-shadow var(--mb-dur-2) ease, background-color var(--mb-dur-2) ease;
 }
 .mb-textarea::placeholder { color: var(--mb-text-2); }
+/* iOS Safari의 포커스 확대 방지. 공용 입력칸(FIELD_CLASS)과 같은 기준 */
+@media (max-width: 767px) {
+  .mb-textarea { font-size: 16px; }
+}
 .mb-textarea:hover { box-shadow: 0 0 0 1px var(--mb-text-2); }
 .mb-textarea:focus-visible {
   outline: none;
