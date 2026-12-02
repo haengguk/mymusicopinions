@@ -5,8 +5,8 @@ import OptionList from './OptionList'
 
 const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-// 머리를 눌러 목록을 펼치는 필터 카드. 값이 있으면 머리 오른쪽에 지우기 단추
-export default function FilterDisclosure({ label, valueLabel, options, value, onChange }) {
+// 머리를 눌러 목록을 펼치는 필터 카드. 값이 있으면 머리 오른쪽에 지우기 단추(정렬처럼 늘 값이 있는 칸은 clearable 끔)
+export default function FilterDisclosure({ label, valueLabel, options, value, onChange, clearable = true }) {
     const [expanded, setExpanded] = useState(false)
     const [shown, setShown] = useState(false)
     const bodyRef = useRef(null)
@@ -53,7 +53,7 @@ export default function FilterDisclosure({ label, valueLabel, options, value, on
                     <span className="truncate text-[15px] font-semibold text-mb-text">{valueLabel}</span>
                     <ChevronDown className="mb-chevron-flip h-4 w-4 shrink-0 text-mb-text-2" data-flipped={expanded ? '' : undefined} aria-hidden="true" />
                 </button>
-                {value && (
+                {clearable && value && (
                     <button
                         type="button"
                         onClick={() => onChange('')}

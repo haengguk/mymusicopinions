@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../../api/axios'
-import { Button, Card, CoverArt, Skeleton } from '../ui'
+import { Button, Card, CoverArt, FilterDisclosure, Skeleton } from '../ui'
 import { logError } from '../../utils/logError'
 import { SORT_ITEMS } from './boardFilters'
 
@@ -28,14 +28,29 @@ function SortToggle({ value, onChange }) {
     )
 }
 
+const SORT_OPTIONS = SORT_ITEMS.map((item) => ({ value: item.key, label: `${item.label}순` }))
+
+// 넓은 화면은 다른 필터 화면과 같은 '정렬 기준' 펼침 카드, 좁은 화면은 목록 위 칸 나눔 단추
 export function BoardFilterPanel({ sort, onSortChange }) {
     return (
-        <Card>
-            <h2 className="text-sm font-semibold text-mb-text lg:text-xl">정렬</h2>
-            <div className="mt-2 lg:mt-3">
-                <SortToggle value={sort} onChange={onSortChange} />
+        <>
+            <div className="hidden lg:block">
+                <FilterDisclosure
+                    label="정렬 기준"
+                    valueLabel={SORT_OPTIONS.find((option) => option.value === sort)?.label ?? ''}
+                    options={SORT_OPTIONS}
+                    value={sort}
+                    onChange={onSortChange}
+                    clearable={false}
+                />
             </div>
-        </Card>
+            <Card className="lg:hidden">
+                <h2 className="text-sm font-semibold text-mb-text">정렬</h2>
+                <div className="mt-2">
+                    <SortToggle value={sort} onChange={onSortChange} />
+                </div>
+            </Card>
+        </>
     )
 }
 
@@ -100,7 +115,7 @@ export function PopularSongsPanel() {
 // 정렬, 글쓰기, 요즘 이야기되는 곡 순서. 곡 목록은 좁은 화면에서 숨김
 export default function BoardSidebar({ onWrite, ...filterProps }) {
     return (
-        <div className="space-y-4">
+        <div className="space-y-4 lg:space-y-3">
             <BoardFilterPanel {...filterProps} />
             <Button className="hidden w-full lg:flex" onClick={onWrite}>글쓰기</Button>
             <div className="hidden lg:block">

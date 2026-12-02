@@ -2,7 +2,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { useAuth } from '../context/authState'
 import ListFeedCard from '../components/lists/ListFeedCard'
-import { Button, EmptyState, ErrorNotice, InlineSelect, Skeleton } from '../components/ui'
+import { BrowseLayout, Button, EmptyState, ErrorNotice, FilterDisclosure, InlineSelect, Skeleton } from '../components/ui'
 import { usePagedList } from '../hooks/usePagedList'
 import useDocumentTitle from '../hooks/useDocumentTitle'
 
@@ -11,6 +11,7 @@ const SORTS = {
     popular: { label: '인기순', heading: '인기 리스트' },
     recent: { label: '최신순', heading: '최근 리스트' },
 }
+const SORT_OPTIONS = Object.entries(SORTS).map(([value, item]) => ({ value, label: item.label }))
 
 function ListFeed({ sort, canCreate, onCreate }) {
     const lists = usePagedList(`/api/lists?sort=${sort}`, PAGE_SIZE)
@@ -26,9 +27,9 @@ function ListFeed({ sort, canCreate, onCreate }) {
             )}
 
             {firstLoad && (
-                <div className="divide-y divide-mb-border overflow-hidden rounded-lg bg-mb-surface" aria-busy="true">
+                <div className="space-y-4" aria-busy="true">
                     {Array.from({ length: 3 }, (_, i) => (
-                        <div key={i} className="p-5">
+                        <div key={i} className="rounded-lg bg-mb-surface p-5">
                             <Skeleton height={88} width="70%" borderRadius={4} />
                             <Skeleton height={20} width="45%" className="mt-3" />
                             <Skeleton count={2} />
@@ -47,9 +48,9 @@ function ListFeed({ sort, canCreate, onCreate }) {
             )}
 
             {lists.items.length > 0 && (
-                <ul className="divide-y divide-mb-border overflow-hidden rounded-lg bg-mb-surface">
+                <ul className="space-y-4">
                     {lists.items.map((list) => (
-                        <li key={list.id}><ListFeedCard list={list} /></li>
+                        <li key={list.id} className="rounded-lg bg-mb-surface"><ListFeedCard list={list} /></li>
                     ))}
                 </ul>
             )}
@@ -65,7 +66,7 @@ function ListFeed({ sort, canCreate, onCreate }) {
     )
 }
 
-// 뮤직보드 Top Lists 구성: 왼쪽은 리스트 카드 한 줄 목록, 오른쪽은 정렬 패널과 만들기. 모바일은 패널이 목록 위로
+// 뮤직보드 Top Lists 구성: 왼쪽은 리스트마다 따로 선 카드, 오른쪽은 정렬 카드와 만들기. 모바일은 정렬·만들기가 목록 위 한 줄로
 export default function ListsPage() {
     useDocumentTitle('리스트')
     const { user } = useAuth()
@@ -78,27 +79,39 @@ export default function ListsPage() {
     const create = () => navigate(user ? '/lists/new' : '/login', user ? undefined : { state: { from: { pathname: '/lists/new' } } })
 
     return (
-        <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-8 md:px-6">
-            {/* 읽는 순서는 제목 → 정렬 패널 → 목록. 데스크톱은 패널이 오른쪽 열 전체를 차지 */}
-            <div className="grid gap-x-8 gap-y-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr]">
-                <h1 className="text-[28px] font-bold leading-tight text-mb-text lg:col-start-1 lg:row-start-1">{SORTS[sort].heading}</h1>
-                <aside aria-label="정렬과 만들기" className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
-                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-mb-surface p-2 pl-3 lg:flex-col lg:items-stretch lg:p-4">
-                        <InlineSelect label="정렬 기준" value={sort} display={SORTS[sort].label} onChange={changeSort} className="-ml-2 lg:justify-between">
-                            {Object.entries(SORTS).map(([key, item]) => <option key={key} value={key}>{item.label}</option>)}
+        <BrowseLayout
+            title={SORTS[sort].heading}
+            side={(
+                <>
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-mb-surface p-2 pl-3 lg:hidden">
+                        <InlineSelect label="정렬 기준" value={sort} display={SORTS[sort].label} onChange={changeSort} className="-ml-2">
+                            {SORT_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                         </InlineSelect>
-                        <Button onClick={create} className="lg:w-full">
+                        <Button onClick={create}>
                             <Plus className="h-4 w-4" aria-hidden="true" />
                             리스트 만들기
                         </Button>
                     </div>
-                    <p className="mt-3 hidden text-sm text-mb-text-2 lg:block">곡과 앨범을 모아 순서와 한마디를 붙인 모음입니다.</p>
-                </aside>
-
-                <section aria-label={SORTS[sort].heading} className="min-w-0 lg:col-start-1 lg:row-start-2">
-                    <ListFeed key={sort} sort={sort} canCreate={Boolean(user)} onCreate={create} />
-                </section>
-            </div>
-        </div>
+                    {/* 커뮤니티 사이드와 같은 짜임: 정렬 카드 바로 아래 전폭 만들기 단추 */}
+                    <div className="hidden space-y-3 lg:block">
+                        <FilterDisclosure
+                            label="정렬 기준"
+                            valueLabel={SORTS[sort].label}
+                            options={SORT_OPTIONS}
+                            value={sort}
+                            onChange={changeSort}
+                            clearable={false}
+                        />
+                        <Button onClick={create} className="w-full">
+                            <Plus className="h-4 w-4" aria-hidden="true" />
+                            리스트 만들기
+                        </Button>
+                    </div>
+                </>
+            )}
+            sideLabel="정렬과 만들기"
+        >
+            <ListFeed key={sort} sort={sort} canCreate={Boolean(user)} onCreate={create} />
+        </BrowseLayout>
     )
 }

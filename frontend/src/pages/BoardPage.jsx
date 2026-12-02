@@ -8,7 +8,7 @@ import {
     readSavedSort,
     saveBoardFilter,
 } from '../components/board/boardFilters'
-import { Button, EmptyState, ErrorNotice, Skeleton } from '../components/ui'
+import { BrowseLayout, Button, EmptyState, ErrorNotice, Skeleton } from '../components/ui'
 import useGoWrite from '../hooks/useGoWrite'
 import { logError } from '../utils/logError'
 import useDocumentTitle from '../hooks/useDocumentTitle'
@@ -118,65 +118,55 @@ export default function BoardPage() {
     const handleWrite = () => goWrite()
 
     return (
-        <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-8 md:px-6">
-            <div className="flex items-center justify-between gap-4">
-                <h1 className="text-xl font-semibold text-mb-text">커뮤니티</h1>
-                <Button size="sm" className="lg:hidden" onClick={handleWrite}>글쓰기</Button>
-            </div>
+        <BrowseLayout
+            title="커뮤니티"
+            titleAction={<Button size="sm" className="lg:hidden" onClick={handleWrite}>글쓰기</Button>}
+            side={<BoardSidebar sort={sort} onSortChange={handleSortChange} onWrite={handleWrite} />}
+            sideLabel="정렬과 글쓰기"
+            stickySide
+            mainLabel="게시글 목록"
+        >
+            <div>
+                {posts.length > 0 && (
+                    <ul className="divide-y divide-mb-border overflow-hidden rounded-lg bg-mb-surface">
+                        {posts.map((post) => <PostRow key={post.id} post={post} now={now} />)}
+                    </ul>
+                )}
 
-            <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
-                <aside className="lg:sticky lg:top-20 lg:col-start-2 lg:row-start-1 lg:self-start">
-                    <BoardSidebar
-                        sort={sort}
-                        onSortChange={handleSortChange}
-                        onWrite={handleWrite}
+                {loading && posts.length === 0 && (
+                    <div className="divide-y divide-mb-border overflow-hidden rounded-lg bg-mb-surface" aria-busy="true">
+                        {Array.from({ length: 4 }, (_, index) => (
+                            <div key={index} className="flex gap-4 p-4">
+                                <Skeleton width={40} height={40} circle />
+                                <div className="flex-1">
+                                    <Skeleton width="60%" />
+                                    <Skeleton count={2} />
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+
+                {!loading && !error && posts.length === 0 && (
+                    <EmptyState
+                        title="아직 게시글이 없습니다"
+                        description="첫 글을 남겨 이야기를 시작해 보세요."
+                        actionLabel="글쓰기"
+                        onAction={handleWrite}
                     />
-                </aside>
+                )}
 
-                <div className="min-w-0 lg:col-start-1 lg:row-start-1">
-                    <div>
-                        {posts.length > 0 && (
-                            <ul className="divide-y divide-mb-border overflow-hidden rounded-lg bg-mb-surface">
-                                {posts.map((post) => <PostRow key={post.id} post={post} now={now} />)}
-                            </ul>
-                        )}
-
-                        {loading && posts.length === 0 && (
-                            <div className="divide-y divide-mb-border overflow-hidden rounded-lg bg-mb-surface" aria-busy="true">
-                                {Array.from({ length: 4 }, (_, index) => (
-                                    <div key={index} className="flex gap-4 p-4">
-                                        <Skeleton width={40} height={40} circle />
-                                        <div className="flex-1">
-                                            <Skeleton width="60%" />
-                                            <Skeleton count={2} />
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-
-                        {!loading && !error && posts.length === 0 && (
-                            <EmptyState
-                                title="아직 게시글이 없습니다"
-                                description="첫 글을 남겨 이야기를 시작해 보세요."
-                                actionLabel="글쓰기"
-                                onAction={handleWrite}
-                            />
-                        )}
-
-                        {error && (
-                            <div className="flex items-center gap-2">
-                                <ErrorNotice>게시글을 불러오지 못했습니다.</ErrorNotice>
-                                <Button variant="ghost" className="h-11 px-3" onClick={retry}>다시 시도</Button>
-                            </div>
-                        )}
+                {error && (
+                    <div className="flex items-center gap-2">
+                        <ErrorNotice>게시글을 불러오지 못했습니다.</ErrorNotice>
+                        <Button variant="ghost" className="h-11 px-3" onClick={retry}>다시 시도</Button>
                     </div>
-
-                    <div id="scroll-sentinel" className="flex h-12 items-center text-sm text-mb-text-2" role="status">
-                        {loading && posts.length > 0 ? '게시글을 더 불러오는 중입니다' : ''}
-                    </div>
-                </div>
+                )}
             </div>
-        </div>
+
+            <div id="scroll-sentinel" className="flex h-12 items-center text-sm text-mb-text-2" role="status">
+                {loading && posts.length > 0 ? '게시글을 더 불러오는 중입니다' : ''}
+            </div>
+        </BrowseLayout>
     )
 }
