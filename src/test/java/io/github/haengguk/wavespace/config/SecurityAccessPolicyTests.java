@@ -2,6 +2,7 @@ package io.github.haengguk.wavespace.config;
 
 import io.github.haengguk.wavespace.controllers.AdminController;
 import io.github.haengguk.wavespace.controllers.AlbumController;
+import io.github.haengguk.wavespace.controllers.ConcertController;
 import io.github.haengguk.wavespace.controllers.ApiAuthController;
 import io.github.haengguk.wavespace.controllers.ArtistController;
 import io.github.haengguk.wavespace.controllers.FeedController;
@@ -22,6 +23,9 @@ import io.github.haengguk.wavespace.controllers.MusicListController;
 import io.github.haengguk.wavespace.controllers.NotificationController;
 import io.github.haengguk.wavespace.controllers.OgController;
 import io.github.haengguk.wavespace.dto.ArtistSetlistsResponseDto;
+import io.github.haengguk.wavespace.dto.ConcertPageResponseDto;
+import io.github.haengguk.wavespace.dto.ConcertSetlistsResponseDto;
+import io.github.haengguk.wavespace.services.concert.ConcertQueryService;
 import io.github.haengguk.wavespace.dto.OgPreviewResponseDto;
 import io.github.haengguk.wavespace.dto.SetlistDetailResponseDto;
 import io.github.haengguk.wavespace.services.setlist.SetlistService;
@@ -139,7 +143,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         UserEmailController.class,
         SocialAuthController.class,
         UserIdentityController.class,
-        SetlistController.class
+        SetlistController.class,
+        ConcertController.class
 })
 @Import({SecurityConfig.class, ClockConfig.class, AuthCookies.class, ClientIpResolver.class, SocialCookies.class})
 class SecurityAccessPolicyTests {
@@ -209,6 +214,8 @@ class SecurityAccessPolicyTests {
     private OgPreviewService ogPreviewService;
     @MockitoBean
     private SetlistService setlistService;
+    @MockitoBean
+    private ConcertQueryService concertQueryService;
 
     @Test
     void 비로그인_사용자도_음악을_검색할_수_있다() throws Exception {
@@ -255,6 +262,28 @@ class SecurityAccessPolicyTests {
         mockMvc.perform(get("/api/setlists/6b7372f2"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value("6b7372f2"));
+    }
+
+    @Test
+    void 비로그인_사용자도_공연을_조회할_수_있다() throws Exception {
+        when(concertQueryService.getConcerts(any(), any(), any(), any(), any(), anyInt(), anyInt()))
+                .thenReturn(new ConcertPageResponseDto(List.of(), 0, 20, 0, 0));
+        when(concertQueryService.getArtistConcerts(any(), any(), any())).thenReturn(List.of());
+        when(setlistService.getConcertSetlists(eq("PF307938"), any()))
+                .thenReturn(ConcertSetlistsResponseDto.disabled());
+
+        mockMvc.perform(get("/api/concerts")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/concerts/PF307938")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/concerts/PF307938/setlists")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/artists/{artistName}/concerts", "silica gel")).andExpect(status().isOk());
+    }
+
+    @Test
+    void 공연_경로는_조회_외_메서드에_로그인이_필요하다() throws Exception {
+        mockMvc.perform(post("/api/concerts")).andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/concerts/PF307938")).andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(concertQueryService);
     }
 
     @Test

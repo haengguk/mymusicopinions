@@ -10,6 +10,7 @@ import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
+import java.time.LocalDate;
 import java.util.Optional;
 
 // 약관상 짧은 캐시 외 보관 금지라 DB에 쓰지 않고 메모리 캐시에만 둠. 실패는 예외로 전달되어 캐시되지 않음
@@ -33,6 +34,17 @@ public class SetlistFetcher {
         acquire();
         try {
             return client.artistSetlists(mbid, page);
+        } catch (RestClientException e) {
+            throw failure(e);
+        }
+    }
+
+    @Cacheable(cacheNames = CacheConfig.SETLIST_SEARCH,
+            key = "#mbid + ':' + #countryCode + ':' + #year + ':' + #date")
+    public SetlistFmResponse.Page searchSetlists(String mbid, String countryCode, Integer year, LocalDate date) {
+        acquire();
+        try {
+            return client.searchSetlists(mbid, countryCode, year, date);
         } catch (RestClientException e) {
             throw failure(e);
         }

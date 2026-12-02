@@ -1,6 +1,7 @@
 package io.github.haengguk.wavespace.services.setlist;
 
 import io.github.haengguk.wavespace.dto.ArtistSetlistsResponseDto;
+import io.github.haengguk.wavespace.dto.ConcertSetlistsResponseDto;
 import io.github.haengguk.wavespace.dto.SetlistDetailResponseDto;
 import io.github.haengguk.wavespace.dto.SetlistSummaryResponseDto;
 import io.github.haengguk.wavespace.exceptions.BusinessException;
@@ -13,10 +14,15 @@ import io.github.haengguk.wavespace.repositories.SongRepository;
 import io.github.haengguk.wavespace.security.RateLimitRule;
 import io.github.haengguk.wavespace.security.RateLimiter;
 import io.github.haengguk.wavespace.services.catalog.ArtistNames;
+import io.github.haengguk.wavespace.services.concert.ConcertQueryService;
+import io.github.haengguk.wavespace.services.concert.ConcertQueryService.LinkedArtist;
+import io.github.haengguk.wavespace.services.concert.ConcertQueryService.SetlistTarget;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
+import java.time.Clock;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.Comparator;
@@ -32,6 +38,11 @@ public class SetlistService {
 
     static final Pattern SETLIST_ID = Pattern.compile("^[0-9a-f]{6,12}$");
     static final int MAX_PAGE = 100;
+    // 페스티벌처럼 연결 아티스트가 많아도 한 요청의 외부 호출 수를 제한
+    static final int MAX_CONCERT_ARTISTS = 3;
+    static final String KOREA = "KR";
+    // KOPIS 지역 값. 국외 공연은 국가 조건 없이 검색
+    static final String ABROAD_AREA = "해외";
     private static final DateTimeFormatter EVENT_DATE = DateTimeFormatter.ofPattern("dd-MM-yyyy");
     // 곡 연결용. iTunes 제목 끝의 "(feat. …)", "[Live]" 같은 꼬리
     private static final Pattern TRAILING_VERSION = Pattern.compile("\\s*[(\\[][^()\\[\\]]*[)\\]]\\s*$");
@@ -41,14 +52,19 @@ public class SetlistService {
     private final RateLimiter rateLimiter;
     private final ArtistRepository artistRepository;
     private final SongRepository songRepository;
+    private final ConcertQueryService concertQueryService;
+    private final Clock clock;
 
     public SetlistService(SetlistFmClient client, SetlistFetcher fetcher, RateLimiter rateLimiter,
-            ArtistRepository artistRepository, SongRepository songRepository) {
+            ArtistRepository artistRepository, SongRepository songRepository,
+            ConcertQueryService concertQueryService, Clock clock) {
         this.client = client;
         this.fetcher = fetcher;
         this.rateLimiter = rateLimiter;
         this.artistRepository = artistRepository;
         this.songRepository = songRepository;
+        this.concertQueryService = concertQueryService;
+        this.clock = clock;
     }
 
     // 아티스트 경로 규칙은 프로필과 같음. iTunes 아티스트 ID가 없으면 정확히 같은 이름의 곡으로 찾음
@@ -112,6 +128,51 @@ public class SetlistService {
                 setlist.info(),
                 sets,
                 setlist.url());
+    }
+
+    // KOPIS와 setlist.fm은 공연장 이름 언어가 달라 같은 아티스트·같은 날짜로만 맞춤.
+    // 하루 공연은 날짜로 정확히, 여러 날 공연은 연도로 찾은 뒤 기간 안의 것만(연도당 첫 20건)
+    public ConcertSetlistsResponseDto getConcertSetlists(String kopisId, String clientIp) {
+        ConcertQueryService.validateKopisId(kopisId);
+        if (!client.configured()) {
+            return ConcertSetlistsResponseDto.disabled();
+        }
+        rateLimiter.consume(RateLimitRule.SETLIST_IP, clientIp);
+        SetlistTarget target = concertQueryService.getSetlistTarget(kopisId);
+        LocalDate today = LocalDate.now(clock);
+        if (target.startDate().isAfter(today) || target.artists().isEmpty()) {
+            return new ConcertSetlistsResponseDto(true, List.of());
+        }
+        LocalDate lastDay = target.endDate().isAfter(today) ? today : target.endDate();
+        String countryCode = ABROAD_AREA.equals(target.area()) ? null : KOREA;
+        List<ConcertSetlistsResponseDto.Item> items = new ArrayList<>();
+        for (LinkedArtist artist : target.artists().stream().limit(MAX_CONCERT_ARTISTS).toList()) {
+            for (SetlistFmResponse.Page page : searchPages(artist.musicbrainzId(), countryCode, target.startDate(),
+                    lastDay)) {
+                for (SetlistFmResponse.Setlist setlist : page.setlist()) {
+                    LocalDate eventDate = eventDate(setlist.eventDate());
+                    if (eventDate != null && !eventDate.isBefore(target.startDate()) && !eventDate.isAfter(lastDay)) {
+                        items.add(new ConcertSetlistsResponseDto.Item(artist.ref(), summary(setlist)));
+                    }
+                }
+            }
+        }
+        items.sort((left, right) -> right.setlist().eventDate().compareTo(left.setlist().eventDate()));
+        return new ConcertSetlistsResponseDto(true, items);
+    }
+
+    // 오픈런처럼 기간이 긴 공연은 최근 두 해만
+    private List<SetlistFmResponse.Page> searchPages(String mbid, String countryCode, LocalDate startDate,
+            LocalDate lastDay) {
+        if (startDate.equals(lastDay)) {
+            return List.of(fetcher.searchSetlists(mbid, countryCode, null, startDate));
+        }
+        List<SetlistFmResponse.Page> pages = new ArrayList<>();
+        int firstYear = Math.max(startDate.getYear(), lastDay.getYear() - 1);
+        for (int year = lastDay.getYear(); year >= firstYear; year--) {
+            pages.add(fetcher.searchSetlists(mbid, countryCode, year, null));
+        }
+        return pages;
     }
 
     private static SetlistSummaryResponseDto summary(SetlistFmResponse.Setlist setlist) {

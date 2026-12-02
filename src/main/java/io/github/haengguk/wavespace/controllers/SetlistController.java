@@ -1,6 +1,7 @@
 package io.github.haengguk.wavespace.controllers;
 
 import io.github.haengguk.wavespace.dto.ArtistSetlistsResponseDto;
+import io.github.haengguk.wavespace.dto.ConcertSetlistsResponseDto;
 import io.github.haengguk.wavespace.dto.SetlistDetailResponseDto;
 import io.github.haengguk.wavespace.security.ClientIpResolver;
 import io.github.haengguk.wavespace.services.setlist.SetlistService;
@@ -32,6 +33,13 @@ public class SetlistController {
             HttpServletRequest request) {
         return ResponseEntity.ok(setlistService.getArtistSetlists(artistName, artistId, page,
                 clientIpResolver.resolve(request)));
+    }
+
+    @GetMapping("/concerts/{kopisId}/setlists")
+    public ResponseEntity<ConcertSetlistsResponseDto> getConcertSetlists(
+            @PathVariable("kopisId") String kopisId,
+            HttpServletRequest request) {
+        return ResponseEntity.ok(setlistService.getConcertSetlists(kopisId, clientIpResolver.resolve(request)));
     }
 
     @GetMapping("/setlists/{setlistId}")

@@ -6,7 +6,11 @@ import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.util.UriComponentsBuilder;
 
+import java.net.URI;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.Optional;
 
 @Component
@@ -14,6 +18,7 @@ public class SetlistFmClient {
 
     static final String BASE_URL = "https://api.setlist.fm/rest/1.0";
     static final String API_KEY_HEADER = "x-api-key";
+    private static final DateTimeFormatter EVENT_DATE = DateTimeFormatter.ofPattern("dd-MM-yyyy");
 
     private final RestClient restClient;
     private final boolean configured;
@@ -43,6 +48,28 @@ public class SetlistFmClient {
             return body == null ? SetlistFmResponse.Page.empty(page) : body;
         } catch (HttpClientErrorException.NotFound e) {
             return SetlistFmResponse.Page.empty(page);
+        }
+    }
+
+    // 첫 페이지(20건)만. date가 있으면 그날 하루, 없으면 year 한 해. countryCode가 null이면 국가 조건 없음
+    public SetlistFmResponse.Page searchSetlists(String mbid, String countryCode, Integer year, LocalDate date) {
+        UriComponentsBuilder uri = UriComponentsBuilder.fromUriString(BASE_URL + "/search/setlists")
+                .queryParam("artistMbid", mbid)
+                .queryParam("p", 1);
+        if (countryCode != null) {
+            uri.queryParam("countryCode", countryCode);
+        }
+        if (date != null) {
+            uri.queryParam("date", EVENT_DATE.format(date));
+        } else if (year != null) {
+            uri.queryParam("year", year);
+        }
+        URI target = uri.encode().build().toUri();
+        try {
+            SetlistFmResponse.Page body = restClient.get().uri(target).retrieve().body(SetlistFmResponse.Page.class);
+            return body == null ? SetlistFmResponse.Page.empty(1) : body;
+        } catch (HttpClientErrorException.NotFound e) {
+            return SetlistFmResponse.Page.empty(1);
         }
     }
 

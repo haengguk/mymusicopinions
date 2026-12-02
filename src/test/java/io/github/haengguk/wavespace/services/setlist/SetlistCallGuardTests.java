@@ -7,6 +7,8 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -45,20 +47,30 @@ class SetlistCallGuardTests {
     // 한국 시간 2026-12-02 23:59:00
     private final MutableClock clock = new MutableClock(Instant.parse("2026-12-02T14:59:00Z"));
 
+    private final List<Duration> sleeps = new ArrayList<>();
+
     private SetlistCallGuard guard(int dailyBudget) {
         return new SetlistCallGuard(new SetlistFmProperties("key", Duration.ofMillis(500), dailyBudget,
-                Duration.ofMinutes(10)), clock);
+                Duration.ofMinutes(10)), clock) {
+            @Override
+            void sleep(Duration duration) {
+                sleeps.add(duration);
+                clock.advance(duration);
+            }
+        };
     }
 
     @Test
-    void 최소_간격_안의_호출은_기다리지_않고_거절한다() {
+    void 최소_간격_안의_호출은_남은_시간만큼만_기다린다() {
         SetlistCallGuard guard = guard(100);
 
         assertThat(guard.tryAcquire()).isTrue();
         clock.advance(Duration.ofMillis(200));
-        assertThat(guard.tryAcquire()).isFalse();
-        clock.advance(Duration.ofMillis(300));
         assertThat(guard.tryAcquire()).isTrue();
+        clock.advance(Duration.ofSeconds(1));
+        assertThat(guard.tryAcquire()).isTrue();
+
+        assertThat(sleeps).containsExactly(Duration.ofMillis(300));
     }
 
     @Test

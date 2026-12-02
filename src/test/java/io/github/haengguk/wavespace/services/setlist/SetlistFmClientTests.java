@@ -10,6 +10,7 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 
 import java.time.Duration;
+import java.time.LocalDate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -86,6 +87,24 @@ class SetlistFmClientTests {
         assertThat(setlist.songSets().get(0).songs().get(3).cover().name()).isEqualTo("IU");
         assertThat(setlist.songSets().get(1).encore()).isEqualTo(1);
         assertThat(setlist.songSets().get(1).songs().get(0).guest().name()).isEqualTo("Guest");
+        server.verify();
+    }
+
+    @Test
+    void 세트리스트_검색은_날짜가_있으면_날짜로_없으면_연도로_찾는다() {
+        server.expect(once(), requestTo(SetlistFmClient.BASE_URL + "/search/setlists?artistMbid=" + MBID
+                        + "&p=1&countryCode=KR&date=21-11-2026"))
+                .andExpect(header(SetlistFmClient.API_KEY_HEADER, KEY))
+                .andRespond(withSuccess("{\"total\":1,\"page\":1,\"itemsPerPage\":20,\"setlist\":["
+                        + SETLIST_JSON + "]}", MediaType.APPLICATION_JSON));
+        server.expect(once(), requestTo(SetlistFmClient.BASE_URL + "/search/setlists?artistMbid=" + MBID
+                        + "&p=1&year=2025"))
+                .andRespond(withStatus(HttpStatus.NOT_FOUND).body("{\"code\":404}")
+                        .contentType(MediaType.APPLICATION_JSON));
+
+        assertThat(client.searchSetlists(MBID, "KR", null, LocalDate.of(2026, 11, 21)).setlist())
+                .hasSize(1);
+        assertThat(client.searchSetlists(MBID, null, 2025, null).setlist()).isEmpty();
         server.verify();
     }
 

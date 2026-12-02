@@ -2,29 +2,40 @@ package io.github.haengguk.wavespace.services.setlist;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.github.haengguk.wavespace.models.Artist;
+import io.github.haengguk.wavespace.models.Concert;
+import io.github.haengguk.wavespace.models.ConcertListing;
 import io.github.haengguk.wavespace.models.MbidSource;
 import io.github.haengguk.wavespace.models.Song;
 import io.github.haengguk.wavespace.repositories.ArtistRepository;
+import io.github.haengguk.wavespace.repositories.ConcertRepository;
 import io.github.haengguk.wavespace.repositories.SongRepository;
 import io.github.haengguk.wavespace.support.AuthTestClient;
 import io.github.haengguk.wavespace.support.PostgreSqlIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
+import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.times;
@@ -50,6 +61,12 @@ class SetlistApiIntegrationTests {
     private SongRepository songRepository;
     @Autowired
     private ObjectMapper objectMapper;
+    @Autowired
+    private ConcertRepository concertRepository;
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+    @Autowired
+    private Clock clock;
 
     @BeforeEach
     void setUp() {
@@ -128,6 +145,59 @@ class SetlistApiIntegrationTests {
     }
 
     @Test
+    void 하루_공연은_그날_세트리스트를_날짜로_찾는다() throws Exception {
+        String mbid = UUID.randomUUID().toString();
+        Artist artist = savedArtist(mbid);
+        LocalDate day = LocalDate.now(clock).minusDays(10);
+        Concert concert = concert(day, day, "서울특별시");
+        link(concert, artist);
+        when(setlistFmClient.searchSetlists(mbid, "KR", null, day)).thenReturn(new SetlistFmResponse.Page(2, 1, 20,
+                List.of(setlist(mbid, newSetlistId(), day), setlist(mbid, newSetlistId(), day.minusDays(1)))));
+
+        perform(get("/api/concerts/{id}/setlists", concert.getKopisId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.enabled").value(true))
+                .andExpect(jsonPath("$.setlists", hasSize(1)))
+                .andExpect(jsonPath("$.setlists[0].artist.itunesArtistId").value(artist.getItunesArtistId()))
+                .andExpect(jsonPath("$.setlists[0].setlist.eventDate").value(day.toString()));
+    }
+
+    @Test
+    void 여러_날_공연과_국외_공연은_연도로_찾고_국가_조건을_뺀다() throws Exception {
+        String mbid = UUID.randomUUID().toString();
+        Artist artist = savedArtist(mbid);
+        LocalDate end = LocalDate.now(clock).minusDays(1);
+        LocalDate start = end.minusDays(2);
+        Concert concert = concert(start, end, "해외");
+        link(concert, artist);
+        when(setlistFmClient.searchSetlists(eq(mbid), isNull(), anyInt(), isNull())).thenReturn(
+                new SetlistFmResponse.Page(1, 1, 20, List.of(setlist(mbid, newSetlistId(), start.plusDays(1)))));
+
+        perform(get("/api/concerts/{id}/setlists", concert.getKopisId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.setlists[0].setlist.eventDate").value(start.plusDays(1).toString()));
+    }
+
+    @Test
+    void 예정_공연이나_MBID가_없는_아티스트는_setlist_fm을_부르지_않는다() throws Exception {
+        Artist withMbid = savedArtist(UUID.randomUUID().toString());
+        LocalDate future = LocalDate.now(clock).plusDays(5);
+        Concert upcoming = concert(future, future, "서울특별시");
+        link(upcoming, withMbid);
+        LocalDate past = LocalDate.now(clock).minusDays(5);
+        Concert pastWithoutMbid = concert(past, past, "서울특별시");
+        link(pastWithoutMbid, savedArtist(null));
+
+        perform(get("/api/concerts/{id}/setlists", upcoming.getKopisId()))
+                .andExpect(jsonPath("$.setlists").isEmpty());
+        perform(get("/api/concerts/{id}/setlists", pastWithoutMbid.getKopisId()))
+                .andExpect(jsonPath("$.setlists").isEmpty());
+        perform(get("/api/concerts/{id}/setlists", "PF999999998")).andExpect(status().isNotFound());
+        perform(get("/api/concerts/{id}/setlists", "bad")).andExpect(status().isBadRequest());
+        verify(setlistFmClient, never()).searchSetlists(anyString(), any(), any(), any());
+    }
+
+    @Test
     void 형식이_틀린_세트리스트_ID는_호출_없이_400이다() throws Exception {
         perform(get("/api/setlists/{id}", "NOT-HEX"))
                 .andExpect(status().isBadRequest());
@@ -181,10 +251,28 @@ class SetlistApiIntegrationTests {
     }
 
     private SetlistFmResponse.Setlist setlist(String mbid, String setlistId) throws Exception {
+        return setlist(mbid, setlistId, LocalDate.of(2026, 11, 21));
+    }
+
+    private SetlistFmResponse.Setlist setlist(String mbid, String setlistId, LocalDate eventDate) throws Exception {
         String json = SetlistFmClientTests.SETLIST_JSON
                 .replace("2c8b5bb2-6110-488d-bc15-abb08379d3c6", mbid)
-                .replace("6b7372f2", setlistId);
+                .replace("6b7372f2", setlistId)
+                .replace("21-11-2026", DateTimeFormatter.ofPattern("dd-MM-yyyy").format(eventDate));
         return objectMapper.readValue(json, SetlistFmResponse.Setlist.class);
+    }
+
+    private Concert concert(LocalDate start, LocalDate end, String area) {
+        ConcertListing listing = new ConcertListing("공연", "대중음악", start, end, "공연장", area, null, false);
+        return concertRepository.saveAndFlush(new Concert("PF" + IDS.incrementAndGet() % 1_000_000_000L, listing,
+                LocalDateTime.now(clock)));
+    }
+
+    private void link(Concert concert, Artist artist) {
+        jdbcTemplate.update("""
+                insert into concert_artists (concert_id, artist_id, status, match_source, created_at, updated_at)
+                values (?, ?, 'CONFIRMED', 'TITLE', now(), now())
+                """, concert.getId(), artist.getId());
     }
 
     private Artist savedArtist(String mbid) {

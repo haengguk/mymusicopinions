@@ -23,6 +23,7 @@ public class CacheConfig {
     public static final String OG_PREVIEW = "ogPreview";
     public static final String SETLISTS_BY_ARTIST = "setlistsByArtist";
     public static final String SETLIST = "setlist";
+    public static final String SETLIST_SEARCH = "setlistSearch";
 
     @Bean
     public CacheManager cacheManager() {
@@ -39,7 +40,8 @@ public class CacheConfig {
                 cache(OG_PREVIEW, Duration.ofMinutes(10), 5_000),
                 // setlist.fm 약관상 짧은 캐시만 허용. 호출 예산을 아끼되 수정된 세트리스트는 하루 안에 반영
                 cache(SETLISTS_BY_ARTIST, Duration.ofHours(6), 2_000),
-                cache(SETLIST, Duration.ofHours(6), 2_000)));
+                cache(SETLIST, Duration.ofHours(6), 2_000),
+                cache(SETLIST_SEARCH, Duration.ofHours(6), 2_000)));
         return cacheManager;
     }
 
