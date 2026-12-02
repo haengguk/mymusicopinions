@@ -10,6 +10,7 @@ export default function FilterDisclosure({ label, valueLabel, options, value, on
     const [expanded, setExpanded] = useState(false)
     const [shown, setShown] = useState(false)
     const bodyRef = useRef(null)
+    const headRef = useRef(null)
     const openingRef = useRef(false)
     const { glide, stop } = useHeightGlide(bodyRef)
     const bodyId = useId()
@@ -43,6 +44,7 @@ export default function FilterDisclosure({ label, valueLabel, options, value, on
         <div className="rounded-lg bg-mb-surface">
             <div className="flex items-center pr-2">
                 <button
+                    ref={headRef}
                     type="button"
                     aria-expanded={expanded}
                     aria-controls={bodyId}
@@ -56,7 +58,11 @@ export default function FilterDisclosure({ label, valueLabel, options, value, on
                 {clearable && value && (
                     <button
                         type="button"
-                        onClick={() => onChange('')}
+                        onClick={() => {
+                            // 지우면 이 단추가 사라져 초점이 문서 처음으로 떨어지므로 같은 카드 머리로 이동
+                            headRef.current?.focus()
+                            onChange('')
+                        }}
                         aria-label={`${label} 조건 지우기`}
                         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-mb-text-2 hover:bg-mb-surface-2 hover:text-mb-text"
                     >
