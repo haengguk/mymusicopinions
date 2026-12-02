@@ -1,0 +1,67 @@
+package io.github.haengguk.wavespace.services.concert;
+
+import io.github.haengguk.wavespace.dto.MatchableConcert;
+import io.github.haengguk.wavespace.repositories.ArtistAliasRepository;
+import io.github.haengguk.wavespace.repositories.ConcertRepository;
+import io.github.haengguk.wavespace.services.concert.ConcertArtistMatcher.Decision;
+import io.github.haengguk.wavespace.services.concert.ConcertMatchWriter.Changes;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+// DB 안에서만 도는 매칭. 공연 수천 건과 별칭 수만 개 수준이라 바뀐 공연만 고르지 않고 기간 안 공연을 매번 다시 맞춤.
+// 그날 새로 들어온 별칭도 그래서 따로 처리하지 않아도 반영
+@Slf4j
+@Service
+public class ConcertMatchService {
+
+    // 트랜잭션 하나에서 다루는 공연 수
+    private static final int CHUNK_SIZE = 500;
+
+    public record MatchResult(int concerts, int created, int updated, int removed) {
+    }
+
+    private final ArtistAliasRepository aliasRepository;
+    private final ConcertRepository concertRepository;
+    private final ConcertMatchWriter writer;
+    private final Clock clock;
+
+    public ConcertMatchService(ArtistAliasRepository aliasRepository, ConcertRepository concertRepository,
+            ConcertMatchWriter writer, Clock clock) {
+        this.aliasRepository = aliasRepository;
+        this.concertRepository = concertRepository;
+        this.writer = writer;
+        this.clock = clock;
+    }
+
+    @Transactional(propagation = Propagation.NEVER)
+    public MatchResult matchSince(LocalDate since) {
+        ArtistAliasIndex index = new ArtistAliasIndex(aliasRepository.findAllForMatching());
+        List<MatchableConcert> concerts = concertRepository.findMatchable(since);
+        LocalDateTime now = LocalDateTime.now(clock);
+        int created = 0;
+        int updated = 0;
+        int removed = 0;
+        for (int from = 0; from < concerts.size(); from += CHUNK_SIZE) {
+            Map<Long, List<Decision>> decisions = new LinkedHashMap<>();
+            for (MatchableConcert concert : concerts.subList(from, Math.min(from + CHUNK_SIZE, concerts.size()))) {
+                decisions.put(concert.id(), ConcertArtistMatcher.match(concert.title(), concert.castText(), index));
+            }
+            Changes changes = writer.apply(decisions, now);
+            created += changes.created();
+            updated += changes.updated();
+            removed += changes.removed();
+        }
+        log.info("공연-아티스트 매칭 완료: 공연 {}건, 새 연결 {}건, 변경 {}건, 삭제 {}건", concerts.size(), created, updated,
+                removed);
+        return new MatchResult(concerts.size(), created, updated, removed);
+    }
+}

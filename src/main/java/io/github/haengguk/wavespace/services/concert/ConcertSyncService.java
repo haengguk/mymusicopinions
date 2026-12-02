@@ -21,7 +21,7 @@ import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 // KOPIS 공연 동기화. 매일 전체 목록으로 새 공연을 찾고, 지난 실행 이후 수정된 공연은 afterdate 목록으로 찾음.
-// 목록에는 출연진이 없어 상세는 실행당 상한 안에서 날짜가 가까운 공연부터 받음
+// 목록에는 출연진이 없어 상세는 실행당 상한 안에서 날짜가 가까운 공연부터 받음. 끝나면 아티스트 매칭
 @Slf4j
 @Service
 public class ConcertSyncService {
@@ -44,16 +44,18 @@ public class ConcertSyncService {
 
     private final KopisClient kopisClient;
     private final ConcertWriter writer;
+    private final ConcertMatchService matchService;
     private final ThrottledCaller caller;
     private final ConcertSyncProperties properties;
     private final Clock clock;
     private final AtomicBoolean running = new AtomicBoolean(false);
 
-    public ConcertSyncService(KopisClient kopisClient, ConcertWriter writer,
+    public ConcertSyncService(KopisClient kopisClient, ConcertWriter writer, ConcertMatchService matchService,
             @Qualifier(ConcertConfig.KOPIS_CALLER) ThrottledCaller caller, ConcertSyncProperties properties,
             Clock clock) {
         this.kopisClient = kopisClient;
         this.writer = writer;
+        this.matchService = matchService;
         this.caller = caller;
         this.properties = properties;
         this.clock = clock;
@@ -74,9 +76,19 @@ public class ConcertSyncService {
             log.info("공연 동기화 완료: 목록 {}, 신규 {}건, 변경 {}건, 상세 {}건, 상세 없음 {}건, 시설 {}건",
                     result.listed() ? "성공" : "중단", result.created(), result.changed(), result.detailed(),
                     result.missing(), result.venues());
+            match();
             return result;
         } finally {
             running.set(false);
+        }
+    }
+
+    // KOPIS 호출이 중간에 실패해도 이미 저장한 공연과 그날 바뀐 별칭은 매칭. 매칭 실패는 동기화 결과와 별개
+    private void match() {
+        try {
+            matchService.matchSince(LocalDate.now(clock).minusDays(properties.pastDays()));
+        } catch (RuntimeException e) {
+            log.error("공연-아티스트 매칭 실패: {}", e.getClass().getSimpleName());
         }
     }
 

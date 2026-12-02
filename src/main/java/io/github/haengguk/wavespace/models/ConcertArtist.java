@@ -16,6 +16,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 // 공연과 아티스트 연결. 화면에는 CONFIRMED만 노출
 @Entity
@@ -60,6 +61,25 @@ public class ConcertArtist {
         this.artist = artist;
         this.status = status;
         this.matchSource = matchSource;
-        this.matchedAlias = matchedAlias;
+        this.matchedAlias = Texts.limit(matchedAlias, 200);
+    }
+
+    // 자동 매칭 결과 반영. 거절했거나 손으로 정한 연결은 호출하는 쪽에서 제외
+    public boolean updateMatch(ConcertArtistStatus status, ConcertMatchSource matchSource, String matchedAlias,
+            LocalDateTime now) {
+        String limited = Texts.limit(matchedAlias, 200);
+        if (this.status == status && this.matchSource == matchSource && Objects.equals(this.matchedAlias, limited)) {
+            return false;
+        }
+        this.status = status;
+        this.matchSource = matchSource;
+        this.matchedAlias = limited;
+        this.updatedAt = now;
+        return true;
+    }
+
+    // 다음 매칭이 건드리지 않는 연결
+    public boolean pinned() {
+        return status == ConcertArtistStatus.REJECTED || matchSource == ConcertMatchSource.MANUAL;
     }
 }

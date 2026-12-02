@@ -1,5 +1,6 @@
 package io.github.haengguk.wavespace.repositories;
 
+import io.github.haengguk.wavespace.dto.MatchableConcert;
 import io.github.haengguk.wavespace.models.Concert;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -38,4 +39,14 @@ public interface ConcertRepository extends JpaRepository<Concert, Long> {
             """)
     List<String> findPastDetailPending(@Param("since") LocalDate since, @Param("today") LocalDate today,
             Pageable pageable);
+
+    // 공연명과 출연진만 읽어 매칭. 내린 공연은 기존 연결을 그대로 둠
+    @Query("""
+            select new io.github.haengguk.wavespace.dto.MatchableConcert(concert.id, concert.title, concert.castText)
+            from Concert concert
+            where concert.catalogStatus = ACTIVE
+              and concert.endDate >= :since
+            order by concert.id
+            """)
+    List<MatchableConcert> findMatchable(@Param("since") LocalDate since);
 }

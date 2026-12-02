@@ -36,13 +36,14 @@ class ConcertSyncServiceTests {
 
     private final KopisClient kopisClient = mock(KopisClient.class);
     private final ConcertWriter writer = mock(ConcertWriter.class);
+    private final ConcertMatchService matchService = mock(ConcertMatchService.class);
     private final ThrottledCaller caller = new ThrottledCaller("테스트", Duration.ZERO, Duration.ofSeconds(5), 0,
             Duration.ofSeconds(60));
 
     private ConcertSyncService service(int maxDetailCallsPerRun) {
         ConcertSyncProperties properties = new ConcertSyncProperties(true, List.of("CCCD"), 90, 180, 31,
                 maxDetailCallsPerRun, Duration.ofDays(90), "0 30 5 * * *", "Asia/Seoul");
-        return new ConcertSyncService(kopisClient, writer, caller, properties, CLOCK);
+        return new ConcertSyncService(kopisClient, writer, matchService, caller, properties, CLOCK);
     }
 
     @Test
@@ -108,6 +109,18 @@ class ConcertSyncServiceTests {
     }
 
     @Test
+    void 목록_조회가_실패해도_저장된_공연으로_매칭한다() {
+        when(kopisClient.configured()).thenReturn(true);
+        when(kopisClient.fetchConcerts(anyString(), any(), any(), anyInt(), any()))
+                .thenThrow(new KopisException("03", "KOPIS 결과 코드 03"));
+        when(writer.cursorDate(any())).thenReturn(Optional.empty());
+
+        service(500).sync();
+
+        verify(matchService).matchSince(LocalDate.of(2026, 9, 3));
+    }
+
+    @Test
     void 서비스_키가_없으면_아무것도_호출하지_않는다() {
         when(kopisClient.configured()).thenReturn(false);
 
@@ -115,7 +128,7 @@ class ConcertSyncServiceTests {
 
         assertThat(result.listed()).isFalse();
         verify(kopisClient, never()).fetchConcerts(anyString(), any(), any(), anyInt(), any());
-        verifyNoInteractions(writer);
+        verifyNoInteractions(writer, matchService);
     }
 
     @Test
