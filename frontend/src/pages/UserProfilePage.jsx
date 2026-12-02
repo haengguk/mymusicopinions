@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Navigate, useParams } from 'react-router-dom'
+import { Navigate, useLocation, useParams } from 'react-router-dom'
 import api from '../api/axios'
 import { useAuth } from '../context/authState'
 import FollowButton from '../components/follow/FollowButton'
@@ -37,7 +37,11 @@ function UserProfileView({ userId }) {
     const [profile, setProfile] = useState(null)
     useDocumentTitle(profile?.username || '프로필')
     const [status, setStatus] = useState('loading')
-    const [activeTab, setActiveTab] = useState('reviews')
+    // 다른 화면에서 특정 탭(리스트 등)을 열고 들어오면 그 탭부터 표시
+    const location = useLocation()
+    const [activeTab, setActiveTab] = useState(() => (
+        TAB_ITEMS.some((item) => item.key === location.state?.tab) ? location.state.tab : 'reviews'
+    ))
     const [followDialog, setFollowDialog] = useState(null)
     const reviews = usePagedList(`/api/users/${userId}/reviews`)
     const posts = usePagedList(`/api/users/${userId}/posts`)
