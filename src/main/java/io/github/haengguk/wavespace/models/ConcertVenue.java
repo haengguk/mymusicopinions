@@ -46,7 +46,19 @@ public class ConcertVenue {
 
     public ConcertVenue(String kopisFacilityId, String name, LocalDateTime fetchedAt) {
         this.kopisFacilityId = kopisFacilityId;
-        this.name = name;
+        this.name = Texts.limit(name, 200);
+        this.fetchedAt = fetchedAt;
+    }
+
+    // 좌표는 위도·경도가 함께 있을 때만 저장
+    public void update(String name, String address, BigDecimal latitude, BigDecimal longitude, String homepageUrl,
+            LocalDateTime fetchedAt) {
+        this.name = Texts.limit(name, 200);
+        this.address = Texts.limit(address, 300);
+        boolean located = latitude != null && longitude != null;
+        this.latitude = located ? latitude : null;
+        this.longitude = located ? longitude : null;
+        this.homepageUrl = homepageUrl == null || homepageUrl.length() > 512 ? null : homepageUrl;
         this.fetchedAt = fetchedAt;
     }
 }

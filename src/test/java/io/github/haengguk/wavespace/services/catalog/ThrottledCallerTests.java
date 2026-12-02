@@ -13,6 +13,7 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -152,6 +153,27 @@ class ThrottledCallerTests {
 
         assertThat(calls).hasValue(1);
         assertThat(sleeps).isEmpty();
+    }
+
+    @Test
+    void 지정한_상태_코드는_기본_목록에_없어도_재시도한다() {
+        ThrottledCaller caller = new ThrottledCaller("테스트", Duration.ZERO, Duration.ofSeconds(5), 1,
+                Duration.ofSeconds(60), duration -> {
+                    sleeps.add(duration);
+                    nowNanos += duration.toNanos();
+                }, () -> nowNanos, Set.of(400));
+        AtomicInteger calls = new AtomicInteger();
+
+        String result = caller.call(() -> {
+            if (calls.incrementAndGet() == 1) {
+                throw HttpClientErrorException.create(HttpStatus.BAD_REQUEST, "Request Blocked", new HttpHeaders(),
+                        new byte[0], null);
+            }
+            return "ok";
+        });
+
+        assertThat(result).isEqualTo("ok");
+        assertThat(sleeps).containsExactly(Duration.ofSeconds(5));
     }
 
     @Test

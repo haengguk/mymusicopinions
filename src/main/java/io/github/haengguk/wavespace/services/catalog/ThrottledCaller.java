@@ -10,6 +10,7 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
@@ -19,6 +20,8 @@ import java.util.function.Supplier;
 public class ThrottledCaller {
 
     private static final Duration MIN_BACKOFF = Duration.ofSeconds(5);
+    // 호출 제한과 일시 장애 응답
+    public static final Set<Integer> DEFAULT_RETRYABLE_STATUSES = Set.of(403, 429, 503);
 
     @FunctionalInterface
     public interface Sleeper {
@@ -32,16 +35,27 @@ public class ThrottledCaller {
     private final Duration maxWait;
     private final Sleeper sleeper;
     private final LongSupplier nanoClock;
+    private final Set<Integer> retryableStatuses;
     private Long lastCallNanos;
 
     public ThrottledCaller(String name, Duration minInterval, Duration baseBackoff, int maxRetries,
             Duration maxWait) {
+        this(name, minInterval, baseBackoff, maxRetries, maxWait, DEFAULT_RETRYABLE_STATUSES);
+    }
+
+    public ThrottledCaller(String name, Duration minInterval, Duration baseBackoff, int maxRetries,
+            Duration maxWait, Set<Integer> retryableStatuses) {
         this(name, minInterval, baseBackoff, maxRetries, maxWait,
-                duration -> Thread.sleep(duration.toMillis()), System::nanoTime);
+                duration -> Thread.sleep(duration.toMillis()), System::nanoTime, retryableStatuses);
     }
 
     ThrottledCaller(String name, Duration minInterval, Duration baseBackoff, int maxRetries, Duration maxWait,
             Sleeper sleeper, LongSupplier nanoClock) {
+        this(name, minInterval, baseBackoff, maxRetries, maxWait, sleeper, nanoClock, DEFAULT_RETRYABLE_STATUSES);
+    }
+
+    ThrottledCaller(String name, Duration minInterval, Duration baseBackoff, int maxRetries, Duration maxWait,
+            Sleeper sleeper, LongSupplier nanoClock, Set<Integer> retryableStatuses) {
         this.name = name;
         this.minInterval = minInterval;
         this.baseBackoff = baseBackoff;
@@ -49,6 +63,7 @@ public class ThrottledCaller {
         this.maxWait = maxWait;
         this.sleeper = sleeper;
         this.nanoClock = nanoClock;
+        this.retryableStatuses = Set.copyOf(retryableStatuses);
     }
 
     public synchronized <T> T call(Supplier<T> request) {
@@ -57,7 +72,7 @@ public class ThrottledCaller {
             try {
                 return invoke(request);
             } catch (RestClientResponseException e) {
-                if (!isRetryableStatus(e.getStatusCode().value())) {
+                if (!retryableStatuses.contains(e.getStatusCode().value())) {
                     throw e;
                 }
                 Optional<Duration> retryAfter = retryAfter(e);
@@ -107,11 +122,6 @@ public class ThrottledCaller {
     private Duration backoff(int attempt) {
         Duration base = baseBackoff.compareTo(MIN_BACKOFF) < 0 ? MIN_BACKOFF : baseBackoff;
         return base.multipliedBy(1L << Math.min(attempt, 10));
-    }
-
-    // 호출 제한과 일시 장애는 403, 429, 503으로 내려온다.
-    private boolean isRetryableStatus(int status) {
-        return status == 403 || status == 429 || status == 503;
     }
 
     static Optional<Duration> retryAfter(RestClientResponseException exception) {

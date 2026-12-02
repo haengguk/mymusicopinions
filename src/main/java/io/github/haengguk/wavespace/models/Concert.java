@@ -21,6 +21,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 // KOPIS 공연. 안내 문장(가격·시간·출연진)은 원문 그대로 보관
 @Entity
@@ -112,13 +113,93 @@ public class Concert {
     @Column(nullable = false)
     private LocalDateTime updatedAt = createdAt;
 
-    public Concert(String kopisId, String title, String genreName, LocalDate startDate, LocalDate endDate,
-            String venueName) {
+    public Concert(String kopisId, ConcertListing listing, LocalDateTime now) {
         this.kopisId = kopisId;
-        this.title = title;
-        this.genreName = genreName;
-        this.startDate = startDate;
-        this.endDate = endDate;
-        this.venueName = venueName;
+        this.createdAt = now;
+        setListing(listing);
+        this.updatedAt = now;
+    }
+
+    // 목록 값 반영. 요약이 달라졌으면 상세도 바뀌었을 수 있어 다시 받도록 표시
+    public boolean updateListing(ConcertListing listing, LocalDateTime now) {
+        boolean revived = catalogStatus == CatalogStatus.UNAVAILABLE;
+        if (!revived && sameListing(listing)) {
+            return false;
+        }
+        setListing(listing);
+        if (revived) {
+            catalogStatus = CatalogStatus.ACTIVE;
+        }
+        detailFetchedAt = null;
+        updatedAt = now;
+        return true;
+    }
+
+    // KOPIS가 수정됐다고 알려 준 공연. 목록 값이 같아도 상세를 다시 받음
+    public void markDetailStale(LocalDateTime now) {
+        if (detailFetchedAt != null) {
+            detailFetchedAt = null;
+            updatedAt = now;
+        }
+    }
+
+    // 상세의 시설명은 "시설 (관)" 형태라 목록 시설명 대신 저장
+    public void applyDetail(ConcertListing listing, ConcertVenue venue, ConcertDetails details, LocalDateTime now) {
+        setListing(listing);
+        this.venue = venue;
+        this.castText = details.castText();
+        this.crewText = details.crewText();
+        this.runtime = details.runtime();
+        this.ageLimit = details.ageLimit();
+        this.priceText = details.priceText();
+        this.scheduleText = details.scheduleText();
+        this.producerText = details.producerText();
+        this.foreignTour = details.foreignTour();
+        this.festival = details.festival();
+        this.kopisUpdatedAt = details.kopisUpdatedAt();
+        this.ticketLinks.clear();
+        this.ticketLinks.addAll(details.ticketLinks());
+        if (catalogStatus == CatalogStatus.UNAVAILABLE) {
+            catalogStatus = CatalogStatus.ACTIVE;
+        }
+        this.detailFetchedAt = now;
+        this.updatedAt = now;
+    }
+
+    // 목록에는 있었지만 상세가 비어 온 공연. 다음 목록에 다시 나오면 되살림
+    public void markDetailMissing(LocalDateTime now) {
+        if (catalogStatus == CatalogStatus.ACTIVE) {
+            catalogStatus = CatalogStatus.UNAVAILABLE;
+        }
+        this.detailFetchedAt = now;
+        this.updatedAt = now;
+    }
+
+    private boolean sameListing(ConcertListing listing) {
+        return Objects.equals(title, listing.title())
+                && Objects.equals(genreName, listing.genreName())
+                && Objects.equals(startDate, listing.startDate())
+                && Objects.equals(endDate, listing.endDate())
+                && sameVenueName(listing.venueName())
+                && Objects.equals(area, listing.area())
+                && Objects.equals(posterUrl, listing.posterUrl())
+                && openRun == listing.openRun();
+    }
+
+    // 상세를 받은 뒤에는 "시설 (관)"으로 저장돼 있어 목록의 시설명과 앞부분만 비교
+    private boolean sameVenueName(String listedName) {
+        return Objects.equals(venueName, listedName)
+                || (venueName != null && listedName != null && venueName.startsWith(listedName + " ("));
+    }
+
+    private void setListing(ConcertListing listing) {
+        this.title = listing.title();
+        this.genreName = listing.genreName();
+        this.startDate = listing.startDate();
+        this.endDate = listing.endDate();
+        this.venueName = listing.venueName();
+        this.area = listing.area();
+        this.posterUrl = listing.posterUrl();
+        this.openRun = listing.openRun();
     }
 }
