@@ -15,6 +15,7 @@ import { OPEN_SEARCH_EVENT } from '../../utils/searchPalette'
 
 // 음악은 순위 바로가기 메뉴가 붙어 MusicMenu가 따로 그림
 const NAV_LINKS = [
+    { name: '리뷰', path: '/reviews' },
     { name: '리스트', path: '/lists' },
     { name: '공연', path: '/concerts' },
     { name: '커뮤니티', path: '/board' },
@@ -171,10 +172,12 @@ export default function Navbar() {
                                 onClick={() => setUserMenuOpen((open) => !open)}
                                 aria-expanded={userMenuOpen}
                                 aria-controls={userMenuOpen ? 'user-menu' : undefined}
-                                className="flex items-center gap-2 rounded-lg py-1 pl-1 pr-3 hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px]"
+                                aria-label={user.username}
+                                className="flex items-center gap-2 rounded-lg p-1.5 hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px] lg:pr-3"
                             >
                                 <Avatar name={user.username} size={32} />
-                                <span className="text-[15px] font-semibold text-mb-text">{user.username}</span>
+                                {/* 1024px 미만은 메뉴 링크가 다섯 개라 이름 길이만큼 헤더가 넘칠 수 있어 아바타만 */}
+                                <span className="hidden text-[15px] font-semibold text-mb-text lg:inline">{user.username}</span>
                             </button>
                             {userMenuOpen && (
                                 <div id="user-menu" className="absolute right-0 top-full mt-2 w-44 overflow-hidden rounded-lg border border-mb-border bg-mb-surface py-1">
