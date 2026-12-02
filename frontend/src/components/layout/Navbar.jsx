@@ -15,6 +15,7 @@ import { OPEN_SEARCH_EVENT } from '../../utils/searchPalette'
 const NAV_LINKS = [
     { name: '음악', path: '/songs' },
     { name: '리스트', path: '/lists' },
+    { name: '공연', path: '/concerts' },
     { name: '커뮤니티', path: '/board' },
 ]
 

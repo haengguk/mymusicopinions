@@ -320,6 +320,29 @@ html[data-player] body { padding-bottom: var(--mb-player-h); }
 }
 .mb-more:focus-visible .mb-more-arrow { transform: translateX(2px); }
 
+/* 바깥으로 나가는 링크(예매처·지도·출처)의 화살표는 나가는 방향인 오른쪽 위로 2px */
+.mb-ext-arrow { transition: transform var(--mb-dur-2) var(--mb-ease-standard); }
+@media (hover: hover) {
+  .mb-ext:hover .mb-ext-arrow { transform: translate(2px, -2px); }
+}
+.mb-ext:focus-visible .mb-ext-arrow { transform: translate(2px, -2px); }
+
+/* 공연 포스터: 다 받은 뒤에만 서피스 2 면 위로 드러남. 캐시에서 바로 뜬 이미지는 처음부터 보임 */
+.mb-poster-img { opacity: 0; transition: opacity var(--mb-dur-3) var(--mb-ease-enter); }
+.mb-poster-img[data-loaded] { opacity: 1; }
+
+/* 필터 칩은 색만 바뀜. SEED 필터 칩과 같은 150ms 표준 곡선 */
+.mb-chip { transition: background-color var(--mb-dur-2) var(--mb-ease-standard), color var(--mb-dur-2) var(--mb-ease-standard); }
+
+/* 조건을 바꾸는 동안 이전 결과는 자리를 지킨 채 흐려지고, 새 결과는 4px 아래에서 올라옴. 불투명도는 넘치지 않도록 이동과 따로 */
+.mb-results { transition: opacity var(--mb-dur-2) var(--mb-ease-standard); }
+.mb-results[aria-busy='true'] { opacity: 0.5; }
+@keyframes mb-rise-move {
+  from { transform: translateY(4px); }
+  to { transform: none; }
+}
+.mb-rise { animation: mb-rise-move var(--mb-spring-fade-time) var(--mb-spring-fade) both, mb-step-fade var(--mb-dur-4) var(--mb-ease-enter) both; }
+
 @keyframes mb-pop {
   from { transform: scale(0.72); }
   to { transform: none; }
@@ -616,6 +639,9 @@ dialog.mb-dialog[open].mb-dialog-closing::backdrop {
   .mb-press:active:not(:disabled) { transform: none; }
   .mb-lift:hover, .mb-more:hover .mb-more-arrow, .mb-more:focus-visible .mb-more-arrow { transform: none; }
   .mb-lift, .mb-more-arrow { transition: none; }
+  .mb-ext:hover .mb-ext-arrow, .mb-ext:focus-visible .mb-ext-arrow { transform: none; }
+  .mb-ext-arrow { transition: none; }
+  .mb-rise { animation: mb-step-fade var(--mb-dur-2) linear both; }
   .mb-cmd-active { transition: none; }
   .mb-attach-in { animation: mb-step-fade var(--mb-dur-2) linear both; }
   .mb-logo-wave[data-playing] rect { animation: none; }

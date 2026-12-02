@@ -12,6 +12,7 @@ import Skeleton, { SkeletonTheme } from 'react-loading-skeleton'
 import 'react-loading-skeleton/dist/skeleton.css'
 import { hideBootSplash } from './utils/bootSplash'
 import { startActivity } from './utils/pageActivity'
+import { KOPIS_ID_PATTERN } from './utils/concert'
 
 const LandingPage = lazy(() => import('./pages/LandingPage'))
 const BoardPage = lazy(() => import('./pages/BoardPage'))
@@ -37,6 +38,8 @@ const ReviewDetailPage = lazy(() => import('./pages/ReviewDetailPage'))
 const ListsPage = lazy(() => import('./pages/ListsPage'))
 const ListDetailPage = lazy(() => import('./pages/ListDetailPage'))
 const ListEditorPage = lazy(() => import('./pages/ListEditorPage'))
+const ConcertsPage = lazy(() => import('./pages/ConcertsPage'))
+const ConcertDetailPage = lazy(() => import('./pages/ConcertDetailPage'))
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'))
 const TermsPage = lazy(() => import('./pages/TermsPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
@@ -100,6 +103,14 @@ const NumericRoute = ({ param, remount = false, children }) => {
   return remount ? <Fragment key={value}>{children}</Fragment> : children
 }
 
+// 공연 ID(PF + 숫자)처럼 숫자만이 아닌 주소 조각은 정규식으로 검사. 다른 공연으로 넘어가면 새로 마운트
+const PatternRoute = ({ param, pattern, children }) => {
+  const params = useParams()
+  const value = params[param] ?? ''
+  if (!pattern.test(value)) return <NotFoundPage />
+  return <Fragment key={value}>{children}</Fragment>
+}
+
 function App() {
   return (
     <AuthProvider>
@@ -146,6 +157,8 @@ function App() {
                 </ProtectedRoute>
               )}
             />
+            <Route path="/concerts" element={<ConcertsPage />} />
+            <Route path="/concerts/:kopisId" element={<PatternRoute param="kopisId" pattern={KOPIS_ID_PATTERN}><ConcertDetailPage /></PatternRoute>} />
             <Route path="/board" element={<BoardPage />} />
             <Route
               path="/board/write"
