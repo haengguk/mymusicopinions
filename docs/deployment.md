@@ -67,6 +67,7 @@ Dockerfile은 jar를 빌드 머신 구조로 컴파일하므로 QEMU에서 실�
 | 04:15 | Calfit DB 백업 |
 | 04:30 | Wavespace 곡 재검증 |
 | 05:00 | Wavespace 아티스트 사진 수집 |
+| 05:30 | Wavespace 공연 동기화(KOPIS) |
 
 ## 4. 저장소의 배포 파일
 
