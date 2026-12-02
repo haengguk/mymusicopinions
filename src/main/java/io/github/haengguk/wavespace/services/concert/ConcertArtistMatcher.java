@@ -41,6 +41,12 @@ public final class ConcertArtistMatcher {
     private static final Pattern HANGUL_ONLY = Pattern.compile("^[\\uAC00-\\uD7A3]+$");
     // 공연명에서 별칭 하나가 걸쳐 있을 수 있는 최대 단어 수
     private static final int MAX_WORDS_PER_ALIAS = 8;
+    // 공연명을 주제·부제 구간으로 나누는 기호. "루아멜 연말 단독 공연, Journey: Oasis"는 세 구간
+    private static final Pattern TITLE_SEGMENT_SEPARATOR =
+            Pattern.compile("[,，:：|\\[\\]()<>《》「」『』〈〉]|\\s[-–—~]\\s");
+    private static final String SOLO_MARK = "단독";
+    // 공연명의 이름이 출연자가 아니라 기리는 대상인 공연
+    private static final Pattern TRIBUTE_WORD = Pattern.compile("tribute|homage|hommage|.*(트리뷰트|헌정|오마주).*");
 
     private ConcertArtistMatcher() {
     }
@@ -133,9 +139,24 @@ public final class ConcertArtistMatcher {
     }
 
     // 공연명을 단어로 나눠 이어 붙인 구간이 별칭과 같은지 확인. "Silica Gel"과 "SilicaGel" 모두 걸림.
-    // 한글 별칭은 띄어 쓰지 않은 공연명("실리카겔단독공연")과 조사("아이유의")를 위해 단어 앞부분 일치도 허용
+    // 한글 별칭은 띄어 쓰지 않은 공연명("실리카겔단독공연")과 조사("아이유의")를 위해 단어 앞부분 일치도 허용.
+    // 단독 공연은 "단독"이 든 구간의 이름만, 헌정 공연은 어떤 이름도 공연명만으로는 확정하지 않음
     static List<Hit> titleHits(String title, ArtistAliasIndex index) {
-        List<String> words = words(title);
+        List<String> words = new ArrayList<>();
+        List<Integer> segmentOf = new ArrayList<>();
+        Set<Integer> soloSegments = new LinkedHashSet<>();
+        boolean tribute = false;
+        List<String> segments = title == null ? List.of() : List.of(TITLE_SEGMENT_SEPARATOR.split(title));
+        for (int segment = 0; segment < segments.size(); segment++) {
+            for (String word : words(segments.get(segment))) {
+                words.add(word);
+                segmentOf.add(segment);
+                if (word.contains(SOLO_MARK)) {
+                    soloSegments.add(segment);
+                }
+                tribute |= TRIBUTE_WORD.matcher(word).matches();
+            }
+        }
         List<Hit> hits = new ArrayList<>();
         int[] offsets = new int[words.size()];
         for (int i = 0, offset = 0; i < words.size(); offset += words.get(i).length(), i++) {
@@ -143,15 +164,18 @@ public final class ConcertArtistMatcher {
         }
         for (int i = 0; i < words.size(); i++) {
             StringBuilder run = new StringBuilder();
+            boolean inSoloSegment = false;
             for (int j = i; j < words.size() && j < i + MAX_WORDS_PER_ALIAS; j++) {
                 int before = run.length();
                 if (before >= index.maxLength()) {
                     break;
                 }
                 run.append(words.get(j));
+                inSoloSegment |= soloSegments.contains(segmentOf.get(j));
+                boolean confirmable = !tribute && (soloSegments.isEmpty() || inSoloSegment);
                 String joined = run.toString();
                 for (MatchableAlias alias : index.find(joined)) {
-                    addTitleHit(hits, alias, true, offsets[i], joined.length());
+                    addTitleHit(hits, alias, true, confirmable, offsets[i], joined.length());
                 }
                 for (int end = Math.max(before + 1, 2); end < joined.length(); end++) {
                     String prefix = joined.substring(0, end);
@@ -159,7 +183,7 @@ public final class ConcertArtistMatcher {
                         continue;
                     }
                     for (MatchableAlias alias : index.find(prefix)) {
-                        addTitleHit(hits, alias, false, offsets[i], end);
+                        addTitleHit(hits, alias, false, confirmable, offsets[i], end);
                     }
                 }
             }
@@ -169,12 +193,13 @@ public final class ConcertArtistMatcher {
 
     // 2자 이하는 우연히 겹치기 쉬워 단어 전체가 같을 때만 후보. 3자는 한 단어로 있을 때만 확정.
     // 위키데이터 별칭은 "Junior"처럼 다른 그룹 이름에 걸리기 쉬워 길이와 상관없이 후보
-    private static void addTitleHit(List<Hit> hits, MatchableAlias alias, boolean wholeWords, int start, int length) {
+    private static void addTitleHit(List<Hit> hits, MatchableAlias alias, boolean wholeWords, boolean confirmable,
+            int start, int length) {
         int aliasLength = length(alias.normalized());
         if (aliasLength <= 1 || (aliasLength == 2 && !wholeWords)) {
             return;
         }
-        boolean strong = alias.source() != ArtistAliasSource.WIKIDATA_ALIAS
+        boolean strong = confirmable && alias.source() != ArtistAliasSource.WIKIDATA_ALIAS
                 && (aliasLength >= 4 || (aliasLength == 3 && wholeWords));
         hits.add(new Hit(alias, ConcertMatchSource.TITLE, strong, start, start + length));
     }

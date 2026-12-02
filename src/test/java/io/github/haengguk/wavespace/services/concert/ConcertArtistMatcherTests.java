@@ -14,6 +14,7 @@ import static io.github.haengguk.wavespace.models.ArtistAliasSource.ITUNES;
 import static io.github.haengguk.wavespace.models.ArtistAliasSource.WIKIDATA_ALIAS;
 import static io.github.haengguk.wavespace.models.ArtistAliasSource.WIKIDATA_LABEL;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 // 공연명·출연진 예시는 2026-12-02 실제 KOPIS 공연을 따름
 class ConcertArtistMatcherTests {
@@ -149,6 +150,43 @@ class ConcertArtistMatcherTests {
         assertThat(ConcertArtistMatcher.castTokens("이수(엠씨더맥스)"))
                 .containsExactly("이수엠씨더맥스", "이수", "엠씨더맥스");
         assertThat(ConcertArtistMatcher.castTokens(" ")).isEmpty();
+    }
+
+    @Test
+    void 단독_공연은_단독이_든_구간의_이름만_확정하고_부제의_이름은_후보로_둔다() {
+        MatchableAlias[] aliases = {alias(1, "루아멜", ITUNES), alias(2, "Oasis", ITUNES)};
+
+        assertThat(match("루아멜 연말 단독 공연, Journey: Oasis", null, aliases)).containsExactly(
+                new Decision(1, ConcertArtistStatus.CONFIRMED, ConcertMatchSource.TITLE, "루아멜"),
+                new Decision(2, ConcertArtistStatus.SUGGESTED, ConcertMatchSource.TITLE, "Oasis"));
+        assertThat(match("Oasis 단독 내한공연 [서울]", null, aliases)).containsExactly(
+                new Decision(2, ConcertArtistStatus.CONFIRMED, ConcertMatchSource.TITLE, "Oasis"));
+        assertThat(match("실리카겔단독공연 - Oasis", null, alias(1, "실리카겔", ITUNES), alias(2, "Oasis", ITUNES)))
+                .extracting(Decision::artistId, Decision::status)
+                .containsExactly(tuple(1L, ConcertArtistStatus.CONFIRMED),
+                        tuple(2L, ConcertArtistStatus.SUGGESTED));
+    }
+
+    @Test
+    void 단독_표시가_없으면_구간과_상관없이_확정한다() {
+        assertThat(match("LE SSERAFIM TOUR: PUREFLOW [오사카]", null, alias(1, "LE SSERAFIM", ITUNES)))
+                .extracting(Decision::status).containsExactly(ConcertArtistStatus.CONFIRMED);
+        assertThat(match("2026 연말 콘서트: Oasis", null, alias(1, "Oasis", ITUNES)))
+                .extracting(Decision::status).containsExactly(ConcertArtistStatus.CONFIRMED);
+    }
+
+    @Test
+    void 헌정_공연은_공연명의_이름을_후보로만_두고_출연진이_같으면_확정한다() {
+        MatchableAlias oasis = alias(1, "Oasis", ITUNES);
+
+        assertThat(match("Oasis 트리뷰트 콘서트", null, oasis))
+                .extracting(Decision::status).containsExactly(ConcertArtistStatus.SUGGESTED);
+        assertThat(match("A Tribute to Oasis", null, oasis))
+                .extracting(Decision::status).containsExactly(ConcertArtistStatus.SUGGESTED);
+        assertThat(match("비틀즈 헌정 공연", null, alias(2, "비틀즈", WIKIDATA_LABEL)))
+                .extracting(Decision::status).containsExactly(ConcertArtistStatus.SUGGESTED);
+        assertThat(match("Oasis 트리뷰트 콘서트", "Oasis", oasis)).containsExactly(
+                new Decision(1, ConcertArtistStatus.CONFIRMED, ConcertMatchSource.CAST, "Oasis"));
     }
 
     @Test
