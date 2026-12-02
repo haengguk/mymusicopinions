@@ -148,7 +148,8 @@
       { "name": "The Plain Label Rule", "body": "라벨·탭·상태 글자는 보통의 한국어 문장 표기로 쓴다. 대문자 eyebrow, 넓은 자간, 장식 라벨을 쓰지 않는다. (자간 조정은 로고 'Wavespace'의 tracking-tight 한 곳뿐이다.)", "section": "typography" },
       { "name": "The Tabular Numbers Rule", "body": "개수·평점·날짜·시간 등 모든 숫자는 전역 설정의 tabular-nums로 정렬한다. 숫자 열을 만들 때 다른 서체를 쓰지 않는다.", "section": "typography" },
       { "name": "The Tone-Not-Shadow Rule", "body": "면의 구분은 바탕색 차이가 맡는다. 카드·버튼·팝오버·흰 면 위의 커버에 box-shadow를 쓰지 않는다. 예외는 상세 히어로의 커버 하나다.", "section": "elevation" },
-      { "name": "The Tinted Text Rule", "body": "커버 색이 번진 면(.mb-tint) 안의 보조 글자는 회색 대신 반투명 잉크 rgb(22 24 27 / 0.72)다. 커버 번짐 불투명도 30% 이하에서 가장 어두운 커버에도 4.5:1을 넘는다.", "section": "colors" }
+      { "name": "The Tinted Text Rule", "body": "커버 색이 번진 면(.mb-tint) 안의 보조 글자는 회색 대신 반투명 잉크 rgb(22 24 27 / 0.72)다. 번짐 불투명도 상한은 가장 약한 글자를 검은 커버 기준으로 계산해 정한다(상세 히어로 30%, 첨부 곡 카드 25%·사용 15%). 번짐 면 위 글자에 링크 코발트 같은 고정색을 쓰지 않고, 10% 아래로 내려 보이지 않는 번짐은 두지 않는다.", "section": "colors" },
+      { "name": "The Sixteen Pixel Field Rule", "body": "768px 미만에서 입력 글자는 16px다. iOS Safari가 16px 미만 입력칸에 포커스하면 화면을 확대한다. 입력칸 모양은 components/ui/fieldClass.js의 FIELD_CLASS 하나에서 가져온다.", "section": "components" }
     ],
     "dos": [
       "Do 바탕은 mb-bg, 카드는 mb-surface로 두고 구분은 바탕색 차이로 한다.",
@@ -158,7 +159,8 @@
       "Do 로그인이 필요한 동작은 /login으로 보내되 state: { from: location }을 넘겨 로그인 후 원래 위치로 돌려보낸다.",
       "Do 아이콘은 lucide-react만 쓰고 장식 아이콘에는 aria-hidden=\"true\"를 준다.",
       "Do 한국어 문장 표기의 라벨과 word-break: keep-all을 유지하고, 긴 본문은 68ch로 제한한다.",
-      "Do 새 화면 폭은 1200 / 960 / 760 중에서 고른다."
+      "Do 새 화면 폭은 1200 / 960 / 760 중에서 고른다.",
+      "Do 새 입력칸은 FIELD_CLASS를 가져다 쓰고, 터치 대상은 정수 별점처럼 촘촘한 묶음도 칸마다 최소 24px를 지킨다."
     ],
     "donts": [
       "Don't alert()를 쓰지 않는다. 확인·오류는 모두 화면 안에 인라인으로 둔다.",
