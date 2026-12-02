@@ -65,6 +65,10 @@ public final class ItunesLookupStub {
             track.setTrackNumber(number);
             track.setDiscNumber(1);
             track.setTrackTimeMillis(180_000L + number);
+            // 미리듣기가 없는 곡도 섞이도록 2번 트랙만 비움
+            if (number != 2) {
+                track.setPreviewUrl("https://audio-ssl.itunes.apple.com/test/" + collectionId + "/" + number + ".m4a");
+            }
             tracks.add(track);
         }
         return new ItunesAlbumLookup(album, tracks);

@@ -97,7 +97,7 @@ public class AlbumService {
 
         Album album = stored.orElseGet(() -> lookup.get().album().toAlbum());
         List<ItunesResultDto> tracks = lookup.map(ItunesAlbumLookup::tracks).orElse(List.of());
-        return AlbumResponseDto.of(album, toTrackResponses(tracks));
+        return AlbumResponseDto.of(album, toTrackResponses(tracks, album.isActive()));
     }
 
     // 앨범 행이 있으면 iTunes 장애 중에도 행 정보로 응답
@@ -112,8 +112,8 @@ public class AlbumService {
         }
     }
 
-    // 저장된 곡의 통계는 IN 쿼리 한 번으로 조회
-    private List<AlbumTrackResponseDto> toTrackResponses(List<ItunesResultDto> tracks) {
+    // 저장된 곡의 통계는 IN 쿼리 한 번으로 조회. 스토어에서 빠진 앨범은 커버·링크처럼 미리듣기도 숨김
+    private List<AlbumTrackResponseDto> toTrackResponses(List<ItunesResultDto> tracks, boolean showPreview) {
         List<Long> trackIds = tracks.stream().map(ItunesResultDto::getTrackId).filter(Objects::nonNull).toList();
         Map<Long, Song> songsByTrackId = trackIds.isEmpty() ? Map.of()
                 : songRepository.findByItunesTrackIdIn(trackIds).stream()
@@ -128,6 +128,7 @@ public class AlbumService {
                     return new AlbumTrackResponseDto(track.getTrackId(), track.getTrackNumber(),
                             track.getDiscNumber(), track.getTrackName(), track.getArtistName(),
                             toDurationMs(track.getTrackTimeMillis()),
+                            showPreview ? track.getPreviewUrl() : null,
                             song == null ? null : song.getId(),
                             song == null ? 0.0 : song.getAverageRating(),
                             song == null ? 0 : song.getReviewCount());

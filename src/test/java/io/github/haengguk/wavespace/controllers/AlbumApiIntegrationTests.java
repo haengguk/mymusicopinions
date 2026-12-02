@@ -383,6 +383,8 @@ class AlbumApiIntegrationTests {
         assertThat(tracks.get(0).get("reviewCount").asInt()).isEqualTo(1);
         assertThat(tracks.get(1).get("songId").isNull()).isTrue();
         assertThat(tracks.get(1).get("reviewCount").asInt()).isZero();
+        assertThat(tracks.get(0).get("previewUrl").asText()).endsWith("/" + cid + "/1.m4a");
+        assertThat(tracks.get(1).get("previewUrl").isNull()).isTrue();
 
         long missing = nextCollectionId();
         when(musicSearchService.lookupAlbum(missing)).thenReturn(Optional.empty());
