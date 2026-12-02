@@ -188,7 +188,12 @@ class MusicListApiIntegrationTests {
         mockMvc.perform(get("/api/lists/" + listId))
                 .andExpect(jsonPath("$.itemCount").value(2))
                 .andExpect(jsonPath("$.items[0].type").value("SONG"))
-                .andExpect(jsonPath("$.items[1].type").value("ALBUM"));
+                .andExpect(jsonPath("$.items[0].genre").value("Pop"))
+                .andExpect(jsonPath("$.items[0].averageRating").value(0.0))
+                .andExpect(jsonPath("$.items[0].reviewCount").value(0))
+                .andExpect(jsonPath("$.items[0].addedAt").isNotEmpty())
+                .andExpect(jsonPath("$.items[1].type").value("ALBUM"))
+                .andExpect(jsonPath("$.items[1].genre").value("Pop"));
     }
 
     @Test
@@ -472,24 +477,27 @@ class MusicListApiIntegrationTests {
     }
 
     @Test
-    void 탐색은_인기순과_최근순으로_정렬하고_앞_4개_커버만_준다() throws Exception {
+    void 탐색은_인기순과_최근순으로_정렬하고_설명과_앞_10개_커버를_준다() throws Exception {
         long popular = createList(owner, "인기 리스트");
         long recent = createList(owner, "최근 리스트");
-        for (int index = 1; index <= 5; index++) {
+        for (int index = 1; index <= 12; index++) {
             addItem(owner, popular, "ALBUM", base + index);
         }
-        addItem(owner, recent, "ALBUM", base + 6);
+        addItem(owner, recent, "ALBUM", base + 13);
+        jdbcTemplate.update("update lists set description = ? where id = ?", "실험 음악 입문", popular);
         jdbcTemplate.update("update lists set like_count = 7, updated_at = now() - interval '2 day' where id = ?", popular);
         jdbcTemplate.update("update lists set like_count = 1 where id = ?", recent);
 
         mockMvc.perform(get("/api/lists?sort=popular"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].id").value(popular))
-                .andExpect(jsonPath("$.content[0].itemCount").value(5))
+                .andExpect(jsonPath("$.content[0].itemCount").value(12))
+                .andExpect(jsonPath("$.content[0].description").value("실험 음악 입문"))
                 .andExpect(jsonPath("$.content[0].likeCount").value(7))
                 .andExpect(jsonPath("$.content[0].owner.username").value(owner.getUsername()))
-                .andExpect(jsonPath("$.content[0].previewImages.length()").value(4))
+                .andExpect(jsonPath("$.content[0].previewImages.length()").value(10))
                 .andExpect(jsonPath("$.content[1].id").value(recent))
+                .andExpect(jsonPath("$.content[1].description").doesNotExist())
                 .andExpect(jsonPath("$.content[1].previewImages.length()").value(1));
         mockMvc.perform(get("/api/lists?sort=recent"))
                 .andExpect(jsonPath("$.content[0].id").value(recent))
