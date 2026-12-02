@@ -353,7 +353,8 @@ class ArtistImageSyncIntegrationTests {
         saveSong(artistId, "Silica Gel");
         when(wikimediaClient.findItemByAppleMusicArtistId(artistId)).thenReturn(Optional.of("Q" + artistId));
         when(wikimediaClient.findEntity("Q" + artistId)).thenReturn(Optional.of(new WikidataEntity(
-                "Q" + artistId, null, List.of(), List.of("실리카겔", "Silica Gel"), List.of("SILICA GEL", "실리카 겔"))));
+                "Q" + artistId, null, List.of(), List.of("실리카겔", "Silica Gel"), List.of("SILICA GEL", "실리카 겔"),
+                List.of())));
 
         syncService.syncImages();
 
@@ -361,6 +362,29 @@ class ArtistImageSyncIntegrationTests {
         assertThat(aliasesOf(artist)).containsExactlyInAnyOrder(
                 "Silica Gel:silicagel:ITUNES",
                 "실리카겔:실리카겔:WIKIDATA_LABEL");
+    }
+
+    @Test
+    void 대표_이름이_활동명과_다른_본명이면_대표_이름을_별칭_등급으로_낮춘다() {
+        long stageNamed = newId();
+        saveSong(stageNamed, "진영");
+        when(wikimediaClient.findItemByAppleMusicArtistId(stageNamed)).thenReturn(Optional.of("Q" + stageNamed));
+        when(wikimediaClient.findEntity("Q" + stageNamed)).thenReturn(Optional.of(new WikidataEntity(
+                "Q" + stageNamed, null, List.of(), List.of("박진영", "Park Jin-young"), List.of("Junior"),
+                List.of("박진영"))));
+        long realNamed = newId();
+        saveSong(realNamed, "최예나");
+        when(wikimediaClient.findItemByAppleMusicArtistId(realNamed)).thenReturn(Optional.of("Q" + realNamed));
+        when(wikimediaClient.findEntity("Q" + realNamed)).thenReturn(Optional.of(new WikidataEntity(
+                "Q" + realNamed, null, List.of(), List.of("최예나", "Choi Ye-na"), List.of(), List.of("최예나"))));
+
+        syncService.syncImages();
+
+        assertThat(aliasesOf(artistRepository.findByItunesArtistId(stageNamed).orElseThrow()))
+                .containsExactlyInAnyOrder("진영:진영:ITUNES", "박진영:박진영:WIKIDATA_ALIAS",
+                        "Park Jin-young:parkjinyoung:WIKIDATA_ALIAS", "Junior:junior:WIKIDATA_ALIAS");
+        assertThat(aliasesOf(artistRepository.findByItunesArtistId(realNamed).orElseThrow()))
+                .containsExactlyInAnyOrder("최예나:최예나:ITUNES", "Choi Ye-na:choiyena:WIKIDATA_LABEL");
     }
 
     @Test
@@ -384,7 +408,7 @@ class ArtistImageSyncIntegrationTests {
     }
 
     private WikidataEntity entity(String id, String imageFile, List<String> musicbrainzIds) {
-        return new WikidataEntity(id, imageFile, musicbrainzIds, List.of(), List.of());
+        return new WikidataEntity(id, imageFile, musicbrainzIds, List.of(), List.of(), List.of());
     }
 
     private void stubPhoto(long artistId, String wikidataId, String file, String author, String license) {

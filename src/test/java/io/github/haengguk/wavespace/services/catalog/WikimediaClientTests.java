@@ -113,6 +113,26 @@ class WikimediaClientTests {
     }
 
     @Test
+    void 출생명은_단일_언어_텍스트에서_읽고_폐기된_값은_건너뛴다() {
+        String body = """
+                {"entities":{"Q1":{"id":"Q1","labels":{"ko":{"language":"ko","value":"박진영"}},"aliases":{},
+                  "claims":{"P1477":[
+                    {"rank":"normal","mainsnak":{"snaktype":"value",
+                     "datavalue":{"value":{"text":"박진영","language":"ko"},"type":"monolingualtext"}}},
+                    {"rank":"deprecated","mainsnak":{"snaktype":"value",
+                     "datavalue":{"value":{"text":"옛 이름","language":"ko"},"type":"monolingualtext"}}}
+                  ]}}}}
+                """;
+        server.expect(once(), requestTo(org.hamcrest.Matchers.startsWith(WikimediaClient.WIKIDATA_API)))
+                .andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
+
+        WikidataEntity entity = client.findEntity("Q1").orElseThrow();
+
+        assertThat(entity.birthNames()).containsExactly("박진영");
+        assertThat(entity.musicbrainzIds()).isEmpty();
+    }
+
+    @Test
     void 사진_속성은_선호_순위를_먼저_쓰고_폐기된_값은_건너뛴다() {
         String body = """
                 {"entities":{"Q9":{"id":"Q9","claims":{"P18":[

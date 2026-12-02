@@ -21,8 +21,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 // 아티스트 사진·MBID·별칭을 위키데이터 P2850 ID로만 찾아 반영. 이름으로는 맞추지 않음
@@ -187,10 +189,23 @@ public class ArtistImageSyncService {
         List<AliasCandidate> candidates = new ArrayList<>();
         candidates.add(new AliasCandidate(itunesName, ArtistAliasSource.ITUNES));
         entity.ifPresent(found -> {
-            found.labels().forEach(label -> candidates.add(new AliasCandidate(label, ArtistAliasSource.WIKIDATA_LABEL)));
+            ArtistAliasSource labelSource = labelsAreBirthNames(itunesName, found)
+                    ? ArtistAliasSource.WIKIDATA_ALIAS : ArtistAliasSource.WIKIDATA_LABEL;
+            found.labels().forEach(label -> candidates.add(new AliasCandidate(label, labelSource)));
             found.aliases().forEach(alias -> candidates.add(new AliasCandidate(alias, ArtistAliasSource.WIKIDATA_ALIAS)));
         });
         return candidates;
+    }
+
+    // 활동명이 따로 있는 가수의 대표 이름이 본명이면(진영 → 박진영) 다른 언어 대표 이름도 본명 표기라
+    // 동명이인 공연에 붙지 않도록 모두 별칭 등급으로 낮춤. 본명이 곧 활동명인 가수(이무진)는 그대로
+    private static boolean labelsAreBirthNames(String itunesName, WikidataEntity entity) {
+        String stageName = ArtistNames.normalize(itunesName);
+        Set<String> birthNames = new HashSet<>();
+        entity.birthNames().forEach(name -> birthNames.add(ArtistNames.normalize(name)));
+        return entity.labels().stream()
+                .map(ArtistNames::normalize)
+                .anyMatch(label -> birthNames.contains(label) && !label.equals(stageName));
     }
 
     // 허용 목록 밖의 라이선스이거나, 저작자 표시가 조건인데 작성자를 알 수 없으면 쓰지 않는다.

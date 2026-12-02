@@ -25,6 +25,7 @@ public class WikimediaClient {
 
     static final String PHOTO_PROPERTY = "P18";
     static final String MUSICBRAINZ_ARTIST_PROPERTY = "P434";
+    static final String BIRTH_NAME_PROPERTY = "P1477";
     // 공연 출연진이 한국어 또는 영어로 적히므로 두 언어 이름만 사용
     private static final List<String> NAME_LANGUAGES = List.of("ko", "en");
 
@@ -32,9 +33,10 @@ public class WikimediaClient {
     public record CommonsFile(String fileName, String author, String licenseName, String licenseUrl) {
     }
 
-    // 위키데이터 항목에서 쓰는 값. 이름은 한국어·영어 순, 사진이 없으면 imageFile은 null
+    // 위키데이터 항목에서 쓰는 값. 이름은 한국어·영어 순, 사진이 없으면 imageFile은 null.
+    // birthNames는 사람 항목의 출생명(P1477). 대표 이름이 본명인지 가리는 데 사용
     public record WikidataEntity(String id, String imageFile, List<String> musicbrainzIds, List<String> labels,
-            List<String> aliases) {
+            List<String> aliases, List<String> birthNames) {
     }
 
     private final RestClient restClient;
@@ -61,7 +63,7 @@ public class WikimediaClient {
         return items.size() == 1 ? Optional.of(items.get(0)) : Optional.empty();
     }
 
-    // 사진(P18), MusicBrainz 아티스트 ID(P434), 한국어·영어 이름과 별칭을 한 번의 호출로 조회
+    // 사진(P18), MusicBrainz 아티스트 ID(P434), 출생명(P1477), 한국어·영어 이름과 별칭을 한 번의 호출로 조회
     public Optional<WikidataEntity> findEntity(String wikidataId) {
         JsonNode body = get(WIKIDATA_API + "?action=wbgetentities&ids={ids}&props=claims|labels|aliases"
                 + "&languages=" + String.join("|", NAME_LANGUAGES) + "&format=json&formatversion=2", wikidataId);
@@ -76,7 +78,8 @@ public class WikimediaClient {
                     preferredValue(claims.path(PHOTO_PROPERTY)).orElse(null),
                     distinctValues(claims.path(MUSICBRAINZ_ARTIST_PROPERTY)),
                     labels(entity.path("labels")),
-                    aliases(entity.path("aliases"))));
+                    aliases(entity.path("aliases")),
+                    monolingualTexts(claims.path(BIRTH_NAME_PROPERTY))));
         }
         return Optional.empty();
     }
@@ -147,6 +150,20 @@ public class WikimediaClient {
                 && "value".equals(snak.path("snaktype").asText(""))
                 && !value.isBlank();
         return usable ? Optional.of(value) : Optional.empty();
+    }
+
+    // 단일 언어 텍스트 값은 {text, language} 객체로 옴
+    private static List<String> monolingualTexts(JsonNode claims) {
+        Set<String> values = new LinkedHashSet<>();
+        for (JsonNode claim : claims) {
+            JsonNode snak = claim.path("mainsnak");
+            String text = snak.path("datavalue").path("value").path("text").asText("").trim();
+            if (!"deprecated".equals(claim.path("rank").asText("normal"))
+                    && "value".equals(snak.path("snaktype").asText("")) && !text.isEmpty()) {
+                values.add(text);
+            }
+        }
+        return List.copyOf(values);
     }
 
     private static List<String> labels(JsonNode labels) {
