@@ -1,8 +1,8 @@
 import { useState, useEffect, useMemo } from 'react'
-import { useParams, useSearchParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import api from '../api/axios'
 import {
-    ArtistPhotoCredit, Avatar, Button, Card, CoverArt, CoverCard, EmptyState, ErrorNotice, InfoGrid, SectionHeader,
+    ArtistPhotoCredit, Avatar, Button, Card, CoverArt, EmptyState, ErrorNotice, InfoGrid, SectionHeader,
     Skeleton, StatTriplet, Tabs, TrackRow, tabPanelProps,
 } from '../components/ui'
 import { commonsPhotoUrl } from '../utils/commons'
@@ -16,8 +16,10 @@ const TAB_ITEMS = [
     { key: 'albums', label: '앨범' },
     { key: 'concerts', label: '공연' },
 ]
-const ALBUM_GRID = 'grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-6'
-const HOME_ALBUM_COUNT = 4
+const ALBUM_GRID = 'grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4'
+const HOME_ALBUM_COUNT = 8
+// iTunes는 앨범 종류를 따로 주지 않아 이름 끝의 표기로 구분하고 화면에서는 그 꼬리를 뗌
+const ALBUM_KINDS = [[' - Single', '싱글'], [' - EP', 'EP']]
 const HOME_CONCERT_COUNT = 3
 const COVER = 'h-[120px] w-[120px] rounded-full sm:h-[170px] sm:w-[170px]'
 
@@ -30,19 +32,30 @@ const mostCommon = (values) => {
     return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]
 }
 
+function albumLabel(album) {
+    const name = album.collectionName ?? ''
+    const match = ALBUM_KINDS.find(([suffix]) => name.endsWith(suffix))
+    return match ? { title: name.slice(0, -match[0].length), kind: match[1] } : { title: name, kind: '앨범' }
+}
+
+// 뮤직보드 디스코그래피 구성: 흰 카드 안 4열, 커버 아래 가운데 정렬로 제목 한 줄과 '종류 · 연도'
 function AlbumGrid({ albums }) {
     return (
-        <div className={ALBUM_GRID}>
-            {albums.map((album) => (
-                <CoverCard
-                    key={album.collectionId}
-                    to={`/albums/${album.collectionId}`}
-                    cover={albumCover(album)}
-                    title={album.collectionName}
-                    artist={albumYear(album) ? String(albumYear(album)) : undefined}
-                />
-            ))}
-        </div>
+        <ul className={`rounded-lg bg-mb-surface p-4 sm:p-5 ${ALBUM_GRID}`}>
+            {albums.map((album) => {
+                const { title, kind } = albumLabel(album)
+                const year = albumYear(album)
+                return (
+                    <li key={album.collectionId} className="min-w-0">
+                        <Link to={`/albums/${album.collectionId}`} className="group block rounded text-center">
+                            <CoverArt src={albumCover(album)} alt="" className="w-full" />
+                            <p className="mt-2 truncate font-semibold text-mb-text group-hover:underline" title={title}>{title}</p>
+                            <p className="text-sm text-mb-text-2">{year ? `${kind} · ${year}` : kind}</p>
+                        </Link>
+                    </li>
+                )
+            })}
+        </ul>
     )
 }
 
@@ -256,11 +269,7 @@ function ArtistContent({ artistName, artistId }) {
 
                                     {albums.length > 0 && (
                                         <section className="mt-8">
-                                            <SectionHeader
-                                                title="앨범"
-                                                onMore={albums.length > HOME_ALBUM_COUNT ? () => setTab('albums') : undefined}
-                                                moreLabel="전체 보기"
-                                            />
+                                            <SectionHeader title="앨범" onMore={() => setTab('albums')} moreLabel="전체 보기" />
                                             <AlbumGrid albums={albums.slice(0, HOME_ALBUM_COUNT)} />
                                         </section>
                                     )}
