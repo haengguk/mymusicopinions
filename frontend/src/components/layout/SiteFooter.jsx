@@ -3,9 +3,11 @@ import { useAuth } from '../../context/authState'
 import { SITE_NAME } from '../../brand'
 import { OPERATOR, operatorValue } from '../../legal/operator'
 import BrandLogo from './BrandLogo'
+import { KOPIS_ATTRIBUTION } from '../../utils/concert'
 
 const LINKS = [
     { name: '음악', to: '/songs' },
+    { name: '공연', to: '/concerts' },
     { name: '커뮤니티', to: '/board' },
 ]
 const LOGIN_LINK = { name: '로그인', to: '/login' }
@@ -27,6 +29,8 @@ export default function SiteFooter() {
                 <div>
                     <BrandLogo height={22} />
                     <p className="mt-1">곡 정보·앨범 이미지·미리듣기는 Apple에서 제공합니다.</p>
+                    <p>공연 정보 {KOPIS_ATTRIBUTION}</p>
+                    <p>세트리스트는 setlist.fm에서 제공합니다.</p>
                     <p>권리 침해 신고: {operatorValue(OPERATOR.rightsContactEmail, '연락처')}</p>
                     <p>&copy; 2026 {SITE_NAME}</p>
                 </div>
