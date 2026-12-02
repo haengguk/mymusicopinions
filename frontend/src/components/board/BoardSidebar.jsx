@@ -49,7 +49,7 @@ export function PopularSongsPanel() {
                 if (active) setState({ status: 'ready', songs: response.data })
             })
             .catch((error) => {
-                logError('많이 이야기된 곡을 불러오지 못했습니다.', error)
+                logError('요즘 이야기되는 곡을 불러오지 못했습니다.', error)
                 if (active) setState({ status: 'error', songs: [] })
             })
         return () => {
@@ -61,7 +61,10 @@ export function PopularSongsPanel() {
 
     return (
         <Card padded={false}>
-            <h2 className="px-4 pb-1 pt-4 text-xl font-semibold text-mb-text">많이 이야기된 곡</h2>
+            <div className="px-4 pb-1 pt-4">
+                <h2 className="text-xl font-semibold text-mb-text">요즘 이야기되는 곡</h2>
+                <p className="text-sm text-mb-text-2">최근 30일</p>
+            </div>
             {state.status === 'loading' ? (
                 <div className="px-4 pb-4" aria-busy="true">
                     <Skeleton height={44} count={3} className="mt-2" />
@@ -84,7 +87,7 @@ export function PopularSongsPanel() {
                                     <span className="block truncate font-semibold leading-snug text-mb-text">{song.title}</span>
                                     <span className="block truncate text-sm text-mb-text-2">{song.artist}</span>
                                 </span>
-                                <span className="shrink-0 text-sm font-semibold text-mb-text-2">글 {song.postCount}</span>
+                                <span className="shrink-0 text-sm font-semibold text-mb-text-2">{song.authorCount}명<span className="sr-only">이 이야기함</span></span>
                             </Link>
                         </li>
                     ))}
@@ -94,7 +97,7 @@ export function PopularSongsPanel() {
     )
 }
 
-// 정렬, 글쓰기, 많이 이야기된 곡 순서. 곡 목록은 좁은 화면에서 숨김
+// 정렬, 글쓰기, 요즘 이야기되는 곡 순서. 곡 목록은 좁은 화면에서 숨김
 export default function BoardSidebar({ onWrite, ...filterProps }) {
     return (
         <div className="space-y-4">
