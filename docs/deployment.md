@@ -109,6 +109,7 @@ VM의 `/opt/wavespace/.env.prod`(chmod 600)에 둔다. 예제는 `.env.example`�
 | `MUSICBRAINZ_USER_AGENT` | 같은 형식. 비우면 아티스트 MBID는 위키데이터 값만 쓴다 |
 | `KOPIS_SERVICE_KEY` | KOPIS 공연 정보 키. 비우면 공연 동기화를 건너뛴다. 발급 후 1년 만료, 3개월 안 쓰면 취소 |
 | `APP_CONCERT_SYNC_ENABLED` | `true`. 상시 실행 인스턴스 하나에서만 켠다. 매일 05:30 KST |
+| `APP_KOPIS_MIN_INTERVAL` | 기본 `1500ms`. KOPIS 방화벽 차단(HTTP 400)이 잦을 때만 늘린다(15절) |
 | `SETLISTFM_API_KEY` | setlist.fm 키. 비우면 세트리스트 기능을 숨긴다. 비상업적 이용만 허용 |
 | `JAVA_TOOL_OPTIONS` | 기본 `-XX:MaxRAMPercentage=65 -XX:+ExitOnOutOfMemoryError` |
 | `DB_POOL_MAX_SIZE`, `DB_POOL_MIN_IDLE` | 기본 10, 2. PostgreSQL `max_connections=30` 안에서 정한다 |
@@ -285,8 +286,9 @@ API 변경은 하위 호환으로만 한다. 호환이 깨지는 변경은 BE를
 - 리뷰·게시글·댓글 작성·수정·삭제와 작성자 외 차단
 - 좋아요·즐겨찾기, 마이페이지 수정과 활동 목록
 - 인증 없는 공개 GET 허용, 인증 없는 변경 API 차단
-- 로그에 JWT, DB 접속 정보, 비밀번호, 스택트레이스가 없는지
-- 다음 날 04:00~05:00 배치 실행 로그와 03:00 백업 결과
+- 공연 탐색·공연 상세, 아티스트 공연 탭, 세트리스트 상세(키를 넣었을 때만). 목록·상세·푸터에 KOPIS 출처 문구가 있는지
+- 로그에 JWT, DB 접속 정보, 비밀번호, 스택트레이스가 없는지. KOPIS·setlist.fm 키가 요청 주소째 찍히지 않는지
+- 다음 날 04:00~05:30 배치 실행 로그와 03:00 백업 결과(공연 로그는 15절)
 
 동시 좋아요는 PostgreSQL 통합 테스트로 확인한다. 화면에서 몇 번 눌러 보는 것으로 대신하지 않는다.
 
@@ -308,3 +310,125 @@ API 변경은 하위 호환으로만 한다. 호환이 깨지는 변경은 BE를
 - 백업 시각과 복원 확인 여부
 - 실행한 테스트와 점검 결과
 - 남은 작업과 직전 정상 digest
+
+## 15. 공연·세트리스트 운영
+
+공연은 KOPIS(공연예술통합전산망), 지난 공연의 곡 목록은 setlist.fm에서 가져온다.
+새 포트·볼륨은 없고 VM 바깥으로 나가는 호출만 늘어난다.
+
+| 구분 | 동작 |
+| --- | --- |
+| KOPIS 동기화 | 매일 05:30. 대중음악 [오늘−90일, 오늘+180일] 목록을 받고, 상세·시설 조회는 실행당 500회까지(1.5초 간격) |
+| 아티스트 연결 | 동기화가 끝나면 같은 실행에서 공연명·출연진을 아티스트 별칭과 맞춘다. 확실한 연결만 화면에 나온다 |
+| MBID | 05:00 아티스트 사진 배치가 위키데이터 P434 → MusicBrainz 순으로 채운다. 실행당 200명 |
+| setlist.fm | 사용자 요청 때만 호출. 서버 메모리 캐시 6시간, DB에 저장하지 않음. 하루 1,000회 예산, 429·503을 받으면 10분 정지 |
+
+### 키 관리
+
+| 키 | 주의 |
+| --- | --- |
+| `KOPIS_SERVICE_KEY` | 1인 1키·공유 금지. **발급 후 1년 만료** → 만료 한 달 전에 KOPIS에 연장을 요청한다. 3개월 동안 호출이 없으면 취소되지만 매일 배치가 돌면 해당 없다. 발급일을 키와 함께 비밀번호 관리자에 적어 둔다 |
+| `SETLISTFM_API_KEY` | 비상업적 이용만 허용·공유 금지. 약관(2019년판)은 배포 직전에 다시 읽는다. 호출 한도는 setlist.fm 계정의 API 설정 화면에서 확인한다 |
+
+키를 바꾸거나 이 절의 변수를 고친 뒤에는 backend만 다시 만든다. 이미지는 그대로다.
+
+```bash
+cd /opt/wavespace
+sudo docker compose -p wavespace -f compose.prod.yaml --env-file .env.prod --env-file .env.image up -d --no-deps backend
+```
+
+### 최초 적재
+
+- 첫 동기화는 배포 다음 날 05:30에 돈다. 바로 실행하는 관리 기능은 없다.
+- 목록(2026-12 실측 약 2,150건)은 첫 실행에 모두 저장된다. 상세는 하루 500회 상한이라 **약 5~6일에 나눠** 받는다.
+  다가오는 공연부터 받고, 그다음 지난 공연을 받는다.
+- 상세를 받기 전 공연은 탐색 목록에는 나오지만 출연진·예매처·가격이 비어 있고, 출연진 기준 아티스트 연결도 아직 없다.
+- 기존 아티스트의 MBID는 사진 배치가 하루 200명씩 채운다. MBID가 없는 아티스트는 공연 탭에서 세트리스트 구역이 보이지 않는다.
+
+### 매일 확인할 로그
+
+```bash
+sudo docker compose -p wavespace logs --since 24h backend | grep -E '공연|KOPIS|setlist.fm|MusicBrainz'
+```
+
+| 로그 | 뜻과 조치 |
+| --- | --- |
+| `공연 동기화 완료: 목록 성공, …` / `공연-아티스트 매칭 완료: …` | 정상 |
+| `공연 상세 N건은 다음 실행에서 받습니다.` | 초기 적재 중이면 정상. 적재가 끝난 뒤에도 N이 계속 늘면 상한이 모자란 것이다 |
+| `KOPIS 호출 실패(…): N초 뒤 다시 시도합니다.` | 방화벽 일시 차단(HTTP 400)이면 재시도로 이어진다. 매일 여러 번 보이면 `APP_KOPIS_MIN_INTERVAL=2000ms`로 늘린다 |
+| `KOPIS 목록 조회 실패로 이번 실행을 중단합니다` | 저장한 공연과 기준일은 그대로 두고 다음 날 같은 기간을 다시 본다. 사흘 이상 이어지면 KOPIS 공지와 키 상태를 확인한다 |
+| `KOPIS 서비스 키가 등록되지 않았거나 만료되었습니다.` | 키 연장·재발급 후 `.env.prod`를 고치고 backend를 다시 만든다 |
+| `공연-아티스트 매칭 실패` | 다음 실행에서 다시 맞춘다. 반복되면 앞뒤 로그를 본다 |
+| `setlist.fm API 키가 거절되었습니다.` | 키가 취소·변경되지 않았는지 확인한다 |
+| `setlist.fm 호출 실패: HTTP 429` | 10분 동안 캐시에 있는 것만 보여 준다. 자주 보이면 한도를 다시 확인한다 |
+
+예산(하루 1,000회)이나 정지 구간에 걸리면 캐시에 없는 세트리스트 요청만 '잠시 후 다시 시도'로 실패하고 나머지 화면은 그대로다.
+같은 IP의 세트리스트 API 요청은 분당 30회로 제한된다.
+
+### 수동 보정
+
+관리 화면이 없어 SQL로 고친다. 먼저 `SELECT`로 대상을 확인하고, `BEGIN`·`COMMIT` 안에서 바꾼다.
+공연은 `kopis_id`(공연 주소의 `PF…`), 아티스트는 `itunes_artist_id`(아티스트 주소의 `?id=`)로 찾는다.
+
+```bash
+cd /opt/wavespace
+sudo docker compose -p wavespace -f compose.prod.yaml --env-file .env.prod --env-file .env.image \
+  exec postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
+```
+
+잘못 붙은 연결을 끊는다. 거절한 연결은 남아 다음 매칭에서 다시 붙지 않는다.
+
+```sql
+UPDATE concert_artists SET status = 'REJECTED', updated_at = LOCALTIMESTAMP
+WHERE concert_id = (SELECT id FROM concerts WHERE kopis_id = 'PF000000')
+  AND artist_id = (SELECT id FROM artists WHERE itunes_artist_id = 0);
+```
+
+빠진 연결을 붙인다. 아티스트가 `artists`에 있어야 한다. `MANUAL` 연결은 매칭이 건드리지 않는다.
+
+```sql
+INSERT INTO concert_artists (concert_id, artist_id, status, match_source, created_at, updated_at)
+SELECT c.id, a.id, 'CONFIRMED', 'MANUAL', LOCALTIMESTAMP, LOCALTIMESTAMP
+FROM concerts c, artists a
+WHERE c.kopis_id = 'PF000000' AND a.itunes_artist_id = 0
+ON CONFLICT (concert_id, artist_id)
+DO UPDATE SET status = 'CONFIRMED', match_source = 'MANUAL', updated_at = LOCALTIMESTAMP;
+```
+
+별칭을 더한다(공연명에 쓰이는 다른 표기). `normalized`는 소문자로 바꾸고 공백·문장부호를 뺀 값이다.
+다음 05:30 매칭부터 지난 90일 이후 공연에 반영된다. 본명처럼 흔한 이름은 다른 사람의 공연에 붙을 수 있어 별칭 대신 공연 단위로 연결한다.
+
+```sql
+INSERT INTO artist_aliases (artist_id, alias, normalized, source)
+SELECT id, 'Example Band', 'exampleband', 'MANUAL' FROM artists WHERE itunes_artist_id = 0
+ON CONFLICT (artist_id, normalized) DO NOTHING;
+```
+
+MBID를 지정한다. musicbrainz.org 아티스트 주소의 UUID를 쓰고, setlist.fm을 이름으로 검색해 맞추지 않는다.
+`MANUAL` 값은 배치가 덮어쓰지 않는다. 세트리스트 캐시는 MBID 단위라 바로 반영된다.
+
+```sql
+UPDATE artists SET musicbrainz_id = '00000000-0000-0000-0000-000000000000', mbid_source = 'MANUAL',
+  mbid_checked_at = LOCALTIMESTAMP
+WHERE itunes_artist_id = 0;
+```
+
+권리자 요청 등으로 공연을 내린다. `REMOVED`는 배치가 되살리지 않는다.
+
+```sql
+UPDATE concerts SET catalog_status = 'REMOVED', updated_at = LOCALTIMESTAMP WHERE kopis_id = 'PF000000';
+```
+
+### 이용 조건
+
+- KOPIS 출처 문구 `출처: (재)예술경영지원센터 공연예술통합전산망(www.kopis.or.kr)`는 공연 목록·상세 아래와 푸터에서 빼지 않는다.
+- setlist.fm 링크는 원본 주소로 걸고 `nofollow`를 붙이지 않는다. 곡명·메모 원문을 번역하거나 고치지 않는다.
+- 세트리스트를 DB나 백업에 남기지 않는다. 캐시는 재시작하면 비워진다.
+- 이용약관 3조의 KOPIS·setlist.fm 제공 문구와 예매 비대행 문구를 유지한다.
+
+### 기능 끄기
+
+| 하고 싶은 것 | 방법 | 결과 |
+| --- | --- | --- |
+| 공연 배치만 멈춤 | `APP_CONCERT_SYNC_ENABLED=false` | 저장된 공연은 그대로 보이고 갱신만 멈춘다 |
+| 세트리스트 숨김 | `SETLISTFM_API_KEY` 비우기 | 아티스트 공연 탭·공연 상세의 세트리스트 구역이 사라지고 세트리스트 상세는 404 |

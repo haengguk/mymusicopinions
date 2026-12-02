@@ -83,6 +83,7 @@ services:
       MUSICBRAINZ_USER_AGENT: ${MUSICBRAINZ_USER_AGENT:-}
       KOPIS_SERVICE_KEY: ${KOPIS_SERVICE_KEY:-}
       APP_CONCERT_SYNC_ENABLED: ${APP_CONCERT_SYNC_ENABLED:-false}
+      APP_KOPIS_MIN_INTERVAL: ${APP_KOPIS_MIN_INTERVAL:-1500ms}
       SETLISTFM_API_KEY: ${SETLISTFM_API_KEY:-}
       JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--XX:MaxRAMPercentage=65 -XX:+ExitOnOutOfMemoryError}
       TZ: Asia/Seoul
@@ -114,7 +115,7 @@ networks:
   # DB는 외부 경로 없음
   database:
     internal: true
-  # iTunes·위키미디어·Resend·OAuth 제공자 호출용 송신 경로
+  # iTunes·위키미디어·MusicBrainz·KOPIS·setlist.fm·Resend·OAuth 제공자 호출용 송신 경로
   application:
     driver: bridge
 
