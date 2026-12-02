@@ -80,6 +80,7 @@ services:
       APP_SEED_ENABLED: "false"
       APP_CATALOG_SYNC_ENABLED: ${APP_CATALOG_SYNC_ENABLED:-false}
       WIKIMEDIA_USER_AGENT: ${WIKIMEDIA_USER_AGENT:-}
+      MUSICBRAINZ_USER_AGENT: ${MUSICBRAINZ_USER_AGENT:-}
       JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--XX:MaxRAMPercentage=65 -XX:+ExitOnOutOfMemoryError}
       TZ: Asia/Seoul
     # 호스트의 cloudflared만 접속. Calfit이 127.0.0.1:8080을 사용 중.
