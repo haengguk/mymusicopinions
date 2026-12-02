@@ -248,7 +248,7 @@ export default function ReviewDialog({ title, placeholder = '이 곡에 대한 �
                     </div>
 
                     <div className="max-h-[calc(100dvh-120px)] overflow-y-auto p-5 sm:grid sm:grid-cols-[148px_minmax(0,1fr)] sm:gap-6">
-                        <CoverArt src={target.cover} alt="" className="hidden w-full rounded-lg shadow-md sm:block" />
+                        <CoverArt src={target.cover} alt="" className="hidden w-full rounded-lg sm:block" />
                         <div className="min-w-0">
                             <div className="flex items-center gap-3">
                                 <CoverArt src={target.cover} alt="" size={64} className="rounded-lg sm:hidden" />

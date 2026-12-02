@@ -9,7 +9,7 @@ const NEW_POST_MS = 24 * 60 * 60 * 1000
 const HOT_POST_SCORE = 10
 
 const BADGE_STYLES = {
-    hot: 'bg-orange-100 text-orange-800',
+    hot: 'bg-mb-accent text-white',
     new: 'bg-mb-accent-soft text-mb-accent-text',
 }
 

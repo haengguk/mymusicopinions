@@ -13,9 +13,9 @@ export default function OnboardingRateCard({ item, entry, busy, error, onRate, o
                     type="button"
                     onClick={onOpenReview}
                     aria-label={`${item.title} 감상 남기기`}
-                    className="block w-full rounded-xl"
+                    className="block w-full rounded-lg"
                 >
-                    <CoverArt src={cover} alt="" className="w-full !rounded-xl" />
+                    <CoverArt src={cover} alt="" className="w-full !rounded-lg" />
                 </button>
                 {rating > 0 && (
                     <button
@@ -30,7 +30,7 @@ export default function OnboardingRateCard({ item, entry, busy, error, onRate, o
                 )}
             </div>
             <p className="mt-2 truncate text-[15px] font-semibold text-mb-text">{item.title}</p>
-            <p className="truncate text-[13px] text-mb-text-2">{item.artist}</p>
+            <p className="truncate text-sm text-mb-text-2">{item.artist}</p>
             <RatingInput
                 value={rating}
                 size={18}
@@ -40,8 +40,8 @@ export default function OnboardingRateCard({ item, entry, busy, error, onRate, o
                 onChange={onRate}
                 className="mt-1"
             />
-            <p className="text-[13px] text-mb-text-2">{rating > 0 ? '평가함' : '눌러서 평가'}</p>
-            <ErrorNotice className="mt-1 !text-[13px]">{error}</ErrorNotice>
+            <p className="text-sm text-mb-text-2">{rating > 0 ? '평가함' : '눌러서 평가'}</p>
+            <ErrorNotice className="mt-1">{error}</ErrorNotice>
         </li>
     )
 }

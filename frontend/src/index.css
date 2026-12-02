@@ -434,10 +434,9 @@ dialog.mb-dialog[open].mb-dialog-closing::backdrop {
   margin: 0;
   padding: 12px;
   border: 1px solid var(--mb-border);
-  border-radius: 12px;
+  border-radius: 8px;
   background: var(--mb-surface);
   color: var(--mb-text);
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.16);
 }
 .mb-date-popover .rdp-root {
   --rdp-accent-color: var(--mb-accent);

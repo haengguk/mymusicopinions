@@ -94,7 +94,7 @@ export default function StepGenres({ me, updateMe, saveRef }) {
                                         role="checkbox"
                                         aria-checked={on}
                                         onClick={() => toggle(genre.code)}
-                                        className={`flex h-16 w-full items-center gap-4 rounded-xl px-3 text-left transition-colors duration-[var(--mb-dur-2)] ${on ? 'bg-mb-accent-soft' : 'hover:bg-mb-surface-2'}`}
+                                        className={`flex h-16 w-full items-center gap-4 rounded-lg px-3 text-left transition-colors duration-[var(--mb-dur-2)] ${on ? 'bg-mb-accent-soft' : 'hover:bg-mb-surface-2'}`}
                                     >
                                         <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors duration-[var(--mb-dur-2)] ${on ? 'bg-mb-accent text-white' : 'bg-mb-surface-2 text-mb-text-2'}`}>
                                             <Icon key={on ? 'on' : 'off'} className={`h-5 w-5 ${on ? 'mb-pop' : ''}`} aria-hidden="true" />
