@@ -7,7 +7,8 @@ import { StepFrame } from './OnboardingLayout'
 
 const PAGE_SIZE = 20
 const SEARCH_DEBOUNCE_MS = 300
-const GRID = 'grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 lg:grid-cols-5'
+// 카드 폭이 별 5칸(24px씩, 120px)보다 좁아지지 않도록 420px 미만은 2열
+const GRID = 'grid grid-cols-2 gap-x-3 gap-y-6 min-[420px]:grid-cols-3 sm:grid-cols-4 lg:grid-cols-5'
 const SAVE_ERROR = '저장하지 못했어요. 잠시 후 다시 시도해 주세요.'
 
 const fromSong = (song) => ({

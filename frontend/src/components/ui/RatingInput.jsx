@@ -5,6 +5,7 @@ import { formatRating } from '../../utils/rating'
 
 const FILL_STEP_MS = 25
 const MIN_SLOT = 48
+const MIN_WHOLE_SLOT = 24
 const SLOT_HEIGHT = 44
 
 // showScore: 별 아래에 점수 문구를 두고 값이 바뀔 때 숫자 드럼으로 굴린다
@@ -14,8 +15,8 @@ export default function RatingInput({ value = 0, onChange, size = 32, disabled =
     const [hovered, setHovered] = useState(0)
     const [popped, setPopped] = useState({ n: 0, tick: 0 })
     const shown = hovered || value
-    // 반쪽 하나가 최소 24×44px이 되도록 별 칸 너비 확보
-    const slot = half ? Math.max(size + 4, MIN_SLOT) : size + 4
+    // 반쪽 하나, 정수 입력이면 별 하나가 최소 24×44px이 되도록 별 칸 너비 확보
+    const slot = Math.max(size + 4, half ? MIN_SLOT : MIN_WHOLE_SLOT)
     const slotHeight = Math.max(size, SLOT_HEIGHT)
 
     const select = (rating) => {
