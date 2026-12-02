@@ -1,18 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import api from '../api/axios'
-import { SITE_NAME } from '../brand'
 import EmailVerifyBanner from '../components/auth/EmailVerifyBanner'
-import FollowCounts from '../components/follow/FollowCounts'
 import FollowListDialog from '../components/follow/FollowListDialog'
 import RecentActivity from '../components/follow/RecentActivity'
 import UserLists from '../components/lists/UserLists'
 import DiaryTab from '../components/profile/DiaryTab'
 import ListenLaterTab from '../components/profile/ListenLaterTab'
 import PostRows from '../components/profile/PostRows'
+import ProfileHeader, { ProfileHeaderSkeleton } from '../components/profile/ProfileHeader'
 import ProfilePicks from '../components/profile/ProfilePicks'
 import RatingSummaryCard from '../components/profile/RatingSummaryCard'
-import { Avatar, Button, CoverCard, EmptyState, ErrorNotice, ReviewCard, Skeleton, StatTriplet, Tabs, tabPanelProps } from '../components/ui'
+import { Button, CoverCard, EmptyState, ErrorNotice, ReviewCard, Skeleton, Tabs, tabPanelProps } from '../components/ui'
 import { logError } from '../utils/logError'
 import useDocumentTitle from '../hooks/useDocumentTitle'
 
@@ -28,7 +27,7 @@ const TAB_ITEMS = [
 // 한 번에 불러오는 활동(리뷰·좋아요한 곡·게시글) 탭. 다이어리·나중에 듣기·리스트는 탭이 직접 불러옴
 const ACTIVITY_TABS = ['reviews', 'liked', 'posts']
 
-const GRID ='grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4'
+const GRID = 'grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6'
 
 // 좋아요한 곡 그리드
 function SongGrid({ items, emptyTitle, emptyDescription, actionLabel, removingId, onRemove }) {
@@ -173,16 +172,18 @@ function MyProfile() {
 
     if (loading) {
         return (
-            <div className="mx-auto max-w-[960px] px-4 pb-16 pt-8 md:px-6" aria-busy="true">
-                <Skeleton height={120} borderRadius={8} />
-                <Skeleton height={300} borderRadius={8} className="mt-6" />
+            <div aria-busy="true">
+                <ProfileHeaderSkeleton />
+                <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-8 md:px-6">
+                    <Skeleton height={300} borderRadius={8} />
+                </div>
             </div>
         )
     }
 
     if (infoError) {
         return (
-            <div className="mx-auto max-w-[960px] px-4 pb-16 pt-10 md:px-6">
+            <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-10 md:px-6">
                 <EmptyState
                     title="프로필을 불러오지 못했습니다"
                     description="네트워크 상태를 확인하고 다시 시도해 주세요."
@@ -203,31 +204,28 @@ function MyProfile() {
     ]
 
     return (
-        <div className="mx-auto max-w-[960px] px-4 pb-16 pt-8 md:px-6">
+        <>
+            <ProfileHeader
+                username={userInfo.username}
+                bio={userInfo.bio}
+                {...followCounts}
+                onOpenFollow={setFollowDialog}
+                stats={stats}
+                action={(
+                    <div className="flex gap-2">
+                        <Button variant="secondary" className="h-12 flex-1" to="/profile/edit" state={{ focus: 'bio' }}>프로필 수정</Button>
+                        <Button variant="secondary" className="h-12" to="/welcome/3">선호 장르 바꾸기</Button>
+                    </div>
+                )}
+            />
+            {/* 머리 띠 아래 본문. 첫 구역이 mt-6을 가져 띠와 32px 간격 */}
+            <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-2 md:px-6">
             <EmailVerifyBanner
                 email={userInfo.email}
                 verified={userInfo.emailVerified}
                 onRegister={openEmailSettings}
-                className="mb-6"
+                className="mt-6"
             />
-            <header className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                <Avatar name={userInfo.username} size={96} />
-                <div className="min-w-0 flex-1">
-                    <h1 className="text-[28px] font-bold leading-tight text-mb-text [overflow-wrap:anywhere]">{userInfo.username}</h1>
-                    <p className="mt-1 max-w-[68ch] text-[15px] leading-relaxed text-mb-text-2 [overflow-wrap:anywhere]">
-                        {userInfo.bio || '아직 소개글이 없습니다.'}
-                    </p>
-                    <FollowCounts {...followCounts} onOpen={setFollowDialog} />
-                </div>
-                <Button variant="secondary" className="self-start" to="/profile/edit" state={{ focus: 'bio' }}>프로필 수정</Button>
-            </header>
-
-            <p className="mt-2 flex flex-wrap gap-x-4 text-[15px]">
-                <Link to="/welcome/3" className="inline-flex h-11 items-center font-semibold text-mb-accent-text hover:underline">선호 장르 바꾸기</Link>
-                <Link to="/welcome/6" className="inline-flex h-11 items-center font-semibold text-mb-accent-text hover:underline">{SITE_NAME} 둘러보기 다시 보기</Link>
-            </p>
-
-            <StatTriplet items={stats} className="mt-6 rounded-lg bg-mb-surface py-4" />
 
             <ProfilePicks userId={userInfo.id} editable />
 
@@ -309,6 +307,7 @@ function MyProfile() {
                     onClose={() => setFollowDialog(null)}
                 />
             )}
-        </div>
+            </div>
+        </>
     )
 }

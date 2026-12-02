@@ -69,7 +69,7 @@ export default function StepTour({ onLeave }) {
     return (
         <StepFrame
             title={`${SITE_NAME}에서 이런 것도 할 수 있어요`}
-            description="곡을 평가하는 것 말고도 즐길 거리가 더 있어요. 언제든 프로필 화면의 ‘둘러보기 다시 보기’에서 이 화면으로 돌아올 수 있어요."
+            description="곡을 평가하는 것 말고도 즐길 거리가 더 있어요."
         >
             <div className="space-y-4">
                 <TourCard

@@ -8,7 +8,8 @@ import { Button, CoverArt, ErrorNotice, SectionHeader, Skeleton } from '../ui'
 import PickDialog from './PickDialog'
 
 const SLOT_COUNT = 4
-const GRID = 'grid grid-cols-2 gap-4 md:grid-cols-4'
+// 넓은 화면은 최근 활동과 같은 6열 칸 너비. 네 칸이 화면을 다 채우면 표지가 지나치게 커짐
+const GRID = 'grid grid-cols-2 gap-3 sm:grid-cols-4 md:grid-cols-6'
 const TYPE_LABEL = { SONG: '곡', ALBUM: '앨범' }
 const emptySlots = () => Array.from({ length: SLOT_COUNT }, () => null)
 

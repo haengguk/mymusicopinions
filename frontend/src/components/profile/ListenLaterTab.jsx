@@ -7,7 +7,7 @@ import { logError } from '../../utils/logError'
 import { Button, CoverCard, EmptyState, ErrorNotice, Skeleton } from '../ui'
 
 const PAGE_SIZE = 24
-const GRID = 'grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4'
+const GRID = 'grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6'
 const entryKey = (target) => `${target.type}-${target.itunesId}`
 
 // 나중에 듣기 커버 그리드. 곡과 앨범이 섞여 있음. mine이면 빼기 버튼을 보여 주고, 빼면 onRemoved를 부름

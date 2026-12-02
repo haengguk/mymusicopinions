@@ -3,7 +3,6 @@ import { Navigate, useLocation, useParams } from 'react-router-dom'
 import api from '../api/axios'
 import { useAuth } from '../context/authState'
 import FollowButton from '../components/follow/FollowButton'
-import FollowCounts from '../components/follow/FollowCounts'
 import FollowListDialog from '../components/follow/FollowListDialog'
 import RecentActivity from '../components/follow/RecentActivity'
 import RatingSummaryCard from '../components/profile/RatingSummaryCard'
@@ -11,8 +10,9 @@ import UserLists from '../components/lists/UserLists'
 import DiaryTab from '../components/profile/DiaryTab'
 import ListenLaterTab from '../components/profile/ListenLaterTab'
 import PostRows from '../components/profile/PostRows'
+import ProfileHeader, { ProfileHeaderSkeleton } from '../components/profile/ProfileHeader'
 import ProfilePicks from '../components/profile/ProfilePicks'
-import { Avatar, Button, EmptyState, ErrorNotice, ReviewCard, Skeleton, StatTriplet, Tabs, tabPanelProps } from '../components/ui'
+import { Button, EmptyState, ErrorNotice, ReviewCard, Skeleton, Tabs, tabPanelProps } from '../components/ui'
 import { logError } from '../utils/logError'
 import { patchCachedUserSummary } from '../utils/userSummary'
 import { usePagedList } from '../hooks/usePagedList'
@@ -62,9 +62,11 @@ function UserProfileView({ userId }) {
 
     if (status === 'loading') {
         return (
-            <div className="mx-auto max-w-[960px] px-4 pb-16 pt-8 md:px-6" aria-busy="true">
-                <Skeleton height={120} borderRadius={8} />
-                <Skeleton height={300} borderRadius={8} className="mt-6" />
+            <div aria-busy="true">
+                <ProfileHeaderSkeleton />
+                <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-8 md:px-6">
+                    <Skeleton height={300} borderRadius={8} />
+                </div>
             </div>
         )
     }
@@ -72,7 +74,7 @@ function UserProfileView({ userId }) {
     if (status !== 'ready') {
         const notFound = status === 'notFound'
         return (
-            <div className="mx-auto max-w-[960px] px-4 pb-16 pt-10 md:px-6">
+            <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-10 md:px-6">
                 <EmptyState
                     title={notFound ? '사용자를 찾을 수 없습니다' : '프로필을 불러오지 못했습니다'}
                     description={notFound ? '탈퇴했거나 존재하지 않는 사용자입니다.' : '네트워크 상태를 확인하고 다시 시도해 주세요.'}
@@ -107,26 +109,26 @@ function UserProfileView({ userId }) {
     }
 
     return (
-        <div className="mx-auto max-w-[960px] px-4 pb-16 pt-8 md:px-6">
-            <header className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                <Avatar name={profile.username} size={96} />
-                <div className="min-w-0 flex-1">
-                    <h1 className="text-[28px] font-bold leading-tight text-mb-text [overflow-wrap:anywhere]">{profile.username}</h1>
-                    <p className="mt-1 max-w-[68ch] text-[15px] leading-relaxed text-mb-text-2 [overflow-wrap:anywhere]">
-                        {profile.bio || '아직 소개글이 없습니다.'}
-                    </p>
-                    <FollowCounts followerCount={profile.followerCount} followingCount={profile.followingCount} onOpen={setFollowDialog} />
-                </div>
-                <FollowButton
-                    userId={profile.id}
-                    username={profile.username}
-                    followed={profile.followedByMe}
-                    onChange={handleFollowChange}
-                    className="self-start"
-                />
-            </header>
-
-            <StatTriplet items={stats} className="mt-6 rounded-lg bg-mb-surface py-4" />
+        <>
+            <ProfileHeader
+                username={profile.username}
+                bio={profile.bio}
+                followerCount={profile.followerCount}
+                followingCount={profile.followingCount}
+                onOpenFollow={setFollowDialog}
+                stats={stats}
+                action={(
+                    <FollowButton
+                        userId={profile.id}
+                        username={profile.username}
+                        followed={profile.followedByMe}
+                        onChange={handleFollowChange}
+                        className="h-12 w-full"
+                    />
+                )}
+            />
+            {/* 머리 띠 아래 본문. 첫 구역이 mt-6을 가져 띠와 32px 간격 */}
+            <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-2 md:px-6">
 
             <ProfilePicks userId={userId} />
 
@@ -200,6 +202,7 @@ function UserProfileView({ userId }) {
                     onClose={() => setFollowDialog(null)}
                 />
             )}
-        </div>
+            </div>
+        </>
     )
 }
