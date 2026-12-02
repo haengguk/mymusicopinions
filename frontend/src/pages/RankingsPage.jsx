@@ -1,14 +1,14 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
-import { Check, ChevronDown, X } from 'lucide-react'
+import { useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import api from '../api/axios'
 import {
     Button,
     Card,
     CoverArt,
     EmptyState,
     ErrorNotice,
+    FilterDisclosure,
     InlineSelect,
+    OptionList,
     SegmentedControl,
     Skeleton,
     Tabs,
@@ -17,15 +17,13 @@ import {
 import StarIcon from '../components/ui/StarIcon'
 import { useApiData } from '../hooks/useApiData'
 import useDocumentTitle from '../hooks/useDocumentTitle'
-import useHeightGlide from '../hooks/useHeightGlide'
-import { logError } from '../utils/logError'
+import { useRetainedData } from '../hooks/useRetainedData'
+import { YEAR_OPTIONS, genreOptions as toGenreOptions, optionLabel, periodParams, readPeriod } from '../utils/filterOptions'
 import { formatAverage } from '../utils/rating'
 
 // 서버 상한(100위)까지 한 번에 받음. 조건별 10분 캐시라 페이지를 나눠 부를 이유가 없음
 const RANK_LIMIT = 100
 const TOP_RANKS = 3
-const FIRST_DECADE = 1960
-const NEWEST_SINGLE_YEAR_FLOOR = 2020
 
 const TYPES = [
     { key: 'ALBUM', label: '앨범', noun: '앨범' },
@@ -44,194 +42,30 @@ const HELP = {
     week: () => '최근 7일 동안 받은 평가가 많은 순서입니다. 평균과 평가 수도 이 기간의 값입니다.',
 }
 
-// 최근 몇 해는 한 해씩, 그 앞은 연대로 묶음
-function yearOptions() {
-    const thisYear = new Date().getFullYear()
-    const options = [{ value: '', label: '전체' }]
-    for (let year = thisYear; year >= NEWEST_SINGLE_YEAR_FLOOR; year -= 1) {
-        options.push({ value: `y${year}`, label: `${year}년` })
-    }
-    for (let decade = NEWEST_SINGLE_YEAR_FLOOR - 10; decade >= FIRST_DECADE; decade -= 10) {
-        options.push({ value: `d${decade}`, label: `${decade}년대` })
-    }
-    return options
-}
-
-const YEAR_OPTIONS = yearOptions()
-
 function readFilters(searchParams) {
     const type = searchParams.get('type')
     const sort = searchParams.get('sort')
-    const year = Number(searchParams.get('year'))
-    const decade = Number(searchParams.get('decade'))
-    let period = ''
-    if (Number.isInteger(year) && year >= 1900 && year <= 2100) period = `y${year}`
-    else if (Number.isInteger(decade) && decade >= 1900 && decade <= 2100 && decade % 10 === 0) period = `d${decade}`
     return {
         type: TYPES.some((item) => item.key === type) ? type : 'ALBUM',
         sort: SORTS.some((item) => item.key === sort) ? sort : 'rating',
-        period,
+        period: readPeriod(searchParams),
         genre: searchParams.get('genre') || '',
     }
 }
 
 // 기본값은 주소에서 빼서 '/rankings'가 평점 높은 앨범 그대로 남음
 function writeFilters(filters) {
-    const params = {}
+    const params = periodParams(filters.period)
     if (filters.type !== 'ALBUM') params.type = filters.type
     if (filters.sort !== 'rating') params.sort = filters.sort
-    if (filters.period.startsWith('y')) params.year = filters.period.slice(1)
-    if (filters.period.startsWith('d')) params.decade = filters.period.slice(1)
     if (filters.genre) params.genre = filters.genre
     return params
 }
 
 function apiUrl(filters) {
-    const params = new URLSearchParams({ type: filters.type, sort: filters.sort, size: String(RANK_LIMIT) })
-    if (filters.period.startsWith('y')) params.set('year', filters.period.slice(1))
-    if (filters.period.startsWith('d')) params.set('decade', filters.period.slice(1))
+    const params = new URLSearchParams({ type: filters.type, sort: filters.sort, size: String(RANK_LIMIT), ...periodParams(filters.period) })
     if (filters.genre) params.set('genre', filters.genre)
     return `/api/rankings?${params}`
-}
-
-// 목록에 없는 값(주소에 직접 넣은 장르 등)은 값 그대로 표시
-const optionLabel = (options, value) => options.find((option) => option.value === value)?.label ?? (value || '전체')
-
-// 조건이 바뀌어도 이전 순위를 지우지 않고 새 응답이 올 때까지 흐리게 둠. 첫 로딩만 스켈레톤
-function useRankings(url) {
-    const [result, setResult] = useState({ url: null, data: null, error: false, changed: false })
-    const [retryKey, setRetryKey] = useState(0)
-
-    useEffect(() => {
-        let active = true
-        api.get(url)
-            .then((response) => {
-                if (active) setResult((prev) => ({ url, data: response.data, error: false, changed: prev.data !== null }))
-            })
-            .catch((error) => {
-                logError('순위를 불러오지 못했습니다.', error)
-                if (active) setResult((prev) => ({ ...prev, url, error: true }))
-            })
-        return () => { active = false }
-    }, [url, retryKey])
-
-    const retry = () => {
-        setResult((prev) => ({ ...prev, url: null, error: false }))
-        setRetryKey((key) => key + 1)
-    }
-
-    return { ...result, busy: result.url !== url, retry }
-}
-
-const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-// 하나만 고르는 세로 목록. 고른 줄에 코발트 체크. 방향키로 옮기면 바로 선택(SegmentedControl과 같은 radiogroup 규칙)
-function OptionList({ label, options, value, onChange }) {
-    const refs = useRef([])
-    const selectedIndex = Math.max(0, options.findIndex((option) => option.value === value))
-
-    const handleKeyDown = (event, index) => {
-        const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key]
-        if (!step) return
-        event.preventDefault()
-        const next = (index + step + options.length) % options.length
-        onChange(options[next].value)
-        refs.current[next]?.focus()
-    }
-
-    return (
-        <div role="radiogroup" aria-label={label} className="p-1.5">
-            {options.map((option, index) => {
-                const selected = index === selectedIndex
-                return (
-                    <button
-                        key={option.value}
-                        ref={(node) => { refs.current[index] = node }}
-                        type="button"
-                        role="radio"
-                        aria-checked={selected}
-                        tabIndex={selected ? 0 : -1}
-                        onClick={() => onChange(option.value)}
-                        onKeyDown={(event) => handleKeyDown(event, index)}
-                        className={`flex h-10 w-full items-center gap-2 rounded-md px-2.5 text-left text-[15px] hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px] ${selected ? 'font-semibold text-mb-text' : 'text-mb-text-2 hover:text-mb-text'}`}
-                    >
-                        <span className="flex w-4 shrink-0 justify-center">
-                            {selected && <Check className="h-4 w-4 text-mb-accent" strokeWidth={2.5} aria-hidden="true" />}
-                        </span>
-                        {option.label}
-                    </button>
-                )
-            })}
-        </div>
-    )
-}
-
-// 머리를 눌러 목록을 펼치는 필터 카드. 값이 있으면 머리 오른쪽에 지우기 단추
-function FilterDisclosure({ label, valueLabel, options, value, onChange }) {
-    const [expanded, setExpanded] = useState(false)
-    const [shown, setShown] = useState(false)
-    const bodyRef = useRef(null)
-    const openingRef = useRef(false)
-    const { glide, stop } = useHeightGlide(bodyRef)
-    const bodyId = useId()
-
-    useLayoutEffect(() => {
-        if (!shown || !openingRef.current) return
-        openingRef.current = false
-        if (!prefersReducedMotion()) glide(0, bodyRef.current.scrollHeight)
-    }, [shown, glide])
-
-    const toggle = () => {
-        if (!expanded) {
-            stop()
-            openingRef.current = true
-            setExpanded(true)
-            setShown(true)
-            return
-        }
-        setExpanded(false)
-        const node = bodyRef.current
-        if (!node || prefersReducedMotion()) {
-            setShown(false)
-            return
-        }
-        const from = node.getBoundingClientRect().height
-        stop()
-        glide(from, 0, { collapse: true, onDone: () => setShown(false) })
-    }
-
-    return (
-        <div className="rounded-lg bg-mb-surface">
-            <div className="flex items-center pr-2">
-                <button
-                    type="button"
-                    aria-expanded={expanded}
-                    aria-controls={bodyId}
-                    onClick={toggle}
-                    className="flex h-14 min-w-0 flex-1 items-center gap-2 rounded-lg pl-4 pr-2 text-left focus-visible:outline-offset-[-2px]"
-                >
-                    <span className="flex-1 text-[15px] text-mb-text-2">{label}</span>
-                    <span className="truncate text-[15px] font-semibold text-mb-text">{valueLabel}</span>
-                    <ChevronDown className="mb-chevron-flip h-4 w-4 shrink-0 text-mb-text-2" data-flipped={expanded ? '' : undefined} aria-hidden="true" />
-                </button>
-                {value && (
-                    <button
-                        type="button"
-                        onClick={() => onChange('')}
-                        aria-label={`${label} 조건 지우기`}
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-mb-text-2 hover:bg-mb-surface-2 hover:text-mb-text"
-                    >
-                        <X className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                )}
-            </div>
-            {shown && (
-                <div ref={bodyRef} id={bodyId} className="border-t border-mb-border" inert={expanded ? undefined : true}>
-                    <OptionList label={label} options={options} value={value} onChange={onChange} />
-                </div>
-            )}
-        </div>
-    )
 }
 
 // lg 이상 오른쪽 열. 정렬은 늘 펼친 목록, 장르·발매 연도는 각자 접히는 카드
@@ -358,10 +192,8 @@ function RowSkeletons() {
 export default function RankingsPage() {
     const [searchParams, setSearchParams] = useSearchParams()
     const filters = readFilters(searchParams)
-    const rankings = useRankings(apiUrl(filters))
-    const genreData = useApiData('/api/genres/preferred')
-    const genres = Array.isArray(genreData.data) ? genreData.data : []
-    const genreOptions = [{ value: '', label: '전체' }, ...genres.map((genre) => ({ value: genre.code, label: genre.label }))]
+    const rankings = useRetainedData(apiUrl(filters), '순위를 불러오지 못했습니다.')
+    const genreOptions = toGenreOptions(useApiData('/api/genres/preferred').data)
     const listRef = useRef(null)
 
     const type = TYPES.find((item) => item.key === filters.type)
