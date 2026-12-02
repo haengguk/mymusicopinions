@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { Check, ChevronDown, X } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import api from '../api/axios'
 import {
@@ -16,6 +17,7 @@ import {
 import StarIcon from '../components/ui/StarIcon'
 import { useApiData } from '../hooks/useApiData'
 import useDocumentTitle from '../hooks/useDocumentTitle'
+import useHeightGlide from '../hooks/useHeightGlide'
 import { logError } from '../utils/logError'
 import { formatAverage } from '../utils/rating'
 
@@ -31,9 +33,9 @@ const TYPES = [
 ]
 
 const SORTS = [
-    { key: 'rating', label: '평점', heading: (noun) => `평점 높은 ${noun}` },
-    { key: 'popular', label: '평가 수', heading: (noun) => `많이 평가된 ${noun}` },
-    { key: 'week', label: '이번 주', heading: (noun) => `이번 주 인기 ${noun}` },
+    { key: 'rating', label: '평점', option: '평점 높은 순', heading: (noun) => `평점 높은 ${noun}` },
+    { key: 'popular', label: '평가 수', option: '평가 많은 순', heading: (noun) => `많이 평가된 ${noun}` },
+    { key: 'week', label: '이번 주', option: '이번 주 인기 순', heading: (noun) => `이번 주 인기 ${noun}` },
 ]
 
 const HELP = {
@@ -92,7 +94,8 @@ function apiUrl(filters) {
     return `/api/rankings?${params}`
 }
 
-const periodLabel = (period) => YEAR_OPTIONS.find((option) => option.value === period)?.label ?? '전체'
+// 목록에 없는 값(주소에 직접 넣은 장르 등)은 값 그대로 표시
+const optionLabel = (options, value) => options.find((option) => option.value === value)?.label ?? (value || '전체')
 
 // 조건이 바뀌어도 이전 순위를 지우지 않고 새 응답이 올 때까지 흐리게 둠. 첫 로딩만 스켈레톤
 function useRankings(url) {
@@ -120,43 +123,181 @@ function useRankings(url) {
     return { ...result, busy: result.url !== url, retry }
 }
 
-function RankingFilters({ filters, genres, onChange, onReset }) {
-    const filtered = Boolean(filters.period || filters.genre)
-    const genreLabel = genres.find((genre) => genre.code === filters.genre)?.label ?? (filters.genre ? filters.genre : '전체')
+const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+// 하나만 고르는 세로 목록. 고른 줄에 코발트 체크. 방향키로 옮기면 바로 선택(SegmentedControl과 같은 radiogroup 규칙)
+function OptionList({ label, options, value, onChange }) {
+    const refs = useRef([])
+    const selectedIndex = Math.max(0, options.findIndex((option) => option.value === value))
+
+    const handleKeyDown = (event, index) => {
+        const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key]
+        if (!step) return
+        event.preventDefault()
+        const next = (index + step + options.length) % options.length
+        onChange(options[next].value)
+        refs.current[next]?.focus()
+    }
 
     return (
-        <div className="lg:rounded-lg lg:bg-mb-surface lg:p-4">
-            <h2 className="sr-only text-xl font-semibold text-mb-text lg:not-sr-only">필터</h2>
-            <p className="mb-2 hidden text-sm font-semibold text-mb-text-2 lg:mt-4 lg:block">정렬</p>
+        <div role="radiogroup" aria-label={label} className="p-1.5">
+            {options.map((option, index) => {
+                const selected = index === selectedIndex
+                return (
+                    <button
+                        key={option.value}
+                        ref={(node) => { refs.current[index] = node }}
+                        type="button"
+                        role="radio"
+                        aria-checked={selected}
+                        tabIndex={selected ? 0 : -1}
+                        onClick={() => onChange(option.value)}
+                        onKeyDown={(event) => handleKeyDown(event, index)}
+                        className={`flex h-10 w-full items-center gap-2 rounded-md px-2.5 text-left text-[15px] hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px] ${selected ? 'font-semibold text-mb-text' : 'text-mb-text-2 hover:text-mb-text'}`}
+                    >
+                        <span className="flex w-4 shrink-0 justify-center">
+                            {selected && <Check className="h-4 w-4 text-mb-accent" strokeWidth={2.5} aria-hidden="true" />}
+                        </span>
+                        {option.label}
+                    </button>
+                )
+            })}
+        </div>
+    )
+}
+
+// 머리를 눌러 목록을 펼치는 필터 카드. 값이 있으면 머리 오른쪽에 지우기 단추
+function FilterDisclosure({ label, valueLabel, options, value, onChange }) {
+    const [expanded, setExpanded] = useState(false)
+    const [shown, setShown] = useState(false)
+    const bodyRef = useRef(null)
+    const openingRef = useRef(false)
+    const { glide, stop } = useHeightGlide(bodyRef)
+    const bodyId = useId()
+
+    useLayoutEffect(() => {
+        if (!shown || !openingRef.current) return
+        openingRef.current = false
+        if (!prefersReducedMotion()) glide(0, bodyRef.current.scrollHeight)
+    }, [shown, glide])
+
+    const toggle = () => {
+        if (!expanded) {
+            stop()
+            openingRef.current = true
+            setExpanded(true)
+            setShown(true)
+            return
+        }
+        setExpanded(false)
+        const node = bodyRef.current
+        if (!node || prefersReducedMotion()) {
+            setShown(false)
+            return
+        }
+        const from = node.getBoundingClientRect().height
+        stop()
+        glide(from, 0, { collapse: true, onDone: () => setShown(false) })
+    }
+
+    return (
+        <div className="rounded-lg bg-mb-surface">
+            <div className="flex items-center pr-2">
+                <button
+                    type="button"
+                    aria-expanded={expanded}
+                    aria-controls={bodyId}
+                    onClick={toggle}
+                    className="flex h-14 min-w-0 flex-1 items-center gap-2 rounded-lg pl-4 pr-2 text-left focus-visible:outline-offset-[-2px]"
+                >
+                    <span className="flex-1 text-[15px] text-mb-text-2">{label}</span>
+                    <span className="truncate text-[15px] font-semibold text-mb-text">{valueLabel}</span>
+                    <ChevronDown className="mb-chevron-flip h-4 w-4 shrink-0 text-mb-text-2" data-flipped={expanded ? '' : undefined} aria-hidden="true" />
+                </button>
+                {value && (
+                    <button
+                        type="button"
+                        onClick={() => onChange('')}
+                        aria-label={`${label} 조건 지우기`}
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-mb-text-2 hover:bg-mb-surface-2 hover:text-mb-text"
+                    >
+                        <X className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                )}
+            </div>
+            {shown && (
+                <div ref={bodyRef} id={bodyId} className="border-t border-mb-border" inert={expanded ? undefined : true}>
+                    <OptionList label={label} options={options} value={value} onChange={onChange} />
+                </div>
+            )}
+        </div>
+    )
+}
+
+// lg 이상 오른쪽 열. 정렬은 늘 펼친 목록, 장르·발매 연도는 각자 접히는 카드
+function SideFilters({ filters, genreOptions, onChange }) {
+    return (
+        <div className="hidden flex-col gap-3 lg:flex">
+            <h2 className="sr-only">필터</h2>
+            <div className="rounded-lg bg-mb-surface">
+                <p className="px-4 pb-1 pt-4 text-[15px] text-mb-text-2">정렬</p>
+                <OptionList
+                    label="정렬"
+                    options={SORTS.map((item) => ({ value: item.key, label: item.option }))}
+                    value={filters.sort}
+                    onChange={(sort) => onChange({ sort })}
+                />
+            </div>
+            <FilterDisclosure
+                label="장르"
+                valueLabel={optionLabel(genreOptions, filters.genre)}
+                options={genreOptions}
+                value={filters.genre}
+                onChange={(genre) => onChange({ genre })}
+            />
+            <FilterDisclosure
+                label="발매 연도"
+                valueLabel={optionLabel(YEAR_OPTIONS, filters.period)}
+                options={YEAR_OPTIONS}
+                value={filters.period}
+                onChange={(period) => onChange({ period })}
+            />
+        </div>
+    )
+}
+
+// lg 미만에서는 목록 위 한 줄. 펼침 카드를 쌓으면 순위가 화면 아래로 밀림
+function CompactFilters({ filters, genreOptions, onChange, onReset }) {
+    const filtered = Boolean(filters.period || filters.genre)
+    return (
+        <div className="lg:hidden">
+            <h2 className="sr-only">필터</h2>
             <SegmentedControl
                 label="정렬"
                 items={SORTS}
                 value={filters.sort}
                 onChange={(sort) => onChange({ sort })}
-                className="w-full sm:w-auto lg:w-full"
+                className="w-full sm:w-auto"
             />
-            <div className="mt-3 flex flex-wrap items-center gap-x-1 gap-y-1 lg:mt-4 lg:flex-col lg:items-stretch lg:border-t lg:border-mb-border lg:pt-3">
+            <div className="mt-3 flex flex-wrap items-center gap-1">
                 <InlineSelect
                     label="발매 연도"
                     value={filters.period}
-                    display={periodLabel(filters.period)}
+                    display={optionLabel(YEAR_OPTIONS, filters.period)}
                     onChange={(period) => onChange({ period })}
-                    className="-ml-2 lg:ml-0"
+                    className="-ml-2"
                 >
                     {YEAR_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                 </InlineSelect>
                 <InlineSelect
                     label="장르"
                     value={filters.genre}
-                    display={genreLabel}
+                    display={optionLabel(genreOptions, filters.genre)}
                     onChange={(genre) => onChange({ genre })}
                 >
-                    <option value="">전체</option>
-                    {genres.map((genre) => <option key={genre.code} value={genre.code}>{genre.label}</option>)}
+                    {genreOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                 </InlineSelect>
-                {filtered && (
-                    <Button variant="ghost" className="h-11 px-3 lg:mt-1 lg:self-start lg:px-2" onClick={onReset}>필터 초기화</Button>
-                )}
+                {filtered && <Button variant="ghost" className="h-11 px-3" onClick={onReset}>필터 초기화</Button>}
             </div>
         </div>
     )
@@ -220,6 +361,7 @@ export default function RankingsPage() {
     const rankings = useRankings(apiUrl(filters))
     const genreData = useApiData('/api/genres/preferred')
     const genres = Array.isArray(genreData.data) ? genreData.data : []
+    const genreOptions = [{ value: '', label: '전체' }, ...genres.map((genre) => ({ value: genre.code, label: genre.label }))]
     const listRef = useRef(null)
 
     const type = TYPES.find((item) => item.key === filters.type)
@@ -288,8 +430,9 @@ export default function RankingsPage() {
                 {...tabPanelProps('ranking-type', filters.type)}
                 className="grid gap-5 pt-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8"
             >
-                <aside aria-label="순위 조건" className="lg:sticky lg:top-20 lg:col-start-2 lg:row-start-1 lg:self-start">
-                    <RankingFilters filters={filters} genres={genres} onChange={update} onReset={resetFilters} />
+                <aside aria-label="순위 조건" className="lg:col-start-2 lg:row-start-1 lg:self-start">
+                    <SideFilters filters={filters} genreOptions={genreOptions} onChange={update} />
+                    <CompactFilters filters={filters} genreOptions={genreOptions} onChange={update} onReset={resetFilters} />
                 </aside>
 
                 <section ref={listRef} aria-label={heading} className="min-w-0 scroll-mt-24 lg:col-start-1 lg:row-start-1">
