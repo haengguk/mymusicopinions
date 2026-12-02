@@ -314,6 +314,15 @@ class SecurityAccessPolicyTests {
     }
 
     @Test
+    void 비로그인_사용자도_리뷰를_정렬과_조건으로_둘러볼_수_있다() throws Exception {
+        when(reviewService.browseReviews(any(), any(), any(), any(), any(), anyInt(), anyInt(), any()))
+                .thenReturn(Page.empty());
+
+        mockMvc.perform(get("/api/reviews?order=week&type=ALBUM&genre=ROCK&decade=1990"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void 비로그인_사용자도_앨범_정보_분포_리뷰_인기_목록을_조회할_수_있다() throws Exception {
         when(reviewService.getReviewByAlbum(any(), any(), anyInt(), anyInt(), any())).thenReturn(Page.empty());
 

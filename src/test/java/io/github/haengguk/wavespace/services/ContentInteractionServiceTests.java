@@ -19,6 +19,7 @@ import io.github.haengguk.wavespace.repositories.PostCommentLikeRepository;
 import io.github.haengguk.wavespace.repositories.PostCommentRepository;
 import io.github.haengguk.wavespace.repositories.PostLikeRepository;
 import io.github.haengguk.wavespace.repositories.PostRepository;
+import io.github.haengguk.wavespace.repositories.ReviewBrowseRepository;
 import io.github.haengguk.wavespace.repositories.ReviewLikeRepository;
 import io.github.haengguk.wavespace.repositories.ReviewRepository;
 import io.github.haengguk.wavespace.repositories.ReviewStats;
@@ -91,7 +92,7 @@ class ContentInteractionServiceTests {
         reviewService = new ReviewService(reviewRepository, songService, reviewLikeRepository, transactionTemplate,
                 userRepository, activityRepository,
                 mock(AlbumService.class), mock(AlbumRepository.class), mock(NotificationService.class),
-                mock(ListenService.class));
+                mock(ListenService.class), mock(ReviewBrowseRepository.class), Clock.systemDefaultZone());
         postService = new PostService(postRepository, songService, postLikeRepository, userRepository, transactionTemplate,
                 activityRepository, mock(NotificationService.class), mock(SongRepository.class), Clock.systemDefaultZone(), 30);
         postCommentService = new PostCommentService(postRepository, postCommentRepository, postCommentLikeRepository,

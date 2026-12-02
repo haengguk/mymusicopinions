@@ -20,6 +20,7 @@ import io.github.haengguk.wavespace.repositories.PostCommentLikeRepository;
 import io.github.haengguk.wavespace.repositories.PostCommentRepository;
 import io.github.haengguk.wavespace.repositories.PostLikeRepository;
 import io.github.haengguk.wavespace.repositories.PostRepository;
+import io.github.haengguk.wavespace.repositories.ReviewBrowseRepository;
 import io.github.haengguk.wavespace.repositories.ReviewLikeRepository;
 import io.github.haengguk.wavespace.repositories.ReviewRepository;
 import io.github.haengguk.wavespace.repositories.SongLikeRepository;
@@ -87,7 +88,7 @@ class OwnershipAuthorizationTests {
         reviewService = new ReviewService(reviewRepository, songService, reviewLikeRepository, transactionTemplate,
                 userRepository, activityRepository,
                 mock(AlbumService.class), mock(AlbumRepository.class), mock(NotificationService.class),
-                mock(ListenService.class));
+                mock(ListenService.class), mock(ReviewBrowseRepository.class), Clock.systemDefaultZone());
         postCommentService = new PostCommentService(postRepository, postCommentRepository, postCommentLikeRepository,
                 userRepository, mock(NotificationService.class));
     }

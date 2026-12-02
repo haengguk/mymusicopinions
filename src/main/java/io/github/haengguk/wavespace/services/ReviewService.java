@@ -11,12 +11,15 @@ import io.github.haengguk.wavespace.models.Activity;
 import io.github.haengguk.wavespace.models.Album;
 import io.github.haengguk.wavespace.models.Review;
 import io.github.haengguk.wavespace.models.ReviewLike;
+import io.github.haengguk.wavespace.models.ReviewOrder;
 import io.github.haengguk.wavespace.models.ReviewTargetType;
 import io.github.haengguk.wavespace.models.Song;
 import io.github.haengguk.wavespace.models.User;
 import io.github.haengguk.wavespace.repositories.ActivityRepository;
 import io.github.haengguk.wavespace.repositories.AlbumRepository;
 import io.github.haengguk.wavespace.repositories.ListenStats;
+import io.github.haengguk.wavespace.repositories.ReviewBrowseRepository;
+import io.github.haengguk.wavespace.repositories.ReviewBrowseRepository.ReviewBrowseFilter;
 import io.github.haengguk.wavespace.repositories.ReviewLikeRepository;
 import io.github.haengguk.wavespace.repositories.ReviewRepository;
 import io.github.haengguk.wavespace.repositories.UserRepository;
@@ -31,7 +34,9 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -45,6 +50,9 @@ public class ReviewService {
     private static final String DUPLICATE_REVIEW_MESSAGE = "이미 이 노래에 대한 리뷰를 작성하셨습니다.";
     private static final String DUPLICATE_ALBUM_REVIEW_MESSAGE = "이미 이 앨범에 대한 리뷰를 작성하셨습니다.";
     private static final int MAX_ALBUM_REVIEW_PAGE_SIZE = 50;
+    private static final int DEFAULT_BROWSE_PAGE_SIZE = 20;
+    private static final int MAX_BROWSE_PAGE_SIZE = 50;
+    private static final int WEEK_DAYS = 7;
 
     private final ReviewRepository reviewRepository;
     private final SongService songService;
@@ -56,12 +64,14 @@ public class ReviewService {
     private final ActivityRepository activityRepository;
     private final NotificationService notificationService;
     private final ListenService listenService;
+    private final ReviewBrowseRepository reviewBrowseRepository;
+    private final Clock clock;
 
     public ReviewService(ReviewRepository reviewRepository, SongService songService,
             ReviewLikeRepository reviewLikeRepository, TransactionTemplate transactionTemplate,
             UserRepository userRepository, ActivityRepository activityRepository,
             AlbumService albumService, AlbumRepository albumRepository, NotificationService notificationService,
-            ListenService listenService) {
+            ListenService listenService, ReviewBrowseRepository reviewBrowseRepository, Clock clock) {
         this.reviewRepository = reviewRepository;
         this.songService = songService;
         this.albumService = albumService;
@@ -72,6 +82,8 @@ public class ReviewService {
         this.activityRepository = activityRepository;
         this.notificationService = notificationService;
         this.listenService = listenService;
+        this.reviewBrowseRepository = reviewBrowseRepository;
+        this.clock = clock;
     }
 
     // 곡 조회·생성(외부 호출 포함)은 트랜잭션 밖에서 끝내고, 리뷰 저장만 하나의 트랜잭션으로 묶는다.
@@ -272,6 +284,34 @@ public class ReviewService {
 
     public Page<ReviewResponseDto> getAllReviews(Pageable pageable, Long viewerId) {
         return withLiked(reviewRepository.findCommentedReviews(pageable), viewerId);
+    }
+
+    // 정렬은 정해진 값만 받아 화이트리스트로 결정. 조건 검증 문구는 순위 API와 같음
+    public Page<ReviewResponseDto> browseReviews(String order, String type, String genre, Integer year, Integer decade,
+            int page, int size, Long viewerId) {
+        ReviewOrder reviewOrder = parseOrder(order);
+        ReviewTargetType targetType = type == null || type.isBlank() ? null : CatalogFilters.targetType(type);
+        CatalogFilters.YearRange years = CatalogFilters.yearRange(year, decade);
+        List<String> genreNames = CatalogFilters.itunesGenreNames(CatalogFilters.optionalGenre(genre));
+        LocalDateTime createdFrom = reviewOrder == ReviewOrder.WEEK
+                ? LocalDateTime.now(clock).minusDays(WEEK_DAYS)
+                : null;
+
+        ReviewBrowseFilter filter = new ReviewBrowseFilter(targetType, genreNames,
+                years == null ? null : years.from(), years == null ? null : years.to(), createdFrom);
+        int pageSize = size < 1 ? DEFAULT_BROWSE_PAGE_SIZE : Math.min(size, MAX_BROWSE_PAGE_SIZE);
+        Pageable pageable = PageRequest.of(Math.max(page, 0), pageSize);
+        return withLiked(reviewBrowseRepository.browse(filter, reviewOrder, pageable), viewerId);
+    }
+
+    // 비어 있으면 인기순
+    private ReviewOrder parseOrder(String order) {
+        if (order == null || order.isBlank()) {
+            return ReviewOrder.POPULAR;
+        }
+        return ReviewOrder.findByCode(order)
+                .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST,
+                        "order는 popular, week, latest, oldest, highest, lowest 중 하나여야 합니다."));
     }
 
     private Page<ReviewResponseDto> withLiked(Page<Review> page, Long viewerId) {

@@ -67,11 +67,21 @@ public class ReviewController {
         return ResponseEntity.ok(reviewService.getReviewBySong(songId, sort, viewerId(authUser)));
     }
 
+    // 둘러보기 조건이 하나도 없으면 기존 호출(홈·랜딩의 sort=likeCount,desc 등) 그대로. 조건이 있으면 sort는 무시
     @GetMapping
     public ResponseEntity<Page<ReviewResponseDto>> getReviews(
+            @RequestParam(value = "order", required = false) String order,
+            @RequestParam(value = "type", required = false) String type,
+            @RequestParam(value = "genre", required = false) String genre,
+            @RequestParam(value = "year", required = false) Integer year,
+            @RequestParam(value = "decade", required = false) Integer decade,
             @PageableDefault(size = 10) Pageable pageable,
             @AuthenticationPrincipal AuthUser authUser) {
-        return ResponseEntity.ok(reviewService.getAllReviews(pageable, viewerId(authUser)));
+        if (order == null && type == null && genre == null && year == null && decade == null) {
+            return ResponseEntity.ok(reviewService.getAllReviews(pageable, viewerId(authUser)));
+        }
+        return ResponseEntity.ok(reviewService.browseReviews(order, type, genre, year, decade,
+                pageable.getPageNumber(), pageable.getPageSize(), viewerId(authUser)));
     }
 
     @PostMapping("/{id}/like")
