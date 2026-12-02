@@ -6,6 +6,7 @@ import io.github.haengguk.wavespace.dto.RankingResponseDto;
 import io.github.haengguk.wavespace.exceptions.BusinessException;
 import io.github.haengguk.wavespace.exceptions.ErrorCode;
 import io.github.haengguk.wavespace.models.PreferredGenre;
+import io.github.haengguk.wavespace.models.RankingSort;
 import io.github.haengguk.wavespace.models.ReviewTargetType;
 import org.springframework.stereotype.Service;
 
@@ -30,9 +31,9 @@ public class RankingService {
 
     // 조건 검증은 캐시 앞에서 끝내 잘못된 요청이 캐시 키와 집계 쿼리를 쓰지 않게 함.
     // 캐시에는 조건별 최대 100위 전체를 두고 페이지는 잘라서 응답.
-    public RankingResponseDto getRankings(String type, Integer year, Integer decade, String genre, int page,
-            int size) {
-        RankingCondition condition = toCondition(type, year, decade, genre);
+    public RankingResponseDto getRankings(String type, String sort, Integer year, Integer decade, String genre,
+            int page, int size) {
+        RankingCondition condition = toCondition(type, sort, year, decade, genre);
         RankingSnapshot snapshot = rankingCalculator.calculate(condition);
 
         int pageSize = size < 1 ? DEFAULT_PAGE_SIZE : Math.min(size, RankingCalculator.MAX_RANK);
@@ -41,12 +42,13 @@ public class RankingService {
         List<RankingItemResponseDto> items = start >= all.size()
                 ? List.of()
                 : all.subList((int) start, (int) Math.min(start + pageSize, all.size()));
-        return new RankingResponseDto(items, properties.minRatings(), properties.priorWeight(),
-                snapshot.globalAverage());
+        return new RankingResponseDto(items, condition.sort().getCode(),
+                rankingCalculator.minRatings(condition.sort()), properties.priorWeight(), snapshot.globalAverage());
     }
 
-    private RankingCondition toCondition(String type, Integer year, Integer decade, String genre) {
+    private RankingCondition toCondition(String type, String sort, Integer year, Integer decade, String genre) {
         ReviewTargetType targetType = parseType(type);
+        RankingSort rankingSort = parseSort(sort);
         if (year != null && decade != null) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "year와 decade는 함께 쓸 수 없습니다.");
         }
@@ -64,7 +66,7 @@ public class RankingService {
             yearFrom = decade;
             yearTo = decade + DECADE_LENGTH - 1;
         }
-        return new RankingCondition(targetType, yearFrom, yearTo, parseGenre(genre));
+        return new RankingCondition(targetType, rankingSort, yearFrom, yearTo, parseGenre(genre));
     }
 
     private ReviewTargetType parseType(String type) {
@@ -73,6 +75,16 @@ public class RankingService {
         } catch (IllegalArgumentException e) {
             throw new BusinessException(ErrorCode.BAD_REQUEST, "type은 ALBUM 또는 SONG이어야 합니다.");
         }
+    }
+
+    // 비어 있으면 평점 순
+    private RankingSort parseSort(String sort) {
+        if (sort == null || sort.isBlank()) {
+            return RankingSort.RATING;
+        }
+        return RankingSort.findByCode(sort)
+                .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST,
+                        "sort는 rating, popular, week 중 하나여야 합니다."));
     }
 
     private PreferredGenre parseGenre(String genre) {

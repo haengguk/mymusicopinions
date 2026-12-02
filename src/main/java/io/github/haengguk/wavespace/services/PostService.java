@@ -64,7 +64,7 @@ public class PostService {
             NotificationService notificationService,
             SongRepository songRepository,
             Clock clock,
-            @Value("${app.board.popular-songs-days:30}") int popularSongsDays) {
+            @Value("${wavespace.board.popular-songs-days:30}") int popularSongsDays) {
         this.postRepository = postRepository;
         this.songService = songService;
         this.postLikeRepository = postLikeRepository;

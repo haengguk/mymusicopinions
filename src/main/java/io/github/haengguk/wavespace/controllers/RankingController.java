@@ -20,11 +20,12 @@ public class RankingController {
     @GetMapping("/api/rankings")
     public RankingResponseDto getRankings(
             @RequestParam("type") String type,
+            @RequestParam(value = "sort", required = false) String sort,
             @RequestParam(value = "year", required = false) Integer year,
             @RequestParam(value = "decade", required = false) Integer decade,
             @RequestParam(value = "genre", required = false) String genre,
             @RequestParam(value = "page", defaultValue = "0") int page,
             @RequestParam(value = "size", defaultValue = DEFAULT_PAGE_SIZE) int size) {
-        return rankingService.getRankings(type, year, decade, genre, page, size);
+        return rankingService.getRankings(type, sort, year, decade, genre, page, size);
     }
 }

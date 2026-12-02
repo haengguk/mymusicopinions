@@ -533,7 +533,7 @@ class SecurityAccessPolicyTests {
     void 비로그인_사용자도_커뮤니티_순위를_조회할_수_있다() throws Exception {
         mockMvc.perform(get("/api/rankings").param("type", "ALBUM")).andExpect(status().isOk());
 
-        verify(rankingService).getRankings(eq("ALBUM"), any(), any(), any(), anyInt(), anyInt());
+        verify(rankingService).getRankings(eq("ALBUM"), any(), any(), any(), any(), anyInt(), anyInt());
     }
 
     @Test

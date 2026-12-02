@@ -28,6 +28,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -55,6 +57,8 @@ class RankingApiIntegrationTests {
     private EntityManagerFactory entityManagerFactory;
     @Autowired
     private JdbcTemplate jdbcTemplate;
+    @Autowired
+    private Clock clock;
     @Autowired
     private UserRepository userRepository;
     @Autowired
@@ -305,19 +309,19 @@ class RankingApiIntegrationTests {
         statistics.setStatisticsEnabled(true);
         try {
             statistics.clear();
-            RankingResponseDto albums = rankingService.getRankings("ALBUM", 1999, null, "ROCK", 0, 50);
+            RankingResponseDto albums = rankingService.getRankings("ALBUM", null, 1999, null, "ROCK", 0, 50);
             assertThat(albums.items()).hasSize(5);
             assertThat(statistics.getPrepareStatementCount()).isEqualTo(2);
 
             statistics.clear();
-            RankingResponseDto songs = rankingService.getRankings("SONG", 1999, null, null, 0, 50);
+            RankingResponseDto songs = rankingService.getRankings("SONG", null, 1999, null, null, 0, 50);
             assertThat(songs.items()).hasSize(5);
             assertThat(statistics.getPrepareStatementCount()).isEqualTo(2);
 
             statistics.clear();
-            rankingService.getRankings("ALBUM", 1999, null, "ROCK", 0, 50);
-            rankingService.getRankings("ALBUM", 1999, null, "ROCK", 1, 2);
-            rankingService.getRankings("SONG", 1999, null, null, 0, 10);
+            rankingService.getRankings("ALBUM", null, 1999, null, "ROCK", 0, 50);
+            rankingService.getRankings("ALBUM", null, 1999, null, "ROCK", 1, 2);
+            rankingService.getRankings("SONG", null, 1999, null, null, 0, 10);
             assertThat(statistics.getPrepareStatementCount()).isZero();
         } finally {
             statistics.setStatisticsEnabled(false);
@@ -353,6 +357,8 @@ class RankingApiIntegrationTests {
         assertBadRequest(get("/api/rankings").param("type", "ALBUM").param("decade", "2015"));
         assertBadRequest(get("/api/rankings").param("type", "ALBUM").param("year", "1800"));
         assertBadRequest(get("/api/rankings").param("type", "ALBUM").param("year", "abc"));
+        assertBadRequest(get("/api/rankings").param("type", "ALBUM").param("sort", "trending"));
+        assertBadRequest(get("/api/rankings").param("type", "ALBUM").param("sort", "RATING"));
     }
 
     @Test
@@ -360,9 +366,91 @@ class RankingApiIntegrationTests {
         mockMvc.perform(get("/api/rankings").param("type", "SONG").param("year", "1901"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items").isEmpty())
+                .andExpect(jsonPath("$.sort").value("rating"))
                 .andExpect(jsonPath("$.minRatings").value(2))
                 .andExpect(jsonPath("$.priorWeight").value(3))
                 .andExpect(jsonPath("$.globalAverage").isNumber());
+    }
+
+    @Test
+    void 많이_평가된_순은_평가_수_다음_평균_순이고_평가_하나도_들어가며_정렬마다_따로_캐시한다() throws Exception {
+        List<User> users = fixture.users(3);
+        Album lowManyRatings = fixture.album(1914, "Rock", CatalogStatus.ACTIVE);
+        Album fewPerfect = fixture.album(1914, "Rock", CatalogStatus.ACTIVE);
+        Album midManyRatings = fixture.album(1914, "Rock", CatalogStatus.ACTIVE);
+        Album single = fixture.album(1914, "Rock", CatalogStatus.ACTIVE);
+        fixture.rate(lowManyRatings, users, 2.0, 2.0, 2.0);
+        fixture.rate(fewPerfect, users, 5.0, 5.0);
+        fixture.rate(midManyRatings, users, 3.0, 3.0, 3.0);
+        fixture.rate(single, users, 5.0);
+
+        JsonNode rating = rankings("type", "ALBUM", "year", "1914");
+        JsonNode popular = rankings("type", "ALBUM", "year", "1914", "sort", "popular");
+
+        assertThat(itunesIds(rating)).doesNotContain(single.getItunesCollectionId());
+        assertThat(rating.get("sort").asText()).isEqualTo("rating");
+        assertThat(itunesIds(popular)).containsExactly(midManyRatings.getItunesCollectionId(),
+                lowManyRatings.getItunesCollectionId(), fewPerfect.getItunesCollectionId(),
+                single.getItunesCollectionId());
+        assertThat(popular.get("sort").asText()).isEqualTo("popular");
+        assertThat(popular.get("minRatings").asInt()).isEqualTo(1);
+        assertThat(popular.get("items").get(0).get("rank").asInt()).isEqualTo(1);
+        assertThat(popular.get("items").get(0).get("ratingCount").asInt()).isEqualTo(3);
+        assertThat(popular.get("items").get(3).get("ratingCount").asInt()).isEqualTo(1);
+        assertThat(popular.get("globalAverage").asDouble()).isEqualTo(rating.get("globalAverage").asDouble());
+    }
+
+    @Test
+    void 이번_주_순은_최근_7일_평가만_세고_평균도_그_기간_값이며_전체_평균은_그대로다() throws Exception {
+        LocalDateTime now = LocalDateTime.now(clock);
+        List<User> users = fixture.users(6);
+        Album recent = fixture.album(1915, "Rock", CatalogStatus.ACTIVE);
+        Album mostlyOld = fixture.album(1915, "Rock", CatalogStatus.ACTIVE);
+        Album onlyOld = fixture.album(1915, "Rock", CatalogStatus.ACTIVE);
+        fixture.rate(recent, users, 4.0, 3.0);
+        List<Review> mostlyOldReviews = fixture.rate(mostlyOld, users, 1.0, 1.0, 1.0, 1.0, 1.0, 5.0);
+        backdate(mostlyOldReviews.subList(0, 4), now.minusDays(8));
+        // 경계 바로 안쪽은 셈
+        backdate(mostlyOldReviews.subList(4, 5), now.minusDays(7).plusHours(1));
+        backdate(fixture.rate(onlyOld, users, 5.0, 5.0), now.minusDays(7).minusMinutes(1));
+
+        JsonNode week = rankings("type", "ALBUM", "year", "1915", "sort", "week");
+        JsonNode rating = rankings("type", "ALBUM", "year", "1915");
+
+        // 기간 안 평가 수가 같으면 기간 평균이 높은 쪽(3.5 > 3.0)이 위
+        assertThat(itunesIds(week)).containsExactly(recent.getItunesCollectionId(),
+                mostlyOld.getItunesCollectionId());
+        JsonNode first = week.get("items").get(0);
+        assertThat(first.get("ratingCount").asInt()).isEqualTo(2);
+        assertThat(first.get("averageRating").asDouble()).isEqualTo(3.5);
+        JsonNode second = week.get("items").get(1);
+        assertThat(second.get("ratingCount").asInt()).isEqualTo(2);
+        assertThat(second.get("averageRating").asDouble()).isEqualTo(3.0);
+        assertThat(week.get("sort").asText()).isEqualTo("week");
+        assertThat(week.get("globalAverage").asDouble()).isEqualTo(rating.get("globalAverage").asDouble());
+        assertThat(findByItunesId(rating, mostlyOld.getItunesCollectionId()).get("ratingCount").asInt())
+                .isEqualTo(6);
+    }
+
+    @Test
+    void 곡의_이번_주_순도_다른_판을_묶고_연도_필터를_적용한다() throws Exception {
+        LocalDateTime now = LocalDateTime.now(clock);
+        List<User> users = fixture.users(3);
+        Song album = fixture.song("Weekly Song", "Artist W", 1916, "Rock", CatalogStatus.ACTIVE);
+        Song single = fixture.song("Weekly Song (Single Version)", "Artist W", 1916, "Rock", CatalogStatus.ACTIVE);
+        Song other = fixture.song("Weekly Other", "Artist W", 1916, "Rock", CatalogStatus.ACTIVE);
+        Song otherYear = fixture.song("Weekly Elsewhere", "Artist W", 1917, "Rock", CatalogStatus.ACTIVE);
+        fixture.rate(album, users, 4.0, 4.0, 4.0);
+        fixture.rate(single, users, 5.0);
+        backdate(fixture.rate(other, users, 3.0, 3.0, 3.0).subList(0, 2), now.minusDays(10));
+        fixture.rate(otherYear, users, 5.0, 5.0, 5.0);
+
+        JsonNode week = rankings("type", "SONG", "year", "1916", "sort", "week");
+
+        assertThat(itunesIds(week)).containsExactly(album.getItunesTrackId(), other.getItunesTrackId());
+        assertThat(week.get("items").get(0).get("ratingCount").asInt()).isEqualTo(3);
+        assertThat(week.get("items").get(1).get("ratingCount").asInt()).isEqualTo(1);
+        assertThat(week.get("items").get(1).get("rank").asInt()).isEqualTo(2);
     }
 
     private void assertBadRequest(MockHttpServletRequestBuilder request) throws Exception {
@@ -370,6 +458,13 @@ class RankingApiIntegrationTests {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("BAD_REQUEST"))
                 .andExpect(jsonPath("$.message").isString());
+    }
+
+    // 작성 시각은 저장 시점으로만 정해져 SQL로 직접 변경
+    private void backdate(List<Review> reviews, LocalDateTime createdAt) {
+        for (Review review : reviews) {
+            jdbcTemplate.update("update reviews set created_at = ? where id = ?", createdAt, review.getId());
+        }
     }
 
     private double oracleAverage(String targetTable, String targetColumn) {

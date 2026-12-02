@@ -5,6 +5,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -13,7 +14,8 @@ import java.util.List;
 public class RankingRepository {
 
     // 행이 없어도 전체 평균을 돌려주기 위해 overall을 기준으로 LEFT JOIN.
-    // 전체 평균(C)은 필터와 무관하게 ACTIVE 대상의 삭제되지 않은 리뷰 전체의 평균.
+    // 전체 평균(C)은 필터·정렬·기간과 무관하게 ACTIVE 대상의 삭제되지 않은 리뷰 전체의 평균.
+    // counted는 순위에 쓰는 집계. 기간이 없으면 stats 그대로, 있으면 그 기간 리뷰만 다시 집계
     private static final String AGGREGATE_SQL = """
             WITH stats AS (
                 SELECT r.%1$s AS target_id, COUNT(*) AS rating_count, SUM(r.rating_half) AS half_sum
@@ -24,22 +26,33 @@ public class RankingRepository {
             ), overall AS (
                 SELECT CAST(SUM(half_sum) AS double precision) / 2.0 / NULLIF(SUM(rating_count), 0) AS global_average
                 FROM stats
+            ), counted AS (
+                %4$s
             ), ranked AS (
-                SELECT s.target_id, s.rating_count, s.half_sum,
-                       (CAST(s.half_sum AS double precision) / 2.0 + :priorWeight * o.global_average)
-                           / (s.rating_count + :priorWeight) AS score
-                FROM stats s
+                SELECT c.target_id, c.rating_count, c.half_sum,
+                       (CAST(c.half_sum AS double precision) / 2.0 + :priorWeight * o.global_average)
+                           / (c.rating_count + :priorWeight) AS score
+                FROM counted c
                 CROSS JOIN overall o
-                JOIN %2$s t ON t.id = s.target_id
-                WHERE s.rating_count >= :minRatings%3$s
-                ORDER BY score DESC, s.rating_count DESC, s.target_id
+                JOIN %2$s t ON t.id = c.target_id
+                WHERE c.rating_count >= :minRatings%3$s
+                ORDER BY %5$s
                 LIMIT :limit
             )
             SELECT o.global_average, r.target_id, r.rating_count, r.half_sum, r.score
             FROM overall o
             LEFT JOIN ranked r ON TRUE
-            ORDER BY r.score DESC NULLS LAST, r.rating_count DESC, r.target_id
+            ORDER BY %6$s
             """;
+
+    private static final String ALL_TIME_COUNTED = "SELECT target_id, rating_count, half_sum FROM stats";
+
+    private static final String WINDOW_COUNTED = """
+            SELECT r.%1$s AS target_id, COUNT(*) AS rating_count, SUM(r.rating_half) AS half_sum
+                FROM reviews r
+                JOIN %2$s t ON t.id = r.%1$s
+                WHERE r.deleted_at IS NULL AND t.catalog_status = 'ACTIVE' AND r.created_at >= :since
+                GROUP BY r.%1$s""";
 
     private final EntityManager entityManager;
 
@@ -47,8 +60,9 @@ public class RankingRepository {
         this.entityManager = entityManager;
     }
 
-    public RankingAggregate aggregate(ReviewTargetType type, RankingFilter filter, int minRatings, int priorWeight,
-            int limit) {
+    // since가 null이면 전체 기간
+    public RankingAggregate aggregate(ReviewTargetType type, RankingFilter filter, RankingOrder order,
+            LocalDateTime since, int minRatings, int priorWeight, int limit) {
         String targetTable = type == ReviewTargetType.ALBUM ? "albums" : "songs";
         String targetColumn = type == ReviewTargetType.ALBUM ? "album_id" : "song_id";
         StringBuilder conditions = new StringBuilder();
@@ -59,11 +73,17 @@ public class RankingRepository {
             conditions.append(" AND lower(t.genre) IN (:genreNames)");
         }
 
-        Query query = entityManager.createNativeQuery(
-                AGGREGATE_SQL.formatted(targetColumn, targetTable, conditions));
+        String counted = since == null
+                ? ALL_TIME_COUNTED
+                : WINDOW_COUNTED.formatted(targetColumn, targetTable);
+        Query query = entityManager.createNativeQuery(AGGREGATE_SQL.formatted(targetColumn, targetTable, conditions,
+                counted, order.rankedOrder, order.resultOrder));
         query.setParameter("priorWeight", priorWeight);
         query.setParameter("minRatings", minRatings);
         query.setParameter("limit", limit);
+        if (since != null) {
+            query.setParameter("since", since);
+        }
         if (filter.yearFrom() != null) {
             query.setParameter("yearFrom", filter.yearFrom());
             query.setParameter("yearTo", filter.yearTo());
@@ -86,6 +106,22 @@ public class RankingRepository {
             }
         }
         return new RankingAggregate(globalAverage, targets);
+    }
+
+    // SCORE: 베이지안 점수, COUNT: 평가 수 다음 평균. 마지막은 대상 id로 순서 고정
+    public enum RankingOrder {
+        SCORE("score DESC, c.rating_count DESC, c.target_id",
+                "r.score DESC NULLS LAST, r.rating_count DESC, r.target_id"),
+        COUNT("c.rating_count DESC, CAST(c.half_sum AS double precision) / c.rating_count DESC, c.target_id",
+                "r.rating_count DESC NULLS LAST, CAST(r.half_sum AS double precision) / r.rating_count DESC, r.target_id");
+
+        private final String rankedOrder;
+        private final String resultOrder;
+
+        RankingOrder(String rankedOrder, String resultOrder) {
+            this.rankedOrder = rankedOrder;
+            this.resultOrder = resultOrder;
+        }
     }
 
     // yearFrom이 null이면 연도 필터 없음. 장르 이름은 소문자로 비교

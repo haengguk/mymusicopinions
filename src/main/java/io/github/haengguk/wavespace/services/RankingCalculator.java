@@ -4,6 +4,7 @@ import io.github.haengguk.wavespace.config.CacheConfig;
 import io.github.haengguk.wavespace.config.RankingProperties;
 import io.github.haengguk.wavespace.dto.RankingItemResponseDto;
 import io.github.haengguk.wavespace.models.Album;
+import io.github.haengguk.wavespace.models.RankingSort;
 import io.github.haengguk.wavespace.models.ReviewTargetType;
 import io.github.haengguk.wavespace.models.Song;
 import io.github.haengguk.wavespace.repositories.AlbumRepository;
@@ -11,11 +12,14 @@ import io.github.haengguk.wavespace.repositories.RankingRepository;
 import io.github.haengguk.wavespace.repositories.RankingRepository.RankedTarget;
 import io.github.haengguk.wavespace.repositories.RankingRepository.RankingAggregate;
 import io.github.haengguk.wavespace.repositories.RankingRepository.RankingFilter;
+import io.github.haengguk.wavespace.repositories.RankingRepository.RankingOrder;
 import io.github.haengguk.wavespace.repositories.SongRepository;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -33,10 +37,20 @@ public class RankingCalculator {
     // 같은 곡의 다른 판이 묶이면서 줄어드는 만큼을 감안해 곡만 후보를 넉넉히 읽음
     private static final int SONG_CANDIDATE_LIMIT = MAX_RANK * 3;
 
-    // 대표 곡이 다른 판보다 점수가 낮을 수 있어 묶은 뒤 같은 기준으로 다시 정렬
+    // '이번 주'의 기간. 캐시 유지 시간(10분)만큼 기준 시각이 늦어질 수 있음
+    private static final int WEEK_DAYS = 7;
+    // 평가 수 정렬은 보정이 없으니 한 번이라도 평가된 대상은 모두 후보
+    private static final int COUNT_MIN_RATINGS = 1;
+
+    // 대표 곡이 다른 판보다 점수가 낮을 수 있어 묶은 뒤 같은 기준으로 다시 정렬. RankingRepository의 ORDER BY와 같은 순서
     private static final Comparator<RankedTarget> SCORE_ORDER = Comparator
             .comparingDouble(RankedTarget::score).reversed()
             .thenComparing(Comparator.comparingLong(RankedTarget::ratingCount).reversed())
+            .thenComparingLong(RankedTarget::targetId);
+
+    private static final Comparator<RankedTarget> COUNT_ORDER = Comparator
+            .comparingLong(RankedTarget::ratingCount).reversed()
+            .thenComparing(Comparator.comparingDouble(RankedTarget::average).reversed())
             .thenComparingLong(RankedTarget::targetId);
 
     // 같은 곡 묶음의 대표는 SongDuplicates와 같은 기준(평가 수, 평균, 먼저 저장된 곡)
@@ -49,13 +63,19 @@ public class RankingCalculator {
     private final SongRepository songRepository;
     private final AlbumRepository albumRepository;
     private final RankingProperties properties;
+    private final Clock clock;
 
     public RankingCalculator(RankingRepository rankingRepository, SongRepository songRepository,
-            AlbumRepository albumRepository, RankingProperties properties) {
+            AlbumRepository albumRepository, RankingProperties properties, Clock clock) {
         this.rankingRepository = rankingRepository;
         this.songRepository = songRepository;
         this.albumRepository = albumRepository;
         this.properties = properties;
+        this.clock = clock;
+    }
+
+    int minRatings(RankingSort sort) {
+        return sort == RankingSort.RATING ? properties.minRatings() : COUNT_MIN_RATINGS;
     }
 
     @Cacheable(cacheNames = CacheConfig.RANKINGS, key = "#condition")
@@ -68,11 +88,14 @@ public class RankingCalculator {
                         .toList();
         RankingFilter filter = new RankingFilter(condition.yearFrom(), condition.yearTo(), genreNames);
         boolean song = condition.type() == ReviewTargetType.SONG;
-        RankingAggregate aggregate = rankingRepository.aggregate(condition.type(), filter, properties.minRatings(),
-                properties.priorWeight(), song ? SONG_CANDIDATE_LIMIT : MAX_RANK);
+        RankingSort sort = condition.sort();
+        RankingOrder order = sort == RankingSort.RATING ? RankingOrder.SCORE : RankingOrder.COUNT;
+        LocalDateTime since = sort == RankingSort.WEEK ? LocalDateTime.now(clock).minusDays(WEEK_DAYS) : null;
+        RankingAggregate aggregate = rankingRepository.aggregate(condition.type(), filter, order, since,
+                minRatings(sort), properties.priorWeight(), song ? SONG_CANDIDATE_LIMIT : MAX_RANK);
 
         List<RankingItemResponseDto> items = song
-                ? songItems(aggregate.targets())
+                ? songItems(aggregate.targets(), order == RankingOrder.SCORE ? SCORE_ORDER : COUNT_ORDER)
                 : albumItems(aggregate.targets());
         return new RankingSnapshot(items, Math.round(aggregate.globalAverage() * 100.0) / 100.0);
     }
@@ -93,7 +116,7 @@ public class RankingCalculator {
         return List.copyOf(items);
     }
 
-    private List<RankingItemResponseDto> songItems(List<RankedTarget> targets) {
+    private List<RankingItemResponseDto> songItems(List<RankedTarget> targets, Comparator<RankedTarget> rankOrder) {
         Map<Long, Song> songs = songRepository.findAllById(targets.stream().map(RankedTarget::targetId).toList())
                 .stream()
                 .collect(Collectors.toMap(Song::getId, Function.identity()));
@@ -108,7 +131,7 @@ public class RankingCalculator {
         }
 
         List<RankingItemResponseDto> items = new ArrayList<>();
-        for (RankedTarget target : representatives.values().stream().sorted(SCORE_ORDER).limit(MAX_RANK).toList()) {
+        for (RankedTarget target : representatives.values().stream().sorted(rankOrder).limit(MAX_RANK).toList()) {
             Song song = songs.get(target.targetId());
             items.add(item(items.size() + 1, ReviewTargetType.SONG, song.getItunesTrackId(), song.getTitle(),
                     song.getArtist(), song.visibleImageUrl(), song.getReleaseYear(), target));
