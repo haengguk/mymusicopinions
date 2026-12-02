@@ -203,7 +203,7 @@ UI 강조색이 아니라 데이터나 브랜드 자산이 가져오는 색이�
 
 ## Typography
 
-**Display / Body Font:** Pretendard Variable 하나 (`'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif`). 가변 woff2를 `public/fonts`에서 직접 서비스하고 `index.html`에서 preload한다. 라이선스(OFL)는 `public/fonts/Pretendard-LICENSE.txt`.
+**Display / Body Font:** Pretendard Variable 하나 (`'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif`). 가변 woff2를 92개 dynamic subset(`unicode-range`)으로 나눠 `public/fonts/subset`에서 직접 서비스하고 `font-display: swap`으로 그린다(`src/pretendard.css`). 화면에 쓰인 글자의 조각만 받으므로 특정 파일을 preload하지 않는다. 라이선스(OFL)는 `public/fonts/Pretendard-LICENSE.txt`.
 
 **Character:** 중립적인 운영체제 기본 고딕. 서체 대비가 아니라 굵기(400/600/700)와 크기로 위계를 만든다. 전역에 `word-break: keep-all`, `font-variant-numeric: tabular-nums`, `antialiased`가 걸려 있다.
 
@@ -302,7 +302,7 @@ UI 강조색이 아니라 데이터나 브랜드 자산이 가져오는 색이�
 - **Error:** 필드 아래 14px 경고 레드 문구(`ErrorNotice`, `role="alert"`). `alert()`는 쓰지 않는다.
 
 ### Navigation
-상단 고정 64px 흰 바, 하단 헤어라인. 왼쪽 'Wavespace' 로고(20px 800), 검색칸(280px, 1024px 미만은 44px 검색 아이콘 단추), '음악 ⌄'·'리뷰'·'리스트'·'공연'·'커뮤니티'(15px, 간격 20px · 1024px 이상 24px, 현재 페이지 700 잉크, 나머지 500 뮤트), 오른쪽에 로그인 상태면 알림과 사용자 메뉴(1024px 이상 아바타+이름, 미만은 44px 아바타만 · 이름은 `aria-label`. 내 프로필·로그아웃, Esc·바깥 클릭으로 닫힘), 아니면 '로그인'(Secondary)·'회원가입'(Primary). 768px 미만은 검색 아이콘과 햄버거 시트로 바뀐다.
+상단 고정 64px 흰 바, 하단 헤어라인. 왼쪽 'Wavespace' 로고(20px 800), 검색칸(280px, 1024px 미만은 44px 검색 아이콘 단추), '음악 ⌄'·'리뷰'·'리스트'·'공연'·'커뮤니티'(15px/600, 간격 20px · 1024px 이상 24px, 현재 페이지는 잉크, 나머지는 뮤트이고 hover에서 잉크), 오른쪽에 로그인 상태면 알림과 사용자 메뉴(1024px 이상 아바타+이름, 미만은 44px 아바타만 · 이름은 `aria-label`. 내 프로필·로그아웃, Esc·바깥 클릭으로 닫힘), 아니면 '로그인'(Secondary)·'회원가입'(Primary). 768px 미만은 검색 아이콘과 햄버거 시트로 바뀐다.
 - **음악 메뉴(`MusicMenu`):** '음악'은 링크가 아니라 '음악 ⌄' 한 덩어리의 44px 높이 단추(`aria-expanded`·`aria-controls`)다. 글자와 꺾쇠 어디를 눌러도 패널을 여닫고 화면은 바뀌지 않는다. W3C APG 내비게이션 공개 패턴이라 `menu` 역할이 아니라 링크 목록이다.
   - 항목: 제목 없는 평평한 목록 일곱 줄. '음악 찾기'(`/songs`), 헤어라인, 평점 높은 앨범 100 · 이번 주 인기 앨범 · 많이 평가된 앨범, 헤어라인, 같은 순서의 곡 세 줄. 순위 항목은 `/rankings`의 대상·정렬 조합이다.
   - 아이콘: 18px 선 아이콘. 음악 찾기는 나침반, 순위는 정렬 종류(평점 왕관 · 이번 주 상승 화살표 · 평가 수 불꽃)를 나타내 앨범·곡이 같은 모양을 쓴다. 뮤트 회색이고 hover에서 잉크, 현재 항목에서는 글자와 함께 코발트다. 뮤직보드처럼 아이콘마다 색을 주지 않는다(One Blue Rule).
@@ -331,7 +331,7 @@ UI 강조색이 아니라 데이터나 브랜드 자산이 가져오는 색이�
 - **RatingHistogram:** 높이 96px에 10개 세로 막대(0.5점~5.0점, API `distribution` 10칸 배열). 앰버, 평가가 없으면 12% 높이의 헤어라인 회색. 값이 있으면 최대값 대비 비율(최소 6%, 0이면 2%). 아래에 '0.5★ … 5★' 축, 막대 툴팁은 "3.5점 · n명", 전체를 하나의 요약 문구(10칸)로 읽어 준다. 막대 등장은 `.mb-bar`(아래에서 자라는 scaleY, 300ms)이고 `prefers-reduced-motion`이면 끈다. 사이트에서 저절로 재생되는 유일한 모션이다.
 
 ### Cover Art / Cover Card
-`CoverArt`는 정사각형, 4px 라운드, `loading="lazy"`, 로드 실패 시 플레이스홀더로 대체. `CoverCard`는 커버 + 제목(600, 2줄 말줄임) + 아티스트(14px 뮤트) + 통계 줄(앰버 별 · 평균 · '리뷰 N' 또는 '리뷰 없음')을 세로로 쌓은 링크 카드로, 카드 면 없이 바탕 위에 놓인다.
+`CoverArt`는 정사각형, 4px 라운드, `loading="lazy"`, 로드 실패 시 플레이스홀더로 대체. 첫 화면의 가장 큰 이미지인 곡·앨범 `DetailHero` 커버만 `priority`(`loading="eager"` + `fetchpriority="high"`)로 먼저 받는다. `CoverCard`는 커버 + 제목(600, 2줄 말줄임) + 아티스트(14px 뮤트) + 통계 줄(앰버 별 · 평균 · '리뷰 N' 또는 '리뷰 없음')을 세로로 쌓은 링크 카드로, 카드 면 없이 바탕 위에 놓인다.
 
 ### List Card / List Row
 - **ListCard:** 서피스 카드(12px 패딩, 8px 라운드, 호버에서만 `surface-2`). 위에 커버 네 칸을 4px 간격 한 줄로 놓고(겹치지 않음, 비는 칸은 `mb-bg` 빈 정사각형), 아래에 제목(600, 2줄 말줄임)과 14px 뮤트 메타 한 줄('작성자 · 순위 · 12개 · 좋아요 3')을 둔다. 항목이 없으면 메타는 '항목 없음 · 나만 볼 수 있음'. 카드 전체가 링크이고 커버는 `aria-hidden`이다. 프로필·"담긴 리스트"는 2~3열 그리드, 피드는 활동 카드 안에 같은 카드를 그대로 쓴다.
