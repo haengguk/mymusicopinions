@@ -72,7 +72,8 @@ export default function ReportGroupRow({ group, rowKey, now, expanded, onToggle,
                         </p>
                     </div>
                     <ChevronDown
-                        className={`mt-1 h-5 w-5 shrink-0 text-mb-text-2 transition-transform duration-200 ${expanded ? 'rotate-180' : ''}`}
+                        className="mb-chevron-flip mt-1 h-5 w-5 shrink-0 text-mb-text-2"
+                        data-flipped={expanded ? '' : undefined}
                         aria-hidden="true"
                     />
                 </button>

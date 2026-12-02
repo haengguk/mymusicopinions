@@ -139,6 +139,8 @@ export default function ConcertsPage() {
             />
 
             <div {...tabPanelProps('concert-status', filters.status)} className="pt-5">
+                {/* 카드 제목(h3)이 h1 바로 아래로 건너뛰지 않도록 고른 탭 이름을 화면 밖 h2로 */}
+                <h2 className="sr-only">{STATUS_TABS.find((tab) => tab.key === filters.status).label}</h2>
                 {/* 넓은 화면에서는 결과 수와 초기화가 도구 막대 오른쪽 끝 */}
                 <div ref={resultsRef} className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
                     <ConcertFilters query={filters.q} period={filters.period} area={filters.area} onChange={update} />

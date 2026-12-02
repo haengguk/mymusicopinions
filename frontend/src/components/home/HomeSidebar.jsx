@@ -42,7 +42,7 @@ function PopularSongs() {
                 {songs.map((song) => (
                     <li key={song.itunesTrackId} className="min-w-0">
                         <Link to={`/songs/${song.itunesTrackId}`} className="group block rounded">
-                            <CoverArt src={song.imageUrl?.replace('100x100', '200x200')} alt="" className="w-full transition-transform group-hover:-translate-y-0.5" />
+                            <CoverArt src={song.imageUrl?.replace('100x100', '200x200')} alt="" className="mb-cover-lift w-full" />
                             <span className="mt-1.5 block truncate text-sm font-semibold text-mb-text">{song.title}</span>
                             <span className="block truncate text-sm text-mb-text-2">{song.artist}</span>
                         </Link>

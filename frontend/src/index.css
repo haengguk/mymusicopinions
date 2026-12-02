@@ -144,6 +144,12 @@ h1[tabindex='-1']:focus-visible {
   .mb-lift:hover { transform: translateY(-2px); background-color: var(--mb-surface-2); }
 }
 
+/* 커버 링크: 포인터 기기에서 올리면 커버만 2px 위로 */
+.mb-cover-lift { transition: transform var(--mb-dur-2) var(--mb-ease-standard); }
+@media (hover: hover) {
+  .group:hover .mb-cover-lift { transform: translateY(-2px); }
+}
+
 /* 검색 팔레트·선택 상자 활성 행: 배경 하나가 settle 스프링으로 행 사이 이동 */
 .mb-cmd-active, .mb-select-active {
   transition: transform var(--mb-spring-settle-time) var(--mb-spring-settle), height var(--mb-spring-settle-time) var(--mb-spring-settle);
@@ -671,6 +677,7 @@ dialog.mb-dialog[open].mb-dialog-closing::backdrop {
   .mb-press:active:not(:disabled) { transform: none; }
   .mb-lift:hover, .mb-more:hover .mb-more-arrow, .mb-more:focus-visible .mb-more-arrow { transform: none; }
   .mb-lift, .mb-more-arrow { transition: none; }
+  .mb-cover-lift, .group:hover .mb-cover-lift { transition: none; transform: none; }
   .mb-ext:hover .mb-ext-arrow, .mb-ext:focus-visible .mb-ext-arrow { transform: none; }
   .mb-ext-arrow { transition: none; }
   .mb-rise { animation: mb-step-fade var(--mb-dur-2) linear both; }
