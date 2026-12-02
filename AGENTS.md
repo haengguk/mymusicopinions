@@ -35,6 +35,35 @@
   - 기존 주석은 그 작업에서 고치는 코드에 붙은 것만 바꾼다. 문서(Markdown)는 이 규칙의 대상이 아니다.
 - 기존 공개 API의 상태 코드와 오류 응답 형식을 변경할 때는 관련 보안·서비스 테스트도 수정한다.
 
+## 프론트엔드 작업
+
+- 화면·컴포넌트·모션·스타일·FE 기능 등 모든 프론트엔드 작업은 시작할 때 impeccable 스킬을 불러와 그 흐름을 따른다.
+  스킬을 쓸 수 없는 환경이면 작업 전에 사용자에게 알린다.
+- 작업에 맞는 UI·UX·모션·컴포넌트 패턴이 있는지 아래 사이트를 먼저 살펴보고, 맞는 것이 있으면 가져다 쓴다.
+  매번 전부 보지 않고 작업 종류에 맞는 곳을 고르며, 완료 보고에 참고한 사이트를 적는다.
+  - https://designbookmark.com/motion
+  - https://reui.io/components
+  - https://www.kibo-ui.com/components
+  - https://shadcnspace.com/components
+  - https://ui.shadcn.com/
+  - https://www.inspora.design/
+  - https://www.beautifului.dev/
+  - https://beui.dev/
+  - https://www.rareui.com/
+  - https://transitions.dev/
+  - https://coss.com/ui
+  - https://shadcnuikit.com/dashboard/default
+  - https://seed-design.io/components
+  - https://animateicons.in/
+  - https://minimal.gallery/
+- 가져오는 것은 패턴·구조·수치다. 이 사이트들은 대부분 Tailwind 4 + shadcn + Radix + `motion`을 전제로 하므로
+  코드를 그대로 붙이지 않고 Tailwind 3, `--mb-*` 토큰, `frontend/src/index.css`의 스프링 프리셋으로 옮긴다.
+- 컴포넌트를 얻으려고 새 의존성을 추가하지 않는다. 접근성 동작을 맡는 Radix처럼 꼭 필요하면 먼저 사용자에게 확인한다.
+  모션 라이브러리는 추가하지 않는다.
+- 참고 사이트의 표현이 `DESIGN.md`·`PRODUCT.md`와 부딪히면 이 저장소 규칙을 따른다
+  (코발트 단일 강조색, 그림자·그라데이션·글로우 없음, 저절로 움직이는 모션과 목록 순차 등장 없음).
+- 코드를 옮길 때는 해당 사이트의 라이선스를 확인한다. 재사용 조건이 적혀 있지 않으면 아이디어만 쓴다.
+
 ## 인증과 보안
 
 - 비밀번호, JWT 비밀키, API 키, 실제 DB 접속 정보는 코드·문서·로그에 기록하지 않는다.
