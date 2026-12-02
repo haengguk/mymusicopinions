@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Search } from 'lucide-react'
-import { InlineSelect } from '../ui'
+import { Select } from '../ui'
 import { AREAS, PERIODS, areaLabel } from '../../utils/concert'
+
+const AREA_OPTIONS = [{ value: '', label: '전체' }, ...AREAS.map(([value, label]) => ({ value, label }))]
 
 // SEED 필터 칩: 꺼짐은 흰 알약에 뮤트 글자, 켜짐은 코발트 워시. 눌림 영역은 가상 요소로 44px
 function PeriodChips({ value, onChange }) {
@@ -78,16 +80,14 @@ export default function ConcertFilters({ query, period, area, onChange }) {
             <ConcertSearch value={query} onChange={(next) => onChange({ q: next })} />
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <PeriodChips value={period} onChange={(next) => onChange({ period: next })} />
-                <InlineSelect
+                <Select
                     label="지역"
                     value={area}
                     display={area ? areaLabel(area) : '전체'}
+                    options={AREA_OPTIONS}
                     onChange={(next) => onChange({ area: next })}
                     className="-ml-1"
-                >
-                    <option value="">전체</option>
-                    {AREAS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                </InlineSelect>
+                />
             </div>
         </div>
     )
