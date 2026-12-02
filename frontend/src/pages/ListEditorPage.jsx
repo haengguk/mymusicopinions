@@ -28,25 +28,28 @@ const signatureOf = (title, description, options, items) =>
 const EMPTY_OPTIONS = { ranked: false, private: false, pinned: false }
 const EMPTY_SIGNATURE = signatureOf('', '', EMPTY_OPTIONS, [])
 
+// 설명은 라벨 밖에 두어 접근 이름에 섞이지 않고 aria-describedby로 한 번만 읽힘
 function CheckOption({ label, checked, onChange, hint, hintId }) {
     return (
-        <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] text-mb-text-2">
-            <input
-                type="checkbox"
-                checked={checked}
-                onChange={(event) => onChange(event.target.checked)}
-                aria-describedby={hint ? hintId : undefined}
-                className="peer sr-only"
-            />
-            <span
-                aria-hidden="true"
-                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-mb-input-border bg-mb-surface-2 text-white transition-colors peer-checked:border-mb-accent peer-checked:bg-mb-accent peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-mb-accent"
-            >
-                <Check className={`h-4 w-4 ${checked ? '' : 'invisible'}`} strokeWidth={3} />
-            </span>
-            {label}
-            {hint && <span id={hintId} className="sr-only">{hint}</span>}
-        </label>
+        <div>
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] text-mb-text">
+                <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={(event) => onChange(event.target.checked)}
+                    aria-describedby={hint ? hintId : undefined}
+                    className="peer sr-only"
+                />
+                <span
+                    aria-hidden="true"
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-mb-input-border bg-mb-surface-2 text-white transition-colors peer-checked:border-mb-accent peer-checked:bg-mb-accent peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-mb-accent"
+                >
+                    <Check className={`h-4 w-4 ${checked ? '' : 'invisible'}`} strokeWidth={3} />
+                </span>
+                {label}
+            </label>
+            {hint && <p id={hintId} className="-mt-2 pl-9 text-sm leading-snug text-mb-text-2">{hint}</p>}
+        </div>
     )
 }
 
@@ -366,7 +369,7 @@ function ListEditor({ listId }) {
                                                 className={`${FIELD} resize-none`}
                                             />
                                             {item.note.length >= MAX_NOTE - 50 && (
-                                                <p className="mt-1 text-right text-xs text-mb-text-2">{item.note.length}/{MAX_NOTE}</p>
+                                                <p className="mt-1 text-right text-sm text-mb-text-2">{item.note.length}/{MAX_NOTE}</p>
                                             )}
                                         </div>
                                     </li>
@@ -376,12 +379,13 @@ function ListEditor({ listId }) {
                     )}
                 </section>
 
-                <section aria-labelledby="list-info-title" className="lg:sticky lg:top-24 lg:self-start">
+                {/* 높이가 낮은 화면에서 고정하면 아래 저장 버튼이 목록 끝까지 가려져 화면 높이 840px 이상에서만 고정 */}
+                <section aria-labelledby="list-info-title" className="lg:top-24 lg:self-start lg:[@media(min-height:840px)]:sticky">
                     <h2 id="list-info-title" className="text-xl font-semibold text-mb-text">정보</h2>
 
-                    <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3">
-                        <div>
-                            <p className="text-sm font-semibold text-mb-text">공개 범위</p>
+                    <fieldset className="mt-4">
+                        <legend className="text-sm font-semibold text-mb-text">설정</legend>
+                        <div className="mt-1 space-y-2">
                             <CheckOption
                                 label="비공개 리스트"
                                 checked={options.private}
@@ -389,9 +393,6 @@ function ListEditor({ listId }) {
                                 hint="켜면 나만 볼 수 있고 다른 사람의 탐색·피드·프로필에는 나오지 않습니다."
                                 hintId="list-private-hint"
                             />
-                        </div>
-                        <div>
-                            <p className="text-sm font-semibold text-mb-text">고정</p>
                             <CheckOption
                                 label="내 프로필에 고정"
                                 checked={options.pinned}
@@ -399,9 +400,6 @@ function ListEditor({ listId }) {
                                 hint="프로필 리스트 탭 맨 앞에 놓입니다. 최대 3개까지 고정할 수 있습니다."
                                 hintId="list-pinned-hint"
                             />
-                        </div>
-                        <div className="col-span-2">
-                            <p className="text-sm font-semibold text-mb-text">순위</p>
                             <CheckOption
                                 label="리스트에 순위 표시"
                                 checked={ranked}
@@ -410,7 +408,7 @@ function ListEditor({ listId }) {
                                 hintId="list-ranked-hint"
                             />
                         </div>
-                    </div>
+                    </fieldset>
 
                     <p className="mt-4 text-sm font-semibold text-mb-text">내용</p>
                     <div className="mt-2">
@@ -441,7 +439,7 @@ function ListEditor({ listId }) {
                             aria-describedby="list-description-count"
                             className={`${FIELD} h-48 resize-y`}
                         />
-                        <p id="list-description-count" className="mt-1 text-right text-xs text-mb-text-2">
+                        <p id="list-description-count" className="mt-1 text-right text-sm text-mb-text-2">
                             {description.length}/{MAX_DESCRIPTION}
                         </p>
                     </div>
