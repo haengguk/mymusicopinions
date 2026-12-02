@@ -13,8 +13,9 @@ function washOf(imageUrl) {
 export default function AttachedSongCard({ title, artist, imageUrl, action, className = '' }) {
     const wash = imageUrl ? washOf(imageUrl) : null
     return (
-        <div className={`relative flex max-w-md items-center gap-3 overflow-hidden rounded-lg border border-mb-border bg-mb-surface-2 p-2 ${action ? 'pr-1' : 'pr-4'} ${className}`}>
+        <div className={`mb-tint relative flex max-w-md items-center gap-3 overflow-hidden rounded-lg border border-mb-border bg-mb-surface-2 p-2 ${action ? 'pr-1' : 'pr-4'} ${className}`}>
             {wash && (
+                // 위 글자가 모두 잉크·반투명 잉크라 검은 커버에서도 4.5:1이 남는 번짐 세기(상한 25%)
                 <img
                     src={wash.src}
                     alt=""
@@ -25,8 +26,8 @@ export default function AttachedSongCard({ title, artist, imageUrl, action, clas
             )}
             <CoverArt src={imageUrl} alt="" size={56} className="relative" />
             <div className="relative min-w-0 flex-1">
-                <p className="inline-flex items-center gap-1 text-xs font-semibold text-mb-accent-text">
-                    <Music className="h-3 w-3" aria-hidden="true" />
+                <p className="inline-flex items-center gap-1 text-xs font-semibold text-mb-text-2">
+                    <Music className="h-3 w-3 text-mb-accent-text" aria-hidden="true" />
                     첨부한 곡
                 </p>
                 <p className="truncate text-sm font-semibold text-mb-text">{title}</p>
