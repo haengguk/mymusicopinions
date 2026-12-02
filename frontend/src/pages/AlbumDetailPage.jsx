@@ -393,6 +393,7 @@ export default function AlbumDetailPage() {
                     <CoverArt
                         src={cover}
                         alt={`${data.title} 커버`}
+                        priority
                         className="h-[160px] w-[160px] rounded-lg shadow-xl sm:h-[220px] sm:w-[220px]"
                     />
                 )}

@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Music } from 'lucide-react'
 
-export default function CoverArt({ src, alt = '', size, className = '' }) {
+// priority: 첫 화면의 가장 큰 이미지(상세 히어로 커버)만 지연 로딩 없이 먼저 받음
+export default function CoverArt({ src, alt = '', size, priority = false, className = '' }) {
     const [failedSrc, setFailedSrc] = useState(null)
     const style = size ? { width: size, height: size } : undefined
     if (!src || failedSrc === src) {
@@ -21,7 +22,8 @@ export default function CoverArt({ src, alt = '', size, className = '' }) {
             src={src}
             alt={alt}
             style={style}
-            loading="lazy"
+            loading={priority ? 'eager' : 'lazy'}
+            fetchPriority={priority ? 'high' : undefined}
             onError={() => setFailedSrc(src)}
             className={`aspect-square shrink-0 rounded bg-mb-surface-2 object-cover ${className}`}
         />

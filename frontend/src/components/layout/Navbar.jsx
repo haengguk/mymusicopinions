@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { LogOut, Menu, Search, User, X } from 'lucide-react'
 import { SITE_NAME } from '../../brand'
@@ -7,7 +7,6 @@ import useUnreadCount from '../../hooks/useUnreadCount'
 import useAdminPendingCount from '../../hooks/useAdminPendingCount'
 import usePageBusy from '../../hooks/usePageBusy'
 import { Avatar, Button } from '../ui'
-import CommandPalette from '../search/CommandPalette'
 import BrandLogo from './BrandLogo'
 import { MusicMenu, MusicSheetLinks } from './MusicMenu'
 import NotificationBell, { CountBadge } from './NotificationBell'
@@ -29,12 +28,19 @@ const menuLinkClass = ({ isActive }) => navLinkClass(isActive)
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 
+// 열 때만 필요한 검색 팔레트는 첫 번들에서 분리. 단추에 포인터·초점이 오면 미리 받아 첫 열림 지연 최소화
+const loadCommandPalette = () => import('../search/CommandPalette')
+const CommandPalette = lazy(loadCommandPalette)
+const preloadPalette = () => { loadCommandPalette() }
+
 // 1024px 미만에서는 검색칸이 메뉴와 로그인 단추를 밀어내므로 모바일처럼 아이콘 단추
 function SearchIconButton({ onOpen, className = '' }) {
     return (
         <button
             type="button"
             onClick={onOpen}
+            onPointerEnter={preloadPalette}
+            onFocus={preloadPalette}
             aria-label="검색"
             aria-haspopup="dialog"
             aria-keyshortcuts="Control+K Meta+K"
@@ -50,6 +56,8 @@ function SearchTrigger({ onOpen }) {
         <button
             type="button"
             onClick={onOpen}
+            onPointerEnter={preloadPalette}
+            onFocus={preloadPalette}
             aria-haspopup="dialog"
             aria-keyshortcuts="Control+K Meta+K"
             className="hidden h-10 w-[280px] items-center gap-2 rounded-lg bg-mb-bg px-3 text-left text-[15px] text-mb-text-2 hover:text-mb-text lg:flex"
@@ -216,7 +224,11 @@ export default function Navbar() {
                 </div>
             </div>
 
-            {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} />}
+            {paletteOpen && (
+                <Suspense fallback={null}>
+                    <CommandPalette onClose={() => setPaletteOpen(false)} />
+                </Suspense>
+            )}
 
             {sheetOpen && (
                 <nav aria-label="모바일 메뉴" className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-mb-border bg-mb-surface px-4 py-2 md:hidden">

@@ -748,10 +748,10 @@ export default function SongDetailPage() {
                 backdrop={artworkUrl}
                 cover={albumLink ? (
                     <Link to={albumLink} aria-label={`${songInfo.collectionName || '앨범'} 앨범 보기`} className="shrink-0 self-start rounded-lg sm:self-center">
-                        <CoverArt src={artworkUrl} alt="" className="h-[120px] w-[120px] rounded-lg shadow-lg sm:h-[168px] sm:w-[168px]" />
+                        <CoverArt src={artworkUrl} alt="" priority className="h-[120px] w-[120px] rounded-lg shadow-lg sm:h-[168px] sm:w-[168px]" />
                     </Link>
                 ) : (
-                    <CoverArt src={artworkUrl} alt={`${songInfo.trackName || '곡'} 커버`} className="h-[120px] w-[120px] rounded-lg shadow-lg sm:h-[168px] sm:w-[168px]" />
+                    <CoverArt src={artworkUrl} alt={`${songInfo.trackName || '곡'} 커버`} priority className="h-[120px] w-[120px] rounded-lg shadow-lg sm:h-[168px] sm:w-[168px]" />
                 )}
                 info={(
                     <>
