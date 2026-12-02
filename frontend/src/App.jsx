@@ -3,6 +3,7 @@ import { Navigate, Routes, Route, useLocation, useParams } from 'react-router-do
 import { AuthProvider } from './context/AuthContext'
 import { useAuth } from './context/authState'
 import { ToastProvider } from './context/ToastProvider'
+import { PlayerProvider } from './context/PlayerProvider'
 import Navbar from './components/layout/Navbar'
 import SiteFooter from './components/layout/SiteFooter'
 import RouteFocus from './components/layout/RouteFocus'
@@ -103,6 +104,7 @@ function App() {
   return (
     <AuthProvider>
       <ToastProvider>
+      <PlayerProvider>
       <SkeletonTheme enableAnimation={false} baseColor="var(--mb-border)" highlightColor="var(--mb-surface-2)">
         <div className="min-h-screen bg-mb-bg text-mb-text antialiased">
           <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-[60] focus:rounded-lg focus:bg-mb-surface focus:px-3 focus:py-2">본문으로 건너뛰기</a>
@@ -192,6 +194,7 @@ function App() {
           <SiteFooter />
         </div>
       </SkeletonTheme>
+      </PlayerProvider>
       </ToastProvider>
     </AuthProvider>
   )

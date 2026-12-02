@@ -79,7 +79,7 @@ export function ToastProvider({ children }) {
     return (
         <ToastContext.Provider value={toast}>
             {children}
-            <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-4 z-[70] flex justify-center px-4">
+            <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--mb-player-h)+16px)] z-[70] flex justify-center px-4">
                 {current && <ToastItem key={current.id} item={current} onDone={handleDone} />}
             </div>
         </ToastContext.Provider>

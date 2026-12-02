@@ -48,7 +48,7 @@ export default function OnboardingLayout({ step, onPrev, onNext, nextLabel, busy
                 <ErrorNotice className="mt-4">{error}</ErrorNotice>
             </div>
 
-            <div className="fixed inset-x-0 bottom-0 z-40 border-t border-mb-border bg-mb-surface pb-[env(safe-area-inset-bottom)]">
+            <div className="fixed inset-x-0 bottom-[var(--mb-player-h)] z-[46] border-t border-mb-border bg-mb-surface pb-[env(safe-area-inset-bottom)]">
                 <div className="mx-auto flex h-16 max-w-[1120px] items-center justify-between gap-2 px-4 sm:h-[72px] md:px-6">
                     <Button
                         variant="secondary"

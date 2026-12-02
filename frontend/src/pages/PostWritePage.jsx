@@ -220,7 +220,7 @@ export default function PostWritePage() {
 
                         <ErrorNotice className="px-5 pb-3 sm:px-8">{submitError}</ErrorNotice>
 
-                        <div className="sticky bottom-0 flex items-center justify-between gap-3 rounded-b-lg border-t border-mb-border bg-mb-surface px-3 py-2 sm:px-6">
+                        <div className="sticky bottom-[var(--mb-player-h)] flex items-center justify-between gap-3 rounded-b-lg border-t border-mb-border bg-mb-surface px-3 py-2 sm:px-6">
                             <Button variant="ghost" onClick={() => setPickerOpen(true)} aria-haspopup="dialog">
                                 <Music className="h-4 w-4 text-mb-accent-text" aria-hidden="true" />
                                 {song ? '곡 바꾸기' : '곡 첨부'}
