@@ -5,6 +5,7 @@ import api from '../api/axios'
 import { useAuth } from '../context/authState'
 import { useToast } from '../context/toastState'
 import UnsavedDialog from '../components/content/UnsavedDialog'
+import ListBannerPicker from '../components/lists/ListBannerPicker'
 import ListMusicPicker from '../components/lists/ListMusicPicker'
 import { itemKey, TYPE_LABEL } from '../components/lists/listItemUtils'
 import { Button, Card, CoverArt, EmptyState, ErrorNotice, Skeleton, SubmitButton, FIELD_CLASS } from '../components/ui'
@@ -15,7 +16,9 @@ import { logError } from '../utils/logError'
 
 const FIELD = `${FIELD_CLASS} py-2`
 const ICON_BUTTON = 'mb-press inline-flex h-11 w-11 items-center justify-center rounded-lg text-mb-text-2 hover:bg-mb-surface-2 hover:text-mb-text disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent'
-const SHELL = 'mx-auto max-w-[1100px] px-4 pb-16 md:px-6'
+// 정보 카드 안 제목·설명칸. 흰 카드 위라 연한 테두리, 초점은 코발트 테두리 + 옅은 고리
+const SOFT_FIELD = 'w-full rounded-lg border border-mb-border bg-mb-surface px-3 text-base text-mb-text placeholder:text-mb-text-2 transition-[border-color,box-shadow] duration-150 hover:border-mb-input-border focus-visible:border-mb-accent focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-mb-accent-soft aria-[invalid=true]:border-mb-danger md:text-[15px]'
+const SHELL = 'mx-auto max-w-[1200px] px-4 pb-16 md:px-6'
 const MAX_ITEMS = 100
 const MAX_TITLE = 100
 const MAX_DESCRIPTION = 1000
@@ -28,16 +31,40 @@ const signatureOf = (title, description, options, items) =>
 const EMPTY_OPTIONS = { ranked: false, private: false, pinned: false }
 const EMPTY_SIGNATURE = signatureOf('', '', EMPTY_OPTIONS, [])
 
-// 설명은 라벨 밖에 두어 접근 이름에 섞이지 않고 aria-describedby로 한 번만 읽힘
-function CheckOption({ label, checked, onChange, hint, hintId }) {
+// '?' 설명 말풍선. 위치 기준은 설정 fieldset이라 좁은 칸에서도 카드 폭 안에 펼쳐짐. Esc로 닫힘
+function HelpTip({ id, label, text }) {
     return (
-        <div>
-            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] text-mb-text">
+        <span className="group inline-flex">
+            <button
+                type="button"
+                aria-label={`${label} 설명`}
+                aria-describedby={id}
+                onKeyDown={(event) => { if (event.key === 'Escape') event.currentTarget.blur() }}
+                className="inline-flex h-11 w-6 shrink-0 items-center justify-center rounded-md text-mb-text-2 hover:text-mb-text"
+            >
+                <span aria-hidden="true" className="flex h-[18px] w-[18px] items-center justify-center rounded-full border border-current text-[11px] font-bold leading-none">?</span>
+            </button>
+            <span
+                role="tooltip"
+                id={id}
+                className="pointer-events-none invisible absolute inset-x-0 bottom-full z-10 mb-2 rounded-md bg-mb-text px-3 py-2 text-[13px] leading-snug text-mb-surface opacity-0 transition-opacity duration-150 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100"
+            >
+                {text}
+            </span>
+        </span>
+    )
+}
+
+// 설명은 라벨 밖 '?' 말풍선에 두어 접근 이름에 섞이지 않고 aria-describedby로 한 번만 읽힘
+function CheckOption({ label, checked, onChange, help, helpId }) {
+    return (
+        <div className="flex min-w-0 items-center">
+            <label className="flex min-h-11 min-w-0 cursor-pointer items-center gap-2 text-[15px] text-mb-text">
                 <input
                     type="checkbox"
                     checked={checked}
                     onChange={(event) => onChange(event.target.checked)}
-                    aria-describedby={hint ? hintId : undefined}
+                    aria-describedby={help ? helpId : undefined}
                     className="peer sr-only"
                 />
                 <span
@@ -46,9 +73,9 @@ function CheckOption({ label, checked, onChange, hint, hintId }) {
                 >
                     <Check className={`h-4 w-4 ${checked ? '' : 'invisible'}`} strokeWidth={3} />
                 </span>
-                {label}
+                <span className="min-w-0">{label}</span>
             </label>
-            {hint && <p id={hintId} className="-mt-2 pl-9 text-sm leading-snug text-mb-text-2">{hint}</p>}
+            {help && <HelpTip id={helpId} label={label} text={help} />}
         </div>
     )
 }
@@ -68,6 +95,8 @@ function ListEditor({ listId }) {
     const [title, setTitle] = useState('')
     const [description, setDescription] = useState('')
     const [options, setOptions] = useState(EMPTY_OPTIONS)
+    // { file, url } 또는 null. 아직 서버에 배너가 없어 고르기만 해도 바뀐 것으로 봄
+    const [banner, setBanner] = useState(null)
     const [items, setItems] = useState([])
     const [baseline, setBaseline] = useState(EMPTY_SIGNATURE)
     // 새 리스트를 만든 뒤 항목 담기에서 실패해도 다시 저장할 때 같은 리스트를 이어서 씀
@@ -88,7 +117,7 @@ function ListEditor({ listId }) {
     useEffect(() => () => clearTimeout(holdTimerRef.current), [])
 
     const targetId = listId ?? createdId
-    const dirty = loadState === 'ready' && !saved && signatureOf(title, description, options, items) !== baseline
+    const dirty = loadState === 'ready' && !saved && (banner !== null || signatureOf(title, description, options, items) !== baseline)
     const setOption = (name) => (value) => setOptions((prev) => ({ ...prev, [name]: value }))
     const { ranked } = options
     const { pending, confirmLeave, stay, leave } = useUnsavedGuard(dirty)
@@ -118,6 +147,7 @@ function ListEditor({ listId }) {
                 setTitle(data.title)
                 setDescription(data.description || '')
                 setOptions(loadedOptions)
+                // TODO(R2): 응답에 bannerUrl이 생기면 기존 배너를 미리보기로 채우고 바뀜 판정 기준에도 반영
                 setItems(loaded)
                 setBaseline(signatureOf(data.title, data.description || '', loadedOptions, loaded))
                 setLoadState('ready')
@@ -206,6 +236,8 @@ function ListEditor({ listId }) {
         let id = targetId
         const createdNow = !id
         try {
+            // TODO(R2): 배너 저장 연동 지점. banner.file을 R2 presigned URL로 올린 뒤 받은 키(bannerKey)를 body에 실어 보내기.
+            //  백엔드의 업로드 URL 발급 API·리스트 bannerKey 컬럼(Flyway)·응답의 bannerUrl이 생기기 전까지 배너는 미리보기만
             const body = { title: title.trim(), description: description.trim(), ...options }
             if (id) {
                 await api.put(`/api/lists/${id}`, body)
@@ -277,14 +309,15 @@ function ListEditor({ listId }) {
     const submitLabel = empty ? '음악을 담아 주세요' : listId ? '저장' : '리스트 만들기'
 
     return (
-        <div className={`${SHELL} pt-6`}>
+        <div className={`${SHELL} pt-4`}>
+            {/* 돌아가기 단추의 44px 눌림 영역 아래 여백만큼 제목을 당겨 위쪽이 비어 보이지 않게 함 */}
             <Button to={backTo} variant="ghost" className="-ml-3">
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 {listId ? '리스트로 돌아가기' : '리스트'}
             </Button>
-            <h1 className="mt-2 text-[28px] font-bold text-mb-text">{listId ? '리스트 편집' : '리스트 만들기'}</h1>
+            <h1 className="text-[28px] font-bold leading-tight text-mb-text">{listId ? '리스트 편집' : '리스트 만들기'}</h1>
 
-            <form onSubmit={handleSubmit} noValidate className="mt-6 grid gap-x-10 gap-y-10 lg:grid-cols-[minmax(0,1fr)_340px]">
+            <form onSubmit={handleSubmit} noValidate className="mt-6 grid gap-y-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-x-6">
                 <section aria-labelledby="list-items-title" className="min-w-0">
                     <h2 id="list-items-title" className="text-xl font-semibold text-mb-text">
                         음악 <span className="text-base font-normal text-mb-text-2">{items.length}/{MAX_ITEMS}</span>
@@ -383,76 +416,81 @@ function ListEditor({ listId }) {
                 <section aria-labelledby="list-info-title" className="lg:top-24 lg:self-start lg:[@media(min-height:840px)]:sticky">
                     <h2 id="list-info-title" className="text-xl font-semibold text-mb-text">정보</h2>
 
-                    <fieldset className="mt-4">
-                        <legend className="text-sm font-semibold text-mb-text">설정</legend>
-                        <div className="mt-1 space-y-2">
-                            <CheckOption
-                                label="비공개 리스트"
-                                checked={options.private}
-                                onChange={setOption('private')}
-                                hint="켜면 나만 볼 수 있고 다른 사람의 탐색·피드·프로필에는 나오지 않습니다."
-                                hintId="list-private-hint"
-                            />
-                            <CheckOption
-                                label="내 프로필에 고정"
-                                checked={options.pinned}
-                                onChange={setOption('pinned')}
-                                hint="프로필 리스트 탭 맨 앞에 놓입니다. 최대 3개까지 고정할 수 있습니다."
-                                hintId="list-pinned-hint"
-                            />
+                    {/* 왼쪽 '음악' 검색칸과 같은 높이에서 시작하는 흰 카드 한 장: 배너 → 설정 → 제목·설명 → 저장 */}
+                    <div className="mt-3 rounded-lg bg-mb-surface p-5">
+                        <ListBannerPicker value={banner} onChange={setBanner} />
+
+                        <fieldset className="relative mt-3">
+                            <legend className="sr-only">설정</legend>
+                            {/* 둘째 칸은 글자 폭만큼, 첫째 칸이 남는 폭을 가져 360px 카드와 375px 화면에서 둘 다 한 줄 */}
+                            <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-2">
+                                <CheckOption
+                                    label="비공개 리스트"
+                                    checked={options.private}
+                                    onChange={setOption('private')}
+                                    help="켜면 나만 볼 수 있고 다른 사람의 탐색·피드·프로필에는 나오지 않습니다."
+                                    helpId="list-private-help"
+                                />
+                                <CheckOption
+                                    label="내 프로필에 고정"
+                                    checked={options.pinned}
+                                    onChange={setOption('pinned')}
+                                    help="프로필 리스트 탭 맨 앞에 놓입니다. 최대 3개까지 고정할 수 있습니다."
+                                    helpId="list-pinned-help"
+                                />
+                            </div>
                             <CheckOption
                                 label="리스트에 순위 표시"
                                 checked={ranked}
                                 onChange={setOption('ranked')}
-                                hint="켜면 항목에 1, 2, 3… 번호가 붙고 순서가 순위가 됩니다."
-                                hintId="list-ranked-hint"
+                                help="켜면 항목에 1, 2, 3… 번호가 붙고 순서가 순위가 됩니다."
+                                helpId="list-ranked-help"
                             />
+                        </fieldset>
+
+                        <div className="mt-3">
+                            <label htmlFor="list-title" className="sr-only">제목 (필수)</label>
+                            <input
+                                id="list-title"
+                                ref={titleRef}
+                                type="text"
+                                value={title}
+                                maxLength={MAX_TITLE}
+                                onChange={(event) => setTitle(event.target.value)}
+                                placeholder="제목 *"
+                                aria-invalid={titleError ? true : undefined}
+                                aria-describedby={titleError ? 'list-title-error' : undefined}
+                                autoComplete="off"
+                                className={`${SOFT_FIELD} h-12`}
+                            />
+                            <ErrorNotice id="list-title-error" className="mt-1">{titleError}</ErrorNotice>
                         </div>
-                    </fieldset>
+                        <div className="mt-3">
+                            <label htmlFor="list-description" className="sr-only">설명 (선택)</label>
+                            <textarea
+                                id="list-description"
+                                value={description}
+                                maxLength={MAX_DESCRIPTION}
+                                onChange={(event) => setDescription(event.target.value)}
+                                placeholder="설명을 적어 보세요…"
+                                aria-describedby="list-description-count"
+                                className={`${SOFT_FIELD} h-40 resize-y py-2.5`}
+                            />
+                            <p id="list-description-count" className="mt-1 text-right text-sm text-mb-text-2">
+                                {description.length}/{MAX_DESCRIPTION}
+                            </p>
+                        </div>
 
-                    <p className="mt-4 text-sm font-semibold text-mb-text">내용</p>
-                    <div className="mt-2">
-                        <label htmlFor="list-title" className="sr-only">제목 (필수)</label>
-                        <input
-                            id="list-title"
-                            ref={titleRef}
-                            type="text"
-                            value={title}
-                            maxLength={MAX_TITLE}
-                            onChange={(event) => setTitle(event.target.value)}
-                            placeholder="제목 *"
-                            aria-invalid={titleError ? true : undefined}
-                            aria-describedby={titleError ? 'list-title-error' : undefined}
-                            autoComplete="off"
-                            className={`${FIELD} h-12`}
+                        <ErrorNotice className="mt-3">{submitError}</ErrorNotice>
+                        <SubmitButton
+                            status={status}
+                            label={submitLabel}
+                            loadingLabel="저장 중"
+                            doneLabel="저장됨"
+                            disabled={status !== 'idle' || empty}
+                            className={`mt-3 w-full ${empty ? 'disabled:!opacity-50' : ''}`}
                         />
-                        <ErrorNotice id="list-title-error" className="mt-1">{titleError}</ErrorNotice>
                     </div>
-                    <div className="mt-3">
-                        <label htmlFor="list-description" className="sr-only">설명 (선택)</label>
-                        <textarea
-                            id="list-description"
-                            value={description}
-                            maxLength={MAX_DESCRIPTION}
-                            onChange={(event) => setDescription(event.target.value)}
-                            placeholder="설명을 적어 보세요…"
-                            aria-describedby="list-description-count"
-                            className={`${FIELD} h-48 resize-y`}
-                        />
-                        <p id="list-description-count" className="mt-1 text-right text-sm text-mb-text-2">
-                            {description.length}/{MAX_DESCRIPTION}
-                        </p>
-                    </div>
-
-                    <ErrorNotice className="mt-3">{submitError}</ErrorNotice>
-                    <SubmitButton
-                        status={status}
-                        label={submitLabel}
-                        loadingLabel="저장 중"
-                        doneLabel="저장됨"
-                        disabled={status !== 'idle' || empty}
-                        className={`mt-3 w-full ${empty ? 'disabled:!opacity-50' : ''}`}
-                    />
                 </section>
             </form>
 
