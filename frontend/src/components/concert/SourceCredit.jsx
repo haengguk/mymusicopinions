@@ -15,10 +15,10 @@ export function KopisCredit({ text = KOPIS_ATTRIBUTION, className = '' }) {
 }
 
 // setlist.fm API 약관이 응답 url 링크를 요구. nofollow 없이 noopener만
-export function SetlistFmCredit({ url, artistName, className = '' }) {
+export function SetlistFmCredit({ url, artistName, label, className = '' }) {
     return (
-        <a href={url} target="_blank" rel="noopener" className={`mb-ext inline-flex items-center gap-0.5 rounded text-sm text-mb-text-2 hover:text-mb-text hover:underline ${className}`}>
-            {artistName ? `${artistName} setlist on setlist.fm` : 'setlist.fm'}
+        <a href={url} target="_blank" rel="noopener" className={`mb-ext inline-flex min-h-6 items-center gap-0.5 rounded text-sm text-mb-text-2 hover:text-mb-text hover:underline ${className}`}>
+            {label ?? (artistName ? `${artistName} setlist on setlist.fm` : 'setlist.fm')}
             <ArrowUpRight className="mb-ext-arrow h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         </a>
     )

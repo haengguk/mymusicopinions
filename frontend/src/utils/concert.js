@@ -1,5 +1,7 @@
 // 서버 ID 검증(^PF\d{1,14}$)과 같은 규칙. 어긋나는 주소는 API를 부르지 않고 404
 export const KOPIS_ID_PATTERN = /^PF\d{1,14}$/
+// setlist.fm 세트리스트 ID(서버 검증과 같은 규칙)
+export const SETLIST_ID_PATTERN = /^[0-9a-f]{6,12}$/
 
 export const KOPIS_URL = 'https://www.kopis.or.kr'
 export const KOPIS_ATTRIBUTION = '출처: (재)예술경영지원센터 공연예술통합전산망(www.kopis.or.kr)'

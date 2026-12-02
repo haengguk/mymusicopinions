@@ -12,7 +12,7 @@ import Skeleton, { SkeletonTheme } from 'react-loading-skeleton'
 import 'react-loading-skeleton/dist/skeleton.css'
 import { hideBootSplash } from './utils/bootSplash'
 import { startActivity } from './utils/pageActivity'
-import { KOPIS_ID_PATTERN } from './utils/concert'
+import { KOPIS_ID_PATTERN, SETLIST_ID_PATTERN } from './utils/concert'
 
 const LandingPage = lazy(() => import('./pages/LandingPage'))
 const BoardPage = lazy(() => import('./pages/BoardPage'))
@@ -40,6 +40,7 @@ const ListDetailPage = lazy(() => import('./pages/ListDetailPage'))
 const ListEditorPage = lazy(() => import('./pages/ListEditorPage'))
 const ConcertsPage = lazy(() => import('./pages/ConcertsPage'))
 const ConcertDetailPage = lazy(() => import('./pages/ConcertDetailPage'))
+const SetlistDetailPage = lazy(() => import('./pages/SetlistDetailPage'))
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage'))
 const TermsPage = lazy(() => import('./pages/TermsPage'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
@@ -159,6 +160,7 @@ function App() {
             />
             <Route path="/concerts" element={<ConcertsPage />} />
             <Route path="/concerts/:kopisId" element={<PatternRoute param="kopisId" pattern={KOPIS_ID_PATTERN}><ConcertDetailPage /></PatternRoute>} />
+            <Route path="/setlists/:setlistId" element={<PatternRoute param="setlistId" pattern={SETLIST_ID_PATTERN}><SetlistDetailPage /></PatternRoute>} />
             <Route path="/board" element={<BoardPage />} />
             <Route
               path="/board/write"

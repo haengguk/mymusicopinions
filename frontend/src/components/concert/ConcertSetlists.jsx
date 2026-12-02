@@ -1,7 +1,6 @@
-import { ArrowUpRight } from 'lucide-react'
 import { Button, ErrorNotice, Skeleton } from '../ui'
 import { useApiData } from '../../hooks/useApiData'
-import { formatConcertPeriod } from '../../utils/concert'
+import SetlistRow from './SetlistRow'
 
 // setlist.fm 데이터는 저장하지 않고 서버 캐시로만 받음. 실패해도 공연 상세의 나머지는 그대로
 export default function ConcertSetlists({ kopisId }) {
@@ -35,37 +34,14 @@ export default function ConcertSetlists({ kopisId }) {
             )}
 
             {state === 'ready' && data.setlists.length > 0 && (
-                <ul className="divide-y divide-mb-border overflow-hidden rounded-lg bg-mb-surface">
-                    {data.setlists.map(({ artist, setlist }) => {
-                        const place = [setlist.venueName, setlist.cityName].filter(Boolean).join(', ')
-                        return (
-                            <li key={setlist.id}>
-                                <a
-                                    href={setlist.url}
-                                    target="_blank"
-                                    rel="noopener"
-                                    className="mb-ext block px-4 py-3 transition-colors hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px]"
-                                >
-                                    <span className="flex items-baseline justify-between gap-3">
-                                        <span className="font-semibold text-mb-text">
-                                            {formatConcertPeriod(setlist.eventDate, setlist.eventDate, { full: true })}
-                                        </span>
-                                        <span className="shrink-0 text-sm text-mb-text-2">{setlist.songCount > 0 ? `${setlist.songCount}곡` : '곡 목록 없음'}</span>
-                                    </span>
-                                    {(place || setlist.tourName) && (
-                                        <span className="mt-0.5 block text-sm text-mb-text-2">
-                                            {[place, setlist.tourName].filter(Boolean).join(' · ')}
-                                        </span>
-                                    )}
-                                    <span className="mt-1 inline-flex items-center gap-0.5 text-sm text-mb-accent-text">
-                                        {artist.name} setlist on setlist.fm
-                                        <ArrowUpRight className="mb-ext-arrow h-3.5 w-3.5" aria-hidden="true" />
-                                    </span>
-                                </a>
-                            </li>
-                        )
-                    })}
-                </ul>
+                <>
+                    <ul className="divide-y divide-mb-border overflow-hidden rounded-lg bg-mb-surface">
+                        {data.setlists.map(({ artist, setlist }) => (
+                            <SetlistRow key={setlist.id} setlist={setlist} artistName={artist.name} />
+                        ))}
+                    </ul>
+                    <p className="mt-3 text-sm text-mb-text-2">출처: setlist.fm. 행 끝의 화살표로 원본을 엽니다.</p>
+                </>
             )}
         </section>
     )

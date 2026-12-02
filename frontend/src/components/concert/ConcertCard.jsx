@@ -4,7 +4,8 @@ import ConcertPoster from './ConcertPoster'
 import ConcertBadge from './ConcertBadge'
 
 // 제목 링크가 카드 전체를 덮고, 연결된 아티스트 이름만 그 위층에서 따로 눌림
-export default function ConcertCard({ concert, eager = false }) {
+// showArtists: 아티스트 페이지처럼 그 아티스트가 뻔한 곳에서는 끔
+export default function ConcertCard({ concert, eager = false, showArtists = true }) {
     const place = [concert.area && areaLabel(concert.area), concert.venueName].filter(Boolean).join(' · ')
 
     return (
@@ -25,7 +26,7 @@ export default function ConcertCard({ concert, eager = false }) {
                 {formatConcertPeriod(concert.startDate, concert.endDate, { openRun: concert.openRun })}
             </p>
             {place && <p className="line-clamp-1 text-sm text-mb-text-2">{place}</p>}
-            {concert.artists?.length > 0 && (
+            {showArtists && concert.artists?.length > 0 && (
                 <p className="relative z-10 mt-1 line-clamp-1 text-sm">
                     {concert.artists.map((artist, index) => (
                         <span key={artist.itunesArtistId ?? artist.name}>

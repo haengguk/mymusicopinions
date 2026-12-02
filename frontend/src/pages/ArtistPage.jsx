@@ -8,13 +8,17 @@ import {
 import { commonsPhotoUrl } from '../utils/commons'
 import { logError } from '../utils/logError'
 import useDocumentTitle from '../hooks/useDocumentTitle'
+import ArtistConcerts from '../components/concert/ArtistConcerts'
+import ConcertRow from '../components/concert/ConcertRow'
 
 const TAB_ITEMS = [
     { key: 'home', label: '홈' },
     { key: 'albums', label: '앨범' },
+    { key: 'concerts', label: '공연' },
 ]
 const ALBUM_GRID = 'grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-6'
 const HOME_ALBUM_COUNT = 4
+const HOME_CONCERT_COUNT = 3
 const COVER = 'h-[120px] w-[120px] rounded-full sm:h-[170px] sm:w-[170px]'
 
 const albumCover = (album) => album.artworkUrl100?.replace('100x100', '300x300')
@@ -51,7 +55,18 @@ function ArtistContent({ artistName, artistId }) {
     const [profile, setProfile] = useState(null)
     const [photoFailed, setPhotoFailed] = useState(false)
     const [state, setState] = useState('loading')
-    const [tab, setTab] = useState('home')
+    const [concerts, setConcerts] = useState({ state: 'loading', items: [] })
+    const [concertsKey, setConcertsKey] = useState(0)
+    // 세트리스트 상세에 다녀와도 공연 탭이 그대로 열려 있도록 탭은 주소에 둠
+    const [searchParams, setSearchParams] = useSearchParams()
+    const tabParam = searchParams.get('tab')
+    const tab = TAB_ITEMS.some((item) => item.key === tabParam) ? tabParam : 'home'
+    const setTab = (key) => setSearchParams((prev) => {
+        const next = new URLSearchParams(prev)
+        if (key === 'home') next.delete('tab')
+        else next.set('tab', key)
+        return next
+    }, { replace: true })
 
     useEffect(() => {
         let active = true
@@ -103,6 +118,28 @@ function ArtistContent({ artistName, artistId }) {
         }
         return () => { active = false }
     }, [artistName, artistId])
+
+    // 공연은 홈 미리보기와 공연 탭이 함께 쓰므로 한 번만 불러옴. 실패해도 나머지 화면은 그대로
+    useEffect(() => {
+        let active = true
+        api.get(`/api/artists/${encodeURIComponent(artistName)}/concerts`, { params: artistId ? { artistId } : undefined })
+            .then((response) => {
+                if (active) setConcerts({ state: 'ready', items: response.data })
+            })
+            .catch((error) => {
+                logError('Failed to fetch artist concerts', error)
+                if (active) setConcerts({ state: 'error', items: [] })
+            })
+        return () => { active = false }
+    }, [artistName, artistId, concertsKey])
+
+    const concertData = {
+        ...concerts,
+        retry: () => {
+            setConcerts({ state: 'loading', items: [] })
+            setConcertsKey((key) => key + 1)
+        },
+    }
 
     const coverUrl = useMemo(() => {
         const album = albums.find((item) => item.artworkUrl100)
@@ -206,6 +243,17 @@ function ArtistContent({ artistName, artistId }) {
                                         )}
                                     </section>
 
+                                    {concerts.state === 'ready' && concerts.items.length > 0 && (
+                                        <section className="mt-8">
+                                            <SectionHeader title="다가오는 공연" onMore={() => setTab('concerts')} moreLabel="공연 탭에서 더 보기" />
+                                            <ul className="divide-y divide-mb-border overflow-hidden rounded-lg bg-mb-surface">
+                                                {concerts.items.slice(0, HOME_CONCERT_COUNT).map((concert) => (
+                                                    <ConcertRow key={concert.kopisId} concert={concert} />
+                                                ))}
+                                            </ul>
+                                        </section>
+                                    )}
+
                                     {albums.length > 0 && (
                                         <section className="mt-8">
                                             <SectionHeader
@@ -217,6 +265,8 @@ function ArtistContent({ artistName, artistId }) {
                                         </section>
                                     )}
                                 </>
+                            ) : tab === 'concerts' ? (
+                                <ArtistConcerts artistName={artistName} artistId={artistId} concerts={concertData} />
                             ) : (
                                 <section aria-labelledby="albums-heading">
                                     <h2 id="albums-heading" className="mb-3 text-xl font-semibold">앨범</h2>
