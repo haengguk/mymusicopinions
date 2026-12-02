@@ -1,10 +1,11 @@
 import { lazy, Suspense, useState, useEffect, useRef } from 'react'
 import { Link, useParams, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Check, Clock, Headphones, Link2 } from 'lucide-react'
+import { ArrowLeft, Check, Clock, Headphones, Link2, Play } from 'lucide-react'
 import api from '../api/axios'
 import { addListenLater, listenSavedToast, removeListenLater } from '../api/listens'
 import { useAuth } from '../context/authState'
 import { useToast } from '../context/toastState'
+import { toPreviewQueue, usePlayer } from '../context/playerState'
 import AlbumTracklist from '../components/song/AlbumTracklist'
 import DetailHero from '../components/song/DetailHero'
 import RatingPanel from '../components/song/RatingPanel'
@@ -25,6 +26,7 @@ import {
     ErrorNotice,
     IconSwap,
     InfoGrid,
+    NowPlayingBars,
     PreviewCredit,
     RatingHistogram,
     ReviewCard,
@@ -153,13 +155,12 @@ export default function SongDetailPage() {
     const [dialog, setDialog] = useState(null)
     const [listDialogOpen, setListDialogOpen] = useState(false)
     const [listenDialogOpen, setListenDialogOpen] = useState(false)
-    const [playing, setPlaying] = useState(false)
     const [copied, setCopied] = useState(false)
     const toast = useToast()
+    const player = usePlayer()
     // 대화상자가 닫힌 뒤 띄울 토스트: { message, action? }
     const pendingToastRef = useRef(null)
     const [reviewActionLoadingId, setReviewActionLoadingId] = useState(null)
-    const audioRef = useRef(null)
     const copiedTimerRef = useRef(null)
     useEffect(() => () => window.clearTimeout(copiedTimerRef.current), [])
     const [searchParams, setSearchParams] = useSearchParams()
@@ -554,17 +555,6 @@ export default function SongDetailPage() {
         }
     }
 
-    const toggleAudio = () => {
-        const audio = audioRef.current
-        if (!audio) return
-
-        if (audio.paused) {
-            audio.play().catch(() => setActionError({ key: 'panel', message: '미리듣기를 재생하지 못했습니다.' }))
-        } else {
-            audio.pause()
-        }
-    }
-
     const copyLink = async () => {
         try {
             await navigator.clipboard.writeText(window.location.href)
@@ -638,6 +628,26 @@ export default function SongDetailPage() {
         ? `${songInfo.collectionName}${currentTrack?.trackNumber ? `의 ${currentTrack.trackNumber}번 트랙` : ' 수록'}`
         : null
     const tracklistHeading = `${songInfo.collectionName || '앨범'} 수록곡`
+
+    // 앨범 수록곡 응답에 미리듣기 주소가 있어 앨범 순서대로 이어 듣기. 앨범 정보가 없으면 이 곡 하나만 재생
+    const previewUrl = isStoreUnavailable(songInfo) ? null : currentTrack?.previewUrl || songInfo.previewUrl || null
+    const albumQueue = toPreviewQueue(albumTracks, { cover: album.data?.imageUrl })
+    const ownTrackId = String(songInfo.itunesTrackId || itunesTrackId)
+    const previewQueue = albumQueue.some((item) => item.id === ownTrackId)
+        ? albumQueue
+        : previewUrl
+            ? [{ id: ownTrackId, title: songInfo.trackName, artist: songInfo.artistName, cover: songInfo.artworkUrl100, previewUrl, to: `/songs/${ownTrackId}` }]
+            : []
+    const previewLoaded = player.isCurrent(ownTrackId)
+    const previewPlaying = previewLoaded && player.playing
+    const togglePreview = () => {
+        if (previewLoaded) {
+            player.toggle()
+            return
+        }
+        const index = previewQueue.findIndex((item) => item.id === ownTrackId)
+        if (index >= 0) player.play(previewQueue, index)
+    }
     const subline = [formatYear(songInfo.releaseDate), formatDuration(songInfo.durationMs), songInfo.primaryGenreName].filter(Boolean).join(' · ')
 
     const goBack = () => {
@@ -675,8 +685,15 @@ export default function SongDetailPage() {
         },
         { key: 'addToList', label: '리스트에 추가', onClick: openListDialog },
         { key: 'like', label: <>좋아요 <RollingNumber value={likeCount} /></>, onClick: guarded(handleToggleLike), active: status.liked, disabled: isUnsavedSong || songLoadError },
-        songInfo.previewUrl
-            ? { key: 'preview', label: playing ? '미리듣기 중지' : '미리듣기', onClick: toggleAudio }
+        previewUrl
+            ? {
+                key: 'preview',
+                label: previewPlaying ? '미리듣기 일시정지' : '미리듣기',
+                onClick: togglePreview,
+                leading: previewPlaying
+                    ? <NowPlayingBars className="text-mb-accent-text" />
+                    : <Play className="h-4 w-4 fill-current" aria-hidden="true" />,
+            }
             : { key: 'preview', label: '미리듣기 없음', disabled: true },
         { key: 'copy', label: <SwapText>{copied ? '복사됨' : '링크 복사'}</SwapText>, leading: <IconSwap from={Link2} to={Check} done={copied} />, onClick: copyLink },
     ]
@@ -714,14 +731,6 @@ export default function SongDetailPage() {
 
     return (
         <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-6 md:px-6">
-            <audio
-                ref={audioRef}
-                src={songInfo.previewUrl || undefined}
-                onEnded={() => setPlaying(false)}
-                onPause={() => setPlaying(false)}
-                onPlay={() => setPlaying(true)}
-            />
-
             {/* 곡은 앨범에 속하므로 앨범이 있으면 앨범으로 돌아가는 길 제공 */}
             {albumLink ? (
                 <Link to={albumLink} className={`${BACK_CLASS} max-w-full`}>
@@ -806,14 +815,14 @@ export default function SongDetailPage() {
                         <ActionList items={actionItems} />
                         <div className="mt-2 flex flex-col items-start">
                             <AppleMusicLink href={songInfo.storeUrl} />
-                            {songInfo.previewUrl && <PreviewCredit />}
+                            {previewUrl && albumQueue.length === 0 && <PreviewCredit />}
                         </div>
                         <span className="sr-only" role="status">{copied ? '링크를 복사했습니다' : ''}</span>
                         {isUnsavedSong && <p className="mt-2 text-sm text-mb-text-2">리뷰를 남기면 좋아요를 쓸 수 있습니다.</p>}
                         {actionError?.key === 'panel' && <ErrorNotice className="mt-2">{actionError.message}</ErrorNotice>}
                         {/* 모바일에서는 본문을 먼저 보이도록 페이지 맨 아래로 이동 */}
                         {albumTracks.length > 0 && (
-                            <AlbumTracklist tracks={albumTracks} currentTrackId={itunesTrackId} compact heading={tracklistHeading} className="mt-6 hidden lg:block" />
+                            <AlbumTracklist tracks={albumTracks} currentTrackId={itunesTrackId} cover={album.data?.imageUrl} compact heading={tracklistHeading} className="mt-6 hidden lg:block" />
                         )}
                         <SongPostsCard songId={resolvedSongId} song={songInfo} />
                     </aside>
@@ -878,7 +887,7 @@ export default function SongDetailPage() {
                         )}
 
                         {albumTracks.length > 0 && (
-                            <AlbumTracklist tracks={albumTracks} currentTrackId={itunesTrackId} heading={tracklistHeading} className="mt-8 lg:hidden" />
+                            <AlbumTracklist tracks={albumTracks} currentTrackId={itunesTrackId} cover={album.data?.imageUrl} heading={tracklistHeading} className="mt-8 lg:hidden" />
                         )}
                     </div>
                 </div>
