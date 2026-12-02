@@ -2,12 +2,12 @@ import { useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import FeedItem from '../components/home/FeedItem'
 import {
+    BrowseLayout,
     Button,
     EmptyState,
     ErrorNotice,
     FilterDisclosure,
     InlineSelect,
-    OptionList,
     Pagination,
     Skeleton,
 } from '../components/ui'
@@ -18,14 +18,14 @@ import { YEAR_OPTIONS, genreOptions as toGenreOptions, optionLabel, periodParams
 
 const PAGE_SIZE = 20
 
-// group·option은 오른쪽 묶음 목록, short는 좁은 화면 한 줄 선택 상자용
+// option은 펼친 목록의 줄, short는 접힌 머리와 좁은 화면 선택 상자에 보이는 현재 값
 const ORDERS = [
-    { key: 'popular', group: '인기', option: '전체 기간', short: '인기 순', heading: '인기 리뷰', help: '좋아요를 많이 받은 리뷰부터 보여 줍니다.' },
-    { key: 'week', group: '인기', option: '이번 주', short: '이번 주 인기 순', heading: '이번 주 인기 리뷰', help: '최근 7일 동안 쓰인 리뷰를 좋아요가 많은 순서로 보여 줍니다.' },
-    { key: 'latest', group: '작성 시각', option: '최신 순', short: '최신 순', heading: '최신 리뷰', help: '방금 쓰인 리뷰부터 보여 줍니다.' },
-    { key: 'oldest', group: '작성 시각', option: '오래된 순', short: '오래된 순', heading: '오래된 리뷰', help: '가장 먼저 쓰인 리뷰부터 보여 줍니다.' },
-    { key: 'highest', group: '별점', option: '높은 순', short: '별점 높은 순', heading: '별점 높은 리뷰', help: '별점이 높은 리뷰부터 보여 줍니다. 별점이 같으면 좋아요가 많은 쪽이 위에 옵니다.' },
-    { key: 'lowest', group: '별점', option: '낮은 순', short: '별점 낮은 순', heading: '별점 낮은 리뷰', help: '별점이 낮은 리뷰부터 보여 줍니다. 별점이 같으면 좋아요가 많은 쪽이 위에 옵니다.' },
+    { key: 'popular', option: '인기순 (전체 기간)', short: '인기순', heading: '인기 리뷰' },
+    { key: 'week', option: '인기순 (이번 주)', short: '이번 주 인기순', heading: '이번 주 인기 리뷰' },
+    { key: 'latest', option: '최신순', short: '최신순', heading: '최신 리뷰' },
+    { key: 'oldest', option: '오래된순', short: '오래된순', heading: '오래된 리뷰' },
+    { key: 'highest', option: '별점 높은순', short: '별점 높은순', heading: '별점 높은 리뷰' },
+    { key: 'lowest', option: '별점 낮은순', short: '별점 낮은순', heading: '별점 낮은 리뷰' },
 ]
 
 const TYPE_OPTIONS = [
@@ -34,7 +34,7 @@ const TYPE_OPTIONS = [
     { value: 'SONG', label: '곡' },
 ]
 
-const ORDER_OPTIONS = ORDERS.map((order) => ({ value: order.key, label: order.option, group: order.group }))
+const ORDER_OPTIONS = ORDERS.map((order) => ({ value: order.key, label: order.option }))
 
 function readFilters(searchParams) {
     const order = searchParams.get('order')
@@ -80,16 +80,20 @@ const toFeedItem = (review) => ({
     createdAt: review.createdAt,
 })
 
-// lg 이상 오른쪽 열. 정렬은 묶음 제목이 있는 늘 펼친 목록, 나머지는 각자 접히는 카드
+// lg 이상 오른쪽 열. 모든 조건이 평소엔 접힌 카드라 목록 첫 화면을 가리지 않음
 function SideFilters({ filters, genreOptions, onChange }) {
     return (
         <div className="hidden flex-col gap-3 lg:flex">
-            <h2 className="sr-only">필터</h2>
-            <div className="rounded-lg bg-mb-surface">
-                <OptionList label="정렬" options={ORDER_OPTIONS} value={filters.order} onChange={(order) => onChange({ order })} />
-            </div>
             <FilterDisclosure
-                label="대상"
+                label="정렬 기준"
+                valueLabel={ORDERS.find((item) => item.key === filters.order).short}
+                options={ORDER_OPTIONS}
+                value={filters.order}
+                onChange={(order) => onChange({ order })}
+                clearable={false}
+            />
+            <FilterDisclosure
+                label="유형"
                 valueLabel={optionLabel(TYPE_OPTIONS, filters.type)}
                 options={TYPE_OPTIONS}
                 value={filters.type}
@@ -126,10 +130,10 @@ function CompactFilters({ filters, genreOptions, onChange, onReset }) {
                 display={ORDERS.find((item) => item.key === filters.order).short}
                 onChange={(order) => onChange({ order })}
             >
-                {ORDERS.map((order) => <option key={order.key} value={order.key}>{order.short}</option>)}
+                {ORDERS.map((order) => <option key={order.key} value={order.key}>{order.option}</option>)}
             </InlineSelect>
             <InlineSelect
-                label="대상"
+                label="유형"
                 value={filters.type}
                 display={optionLabel(TYPE_OPTIONS, filters.type)}
                 onChange={(type) => onChange({ type })}
@@ -159,7 +163,7 @@ function CompactFilters({ filters, genreOptions, onChange, onReset }) {
 
 function CardSkeletons() {
     return (
-        <div aria-hidden="true" className="space-y-3">
+        <div aria-hidden="true" className="space-y-4">
             {Array.from({ length: 3 }, (_, index) => (
                 <div key={index} className="rounded-lg bg-mb-surface p-4 sm:p-5">
                     <div className="flex items-center gap-3">
@@ -213,7 +217,7 @@ export default function ReviewsPage() {
     if (filters.page > 1) {
         emptyCopy = { title: '이 페이지에는 리뷰가 없습니다', actionLabel: '첫 페이지로', onAction: () => changePage(1) }
     } else if (filtered) {
-        emptyCopy = { title: '조건에 맞는 리뷰가 없습니다', description: '대상이나 장르, 발매 연도를 넓혀 보세요.', actionLabel: '필터 초기화', onAction: resetFilters }
+        emptyCopy = { title: '조건에 맞는 리뷰가 없습니다', description: '유형이나 장르, 발매 연도를 넓혀 보세요.', actionLabel: '필터 초기화', onAction: resetFilters }
     } else if (filters.order === 'week') {
         emptyCopy = { title: '최근 7일 동안 쓰인 리뷰가 없습니다', description: '전체 기간 인기 리뷰는 계속 볼 수 있습니다.', actionLabel: '인기 리뷰 보기', onAction: () => update({ order: 'popular' }) }
     } else {
@@ -221,43 +225,41 @@ export default function ReviewsPage() {
     }
 
     return (
-        <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-8 md:px-6">
-            <h1 className="text-[28px] font-bold leading-tight text-mb-text sm:text-[40px]">{order.heading}</h1>
-            <p className="mt-1 max-w-[68ch] text-mb-text-2">{order.help}</p>
-
-            <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
-                <aside aria-label="리뷰 조건" className="lg:col-start-2 lg:row-start-1 lg:self-start">
+        <BrowseLayout
+            title={order.heading}
+            side={(
+                <>
                     <SideFilters filters={filters} genreOptions={genreOptions} onChange={update} />
                     <CompactFilters filters={filters} genreOptions={genreOptions} onChange={update} onReset={resetFilters} />
-                </aside>
+                </>
+            )}
+            sideLabel="리뷰 조건"
+            mainRef={listRef}
+        >
+            {reviews.error && (
+                <div className="flex flex-wrap items-center gap-2">
+                    <ErrorNotice>리뷰 목록을 불러오지 못했습니다.</ErrorNotice>
+                    <Button variant="ghost" className="h-11 px-3" onClick={reviews.retry}>다시 시도</Button>
+                    {filtered && <Button variant="ghost" className="h-11 px-3" onClick={resetFilters}>필터 초기화</Button>}
+                </div>
+            )}
 
-                <section ref={listRef} aria-label={order.heading} className="min-w-0 scroll-mt-24 lg:col-start-1 lg:row-start-1">
-                    {reviews.error && (
-                        <div className="flex flex-wrap items-center gap-2">
-                            <ErrorNotice>리뷰 목록을 불러오지 못했습니다.</ErrorNotice>
-                            <Button variant="ghost" className="h-11 px-3" onClick={reviews.retry}>다시 시도</Button>
-                            {filtered && <Button variant="ghost" className="h-11 px-3" onClick={resetFilters}>필터 초기화</Button>}
-                        </div>
-                    )}
+            {firstLoad && <CardSkeletons />}
 
-                    {firstLoad && <CardSkeletons />}
+            {data && !reviews.error && items.length === 0 && (
+                <EmptyState className={`mb-results ${reviews.busy ? '' : enter}`} {...emptyCopy} />
+            )}
 
-                    {data && !reviews.error && items.length === 0 && (
-                        <EmptyState className={`mb-results ${reviews.busy ? '' : enter}`} {...emptyCopy} />
-                    )}
-
-                    {data && !reviews.error && items.length > 0 && (
-                        <div className="mb-results" aria-busy={reviews.busy}>
-                            <ul key={reviews.url} className={`space-y-3 ${enter}`}>
-                                {items.map((review) => <li key={review.id}><FeedItem item={toFeedItem(review)} /></li>)}
-                            </ul>
-                            <div className="mt-8">
-                                <Pagination page={filters.page} totalPages={totalPages} onChange={changePage} label="리뷰 페이지" />
-                            </div>
-                        </div>
-                    )}
-                </section>
-            </div>
-        </div>
+            {data && !reviews.error && items.length > 0 && (
+                <div className="mb-results" aria-busy={reviews.busy}>
+                    <ul key={reviews.url} className={`space-y-4 ${enter}`}>
+                        {items.map((review) => <li key={review.id}><FeedItem item={toFeedItem(review)} /></li>)}
+                    </ul>
+                    <div className="mt-8">
+                        <Pagination page={filters.page} totalPages={totalPages} onChange={changePage} label="리뷰 페이지" />
+                    </div>
+                </div>
+            )}
+        </BrowseLayout>
     )
 }

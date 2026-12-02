@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
+    BrowseLayout,
     Button,
     Card,
     CoverArt,
@@ -8,11 +9,8 @@ import {
     ErrorNotice,
     FilterDisclosure,
     InlineSelect,
-    OptionList,
     SegmentedControl,
     Skeleton,
-    Tabs,
-    tabPanelProps,
 } from '../components/ui'
 import StarIcon from '../components/ui/StarIcon'
 import { useApiData } from '../hooks/useApiData'
@@ -31,10 +29,13 @@ const TYPES = [
 ]
 
 const SORTS = [
-    { key: 'rating', label: '평점', option: '평점 높은 순', heading: (noun) => `평점 높은 ${noun}` },
-    { key: 'popular', label: '평가 수', option: '평가 많은 순', heading: (noun) => `많이 평가된 ${noun}` },
-    { key: 'week', label: '이번 주', option: '이번 주 인기 순', heading: (noun) => `이번 주 인기 ${noun}` },
+    { key: 'rating', label: '평점', option: '평점 높은순', heading: (noun) => `평점 높은 ${noun}` },
+    { key: 'popular', label: '평가 수', option: '평가 많은순', heading: (noun) => `많이 평가된 ${noun}` },
+    { key: 'week', label: '이번 주', option: '이번 주 인기순', heading: (noun) => `이번 주 인기 ${noun}` },
 ]
+
+const SORT_OPTIONS = SORTS.map((item) => ({ value: item.key, label: item.option }))
+const TYPE_OPTIONS = TYPES.map((item) => ({ value: item.key, label: item.label }))
 
 const HELP = {
     rating: (minRatings, noun) => `평가 ${minRatings}개 이상인 ${noun}만 보입니다. 평가가 적으면 전체 평균 쪽으로 보정한 점수로 정렬합니다.`,
@@ -68,20 +69,26 @@ function apiUrl(filters) {
     return `/api/rankings?${params}`
 }
 
-// lg 이상 오른쪽 열. 정렬은 늘 펼친 목록, 장르·발매 연도는 각자 접히는 카드
+// lg 이상 오른쪽 열. 모든 조건이 평소엔 접힌 카드. 정렬·유형은 늘 값이 있어 지우기 없음
 function SideFilters({ filters, genreOptions, onChange }) {
     return (
         <div className="hidden flex-col gap-3 lg:flex">
-            <h2 className="sr-only">필터</h2>
-            <div className="rounded-lg bg-mb-surface">
-                <p className="px-4 pb-1 pt-4 text-[15px] text-mb-text-2">정렬</p>
-                <OptionList
-                    label="정렬"
-                    options={SORTS.map((item) => ({ value: item.key, label: item.option }))}
-                    value={filters.sort}
-                    onChange={(sort) => onChange({ sort })}
-                />
-            </div>
+            <FilterDisclosure
+                label="정렬 기준"
+                valueLabel={optionLabel(SORT_OPTIONS, filters.sort)}
+                options={SORT_OPTIONS}
+                value={filters.sort}
+                onChange={(sort) => onChange({ sort })}
+                clearable={false}
+            />
+            <FilterDisclosure
+                label="유형"
+                valueLabel={optionLabel(TYPE_OPTIONS, filters.type)}
+                options={TYPE_OPTIONS}
+                value={filters.type}
+                onChange={(type) => onChange({ type })}
+                clearable={false}
+            />
             <FilterDisclosure
                 label="장르"
                 valueLabel={optionLabel(genreOptions, filters.genre)}
@@ -113,13 +120,21 @@ function CompactFilters({ filters, genreOptions, onChange, onReset }) {
                 onChange={(sort) => onChange({ sort })}
                 className="w-full sm:w-auto"
             />
-            <div className="mt-3 flex flex-wrap items-center gap-1">
+            {/* 선택 상자 안쪽 여백만큼 줄 전체를 당겨 줄바꿈된 둘째 줄도 본문 왼쪽 선에 맞춤 */}
+            <div className="-ml-2 mt-3 flex flex-wrap items-center gap-1">
+                <InlineSelect
+                    label="유형"
+                    value={filters.type}
+                    display={optionLabel(TYPE_OPTIONS, filters.type)}
+                    onChange={(type) => onChange({ type })}
+                >
+                    {TYPE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                </InlineSelect>
                 <InlineSelect
                     label="발매 연도"
                     value={filters.period}
                     display={optionLabel(YEAR_OPTIONS, filters.period)}
                     onChange={(period) => onChange({ period })}
-                    className="-ml-2"
                 >
                     {YEAR_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                 </InlineSelect>
@@ -245,57 +260,44 @@ export default function RankingsPage() {
         }[filters.sort]
 
     return (
-        <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-8 md:px-6">
-            <h1 className="text-[28px] font-bold leading-tight text-mb-text sm:text-[40px]">{heading}</h1>
-            <p className="mt-1 max-w-[68ch] text-mb-text-2">{HELP[filters.sort](minRatings, type.noun)}</p>
-
-            <Tabs
-                className="mt-6"
-                label="순위 대상"
-                idBase="ranking-type"
-                value={filters.type}
-                onChange={(next) => update({ type: next })}
-                items={TYPES}
-            />
-
-            <div
-                {...tabPanelProps('ranking-type', filters.type)}
-                className="grid gap-5 pt-5 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8"
-            >
-                <aside aria-label="순위 조건" className="lg:col-start-2 lg:row-start-1 lg:self-start">
+        <BrowseLayout
+            title={heading}
+            side={(
+                <>
                     <SideFilters filters={filters} genreOptions={genreOptions} onChange={update} />
                     <CompactFilters filters={filters} genreOptions={genreOptions} onChange={update} onReset={resetFilters} />
-                </aside>
+                </>
+            )}
+            sideLabel="순위 조건"
+            mainRef={listRef}
+        >
+            {rankings.error && (
+                <div className="flex flex-wrap items-center gap-2">
+                    <ErrorNotice>순위를 불러오지 못했습니다.</ErrorNotice>
+                    <Button variant="ghost" className="h-11 px-3" onClick={rankings.retry}>다시 시도</Button>
+                    {filtered && <Button variant="ghost" className="h-11 px-3" onClick={resetFilters}>필터 초기화</Button>}
+                </div>
+            )}
 
-                <section ref={listRef} aria-label={heading} className="min-w-0 scroll-mt-24 lg:col-start-1 lg:row-start-1">
-                    {rankings.error && (
-                        <div className="flex flex-wrap items-center gap-2">
-                            <ErrorNotice>순위를 불러오지 못했습니다.</ErrorNotice>
-                            <Button variant="ghost" className="h-11 px-3" onClick={rankings.retry}>다시 시도</Button>
-                            {filtered && <Button variant="ghost" className="h-11 px-3" onClick={resetFilters}>필터 초기화</Button>}
-                        </div>
-                    )}
+            {firstLoad && <RowSkeletons />}
 
-                    {firstLoad && <RowSkeletons />}
+            {data && !rankings.error && items.length === 0 && (
+                <EmptyState className={`mb-results ${rankings.busy ? '' : enter}`} {...emptyCopy} />
+            )}
 
-                    {data && !rankings.error && items.length === 0 && (
-                        <EmptyState className={`mb-results ${rankings.busy ? '' : enter}`} {...emptyCopy} />
-                    )}
-
-                    {data && !rankings.error && items.length > 0 && (
-                        <div className="mb-results" aria-busy={rankings.busy}>
-                            <Card padded={false} key={rankings.url} className={`overflow-hidden ${enter}`}>
-                                <ol className="divide-y divide-mb-border">
-                                    {items.map((item) => <RankingRow key={`${item.type}-${item.itunesId}`} item={item} />)}
-                                </ol>
-                            </Card>
-                            {items.length >= RANK_LIMIT && (
-                                <p className="mt-4 text-center text-sm text-mb-text-2">순위는 {RANK_LIMIT}위까지 보여 줍니다.</p>
-                            )}
-                        </div>
-                    )}
-                </section>
-            </div>
-        </div>
+            {data && !rankings.error && items.length > 0 && (
+                <div className="mb-results" aria-busy={rankings.busy}>
+                    <Card padded={false} key={rankings.url} className={`overflow-hidden ${enter}`}>
+                        <ol className="divide-y divide-mb-border">
+                            {items.map((item) => <RankingRow key={`${item.type}-${item.itunesId}`} item={item} />)}
+                        </ol>
+                    </Card>
+                    <p className="mt-4 max-w-[68ch] text-sm text-mb-text-2">
+                        {HELP[filters.sort](minRatings, type.noun)}
+                        {items.length >= RANK_LIMIT && ` 순위는 ${RANK_LIMIT}위까지 보여 줍니다.`}
+                    </p>
+                </div>
+            )}
+        </BrowseLayout>
     )
 }
