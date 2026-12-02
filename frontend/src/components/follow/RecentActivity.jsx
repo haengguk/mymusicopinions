@@ -34,7 +34,7 @@ function ActivityTile({ item }) {
             <Link to={to} aria-label={label} title={title} className="block rounded">
                 <CoverArt src={cover?.replace('100x100', '300x300')} alt="" className="w-full" />
                 <span className="mt-1.5 block truncate text-sm font-semibold leading-snug text-mb-text" aria-hidden="true">{title}</span>
-                {sub && <span className="block truncate text-xs leading-snug text-mb-text-2" aria-hidden="true">{sub}</span>}
+                {sub && <span className="block truncate text-sm leading-snug text-mb-text-2" aria-hidden="true">{sub}</span>}
                 <span className="mt-1.5 flex h-5 items-center justify-between gap-1 text-mb-text-2" aria-hidden="true">
                     {isReview ? (
                         <>

@@ -62,7 +62,7 @@ export default function AvatarStack({ songId, refreshKey, className = '' }) {
                             )}
                             <span
                                 aria-hidden="true"
-                                className="mb-stack-tip pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 h-6 -translate-x-1/2 whitespace-nowrap rounded-md bg-mb-text px-2 text-[13px] leading-6 text-white"
+                                className="mb-stack-tip pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 h-6 -translate-x-1/2 whitespace-nowrap rounded-md bg-mb-text px-2 text-sm leading-6 text-white"
                             >
                                 {person.username}
                             </span>

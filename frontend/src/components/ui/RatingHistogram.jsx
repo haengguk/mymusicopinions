@@ -122,13 +122,13 @@ export default function RatingHistogram({ distribution, className = '' }) {
                 </div>
                 {interactive && (
                     <>
-                        <span ref={measureRef} aria-hidden="true" className="invisible absolute left-0 top-0 whitespace-nowrap text-[13px]">
+                        <span ref={measureRef} aria-hidden="true" className="invisible absolute left-0 top-0 whitespace-nowrap text-sm">
                             {tipText(tip.index, counts[tip.index])}
                         </span>
                         <div
                             ref={tipRef}
                             aria-hidden="true"
-                            className={`mb-tip pointer-events-none absolute z-10 h-6 overflow-hidden whitespace-nowrap rounded-md bg-mb-text text-[13px] leading-6 text-white ${tip.visible ? 'opacity-100' : 'opacity-0'}`}
+                            className={`mb-tip pointer-events-none absolute z-10 h-6 overflow-hidden whitespace-nowrap rounded-md bg-mb-text text-sm leading-6 text-white ${tip.visible ? 'opacity-100' : 'opacity-0'}`}
                         >
                             {tip.previous !== null && (
                                 <span key={`out-${tip.tick}`} className="mb-tip-out absolute inset-x-0 top-0 text-center" style={{ '--dir': dir }}>

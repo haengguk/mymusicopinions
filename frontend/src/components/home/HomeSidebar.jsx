@@ -44,7 +44,7 @@ function PopularSongs() {
                         <Link to={`/songs/${song.itunesTrackId}`} className="group block rounded">
                             <CoverArt src={song.imageUrl?.replace('100x100', '200x200')} alt="" className="w-full transition-transform group-hover:-translate-y-0.5" />
                             <span className="mt-1.5 block truncate text-sm font-semibold text-mb-text">{song.title}</span>
-                            <span className="block truncate text-xs text-mb-text-2">{song.artist}</span>
+                            <span className="block truncate text-sm text-mb-text-2">{song.artist}</span>
                         </Link>
                     </li>
                 ))}
@@ -75,7 +75,7 @@ function PopularLists() {
                                 <span className="mt-0.5 block truncate text-sm text-mb-text-2">
                                     {[list.owner?.username, `${list.itemCount}개`].filter(Boolean).join(' · ')}
                                 </span>
-                                <span className="mt-0.5 flex items-center gap-3 text-xs text-mb-text-2">
+                                <span className="mt-0.5 flex items-center gap-3 text-sm text-mb-text-2">
                                     <span className="inline-flex items-center gap-1"><Heart className="h-3.5 w-3.5" aria-hidden="true" />{list.likeCount}<span className="sr-only">명이 좋아함</span></span>
                                     <span className="inline-flex items-center gap-1"><MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />{list.commentCount}<span className="sr-only">개 댓글</span></span>
                                 </span>
@@ -103,7 +103,7 @@ function RecommendedUsers() {
                                 <UserLink userId={person.id} username={person.username} className="block truncate font-semibold text-mb-text hover:underline">
                                     {person.username}
                                 </UserLink>
-                                <p className="truncate text-xs text-mb-text-2">
+                                <p className="truncate text-sm text-mb-text-2">
                                     {genres.length > 0 ? `겹치는 장르 ${genres.join(', ')}` : person.bio || '최근 활동이 있는 사용자'}
                                 </p>
                             </div>
@@ -126,10 +126,10 @@ function RecentPosts() {
                     <li key={post.id}>
                         <Link to={`/board/${post.id}`} className="block rounded-lg px-2 py-2 hover:bg-mb-surface-2">
                             <span className="block truncate font-semibold leading-snug text-mb-text">{post.title}</span>
-                            <span className="mt-0.5 flex items-center gap-2 text-xs text-mb-text-2">
+                            <span className="mt-0.5 flex items-center gap-2 text-sm text-mb-text-2">
                                 <span className="truncate">{post.username || '익명'}</span>
                                 <span>{formatDate(post.createdAt)}</span>
-                                <span className="inline-flex items-center gap-1"><MessageSquare className="h-3 w-3" aria-hidden="true" />{post.commentCount || 0}<span className="sr-only">개 댓글</span></span>
+                                <span className="inline-flex items-center gap-1"><MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />{post.commentCount || 0}<span className="sr-only">개 댓글</span></span>
                             </span>
                         </Link>
                     </li>
