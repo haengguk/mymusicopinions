@@ -66,7 +66,8 @@ public class ItunesClient {
         return resultsOf(response);
     }
 
-    @Cacheable(cacheNames = CacheConfig.ITUNES_ALBUMS, key = "#artistName.trim().toLowerCase()")
+    // 아티스트 화면의 앨범 조회와 공연 조회가 동시에 같은 이름을 찾으므로 한 번만 호출
+    @Cacheable(cacheNames = CacheConfig.ITUNES_ALBUMS, key = "#artistName.trim().toLowerCase()", sync = true)
     public List<ItunesResultDto> searchAlbums(String artistName) {
         ItunesResponseDto response = call(() -> restClient.get()
                 .uri(uriBuilder -> uriBuilder

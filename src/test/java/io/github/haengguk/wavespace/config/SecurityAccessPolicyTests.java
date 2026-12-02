@@ -25,6 +25,7 @@ import io.github.haengguk.wavespace.controllers.OgController;
 import io.github.haengguk.wavespace.dto.ArtistSetlistsResponseDto;
 import io.github.haengguk.wavespace.dto.ConcertPageResponseDto;
 import io.github.haengguk.wavespace.dto.ConcertSetlistsResponseDto;
+import io.github.haengguk.wavespace.services.concert.ArtistConcertService;
 import io.github.haengguk.wavespace.services.concert.ConcertQueryService;
 import io.github.haengguk.wavespace.dto.OgPreviewResponseDto;
 import io.github.haengguk.wavespace.dto.SetlistDetailResponseDto;
@@ -216,6 +217,8 @@ class SecurityAccessPolicyTests {
     private SetlistService setlistService;
     @MockitoBean
     private ConcertQueryService concertQueryService;
+    @MockitoBean
+    private ArtistConcertService artistConcertService;
 
     @Test
     void 비로그인_사용자도_음악을_검색할_수_있다() throws Exception {
@@ -268,7 +271,7 @@ class SecurityAccessPolicyTests {
     void 비로그인_사용자도_공연을_조회할_수_있다() throws Exception {
         when(concertQueryService.getConcerts(any(), any(), any(), any(), any(), anyInt(), anyInt()))
                 .thenReturn(new ConcertPageResponseDto(List.of(), 0, 20, 0, 0));
-        when(concertQueryService.getArtistConcerts(any(), any(), any())).thenReturn(List.of());
+        when(artistConcertService.getArtistConcerts(any(), any(), any())).thenReturn(List.of());
         when(setlistService.getConcertSetlists(eq("PF307938"), any()))
                 .thenReturn(ConcertSetlistsResponseDto.disabled());
 

@@ -35,6 +35,16 @@ public class ArtistRegistrar {
         return seeds.size();
     }
 
+    // iTunes에서 확인한 아티스트 한 명 등록. 반환값은 새로 등록했는지 여부
+    @Transactional
+    public boolean registerArtist(Long itunesArtistId, String name) {
+        if (artistRepository.findByItunesArtistId(itunesArtistId).isPresent()) {
+            return false;
+        }
+        addNameAlias(artistRepository.saveAndFlush(new Artist(itunesArtistId, name)));
+        return true;
+    }
+
     // 별칭 기능 이전에 등록됐거나 사진 수집을 아직 거치지 않은 아티스트의 iTunes 이름 별칭 채우기.
     // 같은 정규화 값의 수동 별칭이 있으면 그쪽을 유지. 반환값은 추가한 수
     @Transactional

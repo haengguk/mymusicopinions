@@ -4,6 +4,7 @@ import io.github.haengguk.wavespace.dto.ConcertDetailResponseDto;
 import io.github.haengguk.wavespace.dto.ConcertPageResponseDto;
 import io.github.haengguk.wavespace.dto.ConcertSummaryResponseDto;
 import io.github.haengguk.wavespace.models.ConcertStatus;
+import io.github.haengguk.wavespace.services.concert.ArtistConcertService;
 import io.github.haengguk.wavespace.services.concert.ConcertQueryService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
@@ -21,9 +22,11 @@ import java.util.List;
 public class ConcertController {
 
     private final ConcertQueryService concertQueryService;
+    private final ArtistConcertService artistConcertService;
 
-    public ConcertController(ConcertQueryService concertQueryService) {
+    public ConcertController(ConcertQueryService concertQueryService, ArtistConcertService artistConcertService) {
         this.concertQueryService = concertQueryService;
+        this.artistConcertService = artistConcertService;
     }
 
     @GetMapping("/concerts")
@@ -49,6 +52,6 @@ public class ConcertController {
             @PathVariable("artistName") String artistName,
             @RequestParam(name = "artistId", required = false) Long artistId,
             @RequestParam(name = "status", required = false) ConcertStatus status) {
-        return ResponseEntity.ok(concertQueryService.getArtistConcerts(artistName, artistId, status));
+        return ResponseEntity.ok(artistConcertService.getArtistConcerts(artistName, artistId, status));
     }
 }

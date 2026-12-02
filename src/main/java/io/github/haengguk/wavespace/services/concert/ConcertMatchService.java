@@ -17,6 +17,7 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.locks.ReentrantLock;
 
 // DB 안에서만 도는 매칭. 공연 수천 건과 별칭 수만 개 수준이라 바뀐 공연만 고르지 않고 기간 안 공연을 매번 다시 맞춤.
 // 그날 새로 들어온 별칭도 그래서 따로 처리하지 않아도 반영
@@ -37,6 +38,8 @@ public class ConcertMatchService {
     private final ConcertMatchWriter writer;
     private final ArtistRegistrar registrar;
     private final Clock clock;
+    // 정기 매칭과 아티스트 화면에서 시작한 매칭이 같은 연결을 동시에 쓰지 않도록 한 번에 하나만 실행
+    private final ReentrantLock lock = new ReentrantLock();
 
     public ConcertMatchService(ArtistAliasRepository aliasRepository, ConcertRepository concertRepository,
             ConcertMatchWriter writer, ArtistRegistrar registrar, Clock clock) {
@@ -49,6 +52,15 @@ public class ConcertMatchService {
 
     @Transactional(propagation = Propagation.NEVER)
     public MatchResult matchSince(LocalDate since) {
+        lock.lock();
+        try {
+            return match(since);
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    private MatchResult match(LocalDate since) {
         prepareArtists();
         ArtistAliasIndex index = new ArtistAliasIndex(aliasRepository.findAllForMatching());
         List<MatchableConcert> concerts = concertRepository.findMatchable(since);

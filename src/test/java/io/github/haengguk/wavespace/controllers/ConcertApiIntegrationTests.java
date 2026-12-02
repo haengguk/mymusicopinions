@@ -1,20 +1,24 @@
 package io.github.haengguk.wavespace.controllers;
 
+import io.github.haengguk.wavespace.dto.ItunesResponseDto.ItunesResultDto;
 import io.github.haengguk.wavespace.models.Artist;
 import io.github.haengguk.wavespace.models.Concert;
 import io.github.haengguk.wavespace.models.ConcertDetails;
 import io.github.haengguk.wavespace.models.ConcertListing;
 import io.github.haengguk.wavespace.models.ConcertTicketLink;
 import io.github.haengguk.wavespace.models.ConcertVenue;
+import io.github.haengguk.wavespace.repositories.ArtistAliasRepository;
 import io.github.haengguk.wavespace.repositories.ArtistRepository;
 import io.github.haengguk.wavespace.repositories.ConcertRepository;
 import io.github.haengguk.wavespace.repositories.ConcertVenueRepository;
+import io.github.haengguk.wavespace.services.ItunesClient;
 import io.github.haengguk.wavespace.services.concert.ConcertQueryService;
 import io.github.haengguk.wavespace.support.PostgreSqlIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
@@ -24,8 +28,14 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -45,6 +55,10 @@ class ConcertApiIntegrationTests {
     @Autowired
     private ArtistRepository artistRepository;
     @Autowired
+    private ArtistAliasRepository aliasRepository;
+    @MockitoBean
+    private ItunesClient itunesClient;
+    @Autowired
     private JdbcTemplate jdbcTemplate;
     @Autowired
     private Clock clock;
@@ -57,6 +71,7 @@ class ConcertApiIntegrationTests {
         jdbcTemplate.update("delete from concert_ticket_links");
         jdbcTemplate.update("delete from concerts");
         jdbcTemplate.update("delete from concert_venues");
+        reset(itunesClient);
         today = LocalDate.now(clock);
     }
 
@@ -186,6 +201,45 @@ class ConcertApiIntegrationTests {
     }
 
     @Test
+    void 등록되지_않은_아티스트는_처음_조회할_때_iTunes로_확인해_등록하고_공연을_연결한다() throws Exception {
+        long itunesArtistId = IDS.incrementAndGet();
+        when(itunesClient.searchAlbums("LE SSERAFIM")).thenReturn(List.of(
+                album(itunesArtistId, "LE SSERAFIM"),
+                album(itunesArtistId, "LE SSERAFIM"),
+                album(itunesArtistId, "LE SSERAFIM & 협업 가수"),
+                album(IDS.incrementAndGet(), "다른 가수")));
+        Concert tour = concert("LE SSERAFIM TOUR: PUREFLOW", today.plusDays(10), today.plusDays(11));
+
+        mockMvc.perform(get("/api/artists/{name}/concerts", "LE SSERAFIM")
+                        .param("artistId", String.valueOf(itunesArtistId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].kopisId").value(contains(tour.getKopisId())));
+
+        Artist registered = artistRepository.findByItunesArtistId(itunesArtistId).orElseThrow();
+        assertThat(registered.getName()).isEqualTo("LE SSERAFIM");
+        assertThat(aliasRepository.findByArtistId(registered.getId())).hasSize(1);
+        reset(itunesClient);
+        mockMvc.perform(get("/api/artists/{name}/concerts", "LE SSERAFIM")
+                        .param("artistId", String.valueOf(itunesArtistId)))
+                .andExpect(jsonPath("$[*].kopisId").value(contains(tour.getKopisId())));
+        verify(itunesClient, never()).searchAlbums(anyString());
+    }
+
+    @Test
+    void iTunes가_확인해_주지_않는_아티스트는_등록하지_않는다() throws Exception {
+        long itunesArtistId = IDS.incrementAndGet();
+        when(itunesClient.searchAlbums("콘서트")).thenReturn(List.of(album(IDS.incrementAndGet(), "콘서트")));
+        concert("크리스마스 콘서트", today.plusDays(10), today.plusDays(10));
+
+        mockMvc.perform(get("/api/artists/{name}/concerts", "콘서트")
+                        .param("artistId", String.valueOf(itunesArtistId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+
+        assertThat(artistRepository.findByItunesArtistId(itunesArtistId)).isEmpty();
+    }
+
+    @Test
     void 공연_경로는_조회만_공개다() throws Exception {
         mockMvc.perform(post("/api/concerts")).andExpect(status().isUnauthorized());
     }
@@ -207,6 +261,14 @@ class ConcertApiIntegrationTests {
                 "토요일(18:00)", null, false, false, null,
                 List.of(new ConcertTicketLink("멜론티켓", "https://ticket.melon.com/x"))), now);
         return concertRepository.saveAndFlush(concert);
+    }
+
+    private ItunesResultDto album(long itunesArtistId, String artistName) {
+        ItunesResultDto album = new ItunesResultDto();
+        album.setArtistId(itunesArtistId);
+        album.setArtistName(artistName);
+        album.setCollectionId(IDS.incrementAndGet());
+        return album;
     }
 
     private Artist artist(String name) {
