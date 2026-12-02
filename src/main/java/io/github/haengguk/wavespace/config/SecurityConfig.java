@@ -111,7 +111,8 @@ public class SecurityConfig {
                         "/api/artists/**",
                         "/api/og/**",
                         "/api/reviews/**",
-                        "/api/genres/**")
+                        "/api/genres/**",
+                        "/api/setlists/**")
                 .permitAll()
                 // 사용자 번호 경로만 공개하고 /api/users/me 계열은 로그인이 필요하다.
                 .requestMatchers(HttpMethod.GET,

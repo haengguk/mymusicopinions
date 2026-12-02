@@ -70,6 +70,8 @@ public interface SongRepository extends JpaRepository<Song, Long> {
 
     List<Song> findByItunesTrackIdIn(List<Long> itunesTrackIds);
 
+    List<Song> findByItunesArtistIdInAndCatalogStatus(Collection<Long> itunesArtistIds, CatalogStatus catalogStatus);
+
     Page<Song> findByReviewCountGreaterThanAndCatalogStatus(int count, CatalogStatus status, Pageable pageable);
 
     List<Song> findTop50ByArtistContainingIgnoreCaseAndCatalogStatusOrderByAverageRatingDescReviewCountDescIdAsc(

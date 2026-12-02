@@ -15,6 +15,9 @@ public interface ArtistRepository extends JpaRepository<Artist, Long> {
 
     Optional<Artist> findByItunesArtistId(Long itunesArtistId);
 
+    // iTunes 아티스트 두 개가 같은 MBID일 수 있어 목록
+    List<Artist> findByMusicbrainzId(String musicbrainzId);
+
     // 저장된 곡 가운데 artists에 없는 아티스트. 이름은 곡에 적힌 표기 중 가장 앞선 것을 쓴다.
     @Query("""
             select new io.github.haengguk.wavespace.dto.ArtistSeed(song.itunesArtistId, min(song.artist))

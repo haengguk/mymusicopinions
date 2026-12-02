@@ -21,13 +21,17 @@ import io.github.haengguk.wavespace.controllers.MusicListCommentController;
 import io.github.haengguk.wavespace.controllers.MusicListController;
 import io.github.haengguk.wavespace.controllers.NotificationController;
 import io.github.haengguk.wavespace.controllers.OgController;
+import io.github.haengguk.wavespace.dto.ArtistSetlistsResponseDto;
 import io.github.haengguk.wavespace.dto.OgPreviewResponseDto;
+import io.github.haengguk.wavespace.dto.SetlistDetailResponseDto;
+import io.github.haengguk.wavespace.services.setlist.SetlistService;
 import io.github.haengguk.wavespace.services.OgPreviewService;
 import io.github.haengguk.wavespace.controllers.PreferredGenreController;
 import io.github.haengguk.wavespace.controllers.ProfilePickController;
 import io.github.haengguk.wavespace.controllers.RankingController;
 import io.github.haengguk.wavespace.controllers.ReviewCommentController;
 import io.github.haengguk.wavespace.controllers.ReviewController;
+import io.github.haengguk.wavespace.controllers.SetlistController;
 import io.github.haengguk.wavespace.controllers.SocialAuthController;
 import io.github.haengguk.wavespace.controllers.UserController;
 import io.github.haengguk.wavespace.controllers.UserEmailController;
@@ -134,7 +138,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         UserSessionController.class,
         UserEmailController.class,
         SocialAuthController.class,
-        UserIdentityController.class
+        UserIdentityController.class,
+        SetlistController.class
 })
 @Import({SecurityConfig.class, ClockConfig.class, AuthCookies.class, ClientIpResolver.class, SocialCookies.class})
 class SecurityAccessPolicyTests {
@@ -202,6 +207,8 @@ class SecurityAccessPolicyTests {
     private UserSuspensionService userSuspensionService;
     @MockitoBean
     private OgPreviewService ogPreviewService;
+    @MockitoBean
+    private SetlistService setlistService;
 
     @Test
     void 비로그인_사용자도_음악을_검색할_수_있다() throws Exception {
@@ -232,6 +239,32 @@ class SecurityAccessPolicyTests {
                 .andExpect(status().isUnauthorized());
 
         verifyNoInteractions(ogPreviewService);
+    }
+
+    @Test
+    void 비로그인_사용자도_세트리스트를_조회할_수_있다() throws Exception {
+        when(setlistService.getArtistSetlists(eq("silica gel"), eq(1L), eq(1), any()))
+                .thenReturn(ArtistSetlistsResponseDto.unlinked(1));
+        when(setlistService.getSetlist(eq("6b7372f2"), any()))
+                .thenReturn(new SetlistDetailResponseDto("6b7372f2", null, null, null, null, null, null, null, null,
+                        List.of(), "https://www.setlist.fm/setlist/x.html"));
+
+        mockMvc.perform(get("/api/artists/{artistName}/setlists", "silica gel").param("artistId", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.linked").value(false));
+        mockMvc.perform(get("/api/setlists/6b7372f2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value("6b7372f2"));
+    }
+
+    @Test
+    void 세트리스트_경로는_조회_외_메서드에_로그인이_필요하다() throws Exception {
+        mockMvc.perform(post("/api/setlists/6b7372f2"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/setlists/6b7372f2"))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(setlistService);
     }
 
     @Test

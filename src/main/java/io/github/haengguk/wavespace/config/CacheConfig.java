@@ -21,6 +21,8 @@ public class CacheConfig {
     public static final String YOUTUBE_VIDEO = "youtubeVideo";
     public static final String RANKINGS = "rankings";
     public static final String OG_PREVIEW = "ogPreview";
+    public static final String SETLISTS_BY_ARTIST = "setlistsByArtist";
+    public static final String SETLIST = "setlist";
 
     @Bean
     public CacheManager cacheManager() {
@@ -34,7 +36,10 @@ public class CacheConfig {
                 // 리뷰 변경은 최대 10분 늦게 반영. 조건 조합마다 전체 집계가 필요해 항목 수를 넉넉히 둠.
                 cache(RANKINGS, Duration.ofMinutes(10), 1_000),
                 // 링크 미리보기 문구는 변경이 최대 10분 늦게 반영. 공개 경로라 항목 수에 상한.
-                cache(OG_PREVIEW, Duration.ofMinutes(10), 5_000)));
+                cache(OG_PREVIEW, Duration.ofMinutes(10), 5_000),
+                // setlist.fm 약관상 짧은 캐시만 허용. 호출 예산을 아끼되 수정된 세트리스트는 하루 안에 반영
+                cache(SETLISTS_BY_ARTIST, Duration.ofHours(6), 2_000),
+                cache(SETLIST, Duration.ofHours(6), 2_000)));
         return cacheManager;
     }
 
