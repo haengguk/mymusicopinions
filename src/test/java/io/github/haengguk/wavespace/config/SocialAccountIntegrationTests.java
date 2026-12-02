@@ -358,6 +358,8 @@ class SocialAccountIntegrationTests {
         mockMvc.perform(delete("/api/users/me/identities/naver").header(HttpHeaders.AUTHORIZATION, bearer(session)))
                 .andExpect(status().isNotFound());
         mockMvc.perform(delete("/api/users/me/identities/kakao").header(HttpHeaders.AUTHORIZATION, bearer(session)))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(delete("/api/users/me/identities/apple").header(HttpHeaders.AUTHORIZATION, bearer(session)))
                 .andExpect(status().isBadRequest());
         mockMvc.perform(delete("/api/users/me/identities/google").header(HttpHeaders.AUTHORIZATION, bearer(session)))
                 .andExpect(status().isNoContent());

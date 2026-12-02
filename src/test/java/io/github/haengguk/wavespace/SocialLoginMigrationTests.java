@@ -63,6 +63,28 @@ class SocialLoginMigrationTests {
     }
 
     @Test
+    void V30은_기존_연결을_그대로_두고_카카오만_추가로_허용한다() {
+        try (PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_IMAGE)) {
+            postgres.start();
+            flyway(postgres, "29").migrate();
+            JdbcTemplate jdbc = jdbc(postgres);
+            jdbc.update("INSERT INTO users (username, password) VALUES ('kakao-a', NULL)");
+            long a = idOf(jdbc, "kakao-a");
+            jdbc.update(INSERT_IDENTITY, a, "NAVER", "n-1");
+            assertThatThrownBy(() -> jdbc.update(INSERT_IDENTITY, a, "KAKAO", "k-1"))
+                    .isInstanceOf(DataIntegrityViolationException.class);
+
+            flyway(postgres, "30").migrate();
+
+            jdbc.update(INSERT_IDENTITY, a, "KAKAO", "k-1");
+            assertThat(jdbc.queryForList("SELECT provider FROM user_identities ORDER BY provider", String.class))
+                    .containsExactly("KAKAO", "NAVER");
+            assertThatThrownBy(() -> jdbc.update(INSERT_IDENTITY, a, "APPLE", "a-1"))
+                    .isInstanceOf(DataIntegrityViolationException.class);
+        }
+    }
+
+    @Test
     void 알_수_없는_제공자와_없는_사용자는_거절한다() {
         try (PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(POSTGRES_IMAGE)) {
             postgres.start();

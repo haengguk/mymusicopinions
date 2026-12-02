@@ -100,9 +100,9 @@ VM의 `/opt/wavespace/.env.prod`(chmod 600)에 둔다. 예제는 `.env.example`�
 | `JWT_SECRET_KEY` | `openssl rand -base64 64` |
 | `APP_FRONTEND_BASE_URL` | `https://<도메인>`. 메일 링크 기준 주소 |
 | `APP_CORS_ALLOWED_ORIGIN_PATTERNS` | `https://<도메인>,https://www.<도메인>`. 전체 허용 금지 |
-| `APP_OAUTH_REDIRECT_BASE_URL` | `https://api.<도메인>`. 구글·네이버 콘솔의 리디렉션 URI와 일치 |
+| `APP_OAUTH_REDIRECT_BASE_URL` | `https://api.<도메인>`. 구글·네이버·카카오 콘솔의 리디렉션 URI와 일치 |
 | `APP_MAIL_PROVIDER`, `RESEND_API_KEY`, `APP_MAIL_FROM` | 운영은 `resend`. 키와 발신 주소가 없으면 시작하지 않는다 |
-| `GOOGLE_*`, `NAVER_*` | 키가 있는 제공자만 켜진다 |
+| `GOOGLE_*`, `NAVER_*`, `KAKAO_*` | 아이디와 비밀 둘 다 있는 제공자만 켜진다. 하나도 없으면 로그인·가입 화면에 소셜 버튼이 나오지 않는다 |
 | `YOUTUBE_API_KEY` | 선택 |
 | `APP_CATALOG_SYNC_ENABLED` | `true`. 상시 실행 인스턴스 하나에서만 켠다 |
 | `WIKIMEDIA_USER_AGENT` | `Wavespace/1.0 (https://<도메인>)`. 비우면 사진 수집을 건너뛴다 |
@@ -113,6 +113,14 @@ VM의 `/opt/wavespace/.env.prod`(chmod 600)에 둔다. 예제는 `.env.example`�
 | `SETLISTFM_API_KEY` | setlist.fm 키. 비우면 세트리스트 기능을 숨긴다. 비상업적 이용만 허용 |
 | `JAVA_TOOL_OPTIONS` | 기본 `-XX:MaxRAMPercentage=65 -XX:+ExitOnOutOfMemoryError` |
 | `DB_POOL_MAX_SIZE`, `DB_POOL_MIN_IDLE` | 기본 10, 2. PostgreSQL `max_connections=30` 안에서 정한다 |
+
+소셜 로그인 콘솔의 리디렉션 URI는 `<APP_OAUTH_REDIRECT_BASE_URL>/api/auth/oauth2/callback/<google|naver|kakao>`다.
+로컬은 `http://localhost:5173/api/auth/oauth2/callback/<제공자>`(Vite 프록시)로 따로 등록한다.
+
+- 카카오: 카카오 디벨로퍼스에서 앱을 만들고 '카카오 로그인'을 켠다. `KAKAO_CLIENT_ID`는 REST API 키다.
+  보안 메뉴에서 Client Secret을 발급하고 **활성화**해 `KAKAO_CLIENT_SECRET`에 넣는다(서버는 비밀이 없으면 카카오를 켜지 않는다).
+  동의 항목은 콘솔 설정을 따르고 서버는 `scope`를 보내지 않는다. 이메일(`account_email`)은 선택 동의로 두면 된다.
+  이메일을 받지 못하면 가입 화면에서 아이디만 정해 가입하고, 이메일은 나중에 프로필에서 등록한다.
 
 Compose가 고정하는 값(`.env.prod`에 넣어도 무시된다):
 `SPRING_PROFILES_ACTIVE=prod`, `APP_AUTH_COOKIE_SECURE=true`, `APP_SEED_ENABLED=false`,

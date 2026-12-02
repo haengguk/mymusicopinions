@@ -14,7 +14,8 @@ public record SocialLoginProperties(
         // 제공자가 돌려보낼 콜백 주소의 기준. 운영은 API 도메인, 로컬은 Vite 프록시 주소
         @DefaultValue("") String redirectBaseUrl,
         @DefaultValue Credentials google,
-        @DefaultValue Credentials naver) {
+        @DefaultValue Credentials naver,
+        @DefaultValue Credentials kakao) {
 
     public record Credentials(@DefaultValue("") String clientId, @DefaultValue("") String clientSecret) {
 
@@ -27,6 +28,7 @@ public record SocialLoginProperties(
         return switch (provider) {
             case GOOGLE -> google;
             case NAVER -> naver;
+            case KAKAO -> kakao;
         };
     }
 

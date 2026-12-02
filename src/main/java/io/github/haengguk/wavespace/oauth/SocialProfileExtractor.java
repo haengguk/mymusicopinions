@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.Map;
 
-// 구글(OIDC)과 네이버(사용자 정보 API) 응답 모양의 차이를 한곳에서 흡수
+// 구글(OIDC)·네이버·카카오(사용자 정보 API) 응답 모양의 차이를 한곳에서 흡수
 @Component
 public class SocialProfileExtractor {
 
@@ -21,6 +21,7 @@ public class SocialProfileExtractor {
         return switch (provider) {
             case GOOGLE -> fromGoogle(principal);
             case NAVER -> fromNaver(principal);
+            case KAKAO -> fromKakao(principal);
         };
     }
 
@@ -38,6 +39,18 @@ public class SocialProfileExtractor {
             throw new IllegalArgumentException("네이버 응답에 response가 없습니다.");
         }
         return build(SocialProvider.NAVER, text(fields.get("id")), text(fields.get("email")), false);
+    }
+
+    // 카카오는 숫자 id를 주고, 이메일은 kakao_account 아래에 유효·인증 여부와 함께 옴. 이메일 동의를 받지 않았으면 kakao_account에 이메일 없음
+    private SocialProfile fromKakao(OAuth2User principal) {
+        Object id = principal.getAttribute("id");
+        String providerUserId = id instanceof Number || id instanceof String ? String.valueOf(id) : null;
+        Object account = principal.getAttribute("kakao_account");
+        if (!(account instanceof Map<?, ?> fields)) {
+            return build(SocialProvider.KAKAO, providerUserId, null, false);
+        }
+        boolean verified = isTrue(fields.get("is_email_valid")) && isTrue(fields.get("is_email_verified"));
+        return build(SocialProvider.KAKAO, providerUserId, text(fields.get("email")), verified);
     }
 
     private SocialProfile build(SocialProvider provider, String id, String rawEmail, boolean emailVerified) {

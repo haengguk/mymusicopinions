@@ -76,6 +76,46 @@ class SocialProfileExtractorTests {
     }
 
     @Test
+    void 카카오는_숫자_id를_문자열_식별자로_쓰고_유효하고_인증된_이메일만_인증된_주소로_본다() {
+        SocialProfile profile = extractor.extract(kakao(Map.of(
+                "id", 3_141_592_653L,
+                "kakao_account", Map.of("email", "Fan@Kakao.test", "is_email_valid", true, "is_email_verified", true))));
+
+        assertThat(profile.provider()).isEqualTo(SocialProvider.KAKAO);
+        assertThat(profile.providerUserId()).isEqualTo("3141592653");
+        assertThat(profile.email()).isEqualTo("fan@kakao.test");
+        assertThat(profile.emailVerified()).isTrue();
+    }
+
+    @Test
+    void 카카오_이메일이_무효이거나_미인증이면_미인증으로_본다() {
+        assertThat(extractor.extract(kakao(Map.of("id", 1L, "kakao_account", Map.of(
+                "email", "fan@kakao.test", "is_email_valid", false, "is_email_verified", true))))
+                .emailVerified()).isFalse();
+        assertThat(extractor.extract(kakao(Map.of("id", 1L, "kakao_account", Map.of(
+                "email", "fan@kakao.test", "is_email_valid", true, "is_email_verified", false))))
+                .emailVerified()).isFalse();
+    }
+
+    @Test
+    void 카카오_이메일_동의가_없어도_가입을_진행할_수_있다() {
+        SocialProfile withoutAccount = extractor.extract(kakao(Map.of("id", 7L)));
+        SocialProfile withoutEmail = extractor.extract(kakao(Map.of(
+                "id", 7L, "kakao_account", Map.of("email_needs_agreement", true))));
+
+        assertThat(withoutAccount.providerUserId()).isEqualTo("7");
+        assertThat(withoutAccount.email()).isNull();
+        assertThat(withoutEmail.email()).isNull();
+        assertThat(withoutEmail.emailVerified()).isFalse();
+    }
+
+    @Test
+    void 카카오_식별자가_숫자나_문자열이_아니면_거절한다() {
+        assertThatThrownBy(() -> extractor.extract(kakao(Map.of("id", Map.of("nested", 1)))))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void 식별자가_없거나_응답_모양이_다르면_거절한다() {
         assertThatThrownBy(() -> extractor.extract(naver(Map.of("response", Map.of("email", "a@naver.test")))))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -89,10 +129,10 @@ class SocialProfileExtractorTests {
 
     @Test
     void 지원하지_않는_제공자는_거절한다() {
-        DefaultOAuth2User user = new DefaultOAuth2User(AuthorityUtils.NO_AUTHORITIES, Map.of("id", "k-1"), "id");
+        DefaultOAuth2User user = new DefaultOAuth2User(AuthorityUtils.NO_AUTHORITIES, Map.of("id", "a-1"), "id");
 
         assertThatThrownBy(() -> extractor.extract(
-                new OAuth2AuthenticationToken(user, AuthorityUtils.NO_AUTHORITIES, "kakao")))
+                new OAuth2AuthenticationToken(user, AuthorityUtils.NO_AUTHORITIES, "apple")))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -102,6 +142,11 @@ class SocialProfileExtractorTests {
         OidcIdToken idToken = new OidcIdToken("token-value", Instant.now(), Instant.now().plusSeconds(60), all);
         DefaultOidcUser user = new DefaultOidcUser(AuthorityUtils.NO_AUTHORITIES, idToken, "iss");
         return new OAuth2AuthenticationToken(user, List.of(), "google");
+    }
+
+    private static OAuth2AuthenticationToken kakao(Map<String, Object> attributes) {
+        DefaultOAuth2User user = new DefaultOAuth2User(AuthorityUtils.NO_AUTHORITIES, attributes, "id");
+        return new OAuth2AuthenticationToken(user, List.of(), "kakao");
     }
 
     private static OAuth2AuthenticationToken naver(Map<String, Object> attributes) {

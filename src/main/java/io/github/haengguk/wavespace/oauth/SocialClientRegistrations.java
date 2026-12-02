@@ -20,6 +20,9 @@ public final class SocialClientRegistrations {
     private static final String NAVER_AUTHORIZATION_URI = "https://nid.naver.com/oauth2.0/authorize";
     private static final String NAVER_TOKEN_URI = "https://nid.naver.com/oauth2.0/token";
     private static final String NAVER_USER_INFO_URI = "https://openapi.naver.com/v1/nid/me";
+    private static final String KAKAO_AUTHORIZATION_URI = "https://kauth.kakao.com/oauth/authorize";
+    private static final String KAKAO_TOKEN_URI = "https://kauth.kakao.com/oauth/token";
+    private static final String KAKAO_USER_INFO_URI = "https://kapi.kakao.com/v2/user/me";
 
     private SocialClientRegistrations() {
     }
@@ -37,6 +40,7 @@ public final class SocialClientRegistrations {
             registrations.add(switch (provider) {
                 case GOOGLE -> google(credentials, redirectUri);
                 case NAVER -> naver(credentials, redirectUri);
+                case KAKAO -> kakao(credentials, redirectUri);
             });
         }
         return new InMemoryClientRegistrationRepository(registrations);
@@ -64,6 +68,22 @@ public final class SocialClientRegistrations {
                 .tokenUri(NAVER_TOKEN_URI)
                 .userInfoUri(NAVER_USER_INFO_URI)
                 .userNameAttributeName("response")
+                .build();
+    }
+
+    // 동의 항목은 카카오 콘솔 설정을 따름. scope를 보내면 콘솔에 없는 항목 요청으로 거절될 수 있어 비워 둠
+    private static ClientRegistration kakao(SocialLoginProperties.Credentials credentials, String redirectUri) {
+        return ClientRegistration.withRegistrationId(SocialProvider.KAKAO.registrationId())
+                .clientName("Kakao")
+                .clientId(credentials.clientId())
+                .clientSecret(credentials.clientSecret())
+                .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_POST)
+                .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
+                .redirectUri(redirectUri)
+                .authorizationUri(KAKAO_AUTHORIZATION_URI)
+                .tokenUri(KAKAO_TOKEN_URI)
+                .userInfoUri(KAKAO_USER_INFO_URI)
+                .userNameAttributeName("id")
                 .build();
     }
 }

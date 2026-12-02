@@ -29,7 +29,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "app.oauth.google.client-id=test-google-client",
         "app.oauth.google.client-secret=test-google-secret",
         "app.oauth.naver.client-id=test-naver-client",
-        "app.oauth.naver.client-secret=test-naver-secret"
+        "app.oauth.naver.client-secret=test-naver-secret",
+        "app.oauth.kakao.client-id=test-kakao-client",
+        "app.oauth.kakao.client-secret=test-kakao-secret"
 })
 class SocialStartFlowIntegrationTests {
 
@@ -48,7 +50,8 @@ class SocialStartFlowIntegrationTests {
         mockMvc.perform(get("/api/auth/providers"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0]").value("google"))
-                .andExpect(jsonPath("$[1]").value("naver"));
+                .andExpect(jsonPath("$[1]").value("naver"))
+                .andExpect(jsonPath("$[2]").value("kakao"));
     }
 
     @Test
@@ -85,8 +88,26 @@ class SocialStartFlowIntegrationTests {
     }
 
     @Test
+    void 카카오_시작은_카카오_인증_주소로_이동하고_scope를_보내지_않는다() throws Exception {
+        MvcResult result = start("kakao", "redirect=/songs/1").andExpect(status().isFound()).andReturn();
+
+        var location = UriComponentsBuilder.fromUriString(result.getResponse().getRedirectedUrl()).build();
+        assertThat(location.getHost()).isEqualTo("kauth.kakao.com");
+        assertThat(location.getPath()).isEqualTo("/oauth/authorize");
+        assertThat(location.getQueryParams().getFirst("client_id")).isEqualTo("test-kakao-client");
+        assertThat(location.getQueryParams().getFirst("redirect_uri"))
+                .isEqualTo("http://localhost:5173/api/auth/oauth2/callback/kakao");
+        assertThat(location.getQueryParams().getFirst("response_type")).isEqualTo("code");
+        assertThat(location.getQueryParams().getFirst("state")).isNotBlank();
+        // 동의 항목은 카카오 콘솔 설정을 따르므로 scope 없음
+        assertThat(location.getQueryParams().containsKey("scope")).isFalse();
+        assertThat(result.getResponse().getRedirectedUrl()).doesNotContain("songs");
+        assertThat(authorizationCookieHeader(result)).contains("HttpOnly");
+    }
+
+    @Test
     void 등록되지_않은_제공자는_시작할_수_없다() throws Exception {
-        MvcResult result = start("kakao", null).andReturn();
+        MvcResult result = start("apple", null).andReturn();
 
         assertThat(result.getResponse().getRedirectedUrl()).isEqualTo(frontendBaseUrl + "/login?oauthError=failed");
         assertThat(result.getResponse().getCookie(SocialCookies.AUTHORIZATION_REQUEST_COOKIE)).isNull();

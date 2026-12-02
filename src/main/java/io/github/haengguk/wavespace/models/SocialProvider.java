@@ -5,7 +5,8 @@ import java.util.Optional;
 
 public enum SocialProvider {
     GOOGLE,
-    NAVER;
+    NAVER,
+    KAKAO;
 
     // 경로 변수와 ClientRegistration 등록 id에 쓰는 소문자 이름
     public String registrationId() {
