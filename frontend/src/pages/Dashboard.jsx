@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import EmailVerifyBanner from '../components/auth/EmailVerifyBanner'
+import AllFeed from '../components/home/AllFeed'
 import FriendsFeed from '../components/home/FriendsFeed'
 import HomeComposer from '../components/home/HomeComposer'
 import HomeSidebar from '../components/home/HomeSidebar'
-import PopularTimeline from '../components/home/PopularTimeline'
 import { Skeleton, Tabs, tabPanelProps } from '../components/ui'
 import { useAuth } from '../context/authState'
 import { useApiData } from '../hooks/useApiData'
@@ -13,12 +13,14 @@ const ME_URL = '/api/users/me'
 const HOME_TAB_KEY = 'wavespace_home_tab'
 const HOME_TABS = [
     { key: 'friends', label: '친구' },
-    { key: 'popular', label: '인기' },
+    { key: 'all', label: '전체' },
 ]
 
 const readStoredTab = () => {
     try {
-        const stored = localStorage.getItem(HOME_TAB_KEY)
+        const raw = localStorage.getItem(HOME_TAB_KEY)
+        // '인기' 탭 시절 저장값은 같은 자리의 '전체'로 이전
+        const stored = raw === 'popular' ? 'all' : raw
         return HOME_TABS.some((tab) => tab.key === stored) ? stored : null
     } catch {
         return null
@@ -42,10 +44,10 @@ export default function Dashboard() {
     const [chosen, setChosen] = useState(readStoredTab)
 
     const followingCount = profile.state === 'ready' ? profile.data.followingCount : null
-    // 저장된 선택이 없을 때만 팔로잉 수를 기다림. 나를 못 불러오면 인기 탭.
+    // 저장된 선택이 없을 때만 팔로잉 수를 기다림. 나를 못 불러오면 전체 탭.
     const waiting = chosen == null && me.state !== 'error' && profile.state === 'loading'
     let tab = chosen
-    if (tab == null && !waiting) tab = followingCount > 0 ? 'friends' : 'popular'
+    if (tab == null && !waiting) tab = followingCount > 0 ? 'friends' : 'all'
 
     const handleChange = (key) => {
         setChosen(key)
@@ -75,10 +77,10 @@ export default function Dashboard() {
                         />
                     </div>
 
-                    <div {...tabPanelProps('home-feed', tab ?? 'popular')} className="mt-4">
+                    <div {...tabPanelProps('home-feed', tab ?? 'all')} className="mt-4">
                         {waiting && <Skeleton height={176} borderRadius={8} count={2} className="mb-3" />}
                         {tab === 'friends' && <FriendsFeed followingCount={followingCount} />}
-                        {tab === 'popular' && <PopularTimeline />}
+                        {tab === 'all' && <AllFeed />}
                     </div>
                 </div>
 

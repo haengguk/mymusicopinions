@@ -1,6 +1,8 @@
+import { Link } from 'react-router-dom'
+import { ChevronRight } from 'lucide-react'
 import { Button, EmptyState, ErrorNotice, ReviewCard, SectionHeader, Skeleton } from '../ui'
 
-export default function PopularReviewsSection({ reviews, state, onRetry, title = '인기 리뷰' }) {
+export default function PopularReviewsSection({ reviews, state, onRetry, title = '인기 리뷰', moreTo, moreLabel = '리뷰 더 보기' }) {
     return (
         <section>
             <SectionHeader title={title} />
@@ -31,6 +33,17 @@ export default function PopularReviewsSection({ reviews, state, onRetry, title =
                             songCover={review.songImageUrl}
                         />
                     ))}
+                </div>
+            )}
+            {moreTo && state === 'ready' && reviews.length > 0 && (
+                <div className="mt-2 flex justify-end">
+                    <Link
+                        to={moreTo}
+                        className="mb-more inline-flex min-h-11 items-center gap-1 rounded text-[15px] font-medium text-mb-accent-text hover:underline"
+                    >
+                        {moreLabel}
+                        <ChevronRight className="mb-more-arrow h-4 w-4" aria-hidden="true" />
+                    </Link>
                 </div>
             )}
         </section>

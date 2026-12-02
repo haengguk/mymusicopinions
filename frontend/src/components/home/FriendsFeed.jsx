@@ -1,19 +1,11 @@
 import { useState } from 'react'
 import { useCursorList } from '../../hooks/useCursorList'
 import FollowSuggestions from '../follow/FollowSuggestions'
-import { Button, ErrorNotice, Skeleton } from '../ui'
-import FeedItem from './FeedItem'
+import { Button, ErrorNotice } from '../ui'
+import ActivityStream, { FeedSkeleton } from './ActivityStream'
 
 const FEED_URL = '/api/feed'
 const PAGE_SIZE = 20
-
-function FeedSkeleton() {
-    return (
-        <div aria-busy="true" className="space-y-3">
-            <Skeleton height={176} borderRadius={8} count={3} className="mb-3" />
-        </div>
-    )
-}
 
 // followingCount가 null이면 아직 모르거나 불러오지 못한 상태이며, 빈 안내는 팔로잉이 있는 경우의 문구를 씀.
 export default function FriendsFeed({ followingCount }) {
@@ -56,21 +48,5 @@ export default function FriendsFeed({ followingCount }) {
         )
     }
 
-    return (
-        <section aria-label="친구 피드">
-            <ul className="space-y-3">
-                {list.items.map((item) => (
-                    <li key={item.activityId}><FeedItem item={item} /></li>
-                ))}
-            </ul>
-            {list.moreError && <ErrorNotice className="mt-3">더 불러오지 못했습니다. 다시 시도해 주세요.</ErrorNotice>}
-            {list.hasMore ? (
-                <div className="mt-4 flex justify-center">
-                    <Button variant="secondary" loading={list.loadingMore} onClick={list.loadMore}>더 보기</Button>
-                </div>
-            ) : (
-                <p className="mt-6 text-center text-sm text-mb-text-2">모든 활동을 확인했어요.</p>
-            )}
-        </section>
-    )
+    return <ActivityStream list={list} label="친구 피드" />
 }

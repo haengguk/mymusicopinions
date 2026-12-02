@@ -58,7 +58,13 @@ export default function LandingPage() {
                         loading={flowLoading}
                     />
                     <RecentSongsSection songs={songs.items} state={songs.state} onRetry={songs.retry} />
-                    <PopularReviewsSection title="최근 리뷰" reviews={latest.items} state={latest.state} onRetry={latest.retry} />
+                    <PopularReviewsSection
+                        title="최근 리뷰"
+                        reviews={latest.items}
+                        state={latest.state}
+                        onRetry={latest.retry}
+                        moreTo="/reviews"
+                    />
 
                     <section aria-labelledby="closing-title" className="flex flex-col items-center rounded-lg bg-mb-surface px-4 py-12 text-center">
                         <h2 id="closing-title" className="text-2xl font-bold text-mb-text">평점 하나부터 남겨 보세요</h2>
