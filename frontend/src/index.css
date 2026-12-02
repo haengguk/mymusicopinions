@@ -144,9 +144,28 @@ h1[tabindex='-1']:focus-visible {
   .mb-lift:hover { transform: translateY(-2px); background-color: var(--mb-surface-2); }
 }
 
-/* 검색 팔레트 활성 행: 배경 하나가 settle 스프링으로 행 사이를 옮겨 다닌다 */
-.mb-cmd-active {
+/* 검색 팔레트·선택 상자 활성 행: 배경 하나가 settle 스프링으로 행 사이 이동 */
+.mb-cmd-active, .mb-select-active {
   transition: transform var(--mb-spring-settle-time) var(--mb-spring-settle), height var(--mb-spring-settle-time) var(--mb-spring-settle);
+}
+
+/* 선택 상자 팝오버: 트리거 쪽 모서리에서 fade 스프링으로 열리고 짧은 exit 곡선으로 닫힘. 불투명도는 넘침 없는 곡선에 따로.
+   닫힘 키프레임이 끝날 때까지 Radix Presence가 목록 유지. 위로 뒤집혀 열리면 아래에서 등장 */
+.mb-select-pop { transform-origin: var(--radix-select-content-transform-origin); }
+.mb-select-pop[data-side='top'] { --mb-pop-y: 4px; }
+.mb-select-pop[data-state='open'] {
+  animation: mb-select-in var(--mb-spring-fade-time) var(--mb-spring-fade) both, mb-step-fade var(--mb-dur-2) var(--mb-ease-enter) both;
+}
+.mb-select-pop[data-state='closed'] {
+  animation: mb-select-out var(--mb-dur-1) var(--mb-ease-exit) both;
+}
+@keyframes mb-select-in {
+  from { transform: translateY(var(--mb-pop-y, -4px)) scale(0.95); }
+  to { transform: none; }
+}
+@keyframes mb-select-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(var(--mb-pop-y, -4px)) scale(0.95); }
 }
 .mb-kbd {
   display: inline-block;
@@ -653,7 +672,9 @@ dialog.mb-dialog[open].mb-dialog-closing::backdrop {
   .mb-ext:hover .mb-ext-arrow, .mb-ext:focus-visible .mb-ext-arrow { transform: none; }
   .mb-ext-arrow { transition: none; }
   .mb-rise { animation: mb-step-fade var(--mb-dur-2) linear both; }
-  .mb-cmd-active { transition: none; }
+  .mb-cmd-active, .mb-select-active { transition: none; }
+  .mb-select-pop[data-state='open'] { animation: mb-step-fade var(--mb-dur-2) linear both; }
+  .mb-select-pop[data-state='closed'] { animation: mb-step-fade-out var(--mb-dur-2) linear both; }
   .mb-attach-in { animation: mb-step-fade var(--mb-dur-2) linear both; }
   .mb-logo-wave[data-playing] rect { animation: none; }
   .mb-eq i { animation: none; }
