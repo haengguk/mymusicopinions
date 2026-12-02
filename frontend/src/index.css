@@ -127,6 +127,11 @@ h1[tabindex='-1']:focus-visible {
   animation: mb-grow var(--mb-dur-5) var(--mb-ease-enter);
 }
 
+/* 커버 색이 번진 면 위의 보조 글자. 회색 대신 반투명 잉크라 바탕 색을 머금고, 커버 번짐 30% 이하에서 4.5:1 유지 */
+.mb-tint {
+  --mb-text-2: rgb(22 24 27 / 0.72);
+}
+
 /* 눌림 축소 */
 .mb-press {
   transition: transform var(--mb-dur-2) var(--mb-ease-standard), background-color var(--mb-dur-1), color var(--mb-dur-1);
@@ -401,7 +406,8 @@ dialog.mb-dialog[open].mb-dialog-closing::backdrop {
   dialog.mb-dialog[open]::backdrop { opacity: 0; }
 }
 
-/* 리뷰 본문 입력: 테두리 선 대신 옅은 고리와 채운 배경으로 넓어 보이게. 포커스는 전역 outline 대신 바깥 고리 */
+/* 리뷰 본문 입력: 테두리 선 대신 고리와 채운 배경으로 넓어 보이게. 고리는 입력칸 3:1 기준인 input-border,
+   포커스는 전역 outline 대신 바깥 고리 */
 .mb-textarea {
   padding: 16px;
   border: 0;
@@ -410,11 +416,11 @@ dialog.mb-dialog[open].mb-dialog-closing::backdrop {
   color: var(--mb-text);
   font-size: 15px;
   line-height: 1.65;
-  box-shadow: 0 0 0 1px var(--mb-border);
+  box-shadow: 0 0 0 1px var(--mb-input-border);
   transition: box-shadow var(--mb-dur-2) ease, background-color var(--mb-dur-2) ease;
 }
 .mb-textarea::placeholder { color: var(--mb-text-2); }
-.mb-textarea:hover { box-shadow: 0 0 0 1px var(--mb-input-border); }
+.mb-textarea:hover { box-shadow: 0 0 0 1px var(--mb-text-2); }
 .mb-textarea:focus-visible {
   outline: none;
   background: var(--mb-surface);
