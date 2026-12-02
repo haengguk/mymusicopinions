@@ -5,7 +5,7 @@ import { useAuth } from '../../context/authState'
 import { Avatar, Button, Card, EmptyState, ErrorNotice, UserLink } from '../ui'
 import { formatDateTime } from '../../utils/formatDate'
 import { logError } from '../../utils/logError'
-import { hasSavedScroll } from '../../utils/scrollPositions'
+import { hasSavedScroll, scrollKeyOf } from '../../utils/scrollPositions'
 import LikeButton from './LikeButton'
 import OwnerActions from './OwnerActions'
 import ReportButton from './ReportButton'
@@ -30,7 +30,7 @@ export default function CommentSection({ baseUrl, reportType, withLikes = false,
     const navigationType = useNavigationType()
     const { user } = useAuth()
     // 뒤로·앞으로 가기로 돌아온 화면은 보던 위치 복원이 우선이라 주소 조각 이동 생략
-    const [restoring] = useState(() => navigationType === 'POP' && hasSavedScroll(location.key))
+    const [restoring] = useState(() => navigationType === 'POP' && hasSavedScroll(scrollKeyOf(location)))
 
     const [comments, setComments] = useState([])
     const [commentsFailed, setCommentsFailed] = useState(false)

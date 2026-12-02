@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useLocation, useNavigationType } from 'react-router-dom'
-import { persistScroll, readScroll, rememberScroll } from '../../utils/scrollPositions'
+import { persistScroll, readScroll, rememberScroll, scrollKeyOf } from '../../utils/scrollPositions'
 
 const RESTORE_LIMIT_MS = 2500
 const PERSIST_DELAY_MS = 250
@@ -31,9 +31,11 @@ function restoreScroll(y) {
 // 브라우저 기본 복원은 데이터가 그려지기 전에 끝나 위치가 어긋나므로 직접 관리.
 // 같은 경로의 주소 조각·쿼리만 바뀌는 이동(탭 전환 등)은 위치 유지
 export default function ScrollManager() {
-    const { key, pathname } = useLocation()
+    const location = useLocation()
+    const { key, pathname } = location
+    const scrollKey = scrollKeyOf(location)
     const navigationType = useNavigationType()
-    const lastRef = useRef({ key: null, pathname, action: 'none' })
+    const lastRef = useRef({ key: null, scrollKey: null, pathname, action: 'none' })
 
     useLayoutEffect(() => {
         if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual'
@@ -45,23 +47,23 @@ export default function ScrollManager() {
         if (last.key !== key) {
             let action = 'none'
             if (navigationType === 'POP') {
-                if (last.key !== null || readScroll(key) !== undefined) action = 'restore'
+                if (last.key !== null || readScroll(scrollKey) !== undefined) action = 'restore'
             } else if (pathname !== last.pathname) {
                 action = 'top'
             }
-            lastRef.current = { key, pathname, action }
+            lastRef.current = { key, scrollKey, pathname, action }
         }
         const { action } = lastRef.current
         if (action === 'top') window.scrollTo(0, 0)
-        if (action === 'restore') return restoreScroll(readScroll(key) ?? 0)
+        if (action === 'restore') return restoreScroll(readScroll(scrollKey) ?? 0)
         return undefined
-    }, [key, pathname, navigationType])
+    }, [key, scrollKey, pathname, navigationType])
 
     // 스크롤 직후 바로 이동해도 놓치지 않도록 메모리에는 즉시 기록, 세션 저장소에는 모아서 기록
     useEffect(() => {
         let persistTimer = 0
         const onScroll = () => {
-            rememberScroll(lastRef.current.key, Math.round(window.scrollY))
+            rememberScroll(lastRef.current.scrollKey, Math.round(window.scrollY))
             window.clearTimeout(persistTimer)
             persistTimer = window.setTimeout(persistScroll, PERSIST_DELAY_MS)
         }
