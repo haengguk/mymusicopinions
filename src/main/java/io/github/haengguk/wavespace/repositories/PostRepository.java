@@ -1,6 +1,5 @@
 package io.github.haengguk.wavespace.repositories;
 
-import io.github.haengguk.wavespace.dto.RecommendedSongResponseDto;
 import io.github.haengguk.wavespace.models.Post;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -12,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 
 import jakarta.persistence.LockModeType;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -47,13 +47,13 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     @EntityGraph(attributePaths = {"song"})
     List<Post> findByUserIdAndDeletedAtIsNullOrderByCreatedAtDesc(Long userId);
 
+    // 같은 곡의 다른 판을 묶고 쓴 사람을 중복 없이 세도록 곡·작성자 단위로 반환
     @Query("""
-            select new io.github.haengguk.wavespace.dto.RecommendedSongResponseDto(
-                song.id, song.itunesTrackId, song.title, song.artist, song.imageUrl, count(post))
+            select new io.github.haengguk.wavespace.repositories.SongMention(
+                song.id, post.user.id, count(post), max(post.createdAt))
             from Post post join post.song song
-            where post.deletedAt is null and song.catalogStatus = ACTIVE
-            group by song.id, song.itunesTrackId, song.title, song.artist, song.imageUrl
-            order by count(post) desc, max(post.createdAt) desc, song.id desc
+            where post.deletedAt is null and song.catalogStatus = ACTIVE and post.createdAt >= :since
+            group by song.id, post.user.id
             """)
-    List<RecommendedSongResponseDto> findMostMentionedSongs(Pageable pageable);
+    List<SongMention> findSongMentionsSince(@Param("since") LocalDateTime since);
 }

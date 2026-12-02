@@ -33,6 +33,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Optional;
 
@@ -92,7 +93,7 @@ class ContentInteractionServiceTests {
                 mock(AlbumService.class), mock(AlbumRepository.class), mock(NotificationService.class),
                 mock(ListenService.class));
         postService = new PostService(postRepository, songService, postLikeRepository, userRepository, transactionTemplate,
-                activityRepository, mock(NotificationService.class));
+                activityRepository, mock(NotificationService.class), mock(SongRepository.class), Clock.systemDefaultZone(), 30);
         postCommentService = new PostCommentService(postRepository, postCommentRepository, postCommentLikeRepository,
                 userRepository, mock(NotificationService.class));
 

@@ -14,7 +14,10 @@ import io.github.haengguk.wavespace.models.User;
 import io.github.haengguk.wavespace.repositories.ActivityRepository;
 import io.github.haengguk.wavespace.repositories.PostLikeRepository;
 import io.github.haengguk.wavespace.repositories.PostRepository;
+import io.github.haengguk.wavespace.repositories.SongMention;
+import io.github.haengguk.wavespace.repositories.SongRepository;
 import io.github.haengguk.wavespace.repositories.UserRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -24,16 +27,22 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @Service
 @Transactional(readOnly = true)
 public class PostService {
+
+    // 글 1개짜리 곡끼리 최신순으로 줄 세우는 일 방지
+    private static final int MIN_POPULAR_SONG_AUTHORS = 2;
 
     private final PostRepository postRepository;
     private final SongService songService;
@@ -42,6 +51,9 @@ public class PostService {
     private final TransactionTemplate transactionTemplate;
     private final ActivityRepository activityRepository;
     private final NotificationService notificationService;
+    private final SongRepository songRepository;
+    private final Clock clock;
+    private final int popularSongsDays;
 
     public PostService(PostRepository postRepository,
             SongService songService,
@@ -49,7 +61,10 @@ public class PostService {
             UserRepository userRepository,
             TransactionTemplate transactionTemplate,
             ActivityRepository activityRepository,
-            NotificationService notificationService) {
+            NotificationService notificationService,
+            SongRepository songRepository,
+            Clock clock,
+            @Value("${app.board.popular-songs-days:30}") int popularSongsDays) {
         this.postRepository = postRepository;
         this.songService = songService;
         this.postLikeRepository = postLikeRepository;
@@ -57,6 +72,9 @@ public class PostService {
         this.transactionTemplate = transactionTemplate;
         this.activityRepository = activityRepository;
         this.notificationService = notificationService;
+        this.songRepository = songRepository;
+        this.clock = clock;
+        this.popularSongsDays = popularSongsDays;
     }
 
     @Transactional
@@ -105,9 +123,17 @@ public class PostService {
         return withLiked(postRepository.findByDeletedAtIsNull(pageable), viewerId);
     }
 
-    // 곡을 첨부한 글이 많은 순. 커뮤니티에서 많이 이야기된 곡
+    // 최근 기간에 곡을 첨부해 글을 쓴 사람이 많은 순. 누적 집계로 순위가 굳는 일 방지
     public List<RecommendedSongResponseDto> getMostMentionedSongs(int size) {
-        return postRepository.findMostMentionedSongs(PageRequest.of(0, size));
+        LocalDateTime since = LocalDateTime.now(clock).minusDays(popularSongsDays);
+        List<SongMention> mentions = postRepository.findSongMentionsSince(since);
+        if (mentions.isEmpty()) {
+            return List.of();
+        }
+        Set<Long> songIds = mentions.stream().map(SongMention::songId).collect(Collectors.toSet());
+        Map<Long, Song> songs = songRepository.findAllById(songIds).stream()
+                .collect(Collectors.toMap(Song::getId, Function.identity()));
+        return MentionedSongs.rank(mentions, songs, MIN_POPULAR_SONG_AUTHORS, size);
     }
 
     public List<SongPostResponseDto> getPostsBySong(Long songId, int size) {

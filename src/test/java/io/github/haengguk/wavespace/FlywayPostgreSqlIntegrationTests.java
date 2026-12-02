@@ -42,12 +42,12 @@ class FlywayPostgreSqlIntegrationTests {
         Integer success = jdbcTemplate.queryForObject("""
                 SELECT COUNT(*)
                 FROM flyway_schema_history
-                WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26', '27') AND success = TRUE
+                WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26', '27', '28') AND success = TRUE
                 """, Integer.class);
 
-        assertThat(success).isEqualTo(27);
+        assertThat(success).isEqualTo(28);
         assertThat(flyway.info().current()).isNotNull();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("27");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("28");
     }
 
     @Test
@@ -387,6 +387,20 @@ class FlywayPostgreSqlIntegrationTests {
         assertThat(indexDefinition)
                 .contains("UNIQUE")
                 .contains("(user_id, song_id)")
+                .contains("WHERE (deleted_at IS NULL)");
+    }
+
+    @Test
+    void 삭제되지_않은_게시글에만_작성_시각_인덱스가_걸린다() {
+        String indexDefinition = jdbcTemplate.queryForObject("""
+                SELECT indexdef
+                FROM pg_indexes
+                WHERE schemaname = current_schema()
+                  AND indexname = 'idx_posts_created_at_live'
+                """, String.class);
+
+        assertThat(indexDefinition)
+                .contains("(created_at)")
                 .contains("WHERE (deleted_at IS NULL)");
     }
 
