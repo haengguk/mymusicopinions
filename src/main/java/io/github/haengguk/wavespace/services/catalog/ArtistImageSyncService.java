@@ -48,6 +48,7 @@ public class ArtistImageSyncService {
 
     private final ArtistRepository artistRepository;
     private final ArtistImageWriter writer;
+    private final ArtistRegistrar registrar;
     private final WikimediaClient wikimediaClient;
     private final ThrottledCaller wikimediaCaller;
     private final MusicBrainzClient musicBrainzClient;
@@ -58,6 +59,7 @@ public class ArtistImageSyncService {
     public ArtistImageSyncService(
             ArtistRepository artistRepository,
             ArtistImageWriter writer,
+            ArtistRegistrar registrar,
             WikimediaClient wikimediaClient,
             @Qualifier(CatalogConfig.WIKIMEDIA_CALLER) ThrottledCaller wikimediaCaller,
             MusicBrainzClient musicBrainzClient,
@@ -65,6 +67,7 @@ public class ArtistImageSyncService {
             WikimediaProperties properties) {
         this.artistRepository = artistRepository;
         this.writer = writer;
+        this.registrar = registrar;
         this.wikimediaClient = wikimediaClient;
         this.wikimediaCaller = wikimediaCaller;
         this.musicBrainzClient = musicBrainzClient;
@@ -91,7 +94,7 @@ public class ArtistImageSyncService {
             log.info("MUSICBRAINZ_USER_AGENT가 없어 MBID는 위키데이터 값만 사용합니다.");
         }
         try {
-            int registered = writer.registerNewArtists(properties.maxArtistsPerRun() * 5);
+            int registered = registrar.registerNewArtists(properties.maxArtistsPerRun() * 5);
             LocalDateTime now = LocalDateTime.now();
             List<Artist> due = artistRepository.findDueForImageCheck(
                     now.minus(properties.foundRecheck()), now.minus(properties.noneRecheck()),

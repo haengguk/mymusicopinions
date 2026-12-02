@@ -11,6 +11,8 @@ public interface ArtistAliasRepository extends JpaRepository<ArtistAlias, Long> 
 
     List<ArtistAlias> findByArtistId(Long artistId);
 
+    boolean existsByArtistIdAndNormalized(Long artistId, String normalized);
+
     @Query("""
             select new io.github.haengguk.wavespace.dto.MatchableAlias(
                 artist.id, artist.musicbrainzId, alias.alias, alias.normalized, alias.source)

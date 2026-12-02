@@ -3,6 +3,7 @@ package io.github.haengguk.wavespace.services.concert;
 import io.github.haengguk.wavespace.dto.MatchableConcert;
 import io.github.haengguk.wavespace.repositories.ArtistAliasRepository;
 import io.github.haengguk.wavespace.repositories.ConcertRepository;
+import io.github.haengguk.wavespace.services.catalog.ArtistRegistrar;
 import io.github.haengguk.wavespace.services.concert.ConcertArtistMatcher.Decision;
 import io.github.haengguk.wavespace.services.concert.ConcertMatchWriter.Changes;
 import lombok.extern.slf4j.Slf4j;
@@ -25,6 +26,8 @@ public class ConcertMatchService {
 
     // 트랜잭션 하나에서 다루는 공연 수
     private static final int CHUNK_SIZE = 500;
+    // 트랜잭션 하나에서 등록하는 아티스트 수
+    private static final int REGISTER_CHUNK = 500;
 
     public record MatchResult(int concerts, int created, int updated, int removed) {
     }
@@ -32,18 +35,21 @@ public class ConcertMatchService {
     private final ArtistAliasRepository aliasRepository;
     private final ConcertRepository concertRepository;
     private final ConcertMatchWriter writer;
+    private final ArtistRegistrar registrar;
     private final Clock clock;
 
     public ConcertMatchService(ArtistAliasRepository aliasRepository, ConcertRepository concertRepository,
-            ConcertMatchWriter writer, Clock clock) {
+            ConcertMatchWriter writer, ArtistRegistrar registrar, Clock clock) {
         this.aliasRepository = aliasRepository;
         this.concertRepository = concertRepository;
         this.writer = writer;
+        this.registrar = registrar;
         this.clock = clock;
     }
 
     @Transactional(propagation = Propagation.NEVER)
     public MatchResult matchSince(LocalDate since) {
+        prepareArtists();
         ArtistAliasIndex index = new ArtistAliasIndex(aliasRepository.findAllForMatching());
         List<MatchableConcert> concerts = concertRepository.findMatchable(since);
         LocalDateTime now = LocalDateTime.now(clock);
@@ -63,5 +69,19 @@ public class ConcertMatchService {
         log.info("공연-아티스트 매칭 완료: 공연 {}건, 새 연결 {}건, 변경 {}건, 삭제 {}건", concerts.size(), created, updated,
                 removed);
         return new MatchResult(concerts.size(), created, updated, removed);
+    }
+
+    // 사진 수집이 꺼져 있거나 아직 못 본 아티스트도 iTunes 이름으로는 맞춰지도록 등록과 이름 별칭을 먼저 채움
+    private void prepareArtists() {
+        int registered = 0;
+        int batch;
+        do {
+            batch = registrar.registerNewArtists(REGISTER_CHUNK);
+            registered += batch;
+        } while (batch == REGISTER_CHUNK);
+        int named = registrar.addMissingNameAliases();
+        if (registered > 0 || named > 0) {
+            log.info("공연 매칭 전 아티스트 준비: 새 아티스트 {}명, 이름 별칭 {}개", registered, named);
+        }
     }
 }

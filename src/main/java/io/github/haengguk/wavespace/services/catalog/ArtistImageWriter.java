@@ -1,13 +1,11 @@
 package io.github.haengguk.wavespace.services.catalog;
 
-import io.github.haengguk.wavespace.dto.ArtistSeed;
 import io.github.haengguk.wavespace.models.Artist;
 import io.github.haengguk.wavespace.models.ArtistAlias;
 import io.github.haengguk.wavespace.models.ArtistAliasSource;
 import io.github.haengguk.wavespace.models.MbidSource;
 import io.github.haengguk.wavespace.repositories.ArtistAliasRepository;
 import io.github.haengguk.wavespace.repositories.ArtistRepository;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -78,14 +76,6 @@ public class ArtistImageWriter {
     public ArtistImageWriter(ArtistRepository artistRepository, ArtistAliasRepository artistAliasRepository) {
         this.artistRepository = artistRepository;
         this.artistAliasRepository = artistAliasRepository;
-    }
-
-    // 곡에는 있지만 아직 artists에 없는 아티스트를 PENDING으로 등록한다. 반환값은 등록한 수
-    @Transactional
-    public int registerNewArtists(int limit) {
-        List<ArtistSeed> seeds = artistRepository.findUnregistered(PageRequest.of(0, limit));
-        artistRepository.saveAll(seeds.stream().map(seed -> new Artist(seed.itunesArtistId(), seed.name())).toList());
-        return seeds.size();
     }
 
     @Transactional

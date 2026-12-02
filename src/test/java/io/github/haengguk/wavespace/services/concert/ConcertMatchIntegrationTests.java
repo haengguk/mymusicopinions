@@ -6,10 +6,13 @@ import io.github.haengguk.wavespace.models.ArtistAliasSource;
 import io.github.haengguk.wavespace.models.Concert;
 import io.github.haengguk.wavespace.models.ConcertDetails;
 import io.github.haengguk.wavespace.models.ConcertListing;
+import io.github.haengguk.wavespace.models.Song;
 import io.github.haengguk.wavespace.repositories.ArtistAliasRepository;
 import io.github.haengguk.wavespace.repositories.ArtistRepository;
 import io.github.haengguk.wavespace.repositories.ConcertRepository;
+import io.github.haengguk.wavespace.repositories.SongRepository;
 import io.github.haengguk.wavespace.services.catalog.ArtistNames;
+import io.github.haengguk.wavespace.services.catalog.ArtistRegistrar;
 import io.github.haengguk.wavespace.services.concert.ConcertMatchService.MatchResult;
 import io.github.haengguk.wavespace.support.PostgreSqlIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,6 +28,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 @PostgreSqlIntegrationTest
 class ConcertMatchIntegrationTests {
@@ -40,6 +44,10 @@ class ConcertMatchIntegrationTests {
     @Autowired
     private ArtistAliasRepository aliasRepository;
     @Autowired
+    private SongRepository songRepository;
+    @Autowired
+    private ArtistRegistrar artistRegistrar;
+    @Autowired
     private JdbcTemplate jdbcTemplate;
     @Autowired
     private Clock clock;
@@ -51,8 +59,16 @@ class ConcertMatchIntegrationTests {
         jdbcTemplate.update("delete from concert_artists");
         jdbcTemplate.update("delete from concert_ticket_links");
         jdbcTemplate.update("delete from concerts");
-        // 다른 테스트가 남긴 별칭이 매칭에 끼어들지 않도록 비움
+        // 매칭이 곡의 아티스트를 등록하고 이름 별칭을 채우므로, 다른 테스트가 남긴 곡·아티스트는 미리 등록하고
+        // 공연명에 걸릴 수 없는 iTunes 별칭 하나만 남겨 실제 이름이 매칭에 끼어들지 않게 함. 이름은 다른 테스트가 쓰므로 유지
+        while (artistRegistrar.registerNewArtists(500) == 500) {
+            // 남은 곡 아티스트가 없을 때까지 등록
+        }
         jdbcTemplate.update("delete from artist_aliases");
+        jdbcTemplate.update("""
+                insert into artist_aliases (artist_id, alias, normalized, source)
+                select id, 'placeholder-' || id, 'placeholder' || id, 'ITUNES' from artists
+                """);
         today = LocalDate.now(clock);
     }
 
@@ -113,6 +129,39 @@ class ConcertMatchIntegrationTests {
     }
 
     @Test
+    void 사진_수집을_거치지_않은_아티스트도_곡_이름으로_등록해_연결한다() {
+        long itunesArtistId = IDS.incrementAndGet();
+        saveSong(itunesArtistId, "새소년");
+        Concert concert = concert("새소년 단독 콘서트", null);
+
+        matchService.matchSince(today.minusDays(90));
+
+        Artist registered = artistRepository.findByItunesArtistId(itunesArtistId).orElseThrow();
+        assertThat(aliasRepository.findByArtistId(registered.getId()))
+                .extracting(ArtistAlias::getAlias, ArtistAlias::getSource)
+                .containsExactly(tuple("새소년", ArtistAliasSource.ITUNES));
+        assertThat(links(concert)).containsExactly(Map.of("artist_id", registered.getId(), "status", "CONFIRMED",
+                "match_source", "TITLE", "matched_alias", "새소년"));
+    }
+
+    @Test
+    void 이름_별칭이_없는_기존_아티스트는_채우고_같은_수동_별칭은_그대로_둔다() {
+        Artist bare = artistRepository.saveAndFlush(new Artist(IDS.incrementAndGet(), "잔나비"));
+        Artist manual = artistRepository.saveAndFlush(new Artist(IDS.incrementAndGet(), "Hyukoh"));
+        alias(manual, "HYUKOH", ArtistAliasSource.MANUAL);
+        Concert concert = concert("잔나비 전국 투어", null);
+
+        matchService.matchSince(today.minusDays(90));
+
+        assertThat(aliasRepository.findByArtistId(bare.getId()))
+                .extracting(ArtistAlias::getSource).containsExactly(ArtistAliasSource.ITUNES);
+        assertThat(aliasRepository.findByArtistId(manual.getId()))
+                .extracting(ArtistAlias::getAlias, ArtistAlias::getSource)
+                .containsExactly(tuple("HYUKOH", ArtistAliasSource.MANUAL));
+        assertThat(links(concert)).extracting(row -> row.get("artist_id")).containsExactly(bare.getId());
+    }
+
+    @Test
     void 기간이_지난_공연은_다시_맞추지_않는다() {
         artist("Silica Gel", "실리카겔");
         Concert old = concert("실리카겔 단독 공연", null, today.minusDays(200));
@@ -142,6 +191,16 @@ class ConcertMatchIntegrationTests {
 
     private void alias(Artist artist, String alias, ArtistAliasSource source) {
         aliasRepository.saveAndFlush(new ArtistAlias(artist, alias, ArtistNames.normalize(alias), source));
+    }
+
+    private void saveSong(long itunesArtistId, String artistName) {
+        Song song = new Song();
+        song.setItunesTrackId(IDS.incrementAndGet());
+        song.setTitle("곡");
+        song.setArtist(artistName);
+        song.setGenre("K-Pop");
+        song.setItunesArtistId(itunesArtistId);
+        songRepository.saveAndFlush(song);
     }
 
     private Concert concert(String title, String cast) {

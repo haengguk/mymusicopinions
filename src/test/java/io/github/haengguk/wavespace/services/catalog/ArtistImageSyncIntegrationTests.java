@@ -53,7 +53,7 @@ class ArtistImageSyncIntegrationTests {
     @Autowired
     private ArtistImageSyncService syncService;
     @Autowired
-    private ArtistImageWriter artistImageWriter;
+    private ArtistRegistrar artistRegistrar;
     @Autowired
     private ArtistRepository artistRepository;
     @Autowired
@@ -69,7 +69,7 @@ class ArtistImageSyncIntegrationTests {
         when(musicBrainzClient.configured()).thenReturn(true);
         when(musicBrainzClient.findArtistIdsByAppleMusicUrl(anyString(), anyLong())).thenReturn(List.of());
         // 다른 테스트의 곡이 후보에 끼어들지 않게 지금 있는 아티스트를 모두 등록하고 확인한 것으로 돌려 둔다.
-        artistImageWriter.registerNewArtists(100_000);
+        artistRegistrar.registerNewArtists(100_000);
         jdbcTemplate.update("update artists set image_status = 'NONE', image_checked_at = now(), mbid_checked_at = now()");
     }
 
@@ -220,8 +220,8 @@ class ArtistImageSyncIntegrationTests {
         long artistId = newId();
         saveSong(artistId, "중복 " + artistId);
 
-        assertThat(artistImageWriter.registerNewArtists(100)).isEqualTo(1);
-        assertThat(artistImageWriter.registerNewArtists(100)).isZero();
+        assertThat(artistRegistrar.registerNewArtists(100)).isEqualTo(1);
+        assertThat(artistRegistrar.registerNewArtists(100)).isZero();
     }
 
     @Test

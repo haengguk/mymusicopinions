@@ -31,6 +31,16 @@ public interface ArtistRepository extends JpaRepository<Artist, Long> {
             """)
     List<ArtistSeed> findUnregistered(Pageable pageable);
 
+    // iTunes 출처 별칭이 하나도 없는 아티스트. 공연 매칭 전에 이름 별칭을 채울 대상
+    @Query("""
+            select artist from Artist artist
+            where not exists (
+                select 1 from ArtistAlias alias
+                where alias.artist = artist and alias.source = ITUNES)
+            order by artist.id
+            """)
+    List<Artist> findWithoutItunesAlias();
+
     // 처음 보는 아티스트가 먼저, 그다음 FOUND는 foundBefore, NONE은 noneBefore 이전에 확인한 순서대로
     // MBID를 한 번도 확인하지 않은 아티스트도 포함. 수동 지정 MBID는 다시 볼 필요 없음
     @Query("""
