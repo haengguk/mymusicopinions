@@ -34,6 +34,11 @@ public interface ActivityRepository extends JpaRepository<Activity, Long> {
 
     @Query("""
             select a from Activity a join fetch a.actor
+            where\s""" + VISIBLE)
+    List<Activity> findAllVisible(@Param("cursor") Long cursor, Pageable pageable);
+
+    @Query("""
+            select a from Activity a join fetch a.actor
             where a.actor.id = :userId
             and\s""" + VISIBLE)
     List<Activity> findByActor(@Param("userId") Long userId, @Param("cursor") Long cursor, Pageable pageable);

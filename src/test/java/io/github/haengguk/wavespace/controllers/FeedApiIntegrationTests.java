@@ -140,6 +140,55 @@ class FeedApiIntegrationTests {
     }
 
     @Test
+    void 전체_피드는_팔로우와_무관하게_모든_사람의_활동을_최신순으로_보여준다() throws Exception {
+        long strangerReview = createReview(strangerToken);
+        long alicePost = createSongPost(aliceToken, "앨리스 추천");
+        long viewerReview = createReview(viewerToken);
+
+        // 다른 테스트가 남긴 활동이 더 오래된 쪽에 있을 수 있어 첫 페이지 크기를 만든 수로 제한
+        authorized(get("/api/feed/all").param("size", "3"), strangerToken)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items", hasSize(3)))
+                .andExpect(jsonPath("$.nextCursor").exists())
+                .andExpect(jsonPath("$.items[0].type").value("REVIEW"))
+                .andExpect(jsonPath("$.items[0].actor.id").value(viewer.getId()))
+                .andExpect(jsonPath("$.items[0].review.id").value(viewerReview))
+                .andExpect(jsonPath("$.items[1].type").value("POST"))
+                .andExpect(jsonPath("$.items[1].actor.id").value(alice.getId()))
+                .andExpect(jsonPath("$.items[1].post.id").value(alicePost))
+                .andExpect(jsonPath("$.items[2].actor.id").value(stranger.getId()))
+                .andExpect(jsonPath("$.items[2].review.id").value(strangerReview));
+    }
+
+    @Test
+    void 전체_피드도_커서로_이어_읽으면_빠지거나_겹치는_항목이_없다() throws Exception {
+        List<Long> expectedIds = new ArrayList<>();
+        for (int index = 0; index < 4; index++) {
+            expectedIds.add(0, createReview(strangerToken));
+            expectedIds.add(0, createSongPost(aliceToken, "전체 추천 " + index));
+        }
+        long deleted = createPlainPost(strangerToken, "지울 글");
+        authorized(delete("/api/board/" + deleted), strangerToken).andExpect(status().isNoContent());
+
+        List<Long> collected = new ArrayList<>();
+        Long cursor = null;
+        while (collected.size() < expectedIds.size()) {
+            JsonNode page = readFeed("/api/feed/all", viewerToken, cursor, 3);
+            collected.addAll(idsOf(page));
+            assertThat(page.get("nextCursor").isNull()).isFalse();
+            cursor = page.get("nextCursor").asLong();
+        }
+
+        assertThat(collected.subList(0, expectedIds.size())).containsExactlyElementsOf(expectedIds);
+        assertThat(collected).doesNotHaveDuplicates().doesNotContain(deleted);
+    }
+
+    @Test
+    void 비로그인은_전체_피드를_볼_수_없다() throws Exception {
+        mockMvc.perform(get("/api/feed/all")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void 커서로_이어_읽으면_빠지거나_겹치는_항목이_없다() throws Exception {
         List<Long> expectedIds = new ArrayList<>();
         for (int index = 0; index < 4; index++) {
@@ -295,7 +344,11 @@ class FeedApiIntegrationTests {
     }
 
     private JsonNode readFeed(String token, Long cursor, int size) throws Exception {
-        MockHttpServletRequestBuilder request = get("/api/feed").param("size", String.valueOf(size));
+        return readFeed("/api/feed", token, cursor, size);
+    }
+
+    private JsonNode readFeed(String path, String token, Long cursor, int size) throws Exception {
+        MockHttpServletRequestBuilder request = get(path).param("size", String.valueOf(size));
         if (cursor != null) {
             request.param("cursor", String.valueOf(cursor));
         }

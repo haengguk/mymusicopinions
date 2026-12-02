@@ -29,6 +29,14 @@ public class FeedController {
         return ResponseEntity.ok(feedService.getFeed(authUser.id(), cursor, size));
     }
 
+    @GetMapping("/api/feed/all")
+    public ResponseEntity<FeedPageResponseDto> getAllFeed(
+            @RequestParam(value = "cursor", required = false) Long cursor,
+            @RequestParam(value = "size", defaultValue = DEFAULT_SIZE) int size,
+            @AuthenticationPrincipal AuthUser authUser) {
+        return ResponseEntity.ok(feedService.getAllFeed(authUser.id(), cursor, size));
+    }
+
     @GetMapping("/api/users/{userId}/activities")
     public ResponseEntity<FeedPageResponseDto> getUserActivities(
             @PathVariable("userId") Long userId,

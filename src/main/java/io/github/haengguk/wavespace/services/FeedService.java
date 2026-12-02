@@ -64,6 +64,12 @@ public class FeedService {
         return toPage(rows, pageSize, viewerId);
     }
 
+    public FeedPageResponseDto getAllFeed(Long viewerId, Long cursor, int size) {
+        int pageSize = pageSizeOf(size);
+        List<Activity> rows = activityRepository.findAllVisible(cursorOf(cursor), lookAhead(pageSize));
+        return toPage(rows, pageSize, viewerId);
+    }
+
     public FeedPageResponseDto getUserActivities(Long userId, Long viewerId, Long cursor, int size) {
         // 탈퇴했거나 없는 사용자는 구분하지 않고 같은 404로 응답
         userRepository.findById(userId)
