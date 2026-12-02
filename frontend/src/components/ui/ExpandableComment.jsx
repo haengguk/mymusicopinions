@@ -1,11 +1,13 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 
-const CLAMP_LINES = 6
+const CLAMP_CLASS = { 3: 'line-clamp-3', 4: 'line-clamp-4', 6: 'line-clamp-6' }
+const BODY_CLASS = 'mt-2 max-w-[68ch] whitespace-pre-wrap text-[15px] leading-relaxed text-mb-text [overflow-wrap:break-word]'
 
-// 긴 본문은 여섯 줄까지만 보이고, 더 보기로 높이가 스프링으로 펼쳐진다.
+// 긴 본문은 lines줄(기본 여섯 줄)까지만 보이고, 더 보기로 높이가 스프링으로 펼쳐진다.
 // 접을 때는 글이 그대로인 채 높이만 줄고, 끝나면 말줄임이 돌아온다.
-export default function ExpandableComment({ text }) {
+// 카드 전체가 링크인 곳에서도 누를 수 있도록 더 보기 단추는 링크 위층(z-10)
+export default function ExpandableComment({ text, lines = 6, className = BODY_CLASS }) {
     const [expanded, setExpanded] = useState(false)
     const [clamped, setClamped] = useState(true)
     const [overflowing, setOverflowing] = useState(false)
@@ -69,15 +71,15 @@ export default function ExpandableComment({ text }) {
             return
         }
         const lineHeight = parseFloat(getComputedStyle(node).lineHeight)
-        // 접을 때는 넘침 없는 곡선으로 줄여 여섯째 줄이 잘리지 않게 한다
-        glide(from, Math.min(from, lineHeight * CLAMP_LINES), () => setClamped(true), 'var(--mb-ease-standard)', 'var(--mb-dur-5)')
+        // 접을 때는 넘침 없는 곡선으로 줄여 마지막 줄이 잘리지 않게 함
+        glide(from, Math.min(from, lineHeight * lines), () => setClamped(true), 'var(--mb-ease-standard)', 'var(--mb-dur-5)')
     }
 
     return (
         <>
             <p
                 ref={ref}
-                className={`mt-2 max-w-[68ch] whitespace-pre-wrap text-[15px] leading-relaxed text-mb-text [overflow-wrap:break-word] ${clamped ? 'line-clamp-6' : ''}`}
+                className={`${className} ${clamped ? CLAMP_CLASS[lines] : ''}`}
             >
                 {text}
             </p>
@@ -86,7 +88,7 @@ export default function ExpandableComment({ text }) {
                     type="button"
                     aria-expanded={expanded}
                     onClick={toggle}
-                    className="relative mt-1 rounded text-sm font-semibold text-mb-accent-text before:absolute before:-inset-y-3 before:inset-x-0 before:content-[''] hover:underline"
+                    className="relative z-10 mt-1 rounded text-sm font-semibold text-mb-accent-text before:absolute before:-inset-y-3 before:inset-x-0 before:content-[''] hover:underline"
                 >
                     {expanded ? '접기' : '더 보기'}
                 </button>

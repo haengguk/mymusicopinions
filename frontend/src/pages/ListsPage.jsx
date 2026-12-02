@@ -1,19 +1,18 @@
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { useAuth } from '../context/authState'
-import ListCard from '../components/lists/ListCard'
-import { Button, EmptyState, ErrorNotice, Skeleton, Tabs, tabPanelProps } from '../components/ui'
+import ListFeedCard from '../components/lists/ListFeedCard'
+import { Button, EmptyState, ErrorNotice, InlineSelect, Skeleton } from '../components/ui'
 import { usePagedList } from '../hooks/usePagedList'
 import useDocumentTitle from '../hooks/useDocumentTitle'
 
 const PAGE_SIZE = 12
-const GRID = 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3'
-const SORT_ITEMS = [
-    { key: 'popular', label: '인기' },
-    { key: 'recent', label: '최근' },
-]
+const SORTS = {
+    popular: { label: '인기순', heading: '인기 리스트' },
+    recent: { label: '최신순', heading: '최근 리스트' },
+}
 
-function ListGrid({ sort, canCreate, onCreate }) {
+function ListFeed({ sort, canCreate, onCreate }) {
     const lists = usePagedList(`/api/lists?sort=${sort}`, PAGE_SIZE)
     const firstLoad = lists.loading && lists.items.length === 0
 
@@ -27,8 +26,14 @@ function ListGrid({ sort, canCreate, onCreate }) {
             )}
 
             {firstLoad && (
-                <div className={GRID} aria-busy="true">
-                    {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} height={196} borderRadius={8} />)}
+                <div className="divide-y divide-mb-border overflow-hidden rounded-lg bg-mb-surface" aria-busy="true">
+                    {Array.from({ length: 3 }, (_, i) => (
+                        <div key={i} className="p-5">
+                            <Skeleton height={88} width="70%" borderRadius={4} />
+                            <Skeleton height={20} width="45%" className="mt-3" />
+                            <Skeleton count={2} />
+                        </div>
+                    ))}
                 </div>
             )}
 
@@ -42,14 +47,14 @@ function ListGrid({ sort, canCreate, onCreate }) {
             )}
 
             {lists.items.length > 0 && (
-                <ul className={GRID}>
+                <ul className="divide-y divide-mb-border overflow-hidden rounded-lg bg-mb-surface">
                     {lists.items.map((list) => (
-                        <li key={list.id} className="min-w-0"><ListCard list={list} owner={list.owner} /></li>
+                        <li key={list.id}><ListFeedCard list={list} /></li>
                     ))}
                 </ul>
             )}
 
-            {lists.items.length > 0 && lists.loading && <Skeleton height={196} borderRadius={8} className="mt-4" />}
+            {lists.items.length > 0 && lists.loading && <Skeleton height={160} borderRadius={8} className="mt-4" />}
 
             {!lists.loading && !lists.last && !lists.error && (
                 <div className="mt-6 flex justify-center">
@@ -60,6 +65,7 @@ function ListGrid({ sort, canCreate, onCreate }) {
     )
 }
 
+// 뮤직보드 Top Lists 구성: 왼쪽은 리스트 카드 한 줄 목록, 오른쪽은 정렬 패널과 만들기. 모바일은 패널이 목록 위로
 export default function ListsPage() {
     useDocumentTitle('리스트')
     const { user } = useAuth()
@@ -73,19 +79,25 @@ export default function ListsPage() {
 
     return (
         <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-8 md:px-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="text-[28px] font-bold leading-tight text-mb-text sm:text-[40px]">리스트</h1>
-                <Button onClick={create}>
-                    <Plus className="h-4 w-4" aria-hidden="true" />
-                    리스트 만들기
-                </Button>
-            </div>
-            <p className="mt-1 text-mb-text-2">곡과 앨범을 모아 순서와 한마디를 붙인 모음입니다.</p>
+            {/* 읽는 순서는 제목 → 정렬 패널 → 목록. 데스크톱은 패널이 오른쪽 열 전체를 차지 */}
+            <div className="grid gap-x-8 gap-y-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr]">
+                <h1 className="text-[28px] font-bold leading-tight text-mb-text lg:col-start-1 lg:row-start-1">{SORTS[sort].heading}</h1>
+                <aside aria-label="정렬과 만들기" className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-mb-surface p-2 pl-3 lg:flex-col lg:items-stretch lg:p-4">
+                        <InlineSelect label="정렬 기준" value={sort} display={SORTS[sort].label} onChange={changeSort} className="-ml-2 lg:justify-between">
+                            {Object.entries(SORTS).map(([key, item]) => <option key={key} value={key}>{item.label}</option>)}
+                        </InlineSelect>
+                        <Button onClick={create} className="lg:w-full">
+                            <Plus className="h-4 w-4" aria-hidden="true" />
+                            리스트 만들기
+                        </Button>
+                    </div>
+                    <p className="mt-3 hidden text-sm text-mb-text-2 lg:block">곡과 앨범을 모아 순서와 한마디를 붙인 모음입니다.</p>
+                </aside>
 
-            <Tabs variant="segment" className="mt-6" label="리스트 정렬" idBase="lists" value={sort} onChange={changeSort} items={SORT_ITEMS} />
-
-            <div {...tabPanelProps('lists', sort)} className="mt-4">
-                <ListGrid key={sort} sort={sort} canCreate={Boolean(user)} onCreate={create} />
+                <section aria-label={SORTS[sort].heading} className="min-w-0 lg:col-start-1 lg:row-start-2">
+                    <ListFeed key={sort} sort={sort} canCreate={Boolean(user)} onCreate={create} />
+                </section>
             </div>
         </div>
     )
