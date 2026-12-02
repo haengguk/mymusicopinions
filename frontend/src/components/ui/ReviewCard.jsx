@@ -21,8 +21,8 @@ const formatDate = (value) => {
     return `${date.getFullYear()}.${pad(date.getMonth() + 1)}.${pad(date.getDate())}`
 }
 
-// 눌림 영역을 위아래로 넓혀 44px를 채움
-const META_LINK = "relative inline-flex h-9 items-center rounded hover:text-mb-text hover:underline before:absolute before:-inset-y-1 before:inset-x-0 before:content-['']"
+// 좋아요와 같은 모양의 하단 동작. 눌림 영역을 위아래로 넓혀 44px를 채움
+const ACTION_LINK = "relative inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm text-mb-text-2 before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] hover:bg-mb-surface-2 hover:text-mb-text"
 
 // 링크 대상이 없으면 링크가 아닌 요소로 그린다.
 function SongLink({ to, children }) {
@@ -66,27 +66,21 @@ export default function ReviewCard({
                 </SongLink>
             )}
 
+            {/* 큰 아바타 옆에 두 줄(작성자 / 작성일)을 가운데 맞춰 한 덩어리로 읽히게 함. 댓글 수는 하단 동작 줄 */}
             <div className="flex items-center gap-3">
-                <UserLink userId={review.userId} username={review.username} className="shrink-0">
-                    <Avatar name={review.username || '익명'} size={48} />
+                <UserLink userId={review.userId} username={review.username} className="shrink-0 rounded-full">
+                    <Avatar name={review.username || '익명'} size={56} />
                 </UserLink>
                 <div className="min-w-0">
-                    <p className="text-mb-text-2">
+                    <p className="truncate text-[15px] leading-[22px] text-mb-text-2">
                         리뷰 · <UserLink userId={review.userId} username={review.username} className="font-semibold text-mb-text hover:underline">{review.username || '익명'}</UserLink>
                     </p>
-                    <p className="flex flex-wrap items-center gap-x-3 text-sm text-mb-text-2">
-                        <Link to={`/reviews/${review.id}`} className={META_LINK}>
-                            {formatDate(review.createdAt)} 작성
-                        </Link>
-                        <Link
-                            to={`/reviews/${review.id}#comments`}
-                            aria-label={`댓글 ${review.commentCount || 0}개`}
-                            className={`${META_LINK} gap-1`}
-                        >
-                            <MessageSquare className="h-4 w-4" aria-hidden="true" />
-                            <b className="font-semibold">{review.commentCount || 0}</b>
-                        </Link>
-                    </p>
+                    <Link
+                        to={`/reviews/${review.id}`}
+                        className="inline-flex h-6 items-center rounded text-sm text-mb-text-2 hover:text-mb-text hover:underline"
+                    >
+                        {formatDate(review.createdAt)} 작성
+                    </Link>
                 </div>
             </div>
 
@@ -98,22 +92,33 @@ export default function ReviewCard({
             {comment.trim() !== '' && <ExpandableComment text={comment} />}
 
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-                {onToggleLike ? (
-                    <button
-                        type="button"
-                        aria-pressed={Boolean(review.liked)}
-                        onClick={onToggleLike}
-                        className={`mb-press relative inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] hover:bg-mb-surface-2 ${review.liked ? 'font-semibold text-mb-accent-text' : 'text-mb-text-2'}`}
+                {/* 아이콘이 위 본문 왼쪽 선에 맞도록 버튼 안쪽 여백만큼 당김 */}
+                <div className="-ml-2 flex items-center gap-1">
+                    {onToggleLike ? (
+                        <button
+                            type="button"
+                            aria-pressed={Boolean(review.liked)}
+                            onClick={onToggleLike}
+                            className={`mb-press relative inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] hover:bg-mb-surface-2 ${review.liked ? 'font-semibold text-mb-accent-text' : 'text-mb-text-2'}`}
+                        >
+                            <LikeIcon icon={Heart} liked={review.liked} className="h-4 w-4" />
+                            좋아요 <RollingNumber value={review.likeCount || 0} />
+                        </button>
+                    ) : (
+                        <span className="inline-flex h-9 items-center gap-1.5 px-2 text-sm text-mb-text-2">
+                            <Heart className="h-4 w-4" aria-hidden="true" />
+                            좋아요 {review.likeCount || 0}
+                        </span>
+                    )}
+                    <Link
+                        to={`/reviews/${review.id}#comments`}
+                        aria-label={`댓글 ${review.commentCount || 0}개`}
+                        className={ACTION_LINK}
                     >
-                        <LikeIcon icon={Heart} liked={review.liked} className="h-4 w-4" />
-                        좋아요 <RollingNumber value={review.likeCount || 0} />
-                    </button>
-                ) : (
-                    <span className="inline-flex h-9 items-center gap-1.5 px-2 text-sm text-mb-text-2">
-                        <Heart className="h-4 w-4" aria-hidden="true" />
-                        좋아요 {review.likeCount || 0}
-                    </span>
-                )}
+                        <MessageSquare className="h-4 w-4" aria-hidden="true" />
+                        댓글 {review.commentCount || 0}
+                    </Link>
+                </div>
 
                 {reportable && !isOwner && <ReportButton targetType="REVIEW" targetId={review.id} />}
 

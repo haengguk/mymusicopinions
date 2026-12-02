@@ -174,18 +174,21 @@ function ReviewDetailView({ reviewId }) {
 
                 <div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
                     <article className="rounded-lg bg-mb-surface p-4 sm:p-6">
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                            <UserLink userId={author?.id} username={author?.username} className="shrink-0">
-                                <Avatar name={authorName} size={48} />
+                        {/* 리뷰 카드와 같은 머리: 큰 아바타 옆에 작성자 / 작성일 두 줄을 가운데 맞춤 */}
+                        <div className="flex items-center gap-3">
+                            <UserLink userId={author?.id} username={author?.username} className="shrink-0 rounded-full">
+                                <Avatar name={authorName} size={56} />
                             </UserLink>
-                            <h1 className="min-w-0 text-base text-mb-text-2 [overflow-wrap:anywhere]">
-                                <UserLink userId={author?.id} username={author?.username} className="font-semibold text-mb-text hover:underline">{authorName}</UserLink>
-                                님의 리뷰
-                            </h1>
-                            <p className="ml-auto text-sm text-mb-text-2">
-                                <time dateTime={review.createdAt}>{formatDate(review.createdAt)}</time>
-                                {review.updatedAt && <span> · 수정됨</span>}
-                            </p>
+                            <div className="min-w-0">
+                                <h1 className="text-base leading-snug text-mb-text-2 [overflow-wrap:anywhere]">
+                                    <UserLink userId={author?.id} username={author?.username} className="font-semibold text-mb-text hover:underline">{authorName}</UserLink>
+                                    님의 리뷰
+                                </h1>
+                                <p className="mt-0.5 text-sm text-mb-text-2">
+                                    <time dateTime={review.createdAt}>{formatDate(review.createdAt)}</time> 작성
+                                    {review.updatedAt && <span> · 수정됨</span>}
+                                </p>
+                            </div>
                         </div>
 
                         {review.listening && (
