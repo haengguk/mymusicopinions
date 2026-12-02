@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { ArrowDown, ArrowLeft, ArrowUp, Check, Search, X } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, Check, CircleHelp, Search, X } from 'lucide-react'
 import api from '../api/axios'
 import { useAuth } from '../context/authState'
 import { useToast } from '../context/toastState'
@@ -16,8 +16,8 @@ import { logError } from '../utils/logError'
 
 const FIELD = `${FIELD_CLASS} py-2`
 const ICON_BUTTON = 'mb-press inline-flex h-11 w-11 items-center justify-center rounded-lg text-mb-text-2 hover:bg-mb-surface-2 hover:text-mb-text disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent'
-// 정보 카드 안 제목·설명칸. 흰 카드 위라 연한 테두리, 초점은 코발트 테두리 + 옅은 고리
-const SOFT_FIELD = 'w-full rounded-lg border border-mb-border bg-mb-surface px-3 text-base text-mb-text placeholder:text-mb-text-2 transition-[border-color,box-shadow] duration-150 hover:border-mb-input-border focus-visible:border-mb-accent focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-mb-accent-soft aria-[invalid=true]:border-mb-danger md:text-[15px]'
+// 정보 카드 안 제목·설명칸. 흰 카드 위 흰 칸이라 경계는 3:1 입력 테두리, 초점은 코발트 테두리 + 옅은 고리
+const SOFT_FIELD = 'w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 text-base text-mb-text placeholder:text-mb-text-2 transition-[border-color,box-shadow] duration-150 hover:border-mb-text-2 focus-visible:border-mb-accent focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-mb-accent-soft aria-[invalid=true]:border-mb-danger md:text-[15px]'
 const SHELL = 'mx-auto max-w-[1200px] px-4 pb-16 md:px-6'
 const MAX_ITEMS = 100
 const MAX_TITLE = 100
@@ -31,23 +31,77 @@ const signatureOf = (title, description, options, items) =>
 const EMPTY_OPTIONS = { ranked: false, private: false, pinned: false }
 const EMPTY_SIGNATURE = signatureOf('', '', EMPTY_OPTIONS, [])
 
-// '?' 설명 말풍선. 위치 기준은 설정 fieldset이라 좁은 칸에서도 카드 폭 안에 펼쳐짐. Esc로 닫힘
+// 단추에서 말풍선까지 포인터가 옮겨 가는 동안 닫히지 않도록 두는 여유
+const HELP_HIDE_DELAY_MS = 300
+// 말풍선 자리가 모두 같은 fieldset 위라 동시에 하나만 열림
+let closeOpenHelp = null
+
+// 설명 말풍선. 위치 기준은 설정 fieldset이라 좁은 칸에서도 카드 폭 안에 펼쳐짐.
+// 포인터를 말풍선 위로 옮겨도 유지되고, 어느 상태든 Esc로 닫힘(WCAG 1.4.13)
 function HelpTip({ id, label, text }) {
+    const [open, setOpen] = useState(false)
+    const hoveredRef = useRef(false)
+    const focusedRef = useRef(false)
+    const timerRef = useRef(null)
+
+    const close = useCallback(() => {
+        clearTimeout(timerRef.current)
+        setOpen(false)
+    }, [])
+
+    const sync = (delay = 0) => {
+        clearTimeout(timerRef.current)
+        if (hoveredRef.current || focusedRef.current) {
+            if (closeOpenHelp && closeOpenHelp !== close) closeOpenHelp()
+            closeOpenHelp = close
+            setOpen(true)
+        } else if (delay) {
+            timerRef.current = setTimeout(() => setOpen(false), delay)
+        } else {
+            setOpen(false)
+        }
+    }
+
+    useEffect(() => () => {
+        clearTimeout(timerRef.current)
+        if (closeOpenHelp === close) closeOpenHelp = null
+    }, [close])
+
+    useEffect(() => {
+        if (!open) return undefined
+        const onKeyDown = (event) => { if (event.key === 'Escape') close() }
+        document.addEventListener('keydown', onKeyDown)
+        return () => document.removeEventListener('keydown', onKeyDown)
+    }, [open, close])
+
+    // 터치는 누르고 떼면 바로 pointerleave가 와서 초점으로만 열고 닫음
+    const onPointerEnter = (event) => {
+        if (event.pointerType !== 'mouse') return
+        hoveredRef.current = true
+        sync()
+    }
+    const onPointerLeave = (event) => {
+        if (event.pointerType !== 'mouse') return
+        hoveredRef.current = false
+        sync(HELP_HIDE_DELAY_MS)
+    }
+
     return (
-        <span className="group inline-flex">
+        <span className="inline-flex" onPointerEnter={onPointerEnter} onPointerLeave={onPointerLeave}>
             <button
                 type="button"
                 aria-label={`${label} 설명`}
                 aria-describedby={id}
-                onKeyDown={(event) => { if (event.key === 'Escape') event.currentTarget.blur() }}
+                onFocus={() => { focusedRef.current = true; sync() }}
+                onBlur={() => { focusedRef.current = false; sync() }}
                 className="inline-flex h-11 w-6 shrink-0 items-center justify-center rounded-md text-mb-text-2 hover:text-mb-text"
             >
-                <span aria-hidden="true" className="flex h-[18px] w-[18px] items-center justify-center rounded-full border border-current text-[11px] font-bold leading-none">?</span>
+                <CircleHelp className="h-[18px] w-[18px]" aria-hidden="true" />
             </button>
             <span
                 role="tooltip"
                 id={id}
-                className="pointer-events-none invisible absolute inset-x-0 bottom-full z-10 mb-2 rounded-md bg-mb-text px-3 py-2 text-[13px] leading-snug text-mb-surface opacity-0 transition-opacity duration-150 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100"
+                className={`absolute inset-x-0 bottom-full z-10 mb-2 rounded-md bg-mb-text px-3 py-2 text-sm leading-snug text-mb-surface transition-opacity duration-150 ${open ? 'visible opacity-100' : 'pointer-events-none invisible opacity-0'}`}
             >
                 {text}
             </span>
