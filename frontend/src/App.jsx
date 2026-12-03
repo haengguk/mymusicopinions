@@ -51,6 +51,9 @@ const AdminLayout = lazy(() => import('./components/admin/AdminLayout'))
 const AdminOverviewPage = lazy(() => import('./pages/AdminOverviewPage'))
 const AdminReportsPage = lazy(() => import('./pages/AdminReportsPage'))
 const AdminPendingPage = lazy(() => import('./pages/AdminPendingPage'))
+const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage'))
+const AdminUserDetailPage = lazy(() => import('./pages/AdminUserDetailPage'))
+const AdminAuditPage = lazy(() => import('./pages/AdminAuditPage'))
 
 // 화면 조각을 받는 동안 보여 주는 자리표시자. 그동안 메뉴바 로고 파형도 함께 움직임
 function RouteFallback() {
@@ -211,10 +214,10 @@ function App() {
             <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
               <Route index element={<AdminOverviewPage />} />
               <Route path="reports" element={<AdminReportsPage />} />
-              <Route path="users" element={<AdminPendingPage title="회원" />} />
-              <Route path="users/:userId" element={<NumericRoute param="userId"><AdminPendingPage title="회원" /></NumericRoute>} />
+              <Route path="users" element={<AdminUsersPage />} />
+              <Route path="users/:userId" element={<NumericRoute param="userId" remount><AdminUserDetailPage /></NumericRoute>} />
               <Route path="jobs" element={<AdminPendingPage title="작업" />} />
-              <Route path="audit" element={<AdminPendingPage title="관리 기록" />} />
+              <Route path="audit" element={<AdminAuditPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
             <Route path="/privacy" element={<PrivacyPage />} />
