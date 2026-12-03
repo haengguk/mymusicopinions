@@ -86,7 +86,7 @@ export default function PlayerBar({
                         ) : (
                             <p className="truncate text-sm leading-5 text-mb-text-2">{item.artist}</p>
                         )}
-                        <PreviewCredit className="hidden leading-4 md:block" />
+                        <PreviewCredit className="hidden truncate leading-[1.125rem] lg:block" />
                     </div>
                 </div>
 

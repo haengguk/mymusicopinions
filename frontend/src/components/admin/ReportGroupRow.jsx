@@ -57,7 +57,7 @@ export default function ReportGroupRow({ group, rowKey, now, expanded, onToggle,
                             <span className="min-w-0 truncate text-[15px] font-semibold text-mb-text">
                                 {author?.username ?? '알 수 없는 작성자'}
                             </span>
-                            {suspension && <span className="text-xs font-semibold text-mb-danger">{suspension}</span>}
+                            {suspension && <span className="text-sm font-semibold text-mb-danger">{suspension}</span>}
                         </div>
                         {target.title && (
                             <p className="mt-1.5 truncate text-[15px] font-semibold text-mb-text">{target.title}</p>

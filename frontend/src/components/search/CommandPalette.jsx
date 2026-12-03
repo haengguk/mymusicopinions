@@ -193,7 +193,7 @@ export default function CommandPalette({ onClose }) {
             label: (
                 <>
                     {item.label}{' '}
-                    <span className={`text-xs font-normal text-mb-text-2 sm:text-sm ${found ? '' : 'invisible'}`}>{countLabel(items)}</span>
+                    <span className={`text-sm font-normal text-mb-text-2 ${found ? '' : 'invisible'}`}>{countLabel(items)}</span>
                 </>
             ),
         }

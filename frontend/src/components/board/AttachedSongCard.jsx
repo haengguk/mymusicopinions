@@ -26,8 +26,8 @@ export default function AttachedSongCard({ title, artist, imageUrl, action, clas
             )}
             <CoverArt src={imageUrl} alt="" size={56} className="relative" />
             <div className="relative min-w-0 flex-1">
-                <p className="inline-flex items-center gap-1 text-xs font-semibold text-mb-text-2">
-                    <Music className="h-3 w-3 text-mb-accent-text" aria-hidden="true" />
+                <p className="inline-flex items-center gap-1 text-sm font-semibold text-mb-text-2">
+                    <Music className="h-3.5 w-3.5 text-mb-accent-text" aria-hidden="true" />
                     첨부한 곡
                 </p>
                 <p className="truncate text-sm font-semibold text-mb-text">{title}</p>

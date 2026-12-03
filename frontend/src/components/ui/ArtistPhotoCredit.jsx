@@ -7,7 +7,7 @@ export default function ArtistPhotoCredit({ image, className = '' }) {
     if (!image?.fileName) return null
     const license = image.license || '라이선스 확인'
     return (
-        <p className={`text-xs text-mb-text-2 ${className}`}>
+        <p className={`text-sm text-mb-text-2 ${className}`}>
             사진: {image.author || '작성자 미상'} ·{' '}
             {isHttps(image.licenseUrl) ? (
                 <a href={image.licenseUrl} target="_blank" rel="noopener noreferrer" className="underline hover:text-mb-text">
