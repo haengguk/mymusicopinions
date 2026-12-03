@@ -24,7 +24,7 @@ const NAV_LINKS = [
 const ADMIN_LINK = { name: '관리', path: '/admin' }
 
 const navLinkClass = (active) =>
-    `text-[15px] font-semibold ${active ? 'text-mb-text' : 'text-mb-text-2 hover:text-mb-text'}`
+    `text-title font-semibold ${active ? 'text-mb-text' : 'text-mb-text-2 hover:text-mb-text'}`
 const menuLinkClass = ({ isActive }) => navLinkClass(isActive)
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
@@ -61,7 +61,7 @@ function SearchTrigger({ onOpen }) {
             onFocus={preloadPalette}
             aria-haspopup="dialog"
             aria-keyshortcuts="Control+K Meta+K"
-            className="hidden h-10 w-[280px] items-center gap-2 rounded-lg bg-mb-bg px-3 text-left text-[15px] text-mb-text-2 hover:text-mb-text lg:flex"
+            className="hidden h-10 w-[280px] items-center gap-2 rounded-lg bg-mb-bg px-3 text-left text-body text-mb-text-2 hover:text-mb-text lg:flex"
         >
             <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span className="flex-1 truncate">음악, 회원, 리스트 검색</span>
@@ -186,14 +186,14 @@ export default function Navbar() {
                             >
                                 <Avatar name={user.username} size={32} />
                                 {/* 1024px 미만은 메뉴 링크가 다섯 개라 이름 길이만큼 헤더가 넘칠 수 있어 아바타만 */}
-                                <span className="hidden text-[15px] font-semibold text-mb-text lg:inline">{user.username}</span>
+                                <span className="hidden text-title font-semibold text-mb-text lg:inline">{user.username}</span>
                             </button>
                             {userMenuOpen && (
                                 <div id="user-menu" className="absolute right-0 top-full mt-2 w-44 overflow-hidden rounded-lg border border-mb-border bg-mb-surface py-1">
-                                    <Link to="/profile" className="flex h-11 items-center gap-2 px-4 text-[15px] text-mb-text hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px]">
+                                    <Link to="/profile" className="flex h-11 items-center gap-2 px-4 text-body text-mb-text hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px]">
                                         <User className="h-4 w-4" aria-hidden="true" /> 내 프로필
                                     </Link>
-                                    <button type="button" onClick={handleLogout} className="flex h-11 w-full items-center gap-2 px-4 text-[15px] text-mb-text hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px]">
+                                    <button type="button" onClick={handleLogout} className="flex h-11 w-full items-center gap-2 px-4 text-body text-mb-text hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px]">
                                         <LogOut className="h-4 w-4" aria-hidden="true" /> 로그아웃
                                     </button>
                                 </div>
@@ -254,8 +254,8 @@ export default function Navbar() {
                                     <Avatar name={user.username} size={32} />
                                     <span className="font-semibold text-mb-text">{user.username}</span>
                                 </div>
-                                <Link to="/profile" className="flex h-12 items-center text-[15px] text-mb-text">내 프로필</Link>
-                                <button type="button" onClick={handleLogout} className="flex h-12 w-full items-center text-[15px] text-mb-text">로그아웃</button>
+                                <Link to="/profile" className="flex h-12 items-center text-body text-mb-text">내 프로필</Link>
+                                <button type="button" onClick={handleLogout} className="flex h-12 w-full items-center text-body text-mb-text">로그아웃</button>
                             </>
                         ) : (
                             <div className="flex gap-2 py-2">

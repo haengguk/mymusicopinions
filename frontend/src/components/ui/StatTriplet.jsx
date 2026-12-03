@@ -26,7 +26,7 @@ export default function StatTriplet({ items, variant = 'inline', className = '' 
                         : 'flex flex-col px-3 text-center first:pl-0 last:pr-0'}
                 >
                     <dt className="mt-0.5 text-sm text-mb-text-2">{item.label}</dt>
-                    <dd className={`order-first text-[22px] font-bold leading-tight text-mb-text ${panel ? 'tabular-nums' : ''}`}>
+                    <dd className={`order-first text-stat font-bold leading-tight text-mb-text ${panel ? 'tabular-nums' : ''}`}>
                         {item.value == null ? '—' : <RollingNumber value={item.value} />}
                         {item.suffix && <span className="font-normal text-mb-text-2"> {item.suffix}</span>}
                     </dd>

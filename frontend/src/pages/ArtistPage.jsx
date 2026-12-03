@@ -237,10 +237,10 @@ function ArtistContent({ artistName, artistId }) {
                     ) : coverUrl ? (
                         <CoverArt src={coverUrl} alt="" className={COVER} />
                     ) : (
-                        <Avatar name={artistName} size={170} className="text-[64px]" />
+                        <Avatar name={artistName} size={170} />
                     )}
                     <div className="min-w-0">
-                        <h1 className="text-[28px] font-bold leading-tight text-mb-text [overflow-wrap:anywhere] sm:text-[40px]">
+                        <h1 className="text-headline font-bold leading-tight text-mb-text [overflow-wrap:anywhere] sm:text-display">
                             {artistName}
                         </h1>
                         {photo && <ArtistPhotoCredit image={photo} className="mt-2" />}

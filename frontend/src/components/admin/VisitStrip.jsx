@@ -15,7 +15,7 @@ export default function VisitStrip({ visits }) {
 
     return (
         <div>
-            <p className="text-[15px] text-mb-text">
+            <p className="text-body text-mb-text">
                 <span className="font-semibold tabular-nums">
                     {recordedDays === 0 ? '방문 기록 시작 전' : `${recordedDays}일 중 ${dates.length}일 방문`}
                 </span>

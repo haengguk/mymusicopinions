@@ -8,7 +8,7 @@ const LONG_MS = 6000
 const LONG_TEXT = 20
 const EXIT_MS = 150
 
-const ACTION_CLASS = "relative -mr-2 inline-flex h-9 shrink-0 items-center rounded px-2 text-[15px] font-semibold text-white hover:bg-white/10 focus-visible:outline-white before:absolute before:-inset-y-1 before:inset-x-0 before:content-['']"
+const ACTION_CLASS = "relative -mr-2 inline-flex h-9 shrink-0 items-center rounded px-2 text-title font-semibold text-white hover:bg-white/10 focus-visible:outline-white before:absolute before:-inset-y-1 before:inset-x-0 before:content-['']"
 
 // 알림마다 새로 마운트되므로 정지·남은 시간 상태가 알림 단위로 초기화된다.
 function ToastItem({ item, onDone }) {
@@ -44,7 +44,7 @@ function ToastItem({ item, onDone }) {
             onPointerLeave={() => setHovered(false)}
             onFocus={() => setFocused(true)}
             onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false) }}
-            className="mb-toast pointer-events-auto flex min-h-11 w-fit max-w-[464px] items-center gap-3 rounded-lg bg-mb-text px-4 py-2 text-[15px] leading-snug text-white"
+            className="mb-toast pointer-events-auto flex min-h-11 w-fit max-w-[464px] items-center gap-3 rounded-lg bg-mb-text px-4 py-2 text-body leading-snug text-white"
         >
             <span className="min-w-0">{item.message}</span>
             {action && (

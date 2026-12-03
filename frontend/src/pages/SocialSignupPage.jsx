@@ -102,7 +102,7 @@ export default function SocialSignupPage() {
     if (phase === 'loading') {
         return (
             <AuthCard title="가입 정보를 확인하고 있어요">
-                <p role="status" className="mt-3 text-[15px] text-mb-text-2">잠시만 기다려 주세요.</p>
+                <p role="status" className="mt-3 text-body text-mb-text-2">잠시만 기다려 주세요.</p>
             </AuthCard>
         )
     }
@@ -110,7 +110,7 @@ export default function SocialSignupPage() {
     if (phase === 'expired') {
         return (
             <AuthCard title="가입 시간이 지났어요">
-                <p className="mt-3 text-[15px] leading-relaxed text-mb-text-2">
+                <p className="mt-3 text-body leading-relaxed text-mb-text-2">
                     소셜 계정 확인 뒤 10분 안에 가입을 마쳐야 해요. 로그인 화면에서 다시 시도해 주세요.
                 </p>
                 <Button to="/login" className="mt-5 w-full">로그인 화면으로 이동</Button>
@@ -121,7 +121,7 @@ export default function SocialSignupPage() {
     if (phase === 'error') {
         return (
             <AuthCard title="가입 정보를 불러오지 못했어요">
-                <p className="mt-3 text-[15px] leading-relaxed text-mb-text-2">네트워크 상태를 확인하고 다시 시도해 주세요.</p>
+                <p className="mt-3 text-body leading-relaxed text-mb-text-2">네트워크 상태를 확인하고 다시 시도해 주세요.</p>
                 <Button className="mt-5 w-full" onClick={retryPending}>다시 시도</Button>
             </AuthCard>
         )
@@ -134,7 +134,7 @@ export default function SocialSignupPage() {
             title={`${label} 계정으로 가입`}
             footer={<>다른 방법으로 계속하려면 <Link to="/login" className="font-semibold text-mb-accent-text hover:underline">로그인 화면으로</Link></>}
         >
-            <p className="mt-3 flex items-center gap-2 text-[15px] text-mb-text-2">
+            <p className="mt-3 flex items-center gap-2 text-body text-mb-text-2">
                 <ProviderMark provider={pending.provider} size={20} />
                 {label} 계정 확인을 마쳤어요. 사용할 아이디만 정하면 가입이 끝나요.
             </p>
@@ -142,13 +142,13 @@ export default function SocialSignupPage() {
             <form onSubmit={handleSubmit} className="mt-5" noValidate>
                 {pending.email && (
                     <>
-                        <p className="text-[15px] font-semibold">이메일</p>
-                        <p className="mt-2 text-[15px] text-mb-text [overflow-wrap:anywhere]">{pending.email}</p>
+                        <p className="text-title font-semibold">이메일</p>
+                        <p className="mt-2 text-body text-mb-text [overflow-wrap:anywhere]">{pending.email}</p>
                         <p className={HINT}>{label}에서 받은 주소예요. 다른 이용자에게 보이지 않아요.</p>
                     </>
                 )}
 
-                <label htmlFor="social-signup-username" className={`block text-[15px] font-semibold ${pending.email ? 'mt-4' : ''}`}>아이디</label>
+                <label htmlFor="social-signup-username" className={`block text-title font-semibold ${pending.email ? 'mt-4' : ''}`}>아이디</label>
                 <input
                     id="social-signup-username"
                     type="text"

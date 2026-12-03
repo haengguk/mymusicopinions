@@ -115,7 +115,7 @@ export function RevokeSessionsDialog({ user, activeSessions, onDone, onCancel })
             onCancel={onCancel}
             initialFocusRef={noteRef}
         >
-            <label htmlFor={noteId} className="mt-4 block text-[15px] font-semibold text-mb-text">
+            <label htmlFor={noteId} className="mt-4 block text-title font-semibold text-mb-text">
                 메모 <span className="text-sm font-normal text-mb-text-2">(선택, 관리 기록에만 남음)</span>
             </label>
             <textarea

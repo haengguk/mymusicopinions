@@ -69,7 +69,7 @@ export default function IdentitySettings({ linked, hasPassword, onChanged }) {
                             <div className="flex items-center gap-3">
                                 <ProviderMark provider={provider} size={24} />
                                 <div className="min-w-0 flex-1">
-                                    <p className="text-[15px] font-semibold">{label}</p>
+                                    <p className="text-title font-semibold">{label}</p>
                                     <p className="text-sm text-mb-text-2">{isLinked ? '연결됨' : '연결 안 됨'}</p>
                                 </div>
                                 {isLinked ? (

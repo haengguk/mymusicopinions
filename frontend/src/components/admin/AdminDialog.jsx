@@ -44,7 +44,7 @@ export default function AdminDialog({
                 }}
             >
                 <h2 id={titleId} className="text-xl font-semibold">{title}</h2>
-                <p id={descId} className="mt-2 text-[15px] leading-relaxed text-mb-text-2">{description}</p>
+                <p id={descId} className="mt-2 text-body leading-relaxed text-mb-text-2">{description}</p>
                 {children}
                 <ErrorNotice className="mt-3">{error}</ErrorNotice>
                 <div className="mt-5 flex flex-wrap justify-end gap-2">

@@ -81,7 +81,7 @@
     background: var(--mb-bg);
     color: var(--mb-text);
     font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
-    font-size: 15px;
+    font-size: 0.9375rem;
     line-height: 1.6;
     word-break: keep-all;
     font-variant-numeric: tabular-nums;
@@ -188,7 +188,7 @@ h1[tabindex='-1']:focus-visible {
   border-radius: 4px;
   background: var(--mb-surface-2);
   font: inherit;
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.375rem;
   text-align: center;
   color: var(--mb-text-2);
@@ -568,7 +568,7 @@ dialog.mb-dialog[open].mb-dialog-closing::backdrop {
   border-radius: 8px;
   background: var(--mb-surface-2);
   color: var(--mb-text);
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.65;
   box-shadow: 0 0 0 1px var(--mb-input-border);
   transition: box-shadow var(--mb-dur-2) ease, background-color var(--mb-dur-2) ease;
@@ -576,7 +576,7 @@ dialog.mb-dialog[open].mb-dialog-closing::backdrop {
 .mb-textarea::placeholder { color: var(--mb-text-2); }
 /* iOS Safari의 포커스 확대 방지. 공용 입력칸(FIELD_CLASS)과 같은 기준 */
 @media (max-width: 767px) {
-  .mb-textarea { font-size: 16px; }
+  .mb-textarea { font-size: 1rem; }
 }
 .mb-textarea:hover { box-shadow: 0 0 0 1px var(--mb-text-2); }
 .mb-textarea:focus-visible {
@@ -605,7 +605,7 @@ dialog.mb-dialog[open].mb-dialog-closing::backdrop {
   --rdp-day_button-height: 38px;
   --rdp-day_button-width: 38px;
   --rdp-nav-height: 2.5rem;
-  font-size: 15px;
+  font-size: 0.9375rem;
 }
 .mb-date-popover .rdp-selected .rdp-day_button {
   background: var(--mb-accent);

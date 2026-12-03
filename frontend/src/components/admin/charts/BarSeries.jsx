@@ -105,7 +105,7 @@ export default function BarSeries({ title, points, unit = 'DAY', noun, periodLab
 
     const header = (
         <div className="flex items-baseline justify-between gap-3">
-            <h3 className="text-[15px] font-semibold text-mb-text">{title}</h3>
+            <h3 className="text-title font-semibold text-mb-text">{title}</h3>
             {!empty && <span className="text-sm tabular-nums text-mb-text-2">{amount}</span>}
         </div>
     )

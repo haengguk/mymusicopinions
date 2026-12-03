@@ -14,14 +14,14 @@ function TourCard({ preview, title, description, linkLabel, to, onLeave }) {
             <div className="flex min-h-[120px] items-center bg-mb-surface-2 px-5 py-4">{preview}</div>
             <div className="p-5">
                 <h2 className="text-lg font-semibold text-mb-text">{title}</h2>
-                <p className="mt-1 text-[15px] leading-relaxed text-mb-text-2">{description}</p>
+                <p className="mt-1 text-body leading-relaxed text-mb-text-2">{description}</p>
                 <Link
                     to={to}
                     onClick={(event) => {
                         event.preventDefault()
                         onLeave(to)
                     }}
-                    className="mt-3 inline-flex h-11 items-center rounded text-[15px] font-semibold text-mb-accent-text hover:underline"
+                    className="mt-3 inline-flex h-11 items-center rounded text-title font-semibold text-mb-accent-text hover:underline"
                 >
                     {linkLabel}
                 </Link>
@@ -93,7 +93,7 @@ export default function StepTour({ onLeave }) {
                     preview={posts.length > 0 ? (
                         <ul className="w-full space-y-2">
                             {posts.map((post) => (
-                                <li key={post.id} className="truncate rounded-lg bg-mb-surface px-3 py-2 text-[15px] text-mb-text">{post.title}</li>
+                                <li key={post.id} className="truncate rounded-lg bg-mb-surface px-3 py-2 text-body text-mb-text">{post.title}</li>
                             ))}
                         </ul>
                     ) : <p className="text-sm text-mb-text-2">아직 올라온 글이 없어요.</p>}

@@ -39,7 +39,7 @@ export default function PopularReviewsSection({ reviews, state, onRetry, title =
                 <div className="mt-2 flex justify-end">
                     <Link
                         to={moreTo}
-                        className="mb-more inline-flex min-h-11 items-center gap-1 rounded text-[15px] font-medium text-mb-accent-text hover:underline"
+                        className="mb-more inline-flex min-h-11 items-center gap-1 rounded text-body font-medium text-mb-accent-text hover:underline"
                     >
                         {moreLabel}
                         <ChevronRight className="mb-more-arrow h-4 w-4" aria-hidden="true" />

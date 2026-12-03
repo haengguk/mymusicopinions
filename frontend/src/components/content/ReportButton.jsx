@@ -68,7 +68,7 @@ export default function ReportButton({ targetType, targetId, label = '신고' })
                 {status === 'done' ? (
                     <div className="p-5">
                         <h2 id={titleId} className="text-xl font-semibold">신고가 접수되었습니다</h2>
-                        <p className="mt-2 text-[15px] text-mb-text-2">
+                        <p className="mt-2 text-body text-mb-text-2">
                             확인 후 운영 기준에 따라 처리합니다. 처리 결과를 개별로 안내하지 않을 수 있습니다.
                         </p>
                         <div className="mt-4 flex justify-end">
@@ -79,10 +79,10 @@ export default function ReportButton({ targetType, targetId, label = '신고' })
                     <form onSubmit={submit} className="p-5">
                         <h2 id={titleId} className="text-xl font-semibold">콘텐츠 신고</h2>
                         <fieldset className="mt-4">
-                            <legend className="text-[15px] font-semibold">신고 사유</legend>
+                            <legend className="text-title font-semibold">신고 사유</legend>
                             <div className="mt-2 grid gap-1">
                                 {REASONS.map((item) => (
-                                    <label key={item.value} className="flex min-h-11 cursor-pointer items-center gap-2 rounded px-1 text-[15px]">
+                                    <label key={item.value} className="flex min-h-11 cursor-pointer items-center gap-2 rounded px-1 text-body">
                                         <input
                                             type="radio"
                                             name="report-reason"
@@ -96,7 +96,7 @@ export default function ReportButton({ targetType, targetId, label = '신고' })
                             </div>
                         </fieldset>
 
-                        <label htmlFor={detailsId} className="mt-4 block text-[15px] font-semibold">상세 내용 (선택)</label>
+                        <label htmlFor={detailsId} className="mt-4 block text-title font-semibold">상세 내용 (선택)</label>
                         <textarea
                             id={detailsId}
                             value={details}

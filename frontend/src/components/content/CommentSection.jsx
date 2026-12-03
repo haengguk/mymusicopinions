@@ -361,7 +361,7 @@ export default function CommentSection({ baseUrl, reportType, withLikes = false,
                                 </div>
                             ) : (
                                 <>
-                                    <p className="mt-2 max-w-[68ch] whitespace-pre-wrap text-[15px] leading-relaxed text-mb-text [overflow-wrap:anywhere]">
+                                    <p className="mt-2 max-w-[68ch] whitespace-pre-wrap text-body leading-relaxed text-mb-text [overflow-wrap:anywhere]">
                                         {comment.content}
                                     </p>
                                     <div className="mt-2 flex flex-wrap items-center justify-between gap-2">

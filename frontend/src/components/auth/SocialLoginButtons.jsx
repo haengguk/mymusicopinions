@@ -9,7 +9,7 @@ function GoogleButton({ href }) {
     return (
         <a
             href={href}
-            className={`${BUTTON} flex items-center justify-center gap-2.5 border border-[var(--social-google-border)] bg-[var(--social-google-fill)] px-3 text-[15px] font-medium text-[var(--social-google-text)] transition-colors hover:bg-[var(--social-google-hover)] active:bg-[var(--social-google-press)]`}
+            className={`${BUTTON} flex items-center justify-center gap-2.5 border border-[var(--social-google-border)] bg-[var(--social-google-fill)] px-3 text-body font-medium text-[var(--social-google-text)] transition-colors hover:bg-[var(--social-google-hover)] active:bg-[var(--social-google-press)]`}
         >
             <GoogleMark />
             구글로 계속하기
@@ -31,7 +31,7 @@ function KakaoButton({ href }) {
     return (
         <a
             href={href}
-            className={`${BUTTON} flex items-center justify-center gap-2 bg-[var(--social-kakao-fill)] px-3 text-[15px] font-medium text-[var(--social-kakao-text)] transition-[filter] hover:brightness-95 active:brightness-90`}
+            className={`${BUTTON} flex items-center justify-center gap-2 bg-[var(--social-kakao-fill)] px-3 text-body font-medium text-[var(--social-kakao-text)] transition-[filter] hover:brightness-95 active:brightness-90`}
         >
             <KakaoSymbol />
             카카오 로그인

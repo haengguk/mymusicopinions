@@ -13,9 +13,9 @@ export default function SignupAgreements({ value, onChange, error, noteId }) {
 
     return (
         <fieldset className="mt-5" aria-describedby={error ? noteId : undefined}>
-            <legend className="text-[15px] font-semibold">약관 동의</legend>
+            <legend className="text-title font-semibold">약관 동의</legend>
 
-            <label className="mt-1 flex min-h-11 cursor-pointer items-center gap-3 border-b border-mb-border text-[15px] font-semibold text-mb-text">
+            <label className="mt-1 flex min-h-11 cursor-pointer items-center gap-3 border-b border-mb-border text-title font-semibold text-mb-text">
                 <input
                     type="checkbox"
                     checked={allChecked}
@@ -27,7 +27,7 @@ export default function SignupAgreements({ value, onChange, error, noteId }) {
 
             {AGREEMENT_ITEMS.map((item) => (
                 <div key={item.key} className="flex items-center justify-between gap-2">
-                    <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 text-[15px] text-mb-text">
+                    <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 text-body text-mb-text">
                         <input
                             id={`signup-agree-${item.key}`}
                             type="checkbox"

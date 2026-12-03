@@ -91,7 +91,7 @@ export default function SignupPage() {
     if (success) {
         return (
             <AuthCard title="가입이 완료되었습니다">
-                <p className="mt-3 text-[15px] text-mb-text-2" role="status">같은 아이디와 비밀번호로 로그인할 수 있습니다. 인증 메일도 보냈으니 메일함을 확인해 주세요.</p>
+                <p className="mt-3 text-body text-mb-text-2" role="status">같은 아이디와 비밀번호로 로그인할 수 있습니다. 인증 메일도 보냈으니 메일함을 확인해 주세요.</p>
                 <Button to="/login" className="mt-5 w-full">로그인 화면으로 이동</Button>
             </AuthCard>
         )
@@ -104,7 +104,7 @@ export default function SignupPage() {
         >
             <SocialLoginButtons redirect="/" />
             <form onSubmit={handleSubmit} className="mt-5" noValidate>
-                <label htmlFor="signup-username" className="block text-[15px] font-semibold">아이디</label>
+                <label htmlFor="signup-username" className="block text-title font-semibold">아이디</label>
                 <input
                     id="signup-username"
                     type="text"
@@ -121,7 +121,7 @@ export default function SignupPage() {
                     ? <ErrorNotice id="signup-username-note" className="mt-1">{shown.username}</ErrorNotice>
                     : <p id="signup-username-note" className={HINT}>{USERNAME_HINT}</p>}
 
-                <label htmlFor="signup-password" className="mt-4 block text-[15px] font-semibold">비밀번호</label>
+                <label htmlFor="signup-password" className="mt-4 block text-title font-semibold">비밀번호</label>
                 <input
                     id="signup-password"
                     type="password"
@@ -138,7 +138,7 @@ export default function SignupPage() {
                     ? <ErrorNotice id="signup-password-note" className="mt-1">{shown.password}</ErrorNotice>
                     : <p id="signup-password-note" className={HINT}>{PASSWORD_HINT}</p>}
 
-                <label htmlFor="signup-email" className="mt-4 block text-[15px] font-semibold">이메일</label>
+                <label htmlFor="signup-email" className="mt-4 block text-title font-semibold">이메일</label>
                 <input
                     id="signup-email"
                     type="email"

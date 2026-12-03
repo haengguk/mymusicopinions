@@ -98,7 +98,7 @@ export default function ConcertsPage() {
 
     return (
         <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-8 md:px-6">
-            <h1 className="text-[28px] font-bold leading-tight text-mb-text sm:text-[40px]">공연</h1>
+            <h1 className="text-headline font-bold leading-tight text-mb-text sm:text-display">공연</h1>
             <p className="mt-1 text-mb-text-2">KOPIS에 등록된 국내 대중음악 공연입니다.</p>
 
             <Tabs

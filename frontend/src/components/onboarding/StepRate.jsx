@@ -226,7 +226,7 @@ export default function StepRate({ me }) {
             description="곡 아래 별을 눌러 바로 평가하고, 표지를 누르면 감상도 남길 수 있어요. 인기 곡을 둘러보거나 좋아하는 곡을 검색해 보세요."
             aside={(
                 <div>
-                    <p aria-live="polite" className="text-[15px] font-semibold text-mb-text">{ratedCount}곡 평가함</p>
+                    <p aria-live="polite" className="text-title font-semibold text-mb-text">{ratedCount}곡 평가함</p>
                     <p className="mt-1 text-sm text-mb-text-2">3곡 이상 평가하면 취향에 맞는 곡을 찾기 쉬워져요.</p>
                 </div>
             )}

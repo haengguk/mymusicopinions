@@ -51,8 +51,8 @@ export default function FilterDisclosure({ label, valueLabel, options, value, on
                     onClick={toggle}
                     className="flex h-14 min-w-0 flex-1 items-center gap-2 rounded-lg pl-4 pr-2 text-left focus-visible:outline-offset-[-2px]"
                 >
-                    <span className="flex-1 text-[15px] text-mb-text-2">{label}</span>
-                    <span className="truncate text-[15px] font-semibold text-mb-text">{valueLabel}</span>
+                    <span className="flex-1 text-body text-mb-text-2">{label}</span>
+                    <span className="truncate text-title font-semibold text-mb-text">{valueLabel}</span>
                     <ChevronDown className="mb-chevron-flip h-4 w-4 shrink-0 text-mb-text-2" data-flipped={expanded ? '' : undefined} aria-hidden="true" />
                 </button>
                 {clearable && value && (

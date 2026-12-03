@@ -17,7 +17,7 @@ import { logError } from '../utils/logError'
 const FIELD = `${FIELD_CLASS} py-2`
 const ICON_BUTTON = 'mb-press inline-flex h-11 w-11 items-center justify-center rounded-lg text-mb-text-2 hover:bg-mb-surface-2 hover:text-mb-text disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent'
 // 정보 카드 안 제목·설명칸. 흰 카드 위 흰 칸이라 경계는 3:1 입력 테두리, 초점은 코발트 테두리 + 옅은 고리
-const SOFT_FIELD = 'w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 text-base text-mb-text placeholder:text-mb-text-2 transition-[border-color,box-shadow] duration-150 hover:border-mb-text-2 focus-visible:border-mb-accent focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-mb-accent-soft aria-[invalid=true]:border-mb-danger md:text-[15px]'
+const SOFT_FIELD = 'w-full rounded-lg border border-mb-input-border bg-mb-surface px-3 text-base text-mb-text placeholder:text-mb-text-2 transition-[border-color,box-shadow] duration-150 hover:border-mb-text-2 focus-visible:border-mb-accent focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-mb-accent-soft aria-[invalid=true]:border-mb-danger md:text-body'
 const SHELL = 'mx-auto max-w-[1200px] px-4 pb-16 md:px-6'
 const MAX_ITEMS = 100
 const MAX_TITLE = 100
@@ -113,7 +113,7 @@ function HelpTip({ id, label, text }) {
 function CheckOption({ label, checked, onChange, help, helpId }) {
     return (
         <div className="flex min-w-0 items-center">
-            <label className="flex min-h-11 min-w-0 cursor-pointer items-center gap-2 text-[15px] text-mb-text">
+            <label className="flex min-h-11 min-w-0 cursor-pointer items-center gap-2 text-body text-mb-text">
                 <input
                     type="checkbox"
                     checked={checked}
@@ -369,7 +369,7 @@ function ListEditor({ listId }) {
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 {listId ? '리스트로 돌아가기' : '리스트'}
             </Button>
-            <h1 className="text-[28px] font-bold leading-tight text-mb-text">{listId ? '리스트 편집' : '리스트 만들기'}</h1>
+            <h1 className="text-headline font-bold leading-tight text-mb-text">{listId ? '리스트 편집' : '리스트 만들기'}</h1>
 
             <form onSubmit={handleSubmit} noValidate className="mt-6 grid gap-y-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-x-6">
                 <section aria-labelledby="list-items-title" className="min-w-0">
@@ -381,7 +381,7 @@ function ListEditor({ listId }) {
                         ref={addButtonRef}
                         onClick={() => setPickerOpen(true)}
                         aria-haspopup="dialog"
-                        className="mt-3 flex h-12 w-full items-center gap-3 rounded-lg border border-mb-input-border bg-mb-surface px-3 text-left text-[15px] text-mb-text-2 transition-colors hover:border-mb-text-2 hover:bg-mb-surface-2"
+                        className="mt-3 flex h-12 w-full items-center gap-3 rounded-lg border border-mb-input-border bg-mb-surface px-3 text-left text-body text-mb-text-2 transition-colors hover:border-mb-text-2 hover:bg-mb-surface-2"
                     >
                         <Search className="h-5 w-5 shrink-0" aria-hidden="true" />
                         이 리스트에 음악 담기…

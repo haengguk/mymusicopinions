@@ -171,7 +171,7 @@ export default function SetlistDetailPage() {
                 {data && (
                     <div className="mb-fade-in">
                         <header>
-                            <h1 className="break-words text-[28px] font-bold leading-tight text-mb-text sm:text-[40px]">
+                            <h1 className="break-words text-headline font-bold leading-tight text-mb-text sm:text-display">
                                 {artistName ? (
                                     <>
                                         <Link to={artistConcertsPath(artistName)} className="rounded hover:underline">{artistName}</Link>
@@ -181,19 +181,19 @@ export default function SetlistDetailPage() {
                             </h1>
                             <ul className="mt-4 space-y-2 sm:mt-5">
                                 {data.eventDate && (
-                                    <li className="flex items-start gap-2 text-[15px] font-semibold text-mb-text sm:text-[17px]">
+                                    <li className="flex items-start gap-2 text-title font-semibold text-mb-text sm:text-lead">
                                         <CalendarDays className="mt-0.5 h-5 w-5 shrink-0 text-mb-text-2 sm:mt-1" aria-hidden="true" />
                                         <span>{formatConcertPeriod(data.eventDate, data.eventDate, { full: true })}</span>
                                     </li>
                                 )}
                                 {place && (
-                                    <li className="flex items-start gap-2 text-[15px] text-mb-text sm:text-[17px]">
+                                    <li className="flex items-start gap-2 text-body text-mb-text sm:text-lead">
                                         <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-mb-text-2 sm:mt-1" aria-hidden="true" />
                                         <span className="min-w-0">{place}</span>
                                     </li>
                                 )}
                                 {data.tourName && (
-                                    <li className="flex items-start gap-2 text-[15px] text-mb-text sm:text-[17px]">
+                                    <li className="flex items-start gap-2 text-body text-mb-text sm:text-lead">
                                         <Route className="mt-0.5 h-5 w-5 shrink-0 text-mb-text-2 sm:mt-1" aria-hidden="true" />
                                         <span className="min-w-0"><span className="sr-only">투어 </span>{data.tourName}</span>
                                     </li>

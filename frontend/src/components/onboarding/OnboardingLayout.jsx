@@ -8,10 +8,10 @@ export const TOTAL_STEPS = 6
 export function StepFrame({ title, description, aside, centered = false, children }) {
     const heading = (
         <>
-            <h1 id="onboarding-title" tabIndex={-1} className="text-[28px] font-bold leading-tight text-mb-text [text-wrap:balance] focus-visible:outline-none">
+            <h1 id="onboarding-title" tabIndex={-1} className="text-headline font-bold leading-tight text-mb-text [text-wrap:balance] focus-visible:outline-none">
                 {title}
             </h1>
-            {description && <p className="mt-3 max-w-[48ch] text-[15px] leading-relaxed text-mb-text-2">{description}</p>}
+            {description && <p className="mt-3 max-w-[48ch] text-body leading-relaxed text-mb-text-2">{description}</p>}
         </>
     )
 

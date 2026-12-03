@@ -48,7 +48,7 @@ export default function Pagination({ page, totalPages, onChange, label = '페이
                                 onClick={() => onChange(item)}
                                 aria-current={item === page ? 'page' : undefined}
                                 aria-label={`${item}페이지`}
-                                className={`${SLOT} mb-press text-[15px] font-semibold ${item === page ? 'bg-mb-accent text-white' : 'text-mb-text hover:bg-mb-surface-2'}`}
+                                className={`${SLOT} mb-press text-title font-semibold ${item === page ? 'bg-mb-accent text-white' : 'text-mb-text hover:bg-mb-surface-2'}`}
                             >
                                 {item}
                             </button>

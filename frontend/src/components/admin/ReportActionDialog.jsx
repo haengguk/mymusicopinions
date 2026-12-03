@@ -57,7 +57,7 @@ export default function ReportActionDialog({ group, action, note, suspend, reaso
         >
             <div className="p-5">
                 <h2 id={titleId} className="text-xl font-semibold">{title}</h2>
-                <div id={descId} className="mt-2 text-[15px] leading-relaxed text-mb-text-2">
+                <div id={descId} className="mt-2 text-body leading-relaxed text-mb-text-2">
                     <p>
                         {hide
                             ? '작성자가 삭제한 것처럼 화면에서 사라지고 평점·댓글 수도 다시 계산됩니다. 되돌릴 수 없습니다.'

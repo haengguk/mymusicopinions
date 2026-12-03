@@ -17,7 +17,7 @@ export default function ListenFields({ idPrefix, date, onDateChange, relisten, o
                     className="w-full sm:w-48"
                 />
             </div>
-            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] text-mb-text sm:mt-6">
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-body text-mb-text sm:mt-6">
                 <input
                     type="checkbox"
                     checked={relisten}

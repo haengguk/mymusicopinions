@@ -154,9 +154,9 @@ export default function AdminReportsPage() {
     return (
         <div className="pt-6">
             <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
-                <h1 ref={headingRef} tabIndex={-1} className="text-[28px] font-bold leading-tight text-mb-text sm:text-[40px]">신고 관리</h1>
+                <h1 ref={headingRef} tabIndex={-1} className="text-headline font-bold leading-tight text-mb-text sm:text-display">신고 관리</h1>
                 {tab === 'RECEIVED' && ready && (
-                    <p className="pb-1 text-[15px] text-mb-text-2">
+                    <p className="pb-1 text-body text-mb-text-2">
                         처리 대기 <span className="font-semibold text-mb-text"><RollingNumber value={result.total} /></span>건
                     </p>
                 )}
@@ -205,7 +205,7 @@ export default function AdminReportsPage() {
                         <Button variant="secondary" disabled={page === 0} onClick={() => changePage(page - 1)}>
                             <ChevronLeft className="h-4 w-4" aria-hidden="true" /> 이전
                         </Button>
-                        <span className="text-[15px] text-mb-text-2">
+                        <span className="text-body text-mb-text-2">
                             <span className="font-semibold text-mb-text">{page + 1}</span> / {result.totalPages}
                         </span>
                         <Button variant="secondary" disabled={page + 1 >= result.totalPages} onClick={() => changePage(page + 1)}>

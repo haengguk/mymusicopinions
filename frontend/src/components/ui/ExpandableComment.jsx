@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom'
 import useHeightGlide from '../../hooks/useHeightGlide'
 
 const CLAMP_CLASS = { 3: 'line-clamp-3', 4: 'line-clamp-4', 6: 'line-clamp-6' }
-const BODY_CLASS = 'mt-2 max-w-[68ch] whitespace-pre-wrap text-[15px] leading-relaxed text-mb-text [overflow-wrap:break-word]'
+const BODY_CLASS = 'mt-2 max-w-[68ch] whitespace-pre-wrap text-body leading-relaxed text-mb-text [overflow-wrap:break-word]'
 
 // 긴 본문은 lines줄(기본 여섯 줄)까지만 보이고, 더 보기로 높이가 스프링으로 펼쳐진다.
 // 접을 때는 글이 그대로인 채 높이만 줄고, 끝나면 말줄임이 돌아온다.

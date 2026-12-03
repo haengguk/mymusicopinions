@@ -6,7 +6,7 @@ function Stat({ label, icon, value, suffix }) {
     return (
         <div className="flex flex-col-reverse px-2 text-center sm:px-3 first:pl-0 last:pr-0">
             <dt className="mt-1 text-sm text-mb-text-2">{label}</dt>
-            <dd className="flex items-center justify-center gap-1 whitespace-nowrap text-[20px] font-bold sm:gap-1.5 sm:text-[24px] leading-tight text-mb-text">
+            <dd className="flex items-center justify-center gap-1 whitespace-nowrap text-section font-bold sm:gap-1.5 sm:text-headline-sm leading-tight text-mb-text">
                 {icon}
                 <span>
                     {value == null ? '—' : <RollingNumber value={value} />}

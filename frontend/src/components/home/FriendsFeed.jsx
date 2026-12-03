@@ -36,7 +36,7 @@ export default function FriendsFeed({ followingCount }) {
                 <h2 id="feed-empty-title" className="text-xl font-semibold text-mb-text">
                     {none ? '아직 팔로우하는 사람이 없어요' : '친구들의 새 활동이 아직 없어요'}
                 </h2>
-                <p className="mt-1 text-[15px] text-mb-text-2">
+                <p className="mt-1 text-body text-mb-text-2">
                     {none
                         ? '취향이 비슷한 사람을 팔로우하면 그 사람의 리뷰와 글이 여기에 모여요.'
                         : '팔로우한 사람이 리뷰나 글을 남기면 여기에 나타나요. 다른 사람도 둘러보세요.'}
@@ -45,7 +45,7 @@ export default function FriendsFeed({ followingCount }) {
                     <Button variant="secondary" className="mt-4" onClick={list.retry}>피드 새로 불러오기</Button>
                 )}
                 <FollowSuggestions className="mt-4" onFollowChange={handleSuggestionFollow} />
-                <Link to="/members" className="-ml-3 mt-2 inline-flex h-11 items-center rounded-lg px-3 text-[15px] font-semibold text-mb-accent-text hover:bg-mb-surface-2">회원 더 보기</Link>
+                <Link to="/members" className="-ml-3 mt-2 inline-flex h-11 items-center rounded-lg px-3 text-title font-semibold text-mb-accent-text hover:bg-mb-surface-2">회원 더 보기</Link>
             </section>
         )
     }

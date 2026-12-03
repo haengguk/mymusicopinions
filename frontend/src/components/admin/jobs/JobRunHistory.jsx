@@ -49,7 +49,7 @@ export default function JobRunHistory({ job, today }) {
 
     return (
         <section aria-label="최근 실행" className="mt-5">
-            <h3 className="text-[15px] font-semibold text-mb-text">최근 실행</h3>
+            <h3 className="text-title font-semibold text-mb-text">최근 실행</h3>
             {runs.error && (
                 <div className="mt-2 flex items-center gap-2">
                     <ErrorNotice>실행 기록을 불러오지 못했습니다.</ErrorNotice>

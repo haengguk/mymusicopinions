@@ -29,7 +29,7 @@ export default function ReportActionPanel({ group, onHandled }) {
 
     return (
         <section aria-label="처리" className="mt-6 border-t border-mb-border pt-5">
-            <label htmlFor={noteId} className="block text-[15px] font-semibold text-mb-text">
+            <label htmlFor={noteId} className="block text-title font-semibold text-mb-text">
                 처리 메모 <span className="text-sm font-normal text-mb-text-2">(선택, 처리됨 탭에 남음)</span>
             </label>
             <textarea

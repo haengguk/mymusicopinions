@@ -25,7 +25,7 @@ export default function SuspensionFields({
 
     return (
         <fieldset className={className} disabled={disabled}>
-            <legend className="text-[15px] font-semibold text-mb-text">{legend}</legend>
+            <legend className="text-title font-semibold text-mb-text">{legend}</legend>
             {note && <p className="mt-1 text-sm text-mb-text-2">{note}</p>}
             <div className="mt-2 inline-flex flex-wrap gap-1 rounded-lg bg-mb-surface-2 p-1">
                 {options.map((option) => (
@@ -47,7 +47,7 @@ export default function SuspensionFields({
             </div>
             {showReason && (
                 <div className="mt-3">
-                    <label htmlFor={reasonId} className="block text-[15px] font-semibold text-mb-text">
+                    <label htmlFor={reasonId} className="block text-title font-semibold text-mb-text">
                         정지 사유 <span className="text-sm font-normal text-mb-text-2">(필수, {reasonHint})</span>
                     </label>
                     <input

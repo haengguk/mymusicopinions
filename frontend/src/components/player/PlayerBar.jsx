@@ -78,7 +78,7 @@ export default function PlayerBar({
                     <CoverArt src={item.cover} alt="" size={48} className="hidden sm:block" />
                     <CoverArt src={item.cover} alt="" size={40} className="sm:hidden" />
                     <div className="min-w-0">
-                        <Link to={item.to} className="block truncate text-[15px] font-semibold leading-5 text-mb-text hover:underline">
+                        <Link to={item.to} className="block truncate text-title font-semibold leading-5 text-mb-text hover:underline">
                             {item.title}
                         </Link>
                         {error ? (

@@ -6,7 +6,7 @@ export default function LegalLayout({ title, effectiveDate, children }) {
         <div className="mx-auto max-w-[760px] px-4 pb-16 pt-8 md:px-6">
             <h1 className="text-3xl font-extrabold text-mb-text">{title}</h1>
             <p className="mt-2 text-sm text-mb-text-2">시행일: {effectiveDate}</p>
-            <div className="mt-8 grid gap-8 text-[15px] leading-relaxed text-mb-text">{children}</div>
+            <div className="mt-8 grid gap-8 text-body leading-relaxed text-mb-text">{children}</div>
             <p className="mt-12 text-sm text-mb-text-2">
                 <Link to="/privacy" className="underline hover:text-mb-text">개인정보처리방침</Link>
                 {' · '}

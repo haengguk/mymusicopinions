@@ -3,7 +3,7 @@ import { Heart, ListOrdered, Lock, MessageSquare } from 'lucide-react'
 import { Avatar, ExpandableComment, UserLink } from '../ui'
 import CoverFan from './CoverFan'
 
-const DESCRIPTION_CLASS = 'mt-1.5 whitespace-pre-wrap text-[15px] leading-relaxed text-mb-text-2 [overflow-wrap:anywhere]'
+const DESCRIPTION_CLASS = 'mt-1.5 whitespace-pre-wrap text-body leading-relaxed text-mb-text-2 [overflow-wrap:anywhere]'
 const DESCRIPTION_CLASS_SM = 'mt-1 whitespace-pre-wrap text-sm leading-relaxed text-mb-text-2 [overflow-wrap:anywhere]'
 
 // 리스트 탐색과 상세 사이드의 카드. 겹친 커버 → 제목 → 설명(더 보기로 펼침) → 작성자 → 좋아요·댓글.
@@ -15,7 +15,7 @@ export default function ListFeedCard({ list, compact = false, headingLevel = 'h2
     return (
         <article className={`group relative min-w-0 ${compact ? 'p-4' : 'p-4 sm:p-5'}`}>
             <CoverFan covers={list.previewImages} size={compact ? 'sm' : 'md'} />
-            <Heading className={`mt-3 font-semibold leading-snug text-mb-text [overflow-wrap:anywhere] ${compact ? 'text-[15px]' : 'text-[17px]'}`}>
+            <Heading className={`mt-3 font-semibold leading-snug text-mb-text [overflow-wrap:anywhere] ${compact ? 'text-title' : 'text-lead'}`}>
                 <Link to={to} className="rounded after:absolute after:inset-0 after:content-[''] hover:underline focus-visible:outline-offset-[-2px]">
                     {list.title}
                 </Link>
@@ -42,7 +42,7 @@ export default function ListFeedCard({ list, compact = false, headingLevel = 'h2
                 <UserLink userId={list.owner.id} username={list.owner.username} className="shrink-0 rounded-full">
                     <Avatar name={list.owner.username} size={compact ? 28 : 32} />
                 </UserLink>
-                <UserLink userId={list.owner.id} username={list.owner.username} className="truncate text-[15px] font-semibold text-mb-text hover:underline">
+                <UserLink userId={list.owner.id} username={list.owner.username} className="truncate text-title font-semibold text-mb-text hover:underline">
                     {list.owner.username}
                 </UserLink>
             </div>

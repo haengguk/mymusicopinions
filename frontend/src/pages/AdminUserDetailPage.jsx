@@ -81,7 +81,7 @@ export default function AdminUserDetailPage() {
 
     return (
         <div className="pt-6">
-            <Link to={backTo} className="-ml-1 inline-flex min-h-11 items-center gap-1 rounded-lg px-1 text-[15px] font-semibold text-mb-text-2 hover:text-mb-text">
+            <Link to={backTo} className="-ml-1 inline-flex min-h-11 items-center gap-1 rounded-lg px-1 text-title font-semibold text-mb-text-2 hover:text-mb-text">
                 <ChevronLeft className="h-5 w-5" aria-hidden="true" />
                 회원 목록으로
             </Link>
@@ -101,7 +101,7 @@ export default function AdminUserDetailPage() {
                             {user.status === 'WITHDRAWN' ? <WithdrawnAvatar size={64} /> : <Avatar name={user.username} size={64} />}
                             <div className="min-w-0">
                                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                    <h1 className="break-all text-[28px] font-bold leading-tight text-mb-text sm:text-[32px]">{user.username}</h1>
+                                    <h1 className="break-all text-headline font-bold leading-tight text-mb-text sm:text-display-sm">{user.username}</h1>
                                     <UserStatusBadges role={user.role} status={user.status} suspendedUntil={user.suspendedUntil} onGround />
                                 </div>
                                 <p className="mt-1 text-sm tabular-nums text-mb-text-2">
@@ -121,7 +121,7 @@ export default function AdminUserDetailPage() {
                     </header>
 
                     {user.status === 'SUSPENDED' && (
-                        <p className="mt-4 rounded-lg bg-mb-surface px-4 py-3 text-[15px] text-mb-text md:px-5">
+                        <p className="mt-4 rounded-lg bg-mb-surface px-4 py-3 text-body text-mb-text md:px-5">
                             <b className="font-semibold">{suspensionUntilText(user.suspendedUntil)} 정지 중</b>
                             {user.suspensionReason && <span className="text-mb-text-2"> · 사유: {user.suspensionReason}</span>}
                         </p>

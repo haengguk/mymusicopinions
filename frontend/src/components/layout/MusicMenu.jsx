@@ -222,7 +222,7 @@ export function MusicMenu({ linkClassName }) {
                         <MenuLinks
                             location={location}
                             columns
-                            linkClassName="px-3 text-[15px] hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px]"
+                            linkClassName="px-3 text-body hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px]"
                         />
                     </div>
                 </div>
@@ -242,7 +242,7 @@ export function MusicSheetLinks({ linkClassName }) {
             </p>
             <div role="group" aria-labelledby={titleId} className="mb-1">
                 {/* 시트 아래쪽 구역 구분선과 헷갈리지 않도록 항목 들여쓰기부터 선 시작 */}
-                <MenuLinks location={location} linkClassName="px-3 text-[15px]" dividerClassName="before:left-3" />
+                <MenuLinks location={location} linkClassName="px-3 text-body" dividerClassName="before:left-3" />
             </div>
         </>
     )

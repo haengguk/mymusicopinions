@@ -9,7 +9,7 @@ import { CoverArt, ErrorNotice, ReviewDialog, Skeleton } from '../ui'
 
 const CLOSE_MS = 150
 const ICON_BUTTON = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-mb-text-2 hover:bg-mb-surface-2 hover:text-mb-text'
-const SHORTCUT = 'flex min-h-12 items-center justify-center gap-2 rounded-lg bg-mb-surface-2 px-3 text-[15px] font-semibold text-mb-text hover:bg-mb-border'
+const SHORTCUT = 'flex min-h-12 items-center justify-center gap-2 rounded-lg bg-mb-surface-2 px-3 text-title font-semibold text-mb-text hover:bg-mb-border'
 
 const yearOf = (date) => (date ? new Date(date).getFullYear() : null)
 
@@ -162,7 +162,7 @@ function MusicPicker({ query, onQueryChange, onPick, onClose }) {
             <div className="flex max-h-[inherit] flex-col max-md:h-full">
                 <div className="grid shrink-0 grid-cols-[44px_minmax(0,1fr)_44px] items-center border-b border-mb-border px-2 py-1">
                     <span />
-                    <h2 id="quick-review-title" className="text-center text-[17px] font-semibold">평가할 곡·앨범 찾기</h2>
+                    <h2 id="quick-review-title" className="text-center text-lead font-semibold">평가할 곡·앨범 찾기</h2>
                     <button type="button" onClick={requestClose} aria-label="닫기" className={ICON_BUTTON}>
                         <X className="h-5 w-5" aria-hidden="true" />
                     </button>

@@ -54,7 +54,7 @@ export default function FindAccountPage() {
     if (sent) {
         return (
             <AuthCard title="메일을 확인해 주세요" footer={FOOTER}>
-                <p role="status" className="mt-3 text-[15px] leading-relaxed text-mb-text">
+                <p role="status" className="mt-3 text-body leading-relaxed text-mb-text">
                     인증된 이메일이라면 아이디와 재설정 링크를 보냈습니다.
                 </p>
                 <p className="mt-2 text-sm leading-relaxed text-mb-text-2">
@@ -68,11 +68,11 @@ export default function FindAccountPage() {
 
     return (
         <AuthCard title="아이디·비밀번호 찾기" footer={FOOTER}>
-            <p className="mt-3 text-[15px] leading-relaxed text-mb-text-2">
+            <p className="mt-3 text-body leading-relaxed text-mb-text-2">
                 인증한 이메일을 입력하면 아이디와 비밀번호 재설정 링크를 보내 드려요.
             </p>
             <form onSubmit={handleSubmit} className="mt-5" noValidate>
-                <label htmlFor="find-email" className="block text-[15px] font-semibold">이메일</label>
+                <label htmlFor="find-email" className="block text-title font-semibold">이메일</label>
                 <input
                     id="find-email"
                     type="email"

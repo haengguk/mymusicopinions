@@ -38,7 +38,7 @@ function Panel({ title, meta, className = '', children }) {
     return (
         <div className={`${CARD} p-4 md:p-5 ${className}`}>
             <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3">
-                <h3 className="text-[15px] font-semibold text-mb-text">{title}</h3>
+                <h3 className="text-title font-semibold text-mb-text">{title}</h3>
                 {meta && <p className="text-sm text-mb-text-2">{meta}</p>}
             </div>
             {children}
@@ -68,7 +68,7 @@ export function AttentionList({ attention, generatedAt }) {
     })
 
     if (rows.length === 0) {
-        return <p className="text-[15px] text-mb-text-2">지금 확인할 일이 없습니다</p>
+        return <p className="text-body text-mb-text-2">지금 확인할 일이 없습니다</p>
     }
 
     return (
@@ -76,7 +76,7 @@ export function AttentionList({ attention, generatedAt }) {
             {rows.map((row) => (
                 <li key={row.key}>
                     <Link to={row.to} className={ROW_LINK}>
-                        <span className="min-w-0 flex-1 text-[15px] text-mb-text">
+                        <span className="min-w-0 flex-1 text-body text-mb-text">
                             <span className="font-semibold">{row.text}</span>
                             {row.meta && <span className="text-mb-text-2"> · {row.meta}</span>}
                         </span>
@@ -268,7 +268,7 @@ export function RetentionPanel({ retention }) {
 function PeopleList({ title, people, emptyText }) {
     return (
         <div className={`${CARD} overflow-hidden`}>
-            <h3 className="px-4 pt-4 text-[15px] font-semibold text-mb-text md:px-5">{title}</h3>
+            <h3 className="px-4 pt-4 text-title font-semibold text-mb-text md:px-5">{title}</h3>
             {people.length === 0
                 ? <p className="px-4 pb-5 pt-3 text-sm text-mb-text-2 md:px-5">{emptyText}</p>
                 : (
@@ -278,7 +278,7 @@ function PeopleList({ title, people, emptyText }) {
                                 <Link to={`/admin/users/${person.id}`} className={ROW_LINK}>
                                     <Avatar name={person.username} size={32} />
                                     <span className="min-w-0 flex-1">
-                                        <span className="block truncate text-[15px] font-semibold text-mb-text">{person.username}</span>
+                                        <span className="block truncate text-title font-semibold text-mb-text">{person.username}</span>
                                         <span className="block text-sm text-mb-text-2">{person.sub}</span>
                                     </span>
                                     <ChevronRight className="h-5 w-5 shrink-0 text-mb-text-2" aria-hidden="true" />

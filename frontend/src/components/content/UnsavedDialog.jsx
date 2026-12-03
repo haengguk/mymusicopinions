@@ -31,7 +31,7 @@ export default function UnsavedDialog({
         >
             <div className="p-5">
                 <h2 id="unsaved-title" className="text-xl font-semibold">{title}</h2>
-                <p id="unsaved-desc" className="mt-2 text-[15px] text-mb-text-2">
+                <p id="unsaved-desc" className="mt-2 text-body text-mb-text-2">
                     {description}
                 </p>
                 <div className="mt-5 flex justify-end gap-2">

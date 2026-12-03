@@ -71,8 +71,8 @@ function SetlistUsage({ setlistFm, today }) {
             <h2 id="admin-jobs-external" className="text-xl font-semibold text-mb-text">외부 API</h2>
             <div className={`mt-3 px-4 py-4 md:px-5 ${CARD}`}>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                    <span className="text-[15px] font-semibold text-mb-text">setlist.fm</span>
-                    <span className="text-[15px] tabular-nums">{value}</span>
+                    <span className="text-title font-semibold text-mb-text">setlist.fm</span>
+                    <span className="text-body tabular-nums">{value}</span>
                 </div>
                 {setlistFm.pausedUntil && (
                     <p className="mt-1 text-sm font-semibold text-mb-text">
@@ -171,7 +171,7 @@ export default function AdminJobsPage() {
 
     return (
         <div className="pt-6">
-            <h1 className="text-[28px] font-bold leading-tight text-mb-text sm:text-[40px]">작업</h1>
+            <h1 className="text-headline font-bold leading-tight text-mb-text sm:text-display">작업</h1>
             <p className="mt-2 text-sm text-mb-text-2">예약 시각은 한국 시간입니다.</p>
             {externalOff && (
                 <p className="mt-1 text-sm text-mb-text-2">이 서버에서는 외부 데이터 동기화가 꺼져 있어 예약 실행도 수동 실행도 하지 않습니다.</p>

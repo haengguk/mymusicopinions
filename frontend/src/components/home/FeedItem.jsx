@@ -65,7 +65,7 @@ function Actor({ actor, verb, children }) {
                 <Avatar name={actor.username} size={40} />
             </UserLink>
             <div className="min-w-0 flex-1">
-                <p className="text-[15px] text-mb-text-2">
+                <p className="text-body text-mb-text-2">
                     <UserLink userId={actor.id} username={actor.username} className="font-semibold text-mb-text hover:underline">{actor.username}</UserLink>
                     님이 {verb}
                 </p>
@@ -123,13 +123,13 @@ function ReviewItem({ item }) {
 
             <Link to={reviewUrl} className="group mt-4 block rounded">
                 {review.headline && (
-                    <h3 className="text-[17px] font-semibold leading-snug text-mb-text [overflow-wrap:anywhere] group-hover:underline">{review.headline}</h3>
+                    <h3 className="text-lead font-semibold leading-snug text-mb-text [overflow-wrap:anywhere] group-hover:underline">{review.headline}</h3>
                 )}
                 <RatingStars value={review.rating} size="sm" className={review.headline ? 'mt-1.5' : ''} />
                 {text && (
                     <p
                         ref={excerptRef}
-                        className={`mt-2 line-clamp-5 whitespace-pre-wrap text-[15px] leading-relaxed text-mb-text [overflow-wrap:break-word] ${overflowing ? '[mask-image:linear-gradient(to_bottom,#000_55%,transparent)]' : ''}`}
+                        className={`mt-2 line-clamp-5 whitespace-pre-wrap text-body leading-relaxed text-mb-text [overflow-wrap:break-word] ${overflowing ? '[mask-image:linear-gradient(to_bottom,#000_55%,transparent)]' : ''}`}
                     >
                         {text}
                     </p>

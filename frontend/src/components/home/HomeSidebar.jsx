@@ -18,7 +18,7 @@ function Panel({ title, to, moreLabel = '더 보기', state, empty, children }) 
     return (
         <section className="rounded-lg bg-mb-surface p-4">
             <div className="mb-3 flex items-center justify-between gap-2">
-                <h2 className="text-[17px] font-semibold text-mb-text">{title}</h2>
+                <h2 className="text-lead font-semibold text-mb-text">{title}</h2>
                 {to && (
                     <Link to={to} className="inline-flex min-h-9 items-center gap-0.5 rounded text-sm font-medium text-mb-text-2 hover:text-mb-text">
                         {moreLabel}

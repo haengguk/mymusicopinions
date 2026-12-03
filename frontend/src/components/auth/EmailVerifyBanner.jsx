@@ -39,7 +39,7 @@ export default function EmailVerifyBanner({ email, verified, onRegister, classNa
     return (
         <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-mb-surface py-1 pl-4 pr-1 ${className}`}>
             <Mail className="h-5 w-5 shrink-0 text-mb-accent-text" aria-hidden="true" />
-            <p className="min-w-0 flex-1 basis-60 py-2 text-[15px] leading-snug text-mb-text">
+            <p className="min-w-0 flex-1 basis-60 py-2 text-body leading-snug text-mb-text">
                 {email
                     ? '이메일을 인증하면 비밀번호를 잊었을 때 찾을 수 있어요'
                     : '이메일을 등록하면 비밀번호를 잊었을 때 찾을 수 있어요'}

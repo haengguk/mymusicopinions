@@ -47,7 +47,7 @@ export default function OnboardingRateCard({ item, entry, busy, error, onRate, o
                     </button>
                 )}
             </div>
-            <p className="mt-2 truncate text-[15px] font-semibold text-mb-text">{item.title}</p>
+            <p className="mt-2 truncate text-title font-semibold text-mb-text">{item.title}</p>
             <p className="truncate text-sm text-mb-text-2">{item.artist}</p>
             <RatingInput
                 value={rating}

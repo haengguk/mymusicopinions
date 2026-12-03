@@ -82,7 +82,7 @@ function MemberSearch({ value, onChange, className = '' }) {
                 aria-label="회원 아이디 검색"
                 autoComplete="off"
                 spellCheck={false}
-                className="h-11 w-full rounded-lg bg-mb-surface pl-9 pr-3 text-base text-mb-text placeholder:text-mb-text-2 md:text-[15px]"
+                className="h-11 w-full rounded-lg bg-mb-surface pl-9 pr-3 text-base text-mb-text placeholder:text-mb-text-2 md:text-body"
             />
         </form>
     )

@@ -114,7 +114,7 @@ export default function AdminAuditPage() {
 
     return (
         <div className="pt-6">
-            <h1 className="text-[28px] font-bold leading-tight text-mb-text sm:text-[40px]">관리 기록</h1>
+            <h1 className="text-headline font-bold leading-tight text-mb-text sm:text-display">관리 기록</h1>
 
             <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2">
                 <Select
@@ -172,7 +172,7 @@ export default function AdminAuditPage() {
                     <div className="mb-results space-y-6" aria-busy={first.busy}>
                         {groupByDay(items).map((group) => (
                             <section key={group.day} aria-labelledby={`audit-${group.day}`}>
-                                <h2 id={`audit-${group.day}`} className="text-[15px] font-semibold text-mb-text">{dayHeading(group.day)}</h2>
+                                <h2 id={`audit-${group.day}`} className="text-title font-semibold text-mb-text">{dayHeading(group.day)}</h2>
                                 <ul className="mt-2 divide-y divide-mb-border overflow-hidden rounded-lg bg-mb-surface">
                                     {group.items.map((item) => <AuditRow key={item.id} item={item} />)}
                                 </ul>

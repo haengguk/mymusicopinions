@@ -90,7 +90,7 @@ function UserSearch({ value, onChange }) {
                 aria-label="아이디, 회원 번호, 이메일 전체로 회원 검색"
                 autoComplete="off"
                 spellCheck={false}
-                className="h-11 w-full rounded-lg bg-mb-surface pl-9 pr-3 text-base text-mb-text placeholder:text-mb-text-2 md:text-[15px]"
+                className="h-11 w-full rounded-lg bg-mb-surface pl-9 pr-3 text-base text-mb-text placeholder:text-mb-text-2 md:text-body"
             />
         </form>
     )
@@ -98,7 +98,7 @@ function UserSearch({ value, onChange }) {
 
 function NumberCell({ label, value }) {
     return (
-        <span className="hidden text-right text-[15px] tabular-nums text-mb-text md:block">
+        <span className="hidden text-right text-body tabular-nums text-mb-text md:block">
             <span className="sr-only">{label} </span>{formatCount(value)}
         </span>
     )
@@ -120,7 +120,7 @@ function UserRow({ user, today, listSearch }) {
                     {withdrawn ? <WithdrawnAvatar size={32} /> : <Avatar name={user.username} size={32} />}
                     <span className="min-w-0">
                         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <span className={`truncate text-[15px] font-semibold ${withdrawn ? 'text-mb-text-2' : 'text-mb-text'}`}>{user.username}</span>
+                            <span className={`truncate text-title font-semibold ${withdrawn ? 'text-mb-text-2' : 'text-mb-text'}`}>{user.username}</span>
                             <UserStatusBadges role={user.role} status={user.status} suspendedUntil={user.suspendedUntil} />
                         </span>
                         {/* 좁은 화면은 열 대신 한 줄 요약 */}
@@ -129,8 +129,8 @@ function UserRow({ user, today, listSearch }) {
                         </span>
                     </span>
                 </span>
-                <span className="hidden text-[15px] tabular-nums text-mb-text-2 md:block"><span className="sr-only">가입 </span>{joined}</span>
-                <span className="hidden text-[15px] tabular-nums text-mb-text-2 md:block"><span className="sr-only">최근 방문 </span>{visited}</span>
+                <span className="hidden text-body tabular-nums text-mb-text-2 md:block"><span className="sr-only">가입 </span>{joined}</span>
+                <span className="hidden text-body tabular-nums text-mb-text-2 md:block"><span className="sr-only">최근 방문 </span>{visited}</span>
                 <NumberCell label="평가" value={user.reviewCount} />
                 <NumberCell label="글" value={user.postCount} />
                 <NumberCell label="받은 신고" value={user.reportsReceived} />
@@ -199,7 +199,7 @@ export default function AdminUsersPage() {
     return (
         <div className="pt-6">
             <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
-                <h1 className="text-[28px] font-bold leading-tight text-mb-text sm:text-[40px]">회원</h1>
+                <h1 className="text-headline font-bold leading-tight text-mb-text sm:text-display">회원</h1>
                 <p className="pb-1 text-sm tabular-nums text-mb-text-2" role="status">
                     {data && !users.error && !users.busy ? `${filtered ? '' : '전체 '}${formatCount(data.totalElements)}명` : ''}
                 </p>

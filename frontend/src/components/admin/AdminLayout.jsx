@@ -78,7 +78,7 @@ export default function AdminLayout() {
                                     to={link.path}
                                     end={link.end}
                                     aria-label={label}
-                                    className={({ isActive }) => `flex min-h-11 w-full items-center justify-center gap-1.5 whitespace-nowrap px-1 py-3 text-[15px] font-semibold transition-colors focus-visible:outline-offset-[-2px] sm:px-4 ${isActive ? 'text-mb-accent-text' : 'text-mb-text-2 hover:text-mb-text'}`}
+                                    className={({ isActive }) => `flex min-h-11 w-full items-center justify-center gap-1.5 whitespace-nowrap px-1 py-3 text-title font-semibold transition-colors focus-visible:outline-offset-[-2px] sm:px-4 ${isActive ? 'text-mb-accent-text' : 'text-mb-text-2 hover:text-mb-text'}`}
                                 >
                                     {link.name}
                                     {reports && <CountBadge count={pending} />}

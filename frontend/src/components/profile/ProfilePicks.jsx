@@ -58,7 +58,7 @@ function EditableSlot({ pick, index, saving, onAdd, onMove, onRemove }) {
                     className="flex aspect-square w-full flex-col items-center justify-center gap-1 rounded bg-mb-surface-2 text-mb-text-2 hover:text-mb-text disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     <Plus className="h-6 w-6" aria-hidden="true" />
-                    <span className="text-[15px] font-semibold">추가</span>
+                    <span className="text-title font-semibold">추가</span>
                 </button>
             </li>
         )

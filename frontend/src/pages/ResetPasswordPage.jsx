@@ -77,7 +77,7 @@ export default function ResetPasswordPage() {
     if (linkInvalid) {
         return (
             <AuthCard title="재설정 링크를 쓸 수 없어요">
-                <p role="alert" className="mt-3 text-[15px] leading-relaxed text-mb-text-2">
+                <p role="alert" className="mt-3 text-body leading-relaxed text-mb-text-2">
                     링크가 만료되었거나 이미 사용했어요. 재설정 링크는 메일을 받고 30분 동안, 한 번만 쓸 수 있습니다.
                 </p>
                 <Button to="/find-account" className="mt-5 w-full">재설정 메일 다시 받기</Button>
@@ -91,7 +91,7 @@ export default function ResetPasswordPage() {
             footer={<Link to="/login" className="inline-flex h-11 items-center px-1 font-semibold text-mb-accent-text hover:underline">로그인으로 돌아가기</Link>}
         >
             <form onSubmit={handleSubmit} className="mt-5" noValidate>
-                <label htmlFor="reset-password" className="block text-[15px] font-semibold">새 비밀번호</label>
+                <label htmlFor="reset-password" className="block text-title font-semibold">새 비밀번호</label>
                 <input
                     id="reset-password"
                     type="password"
@@ -108,7 +108,7 @@ export default function ResetPasswordPage() {
                     ? <ErrorNotice id="reset-password-note" className="mt-1">{shown.password}</ErrorNotice>
                     : <p id="reset-password-note" className={HINT}>{PASSWORD_HINT} 바꾸면 모든 기기에서 로그아웃돼요.</p>}
 
-                <label htmlFor="reset-confirm" className="mt-4 block text-[15px] font-semibold">새 비밀번호 확인</label>
+                <label htmlFor="reset-confirm" className="mt-4 block text-title font-semibold">새 비밀번호 확인</label>
                 <input
                     id="reset-confirm"
                     type="password"

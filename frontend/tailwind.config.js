@@ -6,6 +6,20 @@ export default {
   ],
   theme: {
     extend: {
+      // 브라우저 기본 글자 크기를 따르도록 rem. 줄 높이는 각 요소의 leading-* 또는 상속값을 쓰도록 비워 둠
+      fontSize: {
+        body: "0.9375rem",
+        title: "0.9375rem",
+        lead: "1.0625rem",
+        section: "1.25rem",
+        stat: "1.375rem",
+        "headline-sm": "1.5rem",
+        headline: "1.75rem",
+        "display-sm": "2rem",
+        "display-md": "2.25rem",
+        display: "2.5rem",
+        "display-lg": "2.75rem",
+      },
       colors: {
         mb: {
           bg: "var(--mb-bg)",

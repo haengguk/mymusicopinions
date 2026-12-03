@@ -68,7 +68,7 @@ function ConcertSearch({ value, onChange }) {
                 }}
                 placeholder="공연명, 출연진"
                 aria-label="공연명 또는 출연진 검색"
-                className="h-11 w-full rounded-lg bg-mb-surface pl-9 pr-3 text-base text-mb-text placeholder:text-mb-text-2 md:text-[15px]"
+                className="h-11 w-full rounded-lg bg-mb-surface pl-9 pr-3 text-base text-mb-text placeholder:text-mb-text-2 md:text-body"
             />
         </form>
     )

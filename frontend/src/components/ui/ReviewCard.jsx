@@ -72,7 +72,7 @@ export default function ReviewCard({
                     <Avatar name={review.username || '익명'} size={56} />
                 </UserLink>
                 <div className="min-w-0">
-                    <p className="truncate text-[15px] leading-[22px] text-mb-text-2">
+                    <p className="truncate text-body leading-[1.375rem] text-mb-text-2">
                         리뷰 · <UserLink userId={review.userId} username={review.username} className="font-semibold text-mb-text hover:underline">{review.username || '익명'}</UserLink>
                     </p>
                     <Link

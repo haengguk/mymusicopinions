@@ -37,7 +37,7 @@ export default function LandingPage() {
             <div className="mx-auto max-w-[1200px] px-4 md:px-6">
                 <section className={`grid gap-10 py-12 md:py-16 lg:gap-12 ${sideVisible ? 'lg:grid-cols-[7fr_5fr] lg:items-center' : 'justify-items-center text-center'}`}>
                     <div className={sideVisible ? '' : 'flex flex-col items-center'}>
-                        <h1 className="text-[28px] font-bold leading-tight text-mb-text min-[360px]:text-[32px] sm:text-[44px]">
+                        <h1 className="text-headline font-bold leading-tight text-mb-text min-[360px]:text-display-sm sm:text-display-lg">
                             곡을 찾고,<br />평점과 리뷰를 남기고,<br />함께 이야기하세요.
                         </h1>
                         <p className="mt-4 max-w-md text-mb-text-2">

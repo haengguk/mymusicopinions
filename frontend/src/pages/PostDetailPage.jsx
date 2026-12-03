@@ -206,7 +206,7 @@ export default function PostDetailPage() {
 
                         {isEditingPost ? (
                             <form onSubmit={handleUpdatePost} className="mt-4">
-                                <label htmlFor="edit-title" className="block text-[15px] font-semibold">제목</label>
+                                <label htmlFor="edit-title" className="block text-title font-semibold">제목</label>
                                 <input
                                     id="edit-title"
                                     autoFocus
@@ -216,7 +216,7 @@ export default function PostDetailPage() {
                                     className={`${FIELD} mt-2`}
                                     required
                                 />
-                                <label htmlFor="edit-content" className="mt-4 block text-[15px] font-semibold">본문</label>
+                                <label htmlFor="edit-content" className="mt-4 block text-title font-semibold">본문</label>
                                 <textarea
                                     id="edit-content"
                                     value={editContent}
@@ -234,7 +234,7 @@ export default function PostDetailPage() {
                             </form>
                         ) : (
                             <>
-                                <h1 className="mt-4 text-[28px] font-bold leading-tight text-mb-text [overflow-wrap:anywhere]">{post.title}</h1>
+                                <h1 className="mt-4 text-headline font-bold leading-tight text-mb-text [overflow-wrap:anywhere]">{post.title}</h1>
                                 <p className="mt-3 max-w-[68ch] whitespace-pre-wrap text-base leading-relaxed text-mb-text [overflow-wrap:anywhere]">
                                     {post.content}
                                 </p>

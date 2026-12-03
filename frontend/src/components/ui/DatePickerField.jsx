@@ -70,7 +70,7 @@ export default function DatePickerField({ id, value, onChange, min, max, disable
                 disabled={disabled}
                 aria-label={ariaLabel ? `${ariaLabel}, ${formatListenDate(value)}` : undefined}
                 aria-haspopup="dialog"
-                className={`flex h-11 min-w-0 items-center justify-between gap-2 rounded-lg border border-mb-input-border bg-mb-surface px-3 text-[15px] tabular-nums text-mb-text hover:border-mb-text-2 disabled:opacity-50 ${className}`}
+                className={`flex h-11 min-w-0 items-center justify-between gap-2 rounded-lg border border-mb-input-border bg-mb-surface px-3 text-body tabular-nums text-mb-text hover:border-mb-text-2 disabled:opacity-50 ${className}`}
             >
                 <span>{value ? formatListenDate(value) : '날짜 선택'}</span>
                 <CalendarDays className="h-4 w-4 shrink-0 text-mb-text-2" aria-hidden="true" />

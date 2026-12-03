@@ -55,7 +55,7 @@ export default function AdminOverviewPage() {
         <div className="pt-6">
             <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
                 <div>
-                    <h1 className="text-[28px] font-bold leading-tight text-mb-text sm:text-[40px]">개요</h1>
+                    <h1 className="text-headline font-bold leading-tight text-mb-text sm:text-display">개요</h1>
                     <p className="mt-1 min-h-5 text-sm tabular-nums text-mb-text-2">
                         {overviewData && `${formatMonthDayTime(overviewData.generatedAt)} 기준`}
                     </p>

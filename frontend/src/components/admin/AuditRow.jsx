@@ -35,7 +35,7 @@ export default function AuditRow({ item, showDate = false }) {
                 {showDate ? formatDateTime(item.createdAt) : timeOf(item.createdAt)}
             </time>
             <div className="min-w-0">
-                <p className="text-[15px] leading-relaxed text-mb-text">
+                <p className="text-body leading-relaxed text-mb-text">
                     {item.admin && <><span className="font-semibold">{item.admin.username}</span> 님이 </>}
                     {pieces.map((piece, index) => <Piece key={index} piece={piece} />)}
                     {deletedTarget && <AdminBadge className="ml-2 align-middle">삭제됨</AdminBadge>}

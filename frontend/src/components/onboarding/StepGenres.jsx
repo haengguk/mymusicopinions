@@ -68,7 +68,7 @@ export default function StepGenres({ me, updateMe, saveRef }) {
         <StepFrame
             title="좋아하는 장르를 골라 주세요"
             description="고른 장르의 곡을 다음 단계에서 먼저 보여 드려요. 여러 개 골라도 돼요."
-            aside={<p aria-live="polite" className="text-[15px] font-semibold text-mb-text">{selected.size}개 선택됨</p>}
+            aside={<p aria-live="polite" className="text-title font-semibold text-mb-text">{selected.size}개 선택됨</p>}
         >
             <Card className="p-3 sm:p-4">
                 {state === 'loading' && (

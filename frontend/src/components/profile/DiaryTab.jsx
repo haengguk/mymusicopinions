@@ -39,7 +39,7 @@ function DiaryRow({ entry, mine, confirming, deleting, error, onEdit, onRequestD
     return (
         <li className="grid grid-cols-[2.5rem_3rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 px-4 py-3 sm:grid-cols-[2.5rem_3rem_minmax(0,1fr)_auto]">
             <time dateTime={entry.listenedOn} aria-label={formatListenDate(entry.listenedOn)} className="flex flex-col items-center leading-none">
-                <span className="text-[22px] font-bold text-mb-text" aria-hidden="true">{day}</span>
+                <span className="text-stat font-bold text-mb-text" aria-hidden="true">{day}</span>
                 <span className="mt-1 text-sm text-mb-text-2" aria-hidden="true">{weekday}</span>
             </time>
 

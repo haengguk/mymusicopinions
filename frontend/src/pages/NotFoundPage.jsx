@@ -8,8 +8,8 @@ export default function NotFoundPage() {
 
     return (
         <div className="mx-auto max-w-[560px] px-4 pb-24 pt-16 text-center md:pt-24">
-            <h1 className="text-2xl font-bold text-mb-text md:text-[28px]">페이지를 찾을 수 없습니다</h1>
-            <p className="mt-2 text-[15px] leading-relaxed text-mb-text-2">
+            <h1 className="text-2xl font-bold text-mb-text md:text-headline">페이지를 찾을 수 없습니다</h1>
+            <p className="mt-2 text-body leading-relaxed text-mb-text-2">
                 주소가 바뀌었거나 삭제된 페이지입니다.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-2">

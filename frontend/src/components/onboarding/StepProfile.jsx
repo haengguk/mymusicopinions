@@ -26,7 +26,7 @@ export default function StepProfile({ me, updateMe, saveRef }) {
                     <p className="min-w-0 truncate text-lg font-semibold text-mb-text-2">@{me.username}</p>
                 </div>
 
-                <label htmlFor="onboarding-username" className="mt-6 block text-[15px] font-semibold">아이디</label>
+                <label htmlFor="onboarding-username" className="mt-6 block text-title font-semibold">아이디</label>
                 <input
                     id="onboarding-username"
                     type="text"
@@ -37,7 +37,7 @@ export default function StepProfile({ me, updateMe, saveRef }) {
                 />
                 <p id="onboarding-username-help" className="mt-1 text-sm text-mb-text-2">아이디는 로그인에 쓰여 바꿀 수 없어요.</p>
 
-                <label htmlFor="onboarding-bio" className="mt-5 block text-[15px] font-semibold">한 줄 소개</label>
+                <label htmlFor="onboarding-bio" className="mt-5 block text-title font-semibold">한 줄 소개</label>
                 <textarea
                     id="onboarding-bio"
                     rows={2}

@@ -95,7 +95,7 @@ export default function Select({ label, value, options, onChange, display, class
                                     value={itemValue}
                                     // Radix가 포인터·키보드로 가리킨 항목에 포커스를 줌
                                     onFocus={() => setHighlighted(itemValue)}
-                                    className={`relative flex h-11 cursor-pointer select-none items-center justify-between gap-3 rounded-md px-3 text-[15px] outline-none ${selected ? 'font-semibold text-mb-accent-text' : 'text-mb-text'}`}
+                                    className={`relative flex h-11 cursor-pointer select-none items-center justify-between gap-3 rounded-md px-3 text-title outline-none ${selected ? 'font-semibold text-mb-accent-text' : 'text-mb-text'}`}
                                 >
                                     <RadixSelect.ItemText>{option.label}</RadixSelect.ItemText>
                                     <RadixSelect.ItemIndicator className="flex">

@@ -105,7 +105,7 @@ export default function Tabs({ items, value, onChange, variant = 'underline', la
                 const active = item.key === value
                 const style = variant === 'segment'
                     ? `relative rounded-md px-4 py-1.5 text-sm font-semibold before:absolute before:-inset-y-1.5 before:inset-x-0 before:content-[''] ${active ? 'text-mb-text' : 'text-mb-text-2 hover:text-mb-text'}`
-                    : `${fill ? 'min-w-0 flex-1 whitespace-nowrap px-1 sm:px-2' : 'shrink-0 px-4'} py-3 text-[15px] font-semibold ${active ? 'text-mb-accent-text' : 'text-mb-text-2 hover:text-mb-text'}`
+                    : `${fill ? 'min-w-0 flex-1 whitespace-nowrap px-1 sm:px-2' : 'shrink-0 px-4'} py-3 text-title font-semibold ${active ? 'text-mb-accent-text' : 'text-mb-text-2 hover:text-mb-text'}`
                 return (
                     <button
                         key={item.key}

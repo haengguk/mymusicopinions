@@ -109,7 +109,7 @@ export default function ProfileSettings({ bio: savedBio, email, emailVerified, h
             <form onSubmit={handleUpdate} className="rounded-lg bg-mb-surface p-5">
                 <h2 className="text-xl font-semibold">기본 정보</h2>
 
-                <label htmlFor="profile-bio" className="mt-4 block text-[15px] font-semibold">소개</label>
+                <label htmlFor="profile-bio" className="mt-4 block text-title font-semibold">소개</label>
                 <textarea
                     id="profile-bio"
                     value={bio}
@@ -121,7 +121,7 @@ export default function ProfileSettings({ bio: savedBio, email, emailVerified, h
                 <p className="mt-1 text-right text-sm text-mb-text-2">{bio.length}/200</p>
 
                 <fieldset className="mt-4">
-                    <legend className="text-[15px] font-semibold">{hasPassword ? '비밀번호 변경' : '비밀번호 설정'}</legend>
+                    <legend className="text-title font-semibold">{hasPassword ? '비밀번호 변경' : '비밀번호 설정'}</legend>
                     <p className="mt-1 text-sm text-mb-text-2">
                         {hasPassword
                             ? '바꿀 때만 입력하세요. 바꾸면 모든 기기에서 로그아웃돼요.'
@@ -199,7 +199,7 @@ export default function ProfileSettings({ bio: savedBio, email, emailVerified, h
                     <form onSubmit={handleWithdraw} className="mt-4">
                         {hasPassword ? (
                             <>
-                                <label htmlFor="withdraw-password" className="block text-[15px] font-semibold">현재 비밀번호</label>
+                                <label htmlFor="withdraw-password" className="block text-title font-semibold">현재 비밀번호</label>
                                 <input
                                     id="withdraw-password"
                                     type="password"
@@ -211,7 +211,7 @@ export default function ProfileSettings({ bio: savedBio, email, emailVerified, h
                                 />
                             </>
                         ) : (
-                            <p className="text-[15px] font-semibold">비밀번호 없이 소셜 계정으로 가입한 계정이에요. 탈퇴하면 되돌릴 수 없어요.</p>
+                            <p className="text-title font-semibold">비밀번호 없이 소셜 계정으로 가입한 계정이에요. 탈퇴하면 되돌릴 수 없어요.</p>
                         )}
                         <ErrorNotice className="mt-3">{withdrawError}</ErrorNotice>
                         <div className="mt-4 flex justify-end gap-2">

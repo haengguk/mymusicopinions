@@ -4,7 +4,7 @@ import { ListPlus, Star } from 'lucide-react'
 import { Avatar } from '../ui'
 import QuickReviewDialog from './QuickReviewDialog'
 
-const ACTION_CLASS = 'flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg text-[15px] font-semibold text-mb-text hover:bg-mb-surface-2'
+const ACTION_CLASS = 'flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg text-title font-semibold text-mb-text hover:bg-mb-surface-2'
 
 // 시작 시각 오름차순. 05시 이전 새벽은 밤 문구를 이어서 씀
 const PROMPTS = [
@@ -32,7 +32,7 @@ export default function HomeComposer({ username }) {
                     type="button"
                     onClick={() => setOpen(true)}
                     aria-haspopup="dialog"
-                    className="flex h-11 min-w-0 flex-1 items-center rounded-full bg-mb-bg px-4 text-left text-[15px] text-mb-text-2 hover:text-mb-text"
+                    className="flex h-11 min-w-0 flex-1 items-center rounded-full bg-mb-bg px-4 text-left text-body text-mb-text-2 hover:text-mb-text"
                 >
                     <span className="truncate">{prompt}</span>
                 </button>

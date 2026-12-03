@@ -74,7 +74,7 @@ function WritingRow({ writing, thisYear }) {
     const content = (
         <>
             <AdminBadge>{TARGET_TYPE_LABEL[writing.type] ?? writing.type}</AdminBadge>
-            <span className={`min-w-0 flex-1 truncate text-[15px] ${writing.deleted ? 'text-mb-text-2' : 'text-mb-text'}`}>{text}</span>
+            <span className={`min-w-0 flex-1 truncate text-body ${writing.deleted ? 'text-mb-text-2' : 'text-mb-text'}`}>{text}</span>
             {writing.hiddenByAdmin
                 ? <AdminBadge tone="soft">관리자가 숨김</AdminBadge>
                 : writing.deleted && <AdminBadge>삭제됨</AdminBadge>}
@@ -104,7 +104,7 @@ export function ActivityCard({ user, thisYear }) {
     return (
         <div className={`${CARD} overflow-hidden`}>
             <StatTriplet variant="panel" items={items} className="rounded-none border-b border-mb-border" />
-            <h3 className="px-4 pt-4 text-[15px] font-semibold text-mb-text md:px-5">최근 작성 {recentWritings.length > 0 && <span className="font-normal text-mb-text-2">{recentWritings.length}개</span>}</h3>
+            <h3 className="px-4 pt-4 text-title font-semibold text-mb-text md:px-5">최근 작성 {recentWritings.length > 0 && <span className="font-normal text-mb-text-2">{recentWritings.length}개</span>}</h3>
             {recentWritings.length === 0
                 ? <p className="px-4 pb-5 pt-2 text-sm text-mb-text-2 md:px-5">아직 쓴 글이 없습니다</p>
                 : (
@@ -127,11 +127,11 @@ const REPORT_STATUS = {
 export function ReportsCard({ reports, now }) {
     const total = reports.received + reports.hidden + reports.dismissed
     if (total === 0) {
-        return <p className={`${CARD} px-4 py-5 text-[15px] text-mb-text-2 md:px-5`}>받은 신고가 없습니다</p>
+        return <p className={`${CARD} px-4 py-5 text-body text-mb-text-2 md:px-5`}>받은 신고가 없습니다</p>
     }
     return (
         <div className={`${CARD} overflow-hidden`}>
-            <p className="px-4 py-4 text-[15px] tabular-nums text-mb-text-2 md:px-5">
+            <p className="px-4 py-4 text-body tabular-nums text-mb-text-2 md:px-5">
                 접수 <b className="font-semibold text-mb-text">{reports.received}</b>
                 {' · '}숨김 <b className="font-semibold text-mb-text">{reports.hidden}</b>
                 {' · '}기각 <b className="font-semibold text-mb-text">{reports.dismissed}</b>
@@ -144,7 +144,7 @@ export function ReportsCard({ reports, now }) {
                         <>
                             <AdminBadge>{TARGET_TYPE_LABEL[target.type] ?? target.type}</AdminBadge>
                             <span className="min-w-0 flex-1">
-                                <span className="block truncate text-[15px] text-mb-text">{target.title || target.preview || '내용 없음'}</span>
+                                <span className="block truncate text-body text-mb-text">{target.title || target.preview || '내용 없음'}</span>
                                 <span className="block text-sm tabular-nums text-mb-text-2">
                                     신고 {target.reportCount}건 · 마지막 {formatRelativeTime(target.lastReportedAt, now)}
                                 </span>
@@ -169,14 +169,14 @@ export function ReportsCard({ reports, now }) {
 
 export function AuditCard({ userId, logs }) {
     if (logs.length === 0) {
-        return <p className={`${CARD} px-4 py-5 text-[15px] text-mb-text-2 md:px-5`}>아직 관리 기록이 없습니다</p>
+        return <p className={`${CARD} px-4 py-5 text-body text-mb-text-2 md:px-5`}>아직 관리 기록이 없습니다</p>
     }
     return (
         <div className={`${CARD} overflow-hidden`}>
             <ul className="divide-y divide-mb-border">
                 {logs.map((item) => <AuditRow key={item.id} item={item} showDate />)}
             </ul>
-            <Link to={`/admin/audit?subject=${userId}`} className={`${ROW_LINK} border-t border-mb-border text-[15px] font-semibold text-mb-accent-text`}>
+            <Link to={`/admin/audit?subject=${userId}`} className={`${ROW_LINK} border-t border-mb-border text-title font-semibold text-mb-accent-text`}>
                 <span className="flex-1">관리 기록 모두 보기</span>
                 <ChevronRight className="h-5 w-5 shrink-0" aria-hidden="true" />
             </Link>

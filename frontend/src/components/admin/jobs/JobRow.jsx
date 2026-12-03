@@ -99,7 +99,7 @@ export default function JobRow({ job, today, now, expanded, onToggle, onRun }) {
             >
                 <span className="flex min-w-0 flex-1 flex-col gap-1 md:flex-row md:items-center md:gap-6">
                     <span className="min-w-0 flex-1">
-                        <span className="block text-[15px] font-semibold text-mb-text">{job.label}</span>
+                        <span className="block text-title font-semibold text-mb-text">{job.label}</span>
                         <span className="mt-0.5 block text-sm tabular-nums text-mb-text-2">{scheduleLine(job, today)}</span>
                     </span>
                     <span className="text-sm tabular-nums md:text-right">

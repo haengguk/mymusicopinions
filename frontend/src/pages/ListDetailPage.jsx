@@ -278,7 +278,7 @@ function ListDetailView({ listId }) {
                                 <Avatar name={list.owner.username} size={56} />
                             </UserLink>
                             <div className="min-w-0 flex-1">
-                                <p className="truncate text-[15px] leading-[22px] text-mb-text-2">
+                                <p className="truncate text-body leading-[1.375rem] text-mb-text-2">
                                     리스트 · <UserLink userId={list.owner.id} username={list.owner.username} className="font-semibold text-mb-text hover:underline">{list.owner.username}</UserLink>
                                 </p>
                                 <p className="text-sm leading-6 text-mb-text-2">{formatDate(list.updatedAt)} 업데이트</p>
@@ -286,7 +286,7 @@ function ListDetailView({ listId }) {
                             <div className="hidden shrink-0 items-center gap-1 lg:flex">{manage}</div>
                         </div>
 
-                        <h1 className="mt-5 text-[28px] font-bold leading-tight text-mb-text sm:text-[32px] [overflow-wrap:anywhere]">{list.title}</h1>
+                        <h1 className="mt-5 text-headline font-bold leading-tight text-mb-text sm:text-display-sm [overflow-wrap:anywhere]">{list.title}</h1>
                         <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-mb-text-2">
                             {list.ranked && (
                                 <span className="inline-flex items-center gap-1"><ListOrdered className="h-4 w-4" aria-hidden="true" />순위 리스트</span>

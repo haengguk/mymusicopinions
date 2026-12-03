@@ -81,17 +81,17 @@ function ConcertHeader({ concert }) {
                     {concert.foreignTour && <ConcertBadge>내한</ConcertBadge>}
                     {concert.festival && <ConcertBadge>페스티벌</ConcertBadge>}
                 </div>
-                <h1 className="mt-3 break-words text-[24px] font-bold leading-tight text-mb-text sm:text-[32px] lg:text-[40px]">
+                <h1 className="mt-3 break-words text-headline-sm font-bold leading-tight text-mb-text sm:text-display-sm lg:text-display">
                     {concert.title}
                 </h1>
 
                 <ul className="mt-4 space-y-2 sm:mt-6">
-                    <li className="flex items-start gap-2 text-[15px] font-semibold text-mb-text sm:text-[17px]">
+                    <li className="flex items-start gap-2 text-title font-semibold text-mb-text sm:text-lead">
                         <CalendarDays className="mt-0.5 h-5 w-5 shrink-0 text-mb-text-2 sm:mt-1" aria-hidden="true" />
                         <span>{period}</span>
                     </li>
                     {venueName && (
-                        <li className="flex items-start gap-2 text-[15px] text-mb-text sm:text-[17px]">
+                        <li className="flex items-start gap-2 text-body text-mb-text sm:text-lead">
                             <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-mb-text-2 sm:mt-1" aria-hidden="true" />
                             <span className="min-w-0">
                                 {concert.area && <span className="text-mb-text-2">{areaLabel(concert.area)} · </span>}

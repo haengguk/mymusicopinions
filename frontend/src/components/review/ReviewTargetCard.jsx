@@ -22,7 +22,7 @@ export default function ReviewTargetCard({ target, className = '' }) {
                         <Link to={to} className="rounded hover:underline">{target.title}</Link>
                     </p>
                     {!isArtist && target.artist && (
-                        <p className="-my-1 text-[15px] text-mb-text-2 [overflow-wrap:anywhere]">
+                        <p className="-my-1 text-body text-mb-text-2 [overflow-wrap:anywhere]">
                             <Link to={`/artists/${encodeURIComponent(target.artist)}`} className="inline-flex min-h-11 items-center rounded hover:underline">{target.artist}</Link>
                         </p>
                     )}

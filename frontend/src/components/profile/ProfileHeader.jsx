@@ -32,8 +32,8 @@ export default function ProfileHeader({ username, bio, followerCount, followingC
                 <div className="flex min-w-0 items-center gap-5 sm:gap-7">
                     <Avatar name={username} size={avatarSize} />
                     <div className="min-w-0">
-                        <h1 className="text-[28px] font-bold leading-tight text-mb-text [overflow-wrap:anywhere] sm:text-[36px]">{username}</h1>
-                        <p className="mt-1.5 max-w-[52ch] text-[15px] leading-relaxed text-mb-text-2 [overflow-wrap:anywhere]">
+                        <h1 className="text-headline font-bold leading-tight text-mb-text [overflow-wrap:anywhere] sm:text-display-md">{username}</h1>
+                        <p className="mt-1.5 max-w-[52ch] text-body leading-relaxed text-mb-text-2 [overflow-wrap:anywhere]">
                             {bio || '아직 소개글이 없습니다.'}
                         </p>
                         {/* 수 버튼의 44px 눌림 영역 가운데 글자가 소개 바로 아래에 오도록 위로 당김 */}

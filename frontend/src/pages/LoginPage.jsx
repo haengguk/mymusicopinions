@@ -98,12 +98,12 @@ export default function LoginPage() {
             footer={<>계정이 없나요? <Link to="/signup" className="font-semibold text-mb-accent-text hover:underline">회원가입</Link></>}
         >
             {NOTICE_TEXT[notice] && (
-                <p role="status" className="mt-3 text-[15px] text-mb-text-2">{NOTICE_TEXT[notice]}</p>
+                <p role="status" className="mt-3 text-body text-mb-text-2">{NOTICE_TEXT[notice]}</p>
             )}
             <ErrorNotice className="mt-3">{oauthError}</ErrorNotice>
             <SocialLoginButtons redirect={destination} />
             <form onSubmit={handleSubmit} className="mt-5">
-                <label htmlFor="login-username" className="block text-[15px] font-semibold">아이디 또는 이메일</label>
+                <label htmlFor="login-username" className="block text-title font-semibold">아이디 또는 이메일</label>
                 <input
                     id="login-username"
                     type="text"
@@ -114,7 +114,7 @@ export default function LoginPage() {
                     required
                 />
 
-                <label htmlFor="login-password" className="mt-4 block text-[15px] font-semibold">비밀번호</label>
+                <label htmlFor="login-password" className="mt-4 block text-title font-semibold">비밀번호</label>
                 <input
                     id="login-password"
                     type="password"
@@ -131,7 +131,7 @@ export default function LoginPage() {
                     {loading ? '로그인 중' : '로그인'}
                 </Button>
                 <p className="mt-2 text-center">
-                    <Link to="/find-account" className="inline-flex h-11 items-center px-2 text-[15px] font-semibold text-mb-accent-text hover:underline">아이디·비밀번호 찾기</Link>
+                    <Link to="/find-account" className="inline-flex h-11 items-center px-2 text-title font-semibold text-mb-accent-text hover:underline">아이디·비밀번호 찾기</Link>
                 </p>
             </form>
         </AuthCard>

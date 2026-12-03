@@ -54,15 +54,15 @@ export default function ReportGroupRow({ group, rowKey, now, expanded, onToggle,
                                 <span className={BADGE}>{ACTION_LABEL[handling.action] ?? handling.action}</span>
                             )}
                             {received && target.deleted && <span className={BADGE}>이미 삭제됨</span>}
-                            <span className="min-w-0 truncate text-[15px] font-semibold text-mb-text">
+                            <span className="min-w-0 truncate text-title font-semibold text-mb-text">
                                 {author?.username ?? '알 수 없는 작성자'}
                             </span>
                             {suspension && <span className="text-sm font-semibold text-mb-danger">{suspension}</span>}
                         </div>
                         {target.title && (
-                            <p className="mt-1.5 truncate text-[15px] font-semibold text-mb-text">{target.title}</p>
+                            <p className="mt-1.5 truncate text-title font-semibold text-mb-text">{target.title}</p>
                         )}
-                        <p className={`mt-1 line-clamp-2 text-[15px] leading-relaxed ${target.preview ? 'text-mb-text' : 'text-mb-text-2'}`}>
+                        <p className={`mt-1 line-clamp-2 text-body leading-relaxed ${target.preview ? 'text-mb-text' : 'text-mb-text-2'}`}>
                             {target.preview || '본문 없음'}
                         </p>
                         <p className="mt-2 text-sm text-mb-text-2">
@@ -123,7 +123,7 @@ export default function ReportGroupRow({ group, rowKey, now, expanded, onToggle,
                                 )}
                             </div>
 
-                            <h2 className="mt-3 text-[15px] font-semibold text-mb-text">신고 내용</h2>
+                            <h2 className="mt-3 text-title font-semibold text-mb-text">신고 내용</h2>
                             <ul className="mt-2 divide-y divide-mb-border rounded-lg bg-mb-surface-2">
                                 {group.reports.map((report, index) => (
                                     <li key={`${report.reporter?.id ?? 'x'}-${index}`} className="px-3 py-2.5">
@@ -133,7 +133,7 @@ export default function ReportGroupRow({ group, rowKey, now, expanded, onToggle,
                                             <span className="text-mb-text-2"><Time value={report.createdAt} now={now} /></span>
                                         </p>
                                         {report.details && (
-                                            <p className="mt-1 whitespace-pre-line break-words text-[15px] leading-relaxed text-mb-text">{report.details}</p>
+                                            <p className="mt-1 whitespace-pre-line break-words text-body leading-relaxed text-mb-text">{report.details}</p>
                                         )}
                                     </li>
                                 ))}
@@ -144,7 +144,7 @@ export default function ReportGroupRow({ group, rowKey, now, expanded, onToggle,
                             ) : (
                                 handling && (
                                     <>
-                                        <h2 className="mt-6 text-[15px] font-semibold text-mb-text">처리 기록</h2>
+                                        <h2 className="mt-6 text-title font-semibold text-mb-text">처리 기록</h2>
                                         <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
                                             <dt className="text-mb-text-2">조치</dt>
                                             <dd className="text-mb-text">{ACTION_LABEL[handling.action] ?? handling.action}</dd>

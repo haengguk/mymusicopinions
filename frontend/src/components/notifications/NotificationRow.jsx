@@ -52,12 +52,12 @@ export default function NotificationRow({ item, now }) {
         <>
             <Avatar name={item.actor.username} size={40} />
             <div className="min-w-0 flex-1">
-                <p className="text-[15px] leading-snug text-mb-text-2 [overflow-wrap:anywhere]">
+                <p className="text-body leading-snug text-mb-text-2 [overflow-wrap:anywhere]">
                     {isNew && <span className="sr-only">새 알림, </span>}
                     <Sentence item={item} />
                 </p>
                 {item.comment?.preview && (
-                    <p className="mt-1 line-clamp-2 text-[15px] leading-snug text-mb-text [overflow-wrap:anywhere]">{item.comment.preview}</p>
+                    <p className="mt-1 line-clamp-2 text-body leading-snug text-mb-text [overflow-wrap:anywhere]">{item.comment.preview}</p>
                 )}
                 <p className="mt-1 text-sm text-mb-text-2">
                     <time dateTime={item.createdAt} title={formatDateTime(item.createdAt)}>{formatRelativeTime(item.createdAt, now)}</time>

@@ -60,7 +60,7 @@ export function ItemRows({ items, numbered = false }) {
                             </Link>
                             <p className="truncate text-sm text-mb-text-2">{rowSub(item)}</p>
                             {item.note && (
-                                <p className="relative mt-1 max-w-[68ch] whitespace-pre-wrap text-[15px] leading-relaxed text-mb-text [overflow-wrap:anywhere]">{item.note}</p>
+                                <p className="relative mt-1 max-w-[68ch] whitespace-pre-wrap text-body leading-relaxed text-mb-text [overflow-wrap:anywhere]">{item.note}</p>
                             )}
                         </div>
                         {item.reviewCount > 0 && (

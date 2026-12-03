@@ -134,7 +134,7 @@ export default function ReviewDialog({ title, placeholder = '이 곡에 대한 �
 
     const headlineField = withHeadline && (
         <>
-            <label htmlFor="review-headline" className={`${target ? '' : 'mt-4'} block text-[15px] font-semibold`}>
+            <label htmlFor="review-headline" className={`${target ? '' : 'mt-4'} block text-title font-semibold`}>
                 제목 <span className="font-normal text-mb-text-2">(선택)</span>
             </label>
             <input
@@ -152,7 +152,7 @@ export default function ReviewDialog({ title, placeholder = '이 곡에 대한 �
     const commentField = (
         <>
             {headlineField}
-            <label htmlFor="review-comment" className={`${target && !withHeadline ? '' : 'mt-4'} block text-[15px] font-semibold`}>리뷰</label>
+            <label htmlFor="review-comment" className={`${target && !withHeadline ? '' : 'mt-4'} block text-title font-semibold`}>리뷰</label>
             <textarea
                 id="review-comment"
                 ref={commentRef}
@@ -182,7 +182,7 @@ export default function ReviewDialog({ title, placeholder = '이 곡에 대한 �
 
     const listenField = listenOption && (
         <fieldset className="mt-1 border-t border-mb-border pt-2" disabled={submitting}>
-            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] font-semibold text-mb-text">
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-title font-semibold text-mb-text">
                 <input
                     type="checkbox"
                     checked={recordListen}
@@ -241,7 +241,7 @@ export default function ReviewDialog({ title, placeholder = '이 곡에 대한 �
                                 <ArrowLeft className="h-5 w-5" aria-hidden="true" />
                             </button>
                         ) : <span />}
-                        <h2 id="review-dialog-title" className="text-center text-[17px] font-semibold">{title}</h2>
+                        <h2 id="review-dialog-title" className="text-center text-lead font-semibold">{title}</h2>
                         <button type="button" onClick={requestClose} disabled={submitting} aria-label="닫기" className={iconButton}>
                             <X className="h-5 w-5" aria-hidden="true" />
                         </button>
@@ -262,7 +262,7 @@ export default function ReviewDialog({ title, placeholder = '이 곡에 대한 �
                             <div className="mt-4 grid grid-cols-2 items-start gap-x-5 gap-y-3 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)]">
                                 <div className="col-span-2 sm:col-span-1">
                                     <div className="mb-1 flex items-baseline justify-between gap-3">
-                                        <p className="text-[15px] font-semibold">평점</p>
+                                        <p className="text-title font-semibold">평점</p>
                                         <p aria-hidden="true" className="text-sm tabular-nums text-mb-text-2">{rating > 0 ? `${formatRating(rating)} / 5` : ''}</p>
                                     </div>
                                     {ratingStars(false)}
@@ -270,8 +270,8 @@ export default function ReviewDialog({ title, placeholder = '이 곡에 대한 �
                                 {listenOption && (
                                     <>
                                         <div className="min-w-0">
-                                            <p className="mb-1 text-[15px] font-semibold">다시 들음</p>
-                                            <label className={`flex min-h-11 items-center gap-2 text-[15px] ${recordListen ? 'cursor-pointer text-mb-text' : 'text-mb-text-2'}`}>
+                                            <p className="mb-1 text-title font-semibold">다시 들음</p>
+                                            <label className={`flex min-h-11 items-center gap-2 text-body ${recordListen ? 'cursor-pointer text-mb-text' : 'text-mb-text-2'}`}>
                                                 <input
                                                     type="checkbox"
                                                     checked={relisten}
@@ -283,7 +283,7 @@ export default function ReviewDialog({ title, placeholder = '이 곡에 대한 �
                                             </label>
                                         </div>
                                         <div className="min-w-0">
-                                            <label className="mb-1 flex cursor-pointer items-center gap-2 text-[15px] font-semibold">
+                                            <label className="mb-1 flex cursor-pointer items-center gap-2 text-title font-semibold">
                                                 <input
                                                     type="checkbox"
                                                     checked={recordListen}

@@ -34,21 +34,26 @@ typography:
     lineHeight: 1.4
   stat:
     fontFamily: "Pretendard Variable, Pretendard, -apple-system, BlinkMacSystemFont, Segoe UI, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
-    fontSize: "22px"
+    fontSize: "1.375rem"
     fontWeight: 700
     lineHeight: 1.25
     fontFeature: "tnum"
   body:
     fontFamily: "Pretendard Variable, Pretendard, -apple-system, BlinkMacSystemFont, Segoe UI, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
-    fontSize: "15px"
+    fontSize: "0.9375rem"
     fontWeight: 400
     lineHeight: 1.6
     fontFeature: "tnum"
   title:
     fontFamily: "Pretendard Variable, Pretendard, -apple-system, BlinkMacSystemFont, Segoe UI, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
-    fontSize: "15px"
+    fontSize: "0.9375rem"
     fontWeight: 600
     lineHeight: 1.4
+  lead:
+    fontFamily: "Pretendard Variable, Pretendard, -apple-system, BlinkMacSystemFont, Segoe UI, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
+    fontSize: "1.0625rem"
+    fontWeight: 600
+    lineHeight: 1.375
   meta:
     fontFamily: "Pretendard Variable, Pretendard, -apple-system, BlinkMacSystemFont, Segoe UI, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
     fontSize: "0.875rem"
@@ -213,8 +218,28 @@ UI 강조색이 아니라 데이터나 브랜드 자산이 가져오는 색이�
 - **Stat** (700, 22px, 고정폭 숫자): `StatTriplet`의 값. 라벨은 14px 뮤트.
 - **Body** (400, 15px, 1.6): 기본 본문과 폼 입력. 리뷰·게시글 본문은 최대 68ch, 줄바꿈 보존(`whitespace-pre-wrap`), 줄 간격 relaxed.
 - **Title** (600, 15px): 카드 제목, 폼 라벨, 탭·버튼 글자(버튼 600), 곡명·작성자명.
+- **Lead** (600, 17px): 리뷰·빠른 평가 대화상자와 알림 패널 제목, 피드·리스트 카드 제목, 홈 사이드 제목, 글쓰기 머리 제목, 공연·세트리스트의 날짜·장소 줄(sm 이상). 글쓰기 본문 입력칸도 17px(400, 1.75)이다.
 - **Meta** (400, 14px): 날짜, 아티스트, 통계 줄, 카운터, 보조 안내, 툴팁. 메타 글자는 14px 아래로 내리지 않는다.
 - **Badge** (600, 12px): 게시글 '인기'·'새 글' 배지, 알림 수, 관리 화면 배지에만 쓰는 예외 크기. 첨부 카드의 '첨부한 곡'과 출처 표기(미리듣기 제공·사진 크레딧)는 메타라 14px다.
+
+### Size Tokens
+글자 크기는 `frontend/tailwind.config.js`의 rem 토큰(`text-*`)으로 쓴다. 브라우저의 기본 글자 크기 설정을 따르도록 px 임의 값(`text-[15px]`)은 쓰지 않는다. 토큰은 글자 크기만 정하고 줄 높이는 각 요소의 `leading-*`나 상속값이 맡는다. 전역 본문(`body`)과 `index.css`의 글자 크기도 rem이다. 기본 16px에서 값은 아래 px와 같다.
+
+| 토큰 | rem | 16px 기준 | 쓰는 곳 |
+|---|---|---|---|
+| `text-body` | 0.9375 | 15px | Body: 본문, md 이상 입력칸 |
+| `text-title` | 0.9375 | 15px | Title: 카드 제목, 라벨, 탭·버튼 글자 |
+| `text-lead` | 1.0625 | 17px | Lead |
+| `text-section` | 1.25 | 20px | Section, 평점 패널 값(모바일) |
+| `text-stat` | 1.375 | 22px | Stat |
+| `text-headline-sm` | 1.5 | 24px | 공연 상세 h1·글쓰기 제목 입력(모바일), 평점 패널 값(sm 이상) |
+| `text-headline` | 1.75 | 28px | 화면 h1(모바일)과 28px 고정 h1 |
+| `text-display-sm` | 2 | 32px | 랜딩 h1(360px 이상), 곡·앨범 h1(모바일), 리스트·회원 상세 h1(sm 이상), 공연 상세 h1(sm) |
+| `text-display-md` | 2.25 | 36px | 프로필 이름(sm 이상) |
+| `text-display` | 2.5 | 40px | 화면 h1(sm 이상) |
+| `text-display-lg` | 2.75 | 44px | 랜딩·곡·앨범 h1(sm 이상) |
+
+Meta(14px)와 Badge(12px)는 Tailwind 기본 `text-sm`·`text-xs`(기본 줄 높이 포함)를 쓴다. 아바타 첫 글자는 px로 정한 원 크기에 비례하는 인라인 크기라 예외다.
 
 ### Named Rules
 **The Plain Label Rule.** 라벨·탭·상태 글자는 보통의 한국어 문장 표기로 쓴다. 대문자 eyebrow, 넓은 자간, 장식 라벨을 쓰지 않는다. (자간 조정은 로고 'Wavespace'의 `tracking-tight` 한 곳뿐이다.)
@@ -296,7 +321,7 @@ UI 강조색이 아니라 데이터나 브랜드 자산이 가져오는 색이�
 
 ### Inputs / Fields
 - **Style:** 서피스 배경, 1px `input-border` 테두리, 8px 라운드, 좌우 12px, 높이 44px(텍스트 영역은 상하 8px), 15px, 자리표시자는 뮤트. 라벨은 위에 15px/600, 입력과 8px 간격. 모양은 `frontend/src/components/ui/fieldClass.js`의 `FIELD_CLASS` 하나에서 가져오고 높이·여백만 쓰는 곳에서 덧붙인다.
-- **Mobile size:** 768px 미만에서 입력 글자는 16px다(`FIELD_CLASS`의 `text-base md:text-[15px]`, `.mb-textarea`의 미디어 쿼리). iOS Safari가 16px 미만 입력칸에 포커스하면 화면을 확대하고 되돌리지 않기 때문이다. 새 입력칸도 16px 아래로 내리지 않는다.
+- **Mobile size:** 768px 미만에서 입력 글자는 16px다(`FIELD_CLASS`의 `text-base md:text-body`, `.mb-textarea`의 미디어 쿼리). iOS Safari가 16px 미만 입력칸에 포커스하면 화면을 확대하고 되돌리지 않기 때문이다. 새 입력칸도 16px 아래로 내리지 않는다.
 - **Search:** 곡 찾기 입력은 높이 48px 서피스 바탕·테두리 없음, 상단 내비 검색은 높이 40px 페이지 회색 바탕. 둘 다 왼쪽 돋보기 아이콘, `role="search"`. 두 입력은 3:1 테두리 규칙의 예외다. 돋보기 아이콘과 자리표시자로 식별하며, 새 입력칸은 이 예외를 따르지 않는다.
 - **Focus:** 전역 `:focus-visible` 코발트 2px 외곽선, 2px 간격. 탭·내비 항목처럼 가장자리에 붙은 요소는 오프셋 -2px.
 - **Error:** 필드 아래 14px 경고 레드 문구(`ErrorNotice`, `role="alert"`). `alert()`는 쓰지 않는다.
@@ -396,7 +421,7 @@ UI 강조색이 아니라 데이터나 브랜드 자산이 가져오는 색이�
 서피스 카드(16px 패딩). 선택적으로 상단에 곡 또는 앨범 링크(56px 커버 + 제목 + 보조 줄, 앨범은 '앨범 · 아티스트'). 작성자 머리는 56px 아바타 옆에 두 줄을 아바타 가운데에 맞춘다. 첫 줄은 15px '리뷰 ·' 뮤트 + 600 작성자, 둘째 줄은 14px 뮤트 '날짜 작성'(리뷰 상세로 가는 24px 높이 링크)이다. 아바타와 글 덩어리가 한 단위로 읽히도록 머리에는 다른 메타를 두지 않는다. 리뷰 상세 화면의 머리도 같은 모양('{작성자}님의 리뷰' / '날짜 작성 · 수정됨')이다. 그 아래 별점, 본문(6줄 말줄임 + '더 보기/접기'), 하단 동작 줄 왼쪽에 '좋아요 N'·'댓글 N'(아이콘이 본문 왼쪽 선에 맞음), 오른쪽에 신고 또는 소유자 전용 '수정'·'삭제'. 삭제는 인라인 확인('리뷰를 삭제할까요?' + 삭제/취소)을 거친다. 오류는 카드 하단 `ErrorNotice`.
 
 ### Review Dialog
-네이티브 `<dialog>`(`showModal`), 폭 min(520px, 100%-32px)(대상 표시가 있으면 800px), 8px 라운드, 패딩 20px. 제목 20px/600, `RatingInput`, 한 줄 제목과 본문 입력, 카운터, 인라인 오류, 오른쪽 정렬 '취소'·제출 버튼. 처리 중에는 배경 클릭·Esc로 닫히지 않는다. 제목·본문 입력(`.mb-textarea`)은 테두리 대신 서피스 2 채움과 1px `input-border` 고리(hover는 `text-2`, 포커스는 코발트 + 워시 바깥 고리)로 Field Border Rule의 3:1을 지킨다. 대화상자가 열리면 첫 입력으로 포커스가 간다. `showModal()`은 첫 포커스 요소로 포커스를 옮겨 React `autoFocus`를 덮으므로, 검색형 대화상자는 `showModal()` 직후 입력에 직접 `focus()`한다.
+네이티브 `<dialog>`(`showModal`), 폭 min(520px, 100%-32px)(대상 표시가 있으면 800px), 8px 라운드, 패딩 20px. 제목 17px/600(Lead), `RatingInput`, 한 줄 제목과 본문 입력, 카운터, 인라인 오류, 오른쪽 정렬 '취소'·제출 버튼. 처리 중에는 배경 클릭·Esc로 닫히지 않는다. 제목·본문 입력(`.mb-textarea`)은 테두리 대신 서피스 2 채움과 1px `input-border` 고리(hover는 `text-2`, 포커스는 코발트 + 워시 바깥 고리)로 Field Border Rule의 3:1을 지킨다. 대화상자가 열리면 첫 입력으로 포커스가 간다. `showModal()`은 첫 포커스 요소로 포커스를 옮겨 React `autoFocus`를 덮으므로, 검색형 대화상자는 `showModal()` 직후 입력에 직접 `focus()`한다.
 
 ### Detail Hero (Signature)
 `DetailHero`: 곡·앨범 상세의 머리. 16px 라운드 흰 면에 그 곡의 커버를 `opacity-30 blur-3xl saturate-150`으로 깔고 아래로 흰색에 녹아드는 그라데이션을 얹어, 대상마다 다른 첫인상을 준다. 면 전체가 `.mb-tint`라 안쪽 보조 글자는 반투명 잉크다. 왼쪽은 커버(곡 120→168px, 앨범 160→220px, 이 커버만 그림자) + 종류 표시('곡'·'발매 형태 · 연도', 형태는 '앨범'·'EP'·'싱글') + 32→44px 제목(앨범은 이름 끝의 ' - EP'·' - Single'을 뗀 이름) + 아티스트 링크 + 보조 줄, 오른쪽(lg 420px)은 `RatingPanel`(총 평가·평균·내 평점 3칸 `dl` + 평가한 사람 아바타 + 전폭 Primary). 커버 번짐 불투명도는 대비 근거가 있는 30%가 상한이다.

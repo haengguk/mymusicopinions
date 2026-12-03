@@ -4,7 +4,7 @@ export default function FollowCounts({ followerCount, followingCount, onOpen, cl
         <button
             type="button"
             onClick={() => onOpen(tab)}
-            className="inline-flex h-11 items-center gap-1.5 rounded text-[15px] text-mb-text-2 hover:text-mb-text"
+            className="inline-flex h-11 items-center gap-1.5 rounded text-body text-mb-text-2 hover:text-mb-text"
         >
             {label} <b className="font-semibold text-mb-text">{value ?? '—'}</b>
         </button>

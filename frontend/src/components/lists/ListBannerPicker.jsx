@@ -111,7 +111,7 @@ export default function ListBannerPicker({ value, onChange }) {
                     className={`flex aspect-[16/9] w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed text-mb-text-2 transition-colors ${dragging ? 'border-mb-accent bg-mb-accent-soft text-mb-accent-text' : 'border-mb-input-border bg-mb-surface-2 hover:bg-mb-bg'}`}
                 >
                     <ImagePlus className="h-7 w-7" aria-hidden="true" />
-                    <span className="text-[15px] font-semibold text-mb-text">배너 이미지 선택</span>
+                    <span className="text-title font-semibold text-mb-text">배너 이미지 선택</span>
                     <span className="text-sm">끌어다 놓거나 눌러서 고르기 · 5MB 이하</span>
                 </button>
             )}

@@ -34,21 +34,26 @@ typography:
     lineHeight: 1.4
   stat:
     fontFamily: "Pretendard Variable, Pretendard, -apple-system, BlinkMacSystemFont, Segoe UI, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
-    fontSize: "22px"
+    fontSize: "1.375rem"
     fontWeight: 700
     lineHeight: 1.25
     fontFeature: "tnum"
   body:
     fontFamily: "Pretendard Variable, Pretendard, -apple-system, BlinkMacSystemFont, Segoe UI, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
-    fontSize: "15px"
+    fontSize: "0.9375rem"
     fontWeight: 400
     lineHeight: 1.6
     fontFeature: "tnum"
   title:
     fontFamily: "Pretendard Variable, Pretendard, -apple-system, BlinkMacSystemFont, Segoe UI, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
-    fontSize: "15px"
+    fontSize: "0.9375rem"
     fontWeight: 600
     lineHeight: 1.4
+  lead:
+    fontFamily: "Pretendard Variable, Pretendard, -apple-system, BlinkMacSystemFont, Segoe UI, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
+    fontSize: "1.0625rem"
+    fontWeight: 600
+    lineHeight: 1.375
   meta:
     fontFamily: "Pretendard Variable, Pretendard, -apple-system, BlinkMacSystemFont, Segoe UI, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
     fontSize: "0.875rem"
@@ -141,7 +146,7 @@ components:
 <!-- impeccable:design-map -->
 Name: Wavespace
 Colors: primary: cobalt #0077cc; secondary: star-amber #f5a800; neutral: page-gray #f2f3f5; semantic: alert-red #c62828; primary: cobalt-deep #0066b0; primary: cobalt-link #0066b0 (+8 more in the sidecar)
-Fonts: Pretendard Variable (display, headline, section, stat, body, title, meta)
+Fonts: Pretendard Variable (display, headline, section, stat, body, title, lead, meta)
 Spacing: xs 8px, sm 12px, md 16px, lg 24px, xl 48px
 Radius: cover 4px, segment 6px, control 8px, card 8px, round 9999px
 North Star: "밝은 음반 진열대"

@@ -756,7 +756,7 @@ export default function SongDetailPage() {
                 info={(
                     <>
                         <p className="text-sm font-semibold text-mb-text-2">곡</p>
-                        <h1 className="mt-1 text-[32px] font-bold leading-tight text-mb-text sm:text-[44px]">
+                        <h1 className="mt-1 text-display-sm font-bold leading-tight text-mb-text sm:text-display-lg">
                             {songInfo.trackName || '제목 정보 없음'}
                         </h1>
                         {trackLine && (

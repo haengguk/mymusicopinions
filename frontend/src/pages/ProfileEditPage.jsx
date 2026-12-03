@@ -85,7 +85,7 @@ export default function ProfileEditPage() {
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 내 프로필
             </Button>
-            <h1 className="mt-2 text-[28px] font-bold leading-tight text-mb-text">프로필 수정</h1>
+            <h1 className="mt-2 text-headline font-bold leading-tight text-mb-text">프로필 수정</h1>
 
             <div className="mt-6">
                 {loadError ? (

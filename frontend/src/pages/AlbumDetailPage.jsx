@@ -394,7 +394,7 @@ export default function AlbumDetailPage() {
                 info={(
                     <>
                         <p className="text-sm font-semibold text-mb-text-2">{[releaseKind, year].filter(Boolean).join(' · ')}</p>
-                        <h1 className="mt-1 text-[32px] font-bold leading-tight text-mb-text sm:text-[44px]">{releaseName.title}</h1>
+                        <h1 className="mt-1 text-display-sm font-bold leading-tight text-mb-text sm:text-display-lg">{releaseName.title}</h1>
                         <Link to={artistPath} className="mt-3 inline-flex items-center gap-2 rounded font-semibold text-mb-text hover:underline">
                             <Avatar name={data.artist} size={32} />
                             {data.artist}

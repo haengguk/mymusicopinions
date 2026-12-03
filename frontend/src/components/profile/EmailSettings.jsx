@@ -95,7 +95,7 @@ export default function EmailSettings({ email, verified, onChanged }) {
             <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1">
                 {email ? (
                     <>
-                        <p className="min-w-0 text-[15px] font-semibold text-mb-text [overflow-wrap:anywhere]">{email}</p>
+                        <p className="min-w-0 text-title font-semibold text-mb-text [overflow-wrap:anywhere]">{email}</p>
                         {verified ? (
                             <span className="inline-flex items-center gap-1 text-sm font-semibold text-mb-accent-text">
                                 <Check className="h-4 w-4" aria-hidden="true" />인증됨
@@ -105,7 +105,7 @@ export default function EmailSettings({ email, verified, onChanged }) {
                         )}
                     </>
                 ) : (
-                    <p className="text-[15px] text-mb-text-2">등록된 이메일이 없어요.</p>
+                    <p className="text-body text-mb-text-2">등록된 이메일이 없어요.</p>
                 )}
             </div>
 
@@ -117,7 +117,7 @@ export default function EmailSettings({ email, verified, onChanged }) {
 
             {editing ? (
                 <form onSubmit={submit} className="mt-4" noValidate>
-                    <label htmlFor="profile-email-input" className="block text-[15px] font-semibold">
+                    <label htmlFor="profile-email-input" className="block text-title font-semibold">
                         {email ? '새 이메일' : '이메일'}
                     </label>
                     <input
@@ -135,7 +135,7 @@ export default function EmailSettings({ email, verified, onChanged }) {
 
                     {needsPassword && (
                         <>
-                            <label htmlFor="profile-email-password" className="mt-3 block text-[15px] font-semibold">현재 비밀번호</label>
+                            <label htmlFor="profile-email-password" className="mt-3 block text-title font-semibold">현재 비밀번호</label>
                             <input
                                 id="profile-email-password"
                                 type="password"
