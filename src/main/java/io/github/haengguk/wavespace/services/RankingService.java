@@ -5,8 +5,9 @@ import io.github.haengguk.wavespace.dto.RankingItemResponseDto;
 import io.github.haengguk.wavespace.dto.RankingResponseDto;
 import io.github.haengguk.wavespace.exceptions.BusinessException;
 import io.github.haengguk.wavespace.exceptions.ErrorCode;
+import io.github.haengguk.wavespace.models.PreferredGenre;
 import io.github.haengguk.wavespace.models.RankingSort;
-import io.github.haengguk.wavespace.models.ReviewTargetType;
+import io.github.haengguk.wavespace.models.ReviewSubjectType;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -42,11 +43,16 @@ public class RankingService {
     }
 
     private RankingCondition toCondition(String type, String sort, Integer year, Integer decade, String genre) {
-        ReviewTargetType targetType = CatalogFilters.targetType(type);
+        ReviewSubjectType targetType = CatalogFilters.reviewSubjectType(type);
         RankingSort rankingSort = parseSort(sort);
         CatalogFilters.YearRange years = CatalogFilters.yearRange(year, decade);
+        PreferredGenre preferredGenre = CatalogFilters.optionalGenre(genre);
+        // 값은 검증하되 아티스트에는 연도·장르가 없으므로 받아도 무시
+        if (targetType == ReviewSubjectType.ARTIST) {
+            return new RankingCondition(targetType, rankingSort, null, null, null);
+        }
         return new RankingCondition(targetType, rankingSort, years == null ? null : years.from(),
-                years == null ? null : years.to(), CatalogFilters.optionalGenre(genre));
+                years == null ? null : years.to(), preferredGenre);
     }
 
     // 비어 있으면 평점 순

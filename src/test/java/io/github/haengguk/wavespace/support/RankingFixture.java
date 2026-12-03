@@ -1,11 +1,13 @@
 package io.github.haengguk.wavespace.support;
 
 import io.github.haengguk.wavespace.models.Album;
+import io.github.haengguk.wavespace.models.Artist;
 import io.github.haengguk.wavespace.models.CatalogStatus;
 import io.github.haengguk.wavespace.models.Review;
 import io.github.haengguk.wavespace.models.Song;
 import io.github.haengguk.wavespace.models.User;
 import io.github.haengguk.wavespace.repositories.AlbumRepository;
+import io.github.haengguk.wavespace.repositories.ArtistRepository;
 import io.github.haengguk.wavespace.repositories.ReviewRepository;
 import io.github.haengguk.wavespace.repositories.SongRepository;
 import io.github.haengguk.wavespace.repositories.UserRepository;
@@ -25,18 +27,45 @@ public class RankingFixture {
     private final SongRepository songRepository;
     private final AlbumRepository albumRepository;
     private final ReviewRepository reviewRepository;
+    // 아티스트를 쓰지 않는 테스트는 null
+    private final ArtistRepository artistRepository;
 
     private final List<User> users = new ArrayList<>();
     private final List<Song> songs = new ArrayList<>();
     private final List<Album> albums = new ArrayList<>();
     private final List<Review> reviews = new ArrayList<>();
+    private final List<Artist> artists = new ArrayList<>();
 
     public RankingFixture(UserRepository userRepository, SongRepository songRepository,
             AlbumRepository albumRepository, ReviewRepository reviewRepository) {
+        this(userRepository, songRepository, albumRepository, reviewRepository, null);
+    }
+
+    public RankingFixture(UserRepository userRepository, SongRepository songRepository,
+            AlbumRepository albumRepository, ReviewRepository reviewRepository, ArtistRepository artistRepository) {
         this.userRepository = userRepository;
         this.songRepository = songRepository;
         this.albumRepository = albumRepository;
         this.reviewRepository = reviewRepository;
+        this.artistRepository = artistRepository;
+    }
+
+    public Artist artist(String name) {
+        Artist artist = artistRepository.save(new Artist(SEQUENCE.incrementAndGet(), name));
+        artists.add(artist);
+        return artist;
+    }
+
+    public List<Review> rate(Artist artist, List<User> raters, double... ratings) {
+        List<Review> created = new ArrayList<>();
+        for (int index = 0; index < ratings.length; index++) {
+            Review review = new Review();
+            review.setArtist(artist);
+            review.setUser(raters.get(index));
+            review.setRating(BigDecimal.valueOf(ratings[index]));
+            created.add(review);
+        }
+        return save(created);
     }
 
     public List<User> users(int count) {
@@ -116,6 +145,12 @@ public class RankingFixture {
         return rate(album, raters, ratings);
     }
 
+    public List<Review> rateRepeatedly(Artist artist, List<User> raters, int count, double rating) {
+        double[] ratings = new double[count];
+        Arrays.fill(ratings, rating);
+        return rate(artist, raters, ratings);
+    }
+
     public void markDeleted(Review review) {
         review.markDeleted();
         reviewRepository.save(review);
@@ -123,10 +158,14 @@ public class RankingFixture {
 
     public void cleanUp() {
         reviewRepository.deleteAllInBatch(reviews);
+        if (!artists.isEmpty()) {
+            artistRepository.deleteAllInBatch(artists);
+        }
         albumRepository.deleteAllInBatch(albums);
         songRepository.deleteAllInBatch(songs);
         userRepository.deleteAllInBatch(users);
         reviews.clear();
+        artists.clear();
         albums.clear();
         songs.clear();
         users.clear();

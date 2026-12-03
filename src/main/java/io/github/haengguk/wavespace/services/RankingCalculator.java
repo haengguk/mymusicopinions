@@ -4,10 +4,12 @@ import io.github.haengguk.wavespace.config.CacheConfig;
 import io.github.haengguk.wavespace.config.RankingProperties;
 import io.github.haengguk.wavespace.dto.RankingItemResponseDto;
 import io.github.haengguk.wavespace.models.Album;
+import io.github.haengguk.wavespace.models.Artist;
 import io.github.haengguk.wavespace.models.RankingSort;
-import io.github.haengguk.wavespace.models.ReviewTargetType;
+import io.github.haengguk.wavespace.models.ReviewSubjectType;
 import io.github.haengguk.wavespace.models.Song;
 import io.github.haengguk.wavespace.repositories.AlbumRepository;
+import io.github.haengguk.wavespace.repositories.ArtistRepository;
 import io.github.haengguk.wavespace.repositories.RankingRepository;
 import io.github.haengguk.wavespace.repositories.RankingRepository.RankedTarget;
 import io.github.haengguk.wavespace.repositories.RankingRepository.RankingAggregate;
@@ -61,14 +63,17 @@ public class RankingCalculator {
     private final RankingRepository rankingRepository;
     private final SongRepository songRepository;
     private final AlbumRepository albumRepository;
+    private final ArtistRepository artistRepository;
     private final RankingProperties properties;
     private final Clock clock;
 
     public RankingCalculator(RankingRepository rankingRepository, SongRepository songRepository,
-            AlbumRepository albumRepository, RankingProperties properties, Clock clock) {
+            AlbumRepository albumRepository, ArtistRepository artistRepository, RankingProperties properties,
+            Clock clock) {
         this.rankingRepository = rankingRepository;
         this.songRepository = songRepository;
         this.albumRepository = albumRepository;
+        this.artistRepository = artistRepository;
         this.properties = properties;
         this.clock = clock;
     }
@@ -82,16 +87,18 @@ public class RankingCalculator {
     public RankingSnapshot calculate(RankingCondition condition) {
         List<String> genreNames = CatalogFilters.itunesGenreNames(condition.genre());
         RankingFilter filter = new RankingFilter(condition.yearFrom(), condition.yearTo(), genreNames);
-        boolean song = condition.type() == ReviewTargetType.SONG;
+        boolean song = condition.type() == ReviewSubjectType.SONG;
         RankingSort sort = condition.sort();
         RankingOrder order = sort == RankingSort.RATING ? RankingOrder.SCORE : RankingOrder.COUNT;
         LocalDateTime since = sort == RankingSort.WEEK ? LocalDateTime.now(clock).minusDays(WEEK_DAYS) : null;
         RankingAggregate aggregate = rankingRepository.aggregate(condition.type(), filter, order, since,
                 minRatings(sort), properties.priorWeight(), song ? SONG_CANDIDATE_LIMIT : MAX_RANK);
 
-        List<RankingItemResponseDto> items = song
-                ? songItems(aggregate.targets(), order == RankingOrder.SCORE ? SCORE_ORDER : COUNT_ORDER)
-                : albumItems(aggregate.targets());
+        List<RankingItemResponseDto> items = switch (condition.type()) {
+            case SONG -> songItems(aggregate.targets(), order == RankingOrder.SCORE ? SCORE_ORDER : COUNT_ORDER);
+            case ALBUM -> albumItems(aggregate.targets());
+            case ARTIST -> artistItems(aggregate.targets());
+        };
         return new RankingSnapshot(items, Math.round(aggregate.globalAverage() * 100.0) / 100.0);
     }
 
@@ -105,8 +112,25 @@ public class RankingCalculator {
             if (album == null) {
                 continue;
             }
-            items.add(item(items.size() + 1, ReviewTargetType.ALBUM, album.getItunesCollectionId(), album.getTitle(),
+            items.add(item(items.size() + 1, ReviewSubjectType.ALBUM, album.getItunesCollectionId(), album.getTitle(),
                     album.getArtist(), album.visibleImageUrl(), album.getReleaseYear(), target));
+        }
+        return List.copyOf(items);
+    }
+
+    // 위키미디어 사진은 크레딧을 함께 둘 수 있는 아티스트 화면에서만 쓰므로 이미지 없음
+    private List<RankingItemResponseDto> artistItems(List<RankedTarget> targets) {
+        Map<Long, Artist> artists = artistRepository.findAllById(targets.stream().map(RankedTarget::targetId).toList())
+                .stream()
+                .collect(Collectors.toMap(Artist::getId, Function.identity()));
+        List<RankingItemResponseDto> items = new ArrayList<>();
+        for (RankedTarget target : targets) {
+            Artist artist = artists.get(target.targetId());
+            if (artist == null) {
+                continue;
+            }
+            items.add(item(items.size() + 1, ReviewSubjectType.ARTIST, artist.getItunesArtistId(), artist.getName(),
+                    null, null, null, target));
         }
         return List.copyOf(items);
     }
@@ -128,13 +152,13 @@ public class RankingCalculator {
         List<RankingItemResponseDto> items = new ArrayList<>();
         for (RankedTarget target : representatives.values().stream().sorted(rankOrder).limit(MAX_RANK).toList()) {
             Song song = songs.get(target.targetId());
-            items.add(item(items.size() + 1, ReviewTargetType.SONG, song.getItunesTrackId(), song.getTitle(),
+            items.add(item(items.size() + 1, ReviewSubjectType.SONG, song.getItunesTrackId(), song.getTitle(),
                     song.getArtist(), song.visibleImageUrl(), song.getReleaseYear(), target));
         }
         return List.copyOf(items);
     }
 
-    private RankingItemResponseDto item(int rank, ReviewTargetType type, Long itunesId, String title, String artist,
+    private RankingItemResponseDto item(int rank, ReviewSubjectType type, Long itunesId, String title, String artist,
             String imageUrl, Integer releaseYear, RankedTarget target) {
         Integer knownYear = releaseYear == null || releaseYear <= 0 ? null : releaseYear;
         return new RankingItemResponseDto(rank, type, itunesId, title, artist, imageUrl, knownYear,

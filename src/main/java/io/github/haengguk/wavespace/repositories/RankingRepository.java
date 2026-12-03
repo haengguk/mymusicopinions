@@ -1,6 +1,6 @@
 package io.github.haengguk.wavespace.repositories;
 
-import io.github.haengguk.wavespace.models.ReviewTargetType;
+import io.github.haengguk.wavespace.models.ReviewSubjectType;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.Query;
 import org.springframework.stereotype.Repository;
@@ -14,14 +14,14 @@ import java.util.List;
 public class RankingRepository {
 
     // 행이 없어도 전체 평균을 돌려주기 위해 overall을 기준으로 LEFT JOIN.
-    // 전체 평균(C)은 필터·정렬·기간과 무관하게 ACTIVE 대상의 삭제되지 않은 리뷰 전체의 평균.
+    // 전체 평균(C)은 필터·정렬·기간과 무관하게 순위에 오를 수 있는 대상의 삭제되지 않은 리뷰 전체의 평균.
     // counted는 순위에 쓰는 집계. 기간이 없으면 stats 그대로, 있으면 그 기간 리뷰만 다시 집계
     private static final String AGGREGATE_SQL = """
             WITH stats AS (
                 SELECT r.%1$s AS target_id, COUNT(*) AS rating_count, SUM(r.rating_half) AS half_sum
                 FROM reviews r
                 JOIN %2$s t ON t.id = r.%1$s
-                WHERE r.deleted_at IS NULL AND t.catalog_status = 'ACTIVE'
+                WHERE r.deleted_at IS NULL AND %7$s
                 GROUP BY r.%1$s
             ), overall AS (
                 SELECT CAST(SUM(half_sum) AS double precision) / 2.0 / NULLIF(SUM(rating_count), 0) AS global_average
@@ -51,8 +51,12 @@ public class RankingRepository {
             SELECT r.%1$s AS target_id, COUNT(*) AS rating_count, SUM(r.rating_half) AS half_sum
                 FROM reviews r
                 JOIN %2$s t ON t.id = r.%1$s
-                WHERE r.deleted_at IS NULL AND t.catalog_status = 'ACTIVE' AND r.created_at >= :since
+                WHERE r.deleted_at IS NULL AND %3$s AND r.created_at >= :since
                 GROUP BY r.%1$s""";
+
+    // 곡·앨범은 스토어에서 판매 중인 것만. 아티스트는 카탈로그 상태가 없어 모두 대상
+    private static final String CATALOG_ACTIVE = "t.catalog_status = 'ACTIVE'";
+    private static final String ALWAYS = "TRUE";
 
     private final EntityManager entityManager;
 
@@ -60,11 +64,20 @@ public class RankingRepository {
         this.entityManager = entityManager;
     }
 
-    // since가 null이면 전체 기간
-    public RankingAggregate aggregate(ReviewTargetType type, RankingFilter filter, RankingOrder order,
+    // since가 null이면 전체 기간. 아티스트는 연도·장르가 없어 호출자가 빈 필터를 넘김
+    public RankingAggregate aggregate(ReviewSubjectType type, RankingFilter filter, RankingOrder order,
             LocalDateTime since, int minRatings, int priorWeight, int limit) {
-        String targetTable = type == ReviewTargetType.ALBUM ? "albums" : "songs";
-        String targetColumn = type == ReviewTargetType.ALBUM ? "album_id" : "song_id";
+        String targetTable = switch (type) {
+            case SONG -> "songs";
+            case ALBUM -> "albums";
+            case ARTIST -> "artists";
+        };
+        String targetColumn = switch (type) {
+            case SONG -> "song_id";
+            case ALBUM -> "album_id";
+            case ARTIST -> "artist_id";
+        };
+        String rankable = type == ReviewSubjectType.ARTIST ? ALWAYS : CATALOG_ACTIVE;
         StringBuilder conditions = new StringBuilder();
         if (filter.yearFrom() != null) {
             conditions.append(" AND t.release_year BETWEEN :yearFrom AND :yearTo");
@@ -75,9 +88,9 @@ public class RankingRepository {
 
         String counted = since == null
                 ? ALL_TIME_COUNTED
-                : WINDOW_COUNTED.formatted(targetColumn, targetTable);
+                : WINDOW_COUNTED.formatted(targetColumn, targetTable, rankable);
         Query query = entityManager.createNativeQuery(AGGREGATE_SQL.formatted(targetColumn, targetTable, conditions,
-                counted, order.rankedOrder, order.resultOrder));
+                counted, order.rankedOrder, order.resultOrder, rankable));
         query.setParameter("priorWeight", priorWeight);
         query.setParameter("minRatings", minRatings);
         query.setParameter("limit", limit);

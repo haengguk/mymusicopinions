@@ -3,11 +3,13 @@ package io.github.haengguk.wavespace.controllers;
 import io.github.haengguk.wavespace.config.CacheConfig;
 import io.github.haengguk.wavespace.dto.RankingResponseDto;
 import io.github.haengguk.wavespace.models.Album;
+import io.github.haengguk.wavespace.models.Artist;
 import io.github.haengguk.wavespace.models.CatalogStatus;
 import io.github.haengguk.wavespace.models.Review;
 import io.github.haengguk.wavespace.models.Song;
 import io.github.haengguk.wavespace.models.User;
 import io.github.haengguk.wavespace.repositories.AlbumRepository;
+import io.github.haengguk.wavespace.repositories.ArtistRepository;
 import io.github.haengguk.wavespace.repositories.ReviewRepository;
 import io.github.haengguk.wavespace.repositories.SongRepository;
 import io.github.haengguk.wavespace.repositories.UserRepository;
@@ -67,12 +69,15 @@ class RankingApiIntegrationTests {
     private AlbumRepository albumRepository;
     @Autowired
     private ReviewRepository reviewRepository;
+    @Autowired
+    private ArtistRepository artistRepository;
 
     private RankingFixture fixture;
 
     @BeforeEach
     void setUp() {
-        fixture = new RankingFixture(userRepository, songRepository, albumRepository, reviewRepository);
+        fixture = new RankingFixture(userRepository, songRepository, albumRepository, reviewRepository,
+                artistRepository);
         cacheManager.getCache(CacheConfig.RANKINGS).clear();
     }
 
@@ -348,8 +353,44 @@ class RankingApiIntegrationTests {
     }
 
     @Test
+    void 아티스트_순위는_아티스트_직접_평가를_모으고_연도_장르_조건은_무시한다() throws Exception {
+        List<User> users = fixture.users(20);
+        Artist fewPerfect = fixture.artist("만점 둘");
+        Artist manyGood = fixture.artist("높은 평균 여럿");
+        Artist single = fixture.artist("평가 하나");
+        fixture.rate(fewPerfect, users, 5.0, 5.0);
+        fixture.rate(manyGood, users, 4.5, 4.5, 4.5, 4.5, 4.5, 4.5, 4.5, 4.5, 4.5, 4.5);
+        fixture.rate(single, users, 5.0);
+        // 전체 평균을 낮춰 사전 보정이 만점 쪽으로 끌리지 않게 함
+        fixture.rateRepeatedly(fixture.artist("낮은 평균"), users, 20, 1.0);
+        List<Long> mine = List.of(fewPerfect.getItunesArtistId(), manyGood.getItunesArtistId(),
+                single.getItunesArtistId());
+
+        JsonNode rating = rankings("type", "ARTIST");
+        assertThat(itunesIds(rating)).filteredOn(mine::contains)
+                .containsExactly(manyGood.getItunesArtistId(), fewPerfect.getItunesArtistId());
+        JsonNode first = itemOf(rating, manyGood.getItunesArtistId());
+        assertThat(first.get("type").asText()).isEqualTo("ARTIST");
+        assertThat(first.get("title").asText()).isEqualTo("높은 평균 여럿");
+        assertThat(first.get("artist").isNull()).isTrue();
+        assertThat(first.get("imageUrl").isNull()).isTrue();
+        assertThat(first.get("releaseYear").isNull()).isTrue();
+        assertThat(first.get("averageRating").asDouble()).isEqualTo(4.5);
+        assertThat(first.get("ratingCount").asInt()).isEqualTo(10);
+
+        assertThat(itunesIds(rankings("type", "ARTIST", "sort", "popular"))).filteredOn(mine::contains)
+                .containsExactly(manyGood.getItunesArtistId(), fewPerfect.getItunesArtistId(),
+                        single.getItunesArtistId());
+        assertThat(itunesIds(rankings("type", "ARTIST", "sort", "week"))).filteredOn(mine::contains)
+                .containsExactly(manyGood.getItunesArtistId(), fewPerfect.getItunesArtistId(),
+                        single.getItunesArtistId());
+        assertThat(itunesIds(rankings("type", "ARTIST", "year", "1999", "genre", "ROCK")))
+                .isEqualTo(itunesIds(rating));
+    }
+
+    @Test
     void 잘못된_조건은_400과_오류_응답_형식으로_거절한다() throws Exception {
-        assertBadRequest(get("/api/rankings").param("type", "ARTIST"));
+        assertBadRequest(get("/api/rankings").param("type", "CONCERT"));
         assertBadRequest(get("/api/rankings").param("type", "album"));
         assertBadRequest(get("/api/rankings"));
         assertBadRequest(get("/api/rankings").param("type", "ALBUM").param("genre", "NOPE"));
@@ -484,6 +525,15 @@ class RankingApiIntegrationTests {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         return objectMapper.readTree(content);
+    }
+
+    private JsonNode itemOf(JsonNode body, long itunesId) {
+        for (JsonNode item : body.get("items")) {
+            if (item.get("itunesId").asLong() == itunesId) {
+                return item;
+            }
+        }
+        throw new AssertionError("순위에 " + itunesId + "가 없음");
     }
 
     private List<Long> itunesIds(JsonNode body) {

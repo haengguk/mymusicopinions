@@ -4,7 +4,6 @@ import io.github.haengguk.wavespace.exceptions.BusinessException;
 import io.github.haengguk.wavespace.exceptions.ErrorCode;
 import io.github.haengguk.wavespace.models.PreferredGenre;
 import io.github.haengguk.wavespace.models.ReviewSubjectType;
-import io.github.haengguk.wavespace.models.ReviewTargetType;
 
 import java.util.List;
 import java.util.Locale;
@@ -19,15 +18,7 @@ final class CatalogFilters {
     private CatalogFilters() {
     }
 
-    static ReviewTargetType targetType(String type) {
-        try {
-            return ReviewTargetType.valueOf(type == null ? "" : type);
-        } catch (IllegalArgumentException e) {
-            throw new BusinessException(ErrorCode.BAD_REQUEST, "type은 ALBUM 또는 SONG이어야 합니다.");
-        }
-    }
-
-    // 리뷰 둘러보기의 대상 종류. 아티스트 리뷰까지 받음
+    // 리뷰 둘러보기·순위의 대상 종류. 아티스트까지 받음
     static ReviewSubjectType reviewSubjectType(String type) {
         try {
             return ReviewSubjectType.valueOf(type == null ? "" : type);
