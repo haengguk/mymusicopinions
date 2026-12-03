@@ -35,6 +35,7 @@ import AddToListDialog from '../components/lists/AddToListDialog'
 import ListenDialog from '../components/listens/ListenDialog'
 import RelatedLists from '../components/lists/RelatedLists'
 import { logError } from '../utils/logError'
+import { formatReleaseDate, recordTypeLabel, releaseYear, splitReleaseName } from '../utils/release'
 
 const SORT_ITEMS = [
     { key: 'createdAt', label: '최신순' },
@@ -43,19 +44,9 @@ const SORT_ITEMS = [
 const POPULAR_COUNT = 3
 const REVIEW_PAGE_SIZE = 10
 const OTHER_ALBUM_COUNT = 8
-// iTunes는 싱글·EP를 따로 구분하지 않고 이름 끝에 붙여서 내려줌
-const RELEASE_SUFFIXES = [
-    { suffix: ' - Single', label: '싱글' },
-    { suffix: ' - EP', label: 'EP' },
-]
 
 function PageShell({ children }) {
     return <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-6 md:px-6">{children}</div>
-}
-
-const splitReleaseName = (name = '') => {
-    const match = RELEASE_SUFFIXES.find(({ suffix }) => name.endsWith(suffix))
-    return match ? { title: name.slice(0, -match.suffix.length), kind: match.label } : { title: name, kind: '앨범' }
 }
 
 // 같은 아티스트의 다른 앨범. 불러오지 못하면 조용히 뺌
@@ -269,7 +260,10 @@ export default function AlbumDetailPage() {
     const tracks = data.tracks || []
     const totalMinutes = Math.round(tracks.reduce((sum, track) => sum + (track.durationMs || 0), 0) / 60000)
     const totalLength = totalMinutes > 0 ? `${totalMinutes}분` : null
-    // 발매 연도는 히어로 위 줄에 따로 표시
+    // 발매 형태·연도는 히어로 위 줄에 따로 표시. 형태를 모르는 예전 응답은 이름 끝으로 구분
+    const releaseName = splitReleaseName(data.title)
+    const releaseKind = recordTypeLabel(data.recordType) ?? releaseName.kind
+    const year = releaseYear(data.releaseDate) ?? data.releaseYear
     const subline = [data.trackCount ? `${data.trackCount}곡` : null, totalLength, data.genre].filter(Boolean).join(' · ')
 
     const openListDialog = () => {
@@ -399,8 +393,8 @@ export default function AlbumDetailPage() {
                 )}
                 info={(
                     <>
-                        <p className="text-sm font-semibold text-mb-text-2">앨범{data.releaseYear ? ` · ${data.releaseYear}` : ''}</p>
-                        <h1 className="mt-1 text-[32px] font-bold leading-tight text-mb-text sm:text-[44px]">{data.title}</h1>
+                        <p className="text-sm font-semibold text-mb-text-2">{[releaseKind, year].filter(Boolean).join(' · ')}</p>
+                        <h1 className="mt-1 text-[32px] font-bold leading-tight text-mb-text sm:text-[44px]">{releaseName.title}</h1>
                         <Link to={artistPath} className="mt-3 inline-flex items-center gap-2 rounded font-semibold text-mb-text hover:underline">
                             <Avatar name={data.artist} size={32} />
                             {data.artist}
@@ -468,7 +462,9 @@ export default function AlbumDetailPage() {
                                     single
                                     className="mt-3 text-sm"
                                     items={[
-                                        { label: '발매 연도', value: data.releaseYear },
+                                        data.releaseDate
+                                            ? { label: '발매일', value: formatReleaseDate(data.releaseDate) }
+                                            : { label: '발매 연도', value: data.releaseYear },
                                         { label: '장르', value: data.genre },
                                         { label: '수록곡', value: data.trackCount ? `${data.trackCount}곡` : null },
                                         { label: '총 재생 시간', value: totalLength },
