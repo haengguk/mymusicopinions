@@ -20,7 +20,8 @@ const NAV_LINKS = [
     { name: '커뮤니티', path: '/board' },
 ]
 
-const ADMIN_LINK = { name: '관리', path: '/admin/reports' }
+// 콘솔 어느 화면에서나 활성(NavLink 기본 하위 경로 일치). 배지는 신고 대기 수
+const ADMIN_LINK = { name: '관리', path: '/admin' }
 
 const navLinkClass = (active) =>
     `text-[15px] font-semibold ${active ? 'text-mb-text' : 'text-mb-text-2 hover:text-mb-text'}`

@@ -5,7 +5,6 @@ import ReportGroupRow from '../components/admin/ReportGroupRow'
 import { Button, EmptyState, ErrorNotice, RollingNumber, Skeleton, Tabs, tabPanelProps } from '../components/ui'
 import { useToast } from '../context/toastState'
 import useDocumentTitle from '../hooks/useDocumentTitle'
-import useNoIndex from '../hooks/useNoIndex'
 import { announceReportsChanged } from '../hooks/useAdminPendingCount'
 import { logError } from '../utils/logError'
 
@@ -51,7 +50,6 @@ function toastMessage(action, result) {
 
 export default function AdminReportsPage() {
     useDocumentTitle('신고 관리')
-    useNoIndex()
     const toast = useToast()
     const [tab, setTab] = useState('RECEIVED')
     const [page, setPage] = useState(0)
@@ -154,7 +152,7 @@ export default function AdminReportsPage() {
     const ready = status === 'ready'
 
     return (
-        <div className="mx-auto max-w-[860px] px-4 pb-16 pt-8 md:px-6">
+        <div className="pt-6">
             <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
                 <h1 ref={headingRef} tabIndex={-1} className="text-[28px] font-bold leading-tight text-mb-text sm:text-[40px]">신고 관리</h1>
                 {tab === 'RECEIVED' && ready && (
