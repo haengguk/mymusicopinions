@@ -100,7 +100,7 @@ public class SocialSignupService {
 
     private User create(SignupTicket ticket, String username) {
         LocalDateTime now = LocalDateTime.now(clock);
-        User user = User.socialSignup(username);
+        User user = User.socialSignup(username, ticket.provider());
         user.setTermsAgreedAt(now);
         applyEmail(user, ticket, now);
         userRepository.saveAndFlush(user);
