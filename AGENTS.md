@@ -101,11 +101,12 @@
 cd frontend
 npm ci
 npm run lint
+npm test
 npm run build
 ```
 
 - 백엔드 변경은 최소한 관련 테스트를 실행하고, 공통 설정·보안·DB 변경은 전체 테스트를 실행한다.
-- 프론트엔드 변경은 lint와 production build를 모두 확인한다.
+- 프론트엔드 변경은 lint·test·production build를 모두 확인한다.
 - 기존 실패가 있으면 새 실패와 구분해 보고하고, 검증하지 않은 항목을 성공했다고 표현하지 않는다.
 - DB 동시성이나 마이그레이션 변경은 PostgreSQL 기반 통합 테스트로 확인한다.
 

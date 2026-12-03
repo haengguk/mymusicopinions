@@ -31,13 +31,17 @@ import io.github.haengguk.wavespace.services.catalog.ItunesArtistResolver;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -50,6 +54,9 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class ContentInteractionServiceTests {
+
+    private static final Clock FIXED_CLOCK =
+            Clock.fixed(Instant.parse("2026-12-03T03:00:00Z"), ZoneId.of("Asia/Seoul"));
 
     @Mock
     private ActivityRepository activityRepository;
@@ -95,7 +102,7 @@ class ContentInteractionServiceTests {
                 userRepository, activityRepository,
                 mock(AlbumService.class), mock(AlbumRepository.class), mock(NotificationService.class),
                 mock(ListenService.class), mock(ReviewBrowseRepository.class), mock(ArtistRepository.class),
-                mock(ItunesArtistResolver.class), Clock.systemDefaultZone());
+                mock(ItunesArtistResolver.class), FIXED_CLOCK);
         postService = new PostService(postRepository, songService, postLikeRepository, userRepository, transactionTemplate,
                 activityRepository, mock(NotificationService.class), mock(SongRepository.class), Clock.systemDefaultZone(), 30);
         postCommentService = new PostCommentService(postRepository, postCommentRepository, postCommentLikeRepository,
@@ -191,13 +198,28 @@ class ContentInteractionServiceTests {
     }
 
     @Test
+    void 리뷰_좋아요를_누르면_서비스_시각으로_누른_시각을_저장한다() {
+        Review review = review((byte) 5);
+        review.setId(31L);
+        when(reviewRepository.findByIdForUpdate(31L)).thenReturn(Optional.of(review));
+        when(reviewLikeRepository.findByReviewAndUser(review, user)).thenReturn(Optional.empty());
+
+        reviewService.toggleReviewLike(31L, user.getId());
+
+        ArgumentCaptor<ReviewLike> saved = ArgumentCaptor.forClass(ReviewLike.class);
+        verify(reviewLikeRepository).save(saved.capture());
+        assertThat(saved.getValue().getCreatedAt()).isEqualTo(LocalDateTime.of(2026, 12, 3, 12, 0));
+        assertThat(review.getLikeCount()).isEqualTo(1);
+    }
+
+    @Test
     void 리뷰_좋아요를_취소하면_개수를_감소시킨다() {
         Review review = review((byte) 5);
         review.setId(30L);
         review.increaseLikeCount();
         review.increaseLikeCount();
         review.increaseLikeCount();
-        ReviewLike existingLike = new ReviewLike(user, review);
+        ReviewLike existingLike = new ReviewLike(user, review, null);
         when(reviewRepository.findByIdForUpdate(30L)).thenReturn(Optional.of(review));
         when(reviewLikeRepository.findByReviewAndUser(review, user)).thenReturn(Optional.of(existingLike));
 
