@@ -4,13 +4,13 @@ import {
     BrowseLayout,
     Button,
     Card,
-    CoverArt,
     EmptyState,
     ErrorNotice,
     FilterDisclosure,
     InlineSelect,
     SegmentedControl,
     Skeleton,
+    SubjectArt,
 } from '../components/ui'
 import StarIcon from '../components/ui/StarIcon'
 import { useApiData } from '../hooks/useApiData'
@@ -18,15 +18,19 @@ import useDocumentTitle from '../hooks/useDocumentTitle'
 import { useRetainedData } from '../hooks/useRetainedData'
 import { YEAR_OPTIONS, genreOptions as toGenreOptions, optionLabel, periodParams, readPeriod } from '../utils/filterOptions'
 import { formatAverage } from '../utils/rating'
+import { artistSubjectPath } from '../utils/reviewSubject'
 
 // 서버 상한(100위)까지 한 번에 받음. 조건별 10분 캐시라 페이지를 나눠 부를 이유가 없음
 const RANK_LIMIT = 100
 const TOP_RANKS = 3
 
+// subject: 주격 조사를 붙인 형태("앨범이", "아티스트가"). catalog: 발매 연도·장르 조건이 있는 대상
 const TYPES = [
-    { key: 'ALBUM', label: '앨범', noun: '앨범' },
-    { key: 'SONG', label: '곡', noun: '곡' },
+    { key: 'ALBUM', label: '앨범', noun: '앨범', subject: '앨범이', catalog: true },
+    { key: 'SONG', label: '곡', noun: '곡', subject: '곡이', catalog: true },
+    { key: 'ARTIST', label: '아티스트', noun: '아티스트', subject: '아티스트가', catalog: false },
 ]
+const hasCatalogFilters = (type) => TYPES.find((item) => item.key === type)?.catalog ?? true
 
 const SORTS = [
     { key: 'rating', label: '평점', option: '평점 높은순', heading: (noun) => `평점 높은 ${noun}` },
@@ -43,15 +47,18 @@ const HELP = {
     week: () => '최근 7일 동안 받은 평가가 많은 순서입니다. 평균과 평가 수도 이 기간의 값입니다.',
 }
 
+// 아티스트에는 발매 연도·장르가 없어 서버도 무시하므로 조건을 비우고 칸도 숨김
+const withoutCatalogFilters = (filters) => (hasCatalogFilters(filters.type) ? filters : { ...filters, period: '', genre: '' })
+
 function readFilters(searchParams) {
     const type = searchParams.get('type')
     const sort = searchParams.get('sort')
-    return {
+    return withoutCatalogFilters({
         type: TYPES.some((item) => item.key === type) ? type : 'ALBUM',
         sort: SORTS.some((item) => item.key === sort) ? sort : 'rating',
         period: readPeriod(searchParams),
         genre: searchParams.get('genre') || '',
-    }
+    })
 }
 
 // 기본값은 주소에서 빼서 '/rankings'가 평점 높은 앨범 그대로 남음
@@ -89,20 +96,24 @@ function SideFilters({ filters, genreOptions, onChange }) {
                 onChange={(type) => onChange({ type })}
                 clearable={false}
             />
-            <FilterDisclosure
-                label="장르"
-                valueLabel={optionLabel(genreOptions, filters.genre)}
-                options={genreOptions}
-                value={filters.genre}
-                onChange={(genre) => onChange({ genre })}
-            />
-            <FilterDisclosure
-                label="발매 연도"
-                valueLabel={optionLabel(YEAR_OPTIONS, filters.period)}
-                options={YEAR_OPTIONS}
-                value={filters.period}
-                onChange={(period) => onChange({ period })}
-            />
+            {hasCatalogFilters(filters.type) && (
+                <>
+                    <FilterDisclosure
+                        label="장르"
+                        valueLabel={optionLabel(genreOptions, filters.genre)}
+                        options={genreOptions}
+                        value={filters.genre}
+                        onChange={(genre) => onChange({ genre })}
+                    />
+                    <FilterDisclosure
+                        label="발매 연도"
+                        valueLabel={optionLabel(YEAR_OPTIONS, filters.period)}
+                        options={YEAR_OPTIONS}
+                        value={filters.period}
+                        onChange={(period) => onChange({ period })}
+                    />
+                </>
+            )}
         </div>
     )
 }
@@ -130,30 +141,42 @@ function CompactFilters({ filters, genreOptions, onChange, onReset }) {
                 >
                     {TYPE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                 </InlineSelect>
-                <InlineSelect
-                    label="발매 연도"
-                    value={filters.period}
-                    display={optionLabel(YEAR_OPTIONS, filters.period)}
-                    onChange={(period) => onChange({ period })}
-                >
-                    {YEAR_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                </InlineSelect>
-                <InlineSelect
-                    label="장르"
-                    value={filters.genre}
-                    display={optionLabel(genreOptions, filters.genre)}
-                    onChange={(genre) => onChange({ genre })}
-                >
-                    {genreOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                </InlineSelect>
+                {hasCatalogFilters(filters.type) && (
+                    <>
+                        <InlineSelect
+                            label="발매 연도"
+                            value={filters.period}
+                            display={optionLabel(YEAR_OPTIONS, filters.period)}
+                            onChange={(period) => onChange({ period })}
+                        >
+                            {YEAR_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                        </InlineSelect>
+                        <InlineSelect
+                            label="장르"
+                            value={filters.genre}
+                            display={optionLabel(genreOptions, filters.genre)}
+                            onChange={(genre) => onChange({ genre })}
+                        >
+                            {genreOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                        </InlineSelect>
+                    </>
+                )}
                 {filtered && <Button variant="ghost" className="h-11 px-3" onClick={onReset}>필터 초기화</Button>}
             </div>
         </div>
     )
 }
 
+const ROW_PATHS = {
+    ALBUM: (item) => `/albums/${item.itunesId}`,
+    SONG: (item) => `/songs/${item.itunesId}`,
+    ARTIST: (item) => artistSubjectPath(item.title, item.itunesId),
+}
+
+// 아티스트는 사진 대신 이니셜 원(위키미디어 사진은 크레딧을 둘 수 있는 아티스트 화면에서만)과 이름만
 function RankingRow({ item }) {
-    const to = item.type === 'ALBUM' ? `/albums/${item.itunesId}` : `/songs/${item.itunesId}`
+    const isArtist = item.type === 'ARTIST'
+    const to = (ROW_PATHS[item.type] ?? ROW_PATHS.SONG)(item)
     const top = item.rank <= TOP_RANKS
     return (
         <li>
@@ -167,12 +190,19 @@ function RankingRow({ item }) {
                     {item.rank}
                     <span className="sr-only">위</span>
                 </span>
-                <CoverArt src={item.imageUrl?.replace('100x100', '200x200')} alt="" size={52} />
+                <SubjectArt
+                    shape={isArtist ? 'round' : 'square'}
+                    name={item.title}
+                    src={item.imageUrl?.replace('100x100', '200x200')}
+                    size={52}
+                />
                 <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold text-mb-text">{item.title}</span>
-                    <span className="block truncate text-sm text-mb-text-2">
-                        {item.artist}{item.releaseYear ? ` · ${item.releaseYear}` : ''}
-                    </span>
+                    {!isArtist && (
+                        <span className="block truncate text-sm text-mb-text-2">
+                            {item.artist}{item.releaseYear ? ` · ${item.releaseYear}` : ''}
+                        </span>
+                    )}
                 </span>
                 <span className="shrink-0 text-right">
                     <span className="flex items-center justify-end gap-1 font-semibold text-mb-text">
@@ -224,7 +254,7 @@ export default function RankingsPage() {
     const enter = rankings.changed ? 'mb-rise' : 'mb-fade-in'
 
     const update = (patch) => {
-        setSearchParams(writeFilters({ ...filters, ...patch }), { replace: true })
+        setSearchParams(writeFilters(withoutCatalogFilters({ ...filters, ...patch })), { replace: true })
         // 긴 목록 아래에서 조건을 바꾸면 새 1위부터 보이도록 목록 머리로
         const top = listRef.current?.getBoundingClientRect().top
         if (top !== undefined && top < 0) window.scrollTo({ top: window.scrollY + top - 96 })
@@ -246,7 +276,7 @@ export default function RankingsPage() {
                 actionTo: '/songs',
             },
             popular: {
-                title: `아직 평가된 ${type.noun}이 없습니다`,
+                title: `아직 평가된 ${type.subject} 없습니다`,
                 description: '곡을 찾아 첫 평가를 남겨 보세요.',
                 actionLabel: '곡 찾기',
                 actionTo: '/songs',

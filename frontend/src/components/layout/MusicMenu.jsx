@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { ChevronDown, Compass, Crown, Flame, TrendingUp } from 'lucide-react'
+import { ChevronDown, Compass, Disc3, MicVocal, Music2 } from 'lucide-react'
 
 function rankingPath({ type, sort }) {
     const params = new URLSearchParams()
@@ -17,18 +17,29 @@ const isRanking = (type, sort) => (location) => {
     return (params.get('type') ?? 'ALBUM') === type && (params.get('sort') ?? 'rating') === sort
 }
 
-const rankingLink = (name, type, sort, icon) => ({ name, icon, to: rankingPath({ type, sort }), isCurrent: isRanking(type, sort), group: type })
+// '음악' 자체가 메뉴 단추라 곡 찾기도 메뉴 항목으로
+const BROWSE_LINK = { key: 'browse', name: '음악 찾기', icon: Compass, to: '/songs', isCurrent: (location) => location.pathname === '/songs' }
 
-// '음악' 자체가 메뉴 단추라 곡 찾기도 메뉴 항목으로. 순위 아이콘은 정렬 종류를 나타내 앨범·곡이 같은 모양을 씀
-const MUSIC_MENU = [
-    { name: '음악 찾기', icon: Compass, to: '/songs', isCurrent: (location) => location.pathname === '/songs', group: 'browse' },
-    rankingLink('평점 높은 앨범 100', 'ALBUM', 'rating', Crown),
-    rankingLink('이번 주 인기 앨범', 'ALBUM', 'week', TrendingUp),
-    rankingLink('많이 평가된 앨범', 'ALBUM', 'popular', Flame),
-    rankingLink('평점 높은 곡 100', 'SONG', 'rating', Crown),
-    rankingLink('이번 주 인기 곡', 'SONG', 'week', TrendingUp),
-    rankingLink('많이 평가된 곡', 'SONG', 'popular', Flame),
+// 순위는 정렬 묶음(제목) 아래 대상 셋. 묶음 제목이 정렬을 말하므로 항목은 대상 이름과 대상 아이콘만
+const RANKING_TYPES = [
+    { type: 'ALBUM', label: '앨범', icon: Disc3 },
+    { type: 'SONG', label: '곡', icon: Music2 },
+    { type: 'ARTIST', label: '아티스트', icon: MicVocal },
 ]
+const RANKING_GROUPS = [
+    { sort: 'week', title: '이번 주 인기' },
+    { sort: 'rating', title: '평점 순위' },
+    { sort: 'popular', title: '많이 평가된' },
+].map((group) => ({
+    ...group,
+    links: RANKING_TYPES.map(({ type, label, icon }) => ({
+        key: `${type}-${group.sort}`,
+        name: label,
+        icon,
+        to: rankingPath({ type, sort: group.sort }),
+        isCurrent: isRanking(type, group.sort),
+    })),
+}))
 
 const OPEN_DELAY = 120
 // 단추에서 패널로 비스듬히 내려가는 동안 닫히지 않도록 여유
@@ -38,32 +49,50 @@ const EXIT_FALLBACK = 250
 
 const isMusicPath = (pathname) => pathname.startsWith('/songs') || pathname.startsWith('/rankings')
 
-function MenuLinks({ location, linkClassName, dividerClassName = '' }) {
+function MenuLink({ link, location, linkClassName }) {
+    const current = link.isCurrent(location)
+    const Icon = link.icon
     return (
-        <ul>
-            {MUSIC_MENU.map((link, index) => {
-                const current = link.isCurrent(location)
-                const Icon = link.icon
-                // 찾기·앨범 순위·곡 순위 묶음 경계를 선으로 구분. 앨범·곡이 같은 아이콘을 되풀이해 선 없이는 경계가 안 보임
-                const groupStart = index > 0 && link.group !== MUSIC_MENU[index - 1].group
-                return (
-                    <li key={link.name} className={groupStart ? `relative mt-1.5 pt-1.5 before:absolute before:inset-x-0 before:top-0 before:border-t before:border-mb-border before:content-[''] ${dividerClassName}` : undefined}>
-                        <Link
-                            to={link.to}
-                            aria-current={current ? 'page' : undefined}
-                            className={`group flex h-11 items-center gap-3 rounded-md ${linkClassName} ${current ? 'font-semibold text-mb-accent-text' : 'text-mb-text'}`}
-                        >
-                            <Icon
-                                className={`h-[18px] w-[18px] shrink-0 ${current ? '' : 'text-mb-text-2 group-hover:text-mb-text'}`}
-                                strokeWidth={2}
-                                aria-hidden="true"
-                            />
-                            {link.name}
-                        </Link>
-                    </li>
-                )
-            })}
-        </ul>
+        <Link
+            to={link.to}
+            aria-current={current ? 'page' : undefined}
+            className={`group flex h-11 items-center gap-3 rounded-md ${linkClassName} ${current ? 'font-semibold text-mb-accent-text' : 'text-mb-text'}`}
+        >
+            <Icon
+                className={`h-[18px] w-[18px] shrink-0 ${current ? '' : 'text-mb-text-2 group-hover:text-mb-text'}`}
+                strokeWidth={2}
+                aria-hidden="true"
+            />
+            {link.name}
+        </Link>
+    )
+}
+
+// columns: 데스크톱 패널은 정렬 묶음 셋을 나란히, 모바일 시트는 위아래로 쌓음
+function MenuLinks({ location, linkClassName, columns = false, dividerClassName = '' }) {
+    const idBase = useId()
+    return (
+        <>
+            <ul>
+                <li><MenuLink link={BROWSE_LINK} location={location} linkClassName={linkClassName} /></li>
+            </ul>
+            {/* 찾기와 순위 묶음의 경계 */}
+            <div className={`relative mt-1.5 pt-1.5 before:absolute before:inset-x-0 before:top-0 before:border-t before:border-mb-border before:content-[''] ${dividerClassName} ${columns ? 'grid grid-cols-3 gap-x-1' : 'space-y-1'}`}>
+                {RANKING_GROUPS.map((group) => {
+                    const titleId = `${idBase}-${group.sort}`
+                    return (
+                        <div key={group.sort} role="group" aria-labelledby={titleId}>
+                            <p id={titleId} className="flex h-8 items-end px-3 pb-1 text-sm text-mb-text-2">{group.title}</p>
+                            <ul>
+                                {group.links.map((link) => (
+                                    <li key={link.key}><MenuLink link={link} location={location} linkClassName={linkClassName} /></li>
+                                ))}
+                            </ul>
+                        </div>
+                    )
+                })}
+            </div>
+        </>
     )
 }
 
@@ -172,7 +201,7 @@ export function MusicMenu({ linkClassName }) {
 
             {(open || closing) && (
                 // 위쪽 8px 여백도 패널의 일부라 단추에서 내려가는 동안 마우스가 메뉴 밖으로 나가지 않음. 항목 아이콘이 '음악' 글자 왼쪽 끝에 맞도록 패널 안쪽 여백만큼 왼쪽으로
-                <div className="absolute -left-[18px] top-full z-10 w-60 pt-2">
+                <div className="absolute -left-[18px] top-full z-10 w-[30rem] pt-2">
                     <div
                         id={panelId}
                         data-state={open ? 'open' : 'closed'}
@@ -181,6 +210,7 @@ export function MusicMenu({ linkClassName }) {
                     >
                         <MenuLinks
                             location={location}
+                            columns
                             linkClassName="px-3 text-[15px] hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px]"
                         />
                     </div>
