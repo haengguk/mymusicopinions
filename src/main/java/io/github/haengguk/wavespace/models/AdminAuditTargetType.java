@@ -20,4 +20,17 @@ public enum AdminAuditTargetType {
             case REVIEW_COMMENT -> REVIEW_COMMENT;
         };
     }
+
+    // 신고 대상이 될 수 있는 콘텐츠가 아니면 null
+    public ReportTargetType reportTargetType() {
+        return switch (this) {
+            case REVIEW -> ReportTargetType.REVIEW;
+            case POST -> ReportTargetType.POST;
+            case POST_COMMENT -> ReportTargetType.POST_COMMENT;
+            case LIST -> ReportTargetType.LIST;
+            case LIST_COMMENT -> ReportTargetType.LIST_COMMENT;
+            case REVIEW_COMMENT -> ReportTargetType.REVIEW_COMMENT;
+            case USER, JOB_RUN -> null;
+        };
+    }
 }
