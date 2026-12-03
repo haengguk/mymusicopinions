@@ -45,12 +45,12 @@ class FlywayPostgreSqlIntegrationTests {
         Integer success = jdbcTemplate.queryForObject("""
                 SELECT COUNT(*)
                 FROM flyway_schema_history
-                WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26', '27', '28', '29', '30', '31', '32') AND success = TRUE
+                WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26', '27', '28', '29', '30', '31', '32', '33') AND success = TRUE
                 """, Integer.class);
 
-        assertThat(success).isEqualTo(32);
+        assertThat(success).isEqualTo(33);
         assertThat(flyway.info().current()).isNotNull();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("32");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("33");
     }
 
     @Test
@@ -409,6 +409,27 @@ class FlywayPostgreSqlIntegrationTests {
         assertThat(indexDefinition)
                 .contains("UNIQUE")
                 .contains("(user_id, song_id)")
+                .contains("WHERE (deleted_at IS NULL)");
+    }
+
+    @Test
+    void 리뷰_대상은_곡_앨범_아티스트_중_하나이고_아티스트는_사용자별로_하나만_걸린다() {
+        String check = jdbcTemplate.queryForObject("""
+                SELECT pg_get_constraintdef(oid)
+                FROM pg_constraint
+                WHERE conname = 'ck_reviews_target'
+                """, String.class);
+        assertThat(check).contains("num_nonnulls(song_id, album_id, artist_id) = 1");
+
+        String indexDefinition = jdbcTemplate.queryForObject("""
+                SELECT indexdef
+                FROM pg_indexes
+                WHERE schemaname = current_schema()
+                  AND indexname = 'uk_reviews_user_artist_active'
+                """, String.class);
+        assertThat(indexDefinition)
+                .contains("UNIQUE")
+                .contains("(user_id, artist_id)")
                 .contains("WHERE (deleted_at IS NULL)");
     }
 
