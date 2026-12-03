@@ -2,20 +2,21 @@ import { useEffect, useState } from 'react'
 import api from '../api/axios'
 import { logError } from '../utils/logError'
 
-// 주소가 바뀌어도 이전 결과를 지우지 않고 새 응답이 올 때까지 남겨 둠(busy). changed는 첫 응답 이후의 교체 여부
+// 주소가 바뀌어도 이전 결과를 지우지 않고 새 응답이 올 때까지 남겨 둠(busy). changed는 첫 응답 이후의 교체 여부.
+// forbidden은 권한이 사라진 403 응답(관리 화면이 404로 돌리는 근거)
 export function useRetainedData(url, failMessage) {
-    const [result, setResult] = useState({ url: null, data: null, error: false, changed: false })
+    const [result, setResult] = useState({ url: null, data: null, error: false, changed: false, forbidden: false })
     const [retryKey, setRetryKey] = useState(0)
 
     useEffect(() => {
         let active = true
         api.get(url)
             .then((response) => {
-                if (active) setResult((prev) => ({ url, data: response.data, error: false, changed: prev.data !== null }))
+                if (active) setResult((prev) => ({ url, data: response.data, error: false, changed: prev.data !== null, forbidden: false }))
             })
             .catch((error) => {
                 logError(failMessage, error)
-                if (active) setResult((prev) => ({ ...prev, url, error: true }))
+                if (active) setResult((prev) => ({ ...prev, url, error: true, forbidden: error.response?.status === 403 }))
             })
         return () => { active = false }
     }, [url, retryKey, failMessage])

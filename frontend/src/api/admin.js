@@ -12,3 +12,6 @@ export const fetchReportGroups = (status, page, size) => api
 export const handleReportGroup = (payload) => api
     .post('/api/admin/reports/actions', payload)
     .then((response) => response.data)
+
+// 통계 API 주소. kind: overview | trends | engagement (range 7·30·90), retention (weeks 4~12)
+export const adminStatsUrl = (kind, params) => `/api/admin/stats/${kind}?${new URLSearchParams(params)}`

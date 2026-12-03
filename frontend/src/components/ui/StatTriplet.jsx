@@ -1,19 +1,31 @@
 import RollingNumber from './RollingNumber'
 
-// items: [{ label, value, suffix }]
-export default function StatTriplet({ items, className = '' }) {
+// items: [{ label, value, suffix, note }]. note는 라벨 아래 보조 줄(비교 값 등).
+// variant "panel"은 네 칸을 흰 판 하나에 담아 모바일 2×2, 768px 이상 1×4로 배치하고 왼쪽 정렬
+export default function StatTriplet({ items, variant = 'inline', className = '' }) {
+    const panel = variant === 'panel'
+    const hasNote = items.some((item) => item.note !== undefined)
     return (
         <dl
-            className={`grid divide-x divide-mb-border ${className}`}
-            style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
+            className={panel
+                ? `grid grid-cols-2 gap-px overflow-hidden rounded-lg bg-mb-border md:grid-cols-4 ${className}`
+                : `grid divide-x divide-mb-border ${className}`}
+            style={panel ? undefined : { gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
         >
             {items.map((item) => (
-                <div key={item.label} className="flex flex-col-reverse px-3 text-center first:pl-0 last:pr-0">
+                <div
+                    key={item.label}
+                    className={panel
+                        ? 'flex flex-col bg-mb-surface px-4 py-4 md:px-5'
+                        : 'flex flex-col px-3 text-center first:pl-0 last:pr-0'}
+                >
                     <dt className="mt-0.5 text-sm text-mb-text-2">{item.label}</dt>
-                    <dd className="text-[22px] font-bold leading-tight text-mb-text">
+                    <dd className={`order-first text-[22px] font-bold leading-tight text-mb-text ${panel ? 'tabular-nums' : ''}`}>
                         {item.value == null ? '—' : <RollingNumber value={item.value} />}
                         {item.suffix && <span className="font-normal text-mb-text-2"> {item.suffix}</span>}
                     </dd>
+                    {/* 비교 줄이 없는 칸도 높이를 맞춰 칸끼리 기준선 유지 */}
+                    {hasNote && <dd className="mt-1 min-h-5 text-sm text-mb-text-2">{item.note}</dd>}
                 </div>
             ))}
         </dl>
