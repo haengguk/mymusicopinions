@@ -1,4 +1,4 @@
-import { Button, Skeleton } from '../components/ui'
+import { Button, SectionHeader, Skeleton } from '../components/ui'
 import FlowSection from '../components/home/FlowSection'
 import HeroSearch from '../components/home/HeroSearch'
 import PopularReviewsSection from '../components/home/PopularReviewsSection'
@@ -8,6 +8,7 @@ import { useApiList } from '../hooks/useApiList'
 import useDocumentTitle from '../hooks/useDocumentTitle'
 
 const RECENT_URL = '/api/songs?hasReviews=true&size=12&sort=id,desc'
+const TRENDING_REVIEWS_URL = '/api/reviews?order=trending&size=3'
 const POPULAR_REVIEWS_URL = '/api/reviews?size=3&sort=likeCount,desc'
 const LATEST_REVIEWS_URL = '/api/reviews?size=3&sort=createdAt,desc'
 const LATEST_POST_URL = '/api/board?size=1'
@@ -17,15 +18,19 @@ const onlyItunes = (songs) => songs.filter((song) => song.itunesTrackId)
 export default function LandingPage() {
     useDocumentTitle(null)
     const songs = useApiList(RECENT_URL, onlyItunes)
-    const popular = useApiList(POPULAR_REVIEWS_URL)
+    const trending = useApiList(TRENDING_REVIEWS_URL)
+    // 최근 7일 반응이 없거나 불러오지 못하면 전체 기간 인기 리뷰로 대신함
+    const fallbackToPopular = trending.state === 'error' || (trending.state === 'ready' && trending.items.length === 0)
+    const popular = useApiList(fallbackToPopular ? POPULAR_REVIEWS_URL : null)
+    const featured = fallbackToPopular ? popular : trending
     const latest = useApiList(LATEST_REVIEWS_URL)
     const latestPost = useApiList(LATEST_POST_URL)
 
-    const teasers = popular.items.slice(0, 2)
-    const showTeasers = popular.state === 'ready' && teasers.length > 0
-    const loadingTeasers = popular.state === 'loading'
+    const teasers = featured.items.slice(0, 2)
+    const showTeasers = featured.state === 'ready' && teasers.length > 0
+    const loadingTeasers = featured.state === 'loading'
     const sideVisible = showTeasers || loadingTeasers
-    const flowLoading = songs.state === 'loading' || popular.state === 'loading' || latestPost.state === 'loading'
+    const flowLoading = songs.state === 'loading' || featured.state === 'loading' || latestPost.state === 'loading'
 
     return (
         <div>
@@ -42,18 +47,26 @@ export default function LandingPage() {
                         <Button to="/signup" className="mt-4 h-12 px-6">무료로 시작하기</Button>
                     </div>
                     {sideVisible && (
-                        <div className="space-y-4" aria-busy={loadingTeasers || undefined}>
-                            {loadingTeasers
-                                ? Array.from({ length: 2 }, (_, i) => <Skeleton key={i} height={176} borderRadius={8} />)
-                                : teasers.map((review) => <ReviewTeaser key={review.id} review={review} />)}
-                        </div>
+                        <section aria-busy={loadingTeasers || undefined}>
+                            {/* 어느 목록인지 정해진 뒤에만 제목을 보여 '요즘 뜨는'↔'인기' 문구가 바뀌어 보이지 않게 함 */}
+                            {showTeasers && (
+                                fallbackToPopular
+                                    ? <SectionHeader title="인기 리뷰" to="/reviews" />
+                                    : <SectionHeader title="요즘 뜨는 리뷰" to="/reviews?order=trending" />
+                            )}
+                            <div className="space-y-4">
+                                {loadingTeasers
+                                    ? Array.from({ length: 2 }, (_, i) => <Skeleton key={i} height={176} borderRadius={8} />)
+                                    : teasers.map((review) => <ReviewTeaser key={review.id} review={review} />)}
+                            </div>
+                        </section>
                     )}
                 </section>
 
                 <div className="space-y-12 pb-12">
                     <FlowSection
                         song={songs.items[0]}
-                        review={showTeasers ? popular.items[0] : undefined}
+                        review={showTeasers ? featured.items[0] : undefined}
                         post={latestPost.items[0]}
                         loading={flowLoading}
                     />
