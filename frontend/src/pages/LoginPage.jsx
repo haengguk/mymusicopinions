@@ -23,7 +23,7 @@ const SUSPENSION_CONTACT = `문의: ${operatorValue(OPERATOR.contactEmail, '연�
 
 export default function LoginPage() {
     useDocumentTitle('로그인')
-    const [formData, setFormData] = useState({ username: '', password: '' })
+    const [formData, setFormData] = useState({ loginId: '', password: '' })
     const [error, setError] = useState('')
     const [loading, setLoading] = useState(false)
     const navigate = useNavigate()
@@ -107,10 +107,12 @@ export default function LoginPage() {
                 <input
                     id="login-username"
                     type="text"
-                    value={formData.username}
-                    onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+                    value={formData.loginId}
+                    onChange={(e) => setFormData({ ...formData, loginId: e.target.value })}
                     className={FIELD}
                     autoComplete="username"
+                    autoCapitalize="none"
+                    spellCheck={false}
                     required
                 />
 

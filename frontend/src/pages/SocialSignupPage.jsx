@@ -5,20 +5,22 @@ import AuthCard from '../components/auth/AuthCard'
 import { EMPTY_AGREEMENTS } from '../components/auth/agreementItems'
 import { ProviderMark } from '../components/auth/SocialMarks'
 import SignupAgreements from '../components/auth/SignupAgreements'
-import { Button, ErrorNotice, FIELD_CLASS } from '../components/ui'
+import UsernameField from '../components/auth/UsernameField'
+import { Button, ErrorNotice } from '../components/ui'
 import { useAuth } from '../context/authState'
 import { useToast } from '../context/toastState'
 import useDocumentTitle from '../hooks/useDocumentTitle'
 import useNoIndex from '../hooks/useNoIndex'
+import useUsernameAvailability from '../hooks/useUsernameAvailability'
 import { USERNAME_HINT, validateUsername } from '../utils/credentialRules'
 import { logError } from '../utils/logError'
 import { isRateLimited, rateLimitMessage } from '../utils/rateLimit'
 import { providerLabel } from '../utils/socialLogin'
 
-const FIELD = `mt-2 h-11 ${FIELD_CLASS}`
+const DUPLICATE_USERNAME = '이미 사용 중인 사용자 이름입니다.'
 const HINT = 'mt-1 text-sm text-mb-text-2'
 
-// 소셜 계정으로 처음 온 사람이 아이디와 약관 동의만 마치는 화면. 제공자 정보는 서버가 서명한 쿠키에 있고 여기서는 읽어 보여 줄 뿐
+// 소셜 계정으로 처음 온 사람이 사용자 이름과 약관 동의만 마치는 화면. 제공자 정보는 서버가 서명한 쿠키에 있고 여기서는 읽어 보여 줄 뿐
 export default function SocialSignupPage() {
     useDocumentTitle('소셜 계정으로 가입')
     useNoIndex()
@@ -31,6 +33,7 @@ export default function SocialSignupPage() {
     const [pending, setPending] = useState(null)
     const [username, setUsername] = useState('')
     const [usernameTouched, setUsernameTouched] = useState(false)
+    const [usernameTaken, setUsernameTaken] = useState('')
     const [agreements, setAgreements] = useState(EMPTY_AGREEMENTS)
     const [agreementsTouched, setAgreementsTouched] = useState(false)
     const [error, setError] = useState('')
@@ -58,8 +61,10 @@ export default function SocialSignupPage() {
         fetchPending()
     }
 
-    const usernameError = validateUsername(username)
-    const shownUsernameError = usernameTouched ? usernameError : ''
+    const availability = useUsernameAvailability(username, { skip: phase !== 'ready' })
+    const formatError = validateUsername(username) || (usernameTaken === username ? DUPLICATE_USERNAME : '')
+    // 서버가 이미 쓸 수 없다고 답한 이름은 제출 전에 막음
+    const usernameError = formatError || (availability.status === 'unavailable' ? availability.message : '')
     const agreementsComplete = Object.values(agreements).every(Boolean)
     const agreementsError = agreementsTouched && !agreementsComplete ? '필수 약관에 모두 동의해 주세요.' : ''
 
@@ -88,6 +93,12 @@ export default function SocialSignupPage() {
             logError('소셜 가입에 실패했습니다.', err)
             if (err.response?.status === 404) {
                 setPhase('expired')
+            } else if (err.response?.status === 409 && err.response.data?.message === DUPLICATE_USERNAME) {
+                // 확인한 뒤 그사이 다른 사람이 가져간 이름. 칸에 붙여 알리고 바로 고칠 수 있게 포커스
+                setUsernameTaken(username)
+                setUsernameTouched(true)
+                setSubmitting(false)
+                document.getElementById('social-signup-username')?.focus()
             } else {
                 setError(
                     isRateLimited(err)
@@ -136,7 +147,7 @@ export default function SocialSignupPage() {
         >
             <p className="mt-3 flex items-center gap-2 text-body text-mb-text-2">
                 <ProviderMark provider={pending.provider} size={20} />
-                {label} 계정 확인을 마쳤어요. 사용할 아이디만 정하면 가입이 끝나요.
+                {label} 계정 확인을 마쳤어요. 다른 사람에게 보일 사용자 이름만 정하면 가입이 끝나요.
             </p>
 
             <form onSubmit={handleSubmit} className="mt-5" noValidate>
@@ -148,22 +159,16 @@ export default function SocialSignupPage() {
                     </>
                 )}
 
-                <label htmlFor="social-signup-username" className={`block text-title font-semibold ${pending.email ? 'mt-4' : ''}`}>아이디</label>
-                <input
+                <UsernameField
                     id="social-signup-username"
-                    type="text"
+                    className={pending.email ? 'mt-4' : ''}
                     value={username}
-                    onChange={(event) => setUsername(event.target.value)}
+                    onChange={setUsername}
                     onBlur={() => setUsernameTouched(true)}
-                    className={FIELD}
-                    autoComplete="username"
-                    aria-invalid={Boolean(shownUsernameError)}
-                    aria-describedby="social-signup-username-note"
-                    required
+                    error={usernameTouched ? formatError : ''}
+                    availability={availability}
+                    hint={`리뷰와 댓글에 보이는 이름이고 나중에 바꿀 수 있어요. ${USERNAME_HINT}`}
                 />
-                {shownUsernameError
-                    ? <ErrorNotice id="social-signup-username-note" className="mt-1">{shownUsernameError}</ErrorNotice>
-                    : <p id="social-signup-username-note" className={HINT}>{USERNAME_HINT}</p>}
 
                 <SignupAgreements
                     value={agreements}

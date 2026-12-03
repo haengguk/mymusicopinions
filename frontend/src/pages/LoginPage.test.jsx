@@ -51,7 +51,7 @@ describe('LoginPage', () => {
 
         await submit(events)
 
-        expect(api.post).toHaveBeenCalledWith('/api/auth/login', { username: 'listener', password: 'secret-pass' })
+        expect(api.post).toHaveBeenCalledWith('/api/auth/login', { loginId: 'listener', password: 'secret-pass' })
         expect(context.login).toHaveBeenCalledWith(auth)
         await vi.waitFor(() => expect(getLocation().pathname).toBe('/reviews'))
         expect(getLocation().search).toBe('?order=latest')

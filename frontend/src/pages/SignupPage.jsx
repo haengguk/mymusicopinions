@@ -5,41 +5,65 @@ import AuthCard from '../components/auth/AuthCard'
 import SocialLoginButtons from '../components/auth/SocialLoginButtons'
 import { EMPTY_AGREEMENTS } from '../components/auth/agreementItems'
 import SignupAgreements from '../components/auth/SignupAgreements'
+import UsernameField from '../components/auth/UsernameField'
 import { Button, ErrorNotice, FIELD_CLASS } from '../components/ui'
 import { useAuth } from '../context/authState'
 import { useToast } from '../context/toastState'
-import { PASSWORD_HINT, USERNAME_HINT, validatePassword, validateUsername } from '../utils/credentialRules'
+import {
+    LOGIN_ID_HINT,
+    PASSWORD_HINT,
+    USERNAME_HINT,
+    normalizeLoginId,
+    validateLoginId,
+    validatePassword,
+    validateUsername,
+} from '../utils/credentialRules'
 import { EMAIL_HINT, validateEmail } from '../utils/emailRules'
 import { logError } from '../utils/logError'
 import { isRateLimited, rateLimitMessage } from '../utils/rateLimit'
 import useDocumentTitle from '../hooks/useDocumentTitle'
+import useUsernameAvailability from '../hooks/useUsernameAvailability'
 
 const FIELD = `mt-2 h-11 ${FIELD_CLASS}`
 const HINT = 'mt-1 text-sm text-mb-text-2'
+const FIELDS = ['loginId', 'password', 'username', 'email']
+const UNTOUCHED = Object.fromEntries(FIELDS.map((name) => [name, false]))
+const ALL_TOUCHED = Object.fromEntries(FIELDS.map((name) => [name, true]))
+// 로그인 아이디는 확인 API가 없어 제출 뒤 409로만 알 수 있으므로, 서버 문구로 어느 칸인지 가려 그 칸에 붙임
+const CONFLICT_FIELDS = {
+    '이미 사용 중인 아이디입니다.': 'loginId',
+    '이미 사용 중인 사용자 이름입니다.': 'username',
+}
 
 export default function SignupPage() {
     useDocumentTitle('회원가입')
-    const [formData, setFormData] = useState({ username: '', password: '', email: '' })
+    const [formData, setFormData] = useState({ loginId: '', password: '', username: '', email: '' })
     const [agreements, setAgreements] = useState(EMPTY_AGREEMENTS)
     const [agreementsTouched, setAgreementsTouched] = useState(false)
     // 입력칸을 한 번 벗어났거나 제출을 시도한 뒤부터 오류를 보여 준다.
-    const [touched, setTouched] = useState({ username: false, password: false, email: false })
+    const [touched, setTouched] = useState(UNTOUCHED)
     const [error, setError] = useState('')
+    const [serverErrors, setServerErrors] = useState({})
     const [loading, setLoading] = useState(false)
     const [success, setSuccess] = useState(false)
     const navigate = useNavigate()
     const { login } = useAuth()
     const toast = useToast()
+    const availability = useUsernameAvailability(formData.username)
 
     const fieldErrors = {
-        username: validateUsername(formData.username),
+        loginId: validateLoginId(formData.loginId) || serverErrors.loginId || '',
         password: validatePassword(formData.password),
+        // 서버가 이미 쓸 수 없다고 답한 이름은 제출 전에 막음
+        username: validateUsername(formData.username) || serverErrors.username
+            || (availability.status === 'unavailable' ? availability.message : ''),
         email: validateEmail(formData.email),
     }
-    const shown = {
-        username: touched.username ? fieldErrors.username : '',
-        password: touched.password ? fieldErrors.password : '',
-        email: touched.email ? fieldErrors.email : '',
+    const shown = Object.fromEntries(FIELDS.map((name) => [name, touched[name] ? fieldErrors[name] : '']))
+    const touch = (name) => setTouched((prev) => ({ ...prev, [name]: true }))
+    const update = (name, value) => {
+        setFormData((prev) => ({ ...prev, [name]: value }))
+        setServerErrors((prev) => (prev[name] ? { ...prev, [name]: '' } : prev))
     }
     const agreementsComplete = Object.values(agreements).every(Boolean)
     const agreementsError = agreementsTouched && !agreementsComplete ? '필수 약관에 모두 동의해 주세요.' : ''
@@ -48,21 +72,35 @@ export default function SignupPage() {
         e.preventDefault()
         setError('')
 
-        const invalidField = ['username', 'password', 'email'].find((name) => fieldErrors[name])
+        const invalidField = FIELDS.find((name) => fieldErrors[name])
         if (invalidField || !agreementsComplete) {
-            setTouched({ username: true, password: true, email: true })
+            setTouched(ALL_TOUCHED)
             setAgreementsTouched(true)
             const firstMissing = Object.keys(agreements).find((key) => !agreements[key])
             document.getElementById(invalidField ? `signup-${invalidField}` : `signup-agree-${firstMissing}`)?.focus()
             return
         }
 
-        const credentials = { username: formData.username, password: formData.password }
+        const credentials = { loginId: formData.loginId, password: formData.password }
         setLoading(true)
         try {
-            await api.post('/api/auth/signup', { ...credentials, email: formData.email.trim(), agreements })
+            await api.post('/api/auth/signup', {
+                ...credentials,
+                username: formData.username,
+                email: formData.email.trim(),
+                agreements,
+            })
         } catch (err) {
             logError(err)
+            const message = err.response?.data?.message
+            const conflictField = err.response?.status === 409 ? CONFLICT_FIELDS[message] : null
+            if (conflictField) {
+                setServerErrors({ [conflictField]: message })
+                setTouched((prev) => ({ ...prev, [conflictField]: true }))
+                setLoading(false)
+                document.getElementById(`signup-${conflictField}`)?.focus()
+                return
+            }
             setError(
                 isRateLimited(err)
                     ? rateLimitMessage(err, '가입')
@@ -104,30 +142,32 @@ export default function SignupPage() {
         >
             <SocialLoginButtons redirect="/" />
             <form onSubmit={handleSubmit} className="mt-5" noValidate>
-                <label htmlFor="signup-username" className="block text-title font-semibold">아이디</label>
+                <label htmlFor="signup-loginId" className="block text-title font-semibold">아이디</label>
                 <input
-                    id="signup-username"
+                    id="signup-loginId"
                     type="text"
-                    value={formData.username}
-                    onChange={(e) => setFormData({ ...formData, username: e.target.value })}
-                    onBlur={() => setTouched((prev) => ({ ...prev, username: true }))}
+                    value={formData.loginId}
+                    onChange={(e) => update('loginId', normalizeLoginId(e.target.value))}
+                    onBlur={() => touch('loginId')}
                     className={FIELD}
                     autoComplete="username"
-                    aria-invalid={Boolean(shown.username)}
-                    aria-describedby="signup-username-note"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    aria-invalid={Boolean(shown.loginId)}
+                    aria-describedby="signup-loginId-note"
                     required
                 />
-                {shown.username
-                    ? <ErrorNotice id="signup-username-note" className="mt-1">{shown.username}</ErrorNotice>
-                    : <p id="signup-username-note" className={HINT}>{USERNAME_HINT}</p>}
+                {shown.loginId
+                    ? <ErrorNotice id="signup-loginId-note" className="mt-1">{shown.loginId}</ErrorNotice>
+                    : <p id="signup-loginId-note" className={HINT}>로그인할 때만 쓰고 다른 사람에게 보이지 않아요. {LOGIN_ID_HINT}</p>}
 
                 <label htmlFor="signup-password" className="mt-4 block text-title font-semibold">비밀번호</label>
                 <input
                     id="signup-password"
                     type="password"
                     value={formData.password}
-                    onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                    onBlur={() => setTouched((prev) => ({ ...prev, password: true }))}
+                    onChange={(e) => update('password', e.target.value)}
+                    onBlur={() => touch('password')}
                     className={FIELD}
                     autoComplete="new-password"
                     aria-invalid={Boolean(shown.password)}
@@ -138,14 +178,25 @@ export default function SignupPage() {
                     ? <ErrorNotice id="signup-password-note" className="mt-1">{shown.password}</ErrorNotice>
                     : <p id="signup-password-note" className={HINT}>{PASSWORD_HINT}</p>}
 
+                <UsernameField
+                    id="signup-username"
+                    className="mt-4"
+                    value={formData.username}
+                    onChange={(value) => update('username', value)}
+                    onBlur={() => touch('username')}
+                    error={touched.username ? validateUsername(formData.username) || serverErrors.username || '' : ''}
+                    availability={availability}
+                    hint={`리뷰와 댓글에 보이는 이름이고 나중에 바꿀 수 있어요. ${USERNAME_HINT}`}
+                />
+
                 <label htmlFor="signup-email" className="mt-4 block text-title font-semibold">이메일</label>
                 <input
                     id="signup-email"
                     type="email"
                     inputMode="email"
                     value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    onBlur={() => setTouched((prev) => ({ ...prev, email: true }))}
+                    onChange={(e) => update('email', e.target.value)}
+                    onBlur={() => touch('email')}
                     className={FIELD}
                     autoComplete="email"
                     aria-invalid={Boolean(shown.email)}

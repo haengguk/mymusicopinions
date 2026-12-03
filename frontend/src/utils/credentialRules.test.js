@@ -1,20 +1,36 @@
 import { describe, expect, it } from 'vitest'
-import { validatePassword, validateUsername } from './credentialRules'
+import { normalizeLoginId, validateLoginId, validatePassword, validateUsername } from './credentialRules'
 import { validateEmail } from './emailRules'
 
-// 백엔드 UsernameFormatValidator·PasswordFormatValidator·EmailFormat과 같은 판정
+// 백엔드 LoginIdFormatValidator·UsernameFormatValidator·PasswordFormatValidator·EmailFormat과 같은 판정
+describe('validateLoginId', () => {
+    it('영문 소문자·숫자·밑줄 4~30자만 통과', () => {
+        ;['wave', 'wave_space1', 'a'.repeat(30)].forEach((value) => {
+            expect(validateLoginId(value)).toBe('')
+        })
+        ;['abc', 'a'.repeat(31), 'Wave', '파도아이디', 'wave-space', 'wave space', 'a@b.c'].forEach((value) => {
+            expect(validateLoginId(value)).toMatch(/^아이디는 /)
+        })
+        expect(validateLoginId('')).toBe('아이디를 입력해 주세요.')
+    })
+
+    it('대문자는 소문자로 받아 줌', () => {
+        expect(normalizeLoginId('Wave_Space')).toBe('wave_space')
+    })
+})
+
 describe('validateUsername', () => {
     it('한글·영문·숫자·밑줄 2~20자만 통과', () => {
         ;['ab', '파도', 'wave_space1', '가'.repeat(20)].forEach((value) => {
             expect(validateUsername(value)).toBe('')
         })
         ;['a', 'a'.repeat(21), 'wave space', 'wave-space', 'ㅎㅎ', 'wave!', '😀😀'].forEach((value) => {
-            expect(validateUsername(value)).toMatch(/^아이디는 /)
+            expect(validateUsername(value)).toMatch(/^사용자 이름은 /)
         })
     })
 
     it('빈 값은 입력 안내', () => {
-        expect(validateUsername('')).toBe('아이디를 입력해 주세요.')
+        expect(validateUsername('')).toBe('사용자 이름을 입력해 주세요.')
     })
 })
 
