@@ -385,7 +385,7 @@ public class ReviewService {
             review.decreaseLikeCount();
             notificationService.cancelReviewLike(reviewId, userId);
         } else {
-            reviewLikeRepository.save(new ReviewLike(user, review));
+            reviewLikeRepository.save(new ReviewLike(user, review, LocalDateTime.now(clock)));
             review.increaseLikeCount();
             notificationService.notifyReviewLike(review, userId);
         }
