@@ -76,7 +76,7 @@ public class SocialSignupService {
                 .isPresent()) {
             throw new BusinessException(ErrorCode.CONFLICT, IDENTITY_TAKEN_MESSAGE);
         }
-        if (userRepository.findByUsername(username).isPresent()) {
+        if (userRepository.existsByUsernameLower(username, NO_USER_ID)) {
             throw new BusinessException(ErrorCode.CONFLICT, UserService.DUPLICATE_USERNAME_MESSAGE);
         }
 

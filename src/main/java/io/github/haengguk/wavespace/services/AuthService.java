@@ -83,10 +83,11 @@ public class AuthService {
     // bcrypt 비교 동안 DB 연결을 잡지 않도록 이 메서드 자체는 트랜잭션 밖에서 실행
     public AuthResult login(LoginRequestDto request, String clientIp, String userAgent) {
         rateLimiter.consume(RateLimitRule.LOGIN_ATTEMPT_IP, clientIp);
-        String accountKey = request.getUsername().trim().toLowerCase(Locale.ROOT);
+        // 키는 입력한 로그인 아이디·이메일. 공개된 사용자 이름만으로는 남의 계정을 잠글 수 없음
+        String accountKey = request.getLoginId().trim().toLowerCase(Locale.ROOT);
         rateLimiter.assertNotExceeded(RateLimitRule.LOGIN_FAILURE_ACCOUNT, accountKey);
 
-        Optional<User> found = findLoginTarget(request.getUsername());
+        Optional<User> found = findLoginTarget(request.getLoginId());
         // 비밀번호가 없는 소셜 계정도 더미 해시와 비교해 응답 시간과 실패 문구를 일반 실패와 같게 유지
         String storedHash = found.filter(User::hasPassword).map(User::getPassword).orElse(dummyPasswordHash);
         boolean matches = passwordEncoder.matches(request.getPassword(), storedHash);
@@ -129,7 +130,8 @@ public class AuthService {
         refreshTokenService.revokeAll(userId);
     }
 
-    // @가 있으면 인증된 이메일로 먼저 찾음. 규칙 이전에 만든 아이디에 @가 있을 수 있어 못 찾으면 아이디로도 조회
+    // @가 있으면 인증된 이메일로 먼저 찾음. 규칙 이전에 만든 아이디에 @가 있을 수 있어 못 찾으면 로그인 아이디로도 조회.
+    // 사용자 이름으로는 찾지 않음
     private Optional<User> findLoginTarget(String input) {
         if (input.indexOf('@') >= 0) {
             Optional<User> byEmail = userRepository.findActiveByVerifiedEmail(EmailAddresses.normalize(input));
@@ -137,7 +139,7 @@ public class AuthService {
                 return byEmail;
             }
         }
-        return userRepository.findByUsername(input).filter(user -> !user.isWithdrawn());
+        return userRepository.findByLoginIdLower(input).filter(user -> !user.isWithdrawn());
     }
 
     private AuthResponseDto accessResponse(User user) {

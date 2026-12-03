@@ -53,7 +53,7 @@ public class PasswordResetService {
 
         userRepository.findActiveByVerifiedEmail(email).ifPresent(user -> {
             String raw = emailTokenService.issue(user.getId(), EmailTokenPurpose.RESET_PASSWORD, email);
-            eventPublisher.publishEvent(new MailRequestedEvent(mailComposer.passwordReset(email, user.getUsername(), raw)));
+            eventPublisher.publishEvent(new MailRequestedEvent(mailComposer.passwordReset(email, user.getLoginId(), raw)));
         });
     }
 

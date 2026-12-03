@@ -16,6 +16,8 @@ import java.util.List;
 public class UserResponseDto {
     private Long id;
     private String username;
+    // 본인 설정 화면에만 보이는 로그인 아이디. 소셜 전용 계정은 null
+    private String loginId;
     private UserRole role;
     private String bio;
     private boolean onboardingCompleted;
@@ -32,6 +34,7 @@ public class UserResponseDto {
         UserResponseDto dto = new UserResponseDto();
         dto.setId(user.getId());
         dto.setUsername(user.getUsername());
+        dto.setLoginId(user.getLoginId());
         dto.setRole(user.getRole());
         dto.setBio(user.getBio() != null ? user.getBio() : "");
         dto.setOnboardingCompleted(user.isOnboardingCompleted());

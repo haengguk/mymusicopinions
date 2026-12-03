@@ -31,19 +31,23 @@ public class SocialUsernameSuggester {
 
     public String availableFrom(String suggested) {
         String base = suggested == null || suggested.isBlank() ? "user" : suggested;
-        if (userRepository.findByUsername(base).isEmpty()) {
+        if (isAvailable(base)) {
             return base;
         }
         for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
             String suffix = String.format("%0" + SUFFIX_DIGITS + "d", random.nextInt((int) Math.pow(10, SUFFIX_DIGITS)));
             String trimmed = base.substring(0, Math.min(base.length(), MAX_LENGTH - SUFFIX_DIGITS));
             String candidate = trimmed + suffix;
-            if (userRepository.findByUsername(candidate).isEmpty()) {
+            if (isAvailable(candidate)) {
                 return candidate;
             }
         }
         // 끝내 못 찾으면 비워 두어 사용자가 직접 정함
         return "";
+    }
+
+    private boolean isAvailable(String username) {
+        return !userRepository.existsByUsernameLower(username, UserService.NO_USER_ID);
     }
 
     private static String base(String email, SocialProvider provider) {

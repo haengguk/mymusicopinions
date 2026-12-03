@@ -18,10 +18,13 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
 
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 import static io.github.haengguk.wavespace.support.AuthTestClient.ORIGIN;
@@ -208,8 +211,8 @@ class AuthApiIntegrationTests {
     }
 
     @Test
-    void 아이디는_2에서_20자의_한글_영문_숫자_밑줄만_가입할_수_있다() throws Exception {
-        String message = "아이디는 2~20자의 한글, 영문, 숫자, 밑줄(_)만 사용할 수 있습니다.";
+    void 사용자_이름은_2에서_20자의_한글_영문_숫자_밑줄만_가입할_수_있다() throws Exception {
+        String message = "사용자 이름은 2~20자의 한글, 영문, 숫자, 밑줄(_)만 사용할 수 있습니다.";
         List<String> invalid = List.of("a", "a".repeat(21), "with-hyphen", "with space", "dot.name", "이모지😀이름",
                 "ㅋㅋㅋ", "email@name");
         for (String username : invalid) {
@@ -277,6 +280,75 @@ class AuthApiIntegrationTests {
     }
 
     @Test
+    void 가입은_로그인_아이디와_사용자_이름을_따로_받고_로그인은_로그인_아이디로만_된다() throws Exception {
+        long n = System.nanoTime() % 1_000_000_000L;
+        String loginId = "split_login_" + n;
+        String username = "Split_" + n;
+
+        signupWith(loginId, username)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.username").value(username));
+
+        loginWithLoginIdKey(loginId.toUpperCase(Locale.ROOT), PASSWORD)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.username").value(username));
+        client.login(username, PASSWORD, uniqueIp()).andExpect(status().isUnauthorized());
+        Session session = client.login(loginId);
+        mockMvc.perform(get("/api/users/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + session.accessToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.loginId").value(loginId))
+                .andExpect(jsonPath("$.username").value(username));
+    }
+
+    @Test
+    void 로그인_아이디와_사용자_이름은_각각_대소문자_구분_없이_중복을_막는다() throws Exception {
+        long n = System.nanoTime() % 1_000_000_000L;
+        String legacyLoginId = "Legacy_Login_" + n;
+        String username = "Taken_" + n;
+        userRepository.save(new User(legacyLoginId, username, passwordEncoder.encode(PASSWORD)));
+
+        signupWith(legacyLoginId.toLowerCase(Locale.ROOT), "fresh_" + n)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("이미 사용 중인 아이디입니다."));
+        signupWith("fresh_login_" + n, username.toLowerCase(Locale.ROOT))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("이미 사용 중인 사용자 이름입니다."));
+    }
+
+    @Test
+    void 로그인_아이디를_보내지_않는_이전_가입_요청은_사용자_이름을_로그인_아이디로_쓴다() throws Exception {
+        String username = client.signUpUser("compat");
+
+        assertThat(jdbcTemplate.queryForObject("SELECT login_id FROM users WHERE username = ?", String.class,
+                username)).isEqualTo(username);
+        loginWithLoginIdKey(username, PASSWORD).andExpect(status().isOk());
+    }
+
+    @Test
+    void 새_로그인_아이디는_4에서_30자의_영문_소문자_숫자_밑줄만_받는다() throws Exception {
+        String message = "아이디는 4~30자의 영문 소문자, 숫자, 밑줄(_)만 사용할 수 있습니다.";
+        for (String loginId : List.of("abc", "a".repeat(31), "Upper_case", "한글아이디", "with-hyphen", "a@b.test")) {
+            signupWith(loginId, uniqueUsername("fmt"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.message").value(message));
+        }
+    }
+
+    @Test
+    void 공개된_사용자_이름으로_실패를_쌓아도_로그인_아이디는_잠기지_않는다() throws Exception {
+        long n = System.nanoTime() % 1_000_000_000L;
+        String loginId = "lock_login_" + n;
+        String username = "Lock_" + n;
+        userRepository.save(new User(loginId, username, passwordEncoder.encode(PASSWORD)));
+
+        for (int attempt = 0; attempt < 6; attempt++) {
+            client.login(username, "wrong-password-1", uniqueIp());
+        }
+
+        loginWithLoginIdKey(loginId, PASSWORD).andExpect(status().isOk());
+    }
+
+    @Test
     void 로그인_실패_문구는_없는_아이디_틀린_비밀번호_탈퇴_계정이_모두_같다() throws Exception {
         String username = client.signUpUser("auth");
         User withdrawn = userRepository.save(new User("gone_" + System.nanoTime(), passwordEncoder.encode(PASSWORD)));
@@ -293,5 +365,18 @@ class AuthApiIntegrationTests {
         }
 
         assertThat(messages).containsExactly("아이디 또는 비밀번호가 올바르지 않습니다.");
+    }
+
+    private ResultActions signupWith(String loginId, String username) throws Exception {
+        return client.signup(Map.of("loginId", loginId, "username", username, "password", PASSWORD,
+                "email", AuthTestClient.uniqueEmail(), "agreements", AuthTestClient.allAgreements()), uniqueIp());
+    }
+
+    private ResultActions loginWithLoginIdKey(String loginId, String password) throws Exception {
+        return mockMvc.perform(post("/api/auth/login")
+                .header(AuthTestClient.IP_HEADER, uniqueIp())
+                .header(HttpHeaders.ORIGIN, ORIGIN)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(Map.of("loginId", loginId, "password", password))));
     }
 }

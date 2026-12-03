@@ -31,6 +31,11 @@ public class User {
     @Column(nullable = false, unique = true)
     private String username;
 
+    // 비밀번호 로그인 전용이라 공개 화면에 쓰지 않음. 소셜 전용·탈퇴 계정은 null
+    @Column(name = "login_id")
+    @Setter(AccessLevel.NONE)
+    private String loginId;
+
     // 소셜 가입 계정은 비밀번호가 없음
     @Column
     private String password;
@@ -78,19 +83,32 @@ public class User {
     @Setter(AccessLevel.NONE)
     private SignupMethod signupMethod = SignupMethod.PASSWORD;
 
-    public User(String username, String password) {
+    public User(String loginId, String username, String password) {
+        this.loginId = loginId;
         this.username = username;
         this.password = password;
     }
 
+    // 로그인 아이디와 사용자 이름이 같은 회원. 분리 전 가입한 회원과 같은 상태
+    public User(String username, String password) {
+        this(username, username, password);
+    }
+
     public static User socialSignup(String username, SocialProvider provider) {
-        User user = new User(username, null);
+        User user = new User(null, username, null);
         user.signupMethod = SignupMethod.of(provider);
         return user;
     }
 
     public boolean hasPassword() {
         return password != null;
+    }
+
+    // 이미 정한 로그인 아이디는 바꾸지 않음
+    public void assignLoginId(String loginId) {
+        if (this.loginId == null) {
+            this.loginId = loginId;
+        }
     }
 
     public boolean isOnboardingCompleted() {
@@ -156,6 +174,8 @@ public class User {
     public void withdraw(String unusableEncodedPassword) {
         this.deletedAt = LocalDateTime.now();
         this.username = WITHDRAWN_USERNAME_PREFIX + id;
+        // 같은 로그인 아이디로 다시 가입 가능
+        this.loginId = null;
         this.password = unusableEncodedPassword;
         this.bio = null;
         // 인증 주소 유니크 인덱스에서 빠져 같은 주소로 다시 가입·인증 가능

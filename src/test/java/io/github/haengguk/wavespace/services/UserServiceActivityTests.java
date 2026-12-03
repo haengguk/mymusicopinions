@@ -218,13 +218,30 @@ class UserServiceActivityTests {
         SignupRequestDto request = new SignupRequestDto();
         request.setUsername("musicfan");
         request.setPassword("1234");
-        when(userRepository.findByUsername("musicfan")).thenReturn(Optional.of(user));
+        when(userRepository.existsByLoginIdLower("musicfan")).thenReturn(true);
 
         assertThatThrownBy(() -> userService.signup(request))
                 .isInstanceOf(BusinessException.class)
                 .hasFieldOrPropertyWithValue("errorCode", ErrorCode.CONFLICT)
                 .hasMessageContaining("이미 사용 중인 아이디");
 
+        verify(userRepository, never()).saveAndFlush(any(User.class));
+    }
+
+    @Test
+    void 로그인_아이디가_달라도_사용자_이름이_겹치면_가입할_수_없다() {
+        SignupRequestDto request = new SignupRequestDto();
+        request.setLoginId("fresh_login");
+        request.setUsername("MusicFan");
+        request.setPassword("1234");
+        when(userRepository.existsByUsernameLower("MusicFan", UserService.NO_USER_ID)).thenReturn(true);
+
+        assertThatThrownBy(() -> userService.signup(request))
+                .isInstanceOf(BusinessException.class)
+                .hasFieldOrPropertyWithValue("errorCode", ErrorCode.CONFLICT)
+                .hasMessageContaining("이미 사용 중인 사용자 이름");
+
+        verify(userRepository).existsByLoginIdLower("fresh_login");
         verify(userRepository, never()).saveAndFlush(any(User.class));
     }
 

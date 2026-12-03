@@ -44,7 +44,9 @@ import java.util.stream.Collectors;
 @Service
 public class UserService {
 
-    static final String DUPLICATE_USERNAME_MESSAGE = "이미 사용 중인 아이디입니다.";
+    static final String DUPLICATE_LOGIN_ID_MESSAGE = "이미 사용 중인 아이디입니다.";
+    static final String DUPLICATE_USERNAME_MESSAGE = "이미 사용 중인 사용자 이름입니다.";
+    static final long NO_USER_ID = -1L;
     private static final int MAX_BIO_LENGTH = 255;
 
     private final UserRepository userRepository;
@@ -90,20 +92,32 @@ public class UserService {
     // 이메일은 미인증 상태로 저장. 같은 주소를 다른 계정이 인증했더라도 가입은 막지 않고 인증 단계에서 409
     public Long signup(SignupRequestDto signupRequestDto) {
         String username = signupRequestDto.getUsername();
+        String requestedLoginId = signupRequestDto.getLoginId();
+        // 로그인 아이디를 보내지 않는 이전 가입 화면은 사용자 이름을 로그인 아이디로도 사용
+        String loginId = requestedLoginId == null || requestedLoginId.isBlank() ? username : requestedLoginId;
 
-        if (userRepository.findByUsername(username).isPresent()) {
-            throw new BusinessException(ErrorCode.CONFLICT, DUPLICATE_USERNAME_MESSAGE);
-        }
+        assertSignupNamesAvailable(loginId, username);
 
-        User user = new User(username, passwordEncoder.encode(signupRequestDto.getPassword()));
+        User user = new User(loginId, username, passwordEncoder.encode(signupRequestDto.getPassword()));
         user.changeUnverifiedEmail(EmailAddresses.normalize(signupRequestDto.getEmail()));
         user.setTermsAgreedAt(LocalDateTime.now(clock));
         try {
             userRepository.saveAndFlush(user);
         } catch (DataIntegrityViolationException e) {
-            throw new BusinessException(ErrorCode.CONFLICT, DUPLICATE_USERNAME_MESSAGE);
+            // 동시에 같은 값으로 가입한 경우. 어느 값이 겹쳤는지 다시 확인해 알맞은 문구로 응답
+            assertSignupNamesAvailable(loginId, username);
+            throw new BusinessException(ErrorCode.CONFLICT, DUPLICATE_LOGIN_ID_MESSAGE);
         }
         return user.getId();
+    }
+
+    private void assertSignupNamesAvailable(String loginId, String username) {
+        if (userRepository.existsByLoginIdLower(loginId)) {
+            throw new BusinessException(ErrorCode.CONFLICT, DUPLICATE_LOGIN_ID_MESSAGE);
+        }
+        if (userRepository.existsByUsernameLower(username, NO_USER_ID)) {
+            throw new BusinessException(ErrorCode.CONFLICT, DUPLICATE_USERNAME_MESSAGE);
+        }
     }
 
     @Transactional(readOnly = true)
@@ -143,6 +157,7 @@ public class UserService {
                     throw new BusinessException(ErrorCode.BAD_REQUEST, "현재 비밀번호가 일치하지 않습니다.");
                 }
             }
+            assignLoginIdForPasswordLogin(persistentUser);
             persistentUser.setPassword(passwordEncoder.encode(requestDto.getPassword()));
             // 비밀번호를 바꾸면 다른 기기의 세션도 이어지지 않도록 리프레시 토큰 전체 폐기
             refreshTokenService.revokeAll(userId);
@@ -158,6 +173,17 @@ public class UserService {
         userRepository.save(persistentUser);
 
         return toMyInfo(persistentUser);
+    }
+
+    // 소셜 전용 계정이 비밀번호를 처음 설정하면 사용자 이름을 로그인 아이디로 지정. 이미 다른 회원의 아이디면 설정 불가
+    private void assignLoginIdForPasswordLogin(User user) {
+        if (user.getLoginId() != null) {
+            return;
+        }
+        if (userRepository.existsByLoginIdLower(user.getUsername())) {
+            throw new BusinessException(ErrorCode.CONFLICT, DUPLICATE_LOGIN_ID_MESSAGE);
+        }
+        user.assignLoginId(user.getUsername());
     }
 
     private UserResponseDto toMyInfo(User user) {

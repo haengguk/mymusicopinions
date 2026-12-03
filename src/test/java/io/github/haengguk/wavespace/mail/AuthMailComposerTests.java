@@ -31,6 +31,16 @@ class AuthMailComposerTests {
     }
 
     @Test
+    void 로그인_아이디가_없는_소셜_전용_계정은_아이디_대신_가입_방식을_안내한다() {
+        AuthMailComposer composer = new AuthMailComposer("Wavespace", "https://app.test");
+
+        MailMessage reset = composer.passwordReset("a@mail.test", null, "tok");
+
+        assertThat(reset.text()).doesNotContain("아이디:").doesNotContain("null").contains("소셜 로그인으로 가입한 계정");
+        assertThat(reset.html()).doesNotContain("아이디:").doesNotContain("null").contains("소셜 로그인으로 가입한 계정");
+    }
+
+    @Test
     void HTML_본문은_사용자_입력을_이스케이프하고_외부_이미지를_넣지_않는다() {
         AuthMailComposer composer = new AuthMailComposer("<b>Wavespace</b>", "https://app.test");
 

@@ -16,6 +16,16 @@ import java.util.Optional;
 public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByUsername(String username);
 
+    // 파생 메서드의 IgnoreCase는 upper()로 비교해 lower() 유니크 인덱스를 타지 않으므로 직접 작성
+    @Query("select u from User u where lower(u.loginId) = lower(:loginId)")
+    Optional<User> findByLoginIdLower(@Param("loginId") String loginId);
+
+    @Query("select count(u) > 0 from User u where lower(u.loginId) = lower(:loginId)")
+    boolean existsByLoginIdLower(@Param("loginId") String loginId);
+
+    @Query("select count(u) > 0 from User u where lower(u.username) = lower(:username) and u.id <> :exceptUserId")
+    boolean existsByUsernameLower(@Param("username") String username, @Param("exceptUserId") Long exceptUserId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select u from User u where u.id = :id")
     Optional<User> findByIdForUpdate(@Param("id") Long id);

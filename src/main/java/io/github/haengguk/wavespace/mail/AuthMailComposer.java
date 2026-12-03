@@ -14,6 +14,9 @@ public class AuthMailComposer {
 
     private static final String VERIFY_PATH = "/verify-email";
     private static final String RESET_PATH = "/reset-password";
+    // 재설정 메일은 인증된 주소로만 가므로 설정한 비밀번호로 이 주소 로그인 가능
+    private static final String SOCIAL_ONLY_ACCOUNT =
+            "소셜 로그인으로 가입한 계정입니다. 비밀번호를 설정하면 이 이메일 주소로도 로그인할 수 있습니다.";
 
     private final String siteName;
     private final String frontendBaseUrl;
@@ -47,22 +50,26 @@ public class AuthMailComposer {
         return new MailMessage(to, "[" + siteName + "] 이메일 인증", text, html);
     }
 
-    public MailMessage passwordReset(String to, String username, String rawToken) {
+    // 로그인 아이디가 없는 소셜 전용 계정은 아이디 대신 가입 방식을 안내
+    public MailMessage passwordReset(String to, String loginId, String rawToken) {
         String link = link(RESET_PATH, rawToken);
         String validity = describe(EmailTokenPurpose.RESET_PASSWORD.ttl());
+        String account = loginId == null ? SOCIAL_ONLY_ACCOUNT : "아이디: " + loginId;
         String text = """
                 %s 아이디·비밀번호 찾기 요청을 받았습니다.
 
-                아이디: %s
+                %s
 
                 비밀번호를 다시 설정하려면 아래 링크를 열어 주세요. 링크는 %s 동안만 유효하고 한 번만 사용할 수 있습니다.
 
                 %s
 
                 직접 요청하지 않았다면 이 메일을 무시해 주세요. 비밀번호는 바뀌지 않습니다.
-                """.formatted(siteName, username, validity, link);
+                """.formatted(siteName, account, validity, link);
+        String accountHtml = loginId == null ? esc(SOCIAL_ONLY_ACCOUNT)
+                : "아이디: <strong>%s</strong>".formatted(esc(loginId));
         String html = page("아이디·비밀번호 찾기",
-                paragraph("아이디: <strong>%s</strong>".formatted(esc(username)))
+                paragraph(accountHtml)
                         + paragraph("비밀번호를 다시 설정하려면 아래 버튼을 눌러 주세요. 링크는 %s 동안만 유효하고 한 번만 사용할 수 있습니다."
                                 .formatted(esc(validity)))
                         + button(link, "비밀번호 재설정하기")

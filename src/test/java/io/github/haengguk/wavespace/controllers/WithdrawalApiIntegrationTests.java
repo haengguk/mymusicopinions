@@ -242,6 +242,7 @@ class WithdrawalApiIntegrationTests {
         User reloaded = userRepository.findById(leaver.getId()).orElseThrow();
         assertThat(reloaded.isWithdrawn()).isTrue();
         assertThat(reloaded.getUsername()).isEqualTo("deleted-" + leaver.getId());
+        assertThat(reloaded.getLoginId()).isNull();
         assertThat(passwordEncoder.matches(PASSWORD, reloaded.getPassword())).isFalse();
 
         assertThat(reviewRepository.findById(deletedReview.getId()).orElseThrow().getDeletedAt()).isNull();
@@ -281,6 +282,7 @@ class WithdrawalApiIntegrationTests {
                 .andExpect(status().isUnauthorized());
         User reborn = userRepository.findByUsername(oldUsername).orElseThrow();
         assertThat(reborn.getId()).isNotEqualTo(leaver.getId());
+        assertThat(reborn.getLoginId()).isEqualTo(oldUsername);
         mockMvc.perform(get("/api/users/me")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + jwtUtil.createJwtToken(reborn.getId())))
                 .andExpect(status().isOk())

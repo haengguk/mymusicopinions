@@ -49,6 +49,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -162,8 +163,10 @@ class SocialAccountIntegrationTests {
         assertThat(setCookies).anyMatch(value -> value.startsWith("wavespace_rt=") && value.contains("HttpOnly"));
         assertThat(setCookies).anyMatch(value -> value.startsWith("wavespace_social_signup=;") && value.contains("Max-Age=0"));
         Map<String, Object> user = jdbcTemplate.queryForMap(
-                "SELECT password, email, email_verified_at, terms_agreed_at FROM users WHERE username = ?", username);
+                "SELECT password, login_id, email, email_verified_at, terms_agreed_at FROM users WHERE username = ?",
+                username);
         assertThat(user.get("password")).isNull();
+        assertThat(user.get("login_id")).isNull();
         assertThat(user.get("email")).isEqualTo(email);
         assertThat(user.get("email_verified_at")).isNotNull();
         assertThat(user.get("terms_agreed_at")).isNotNull();
@@ -260,12 +263,16 @@ class SocialAccountIntegrationTests {
     }
 
     @Test
-    void 소셜_가입은_아이디_중복과_이미_가입된_소셜_계정을_409로_거절한다() throws Exception {
+    void 소셜_가입은_사용자_이름_중복과_이미_가입된_소셜_계정을_409로_거절한다() throws Exception {
         String taken = client.signUpUser("taken");
         String sub = newProviderUserId("g");
         String ticket = signupTicketOf(callback(google(sub, null, false), "/", null));
 
         socialSignup(ticket, taken).andExpect(status().isConflict());
+        // 대소문자만 다른 이름도 같은 이름으로 취급
+        socialSignup(ticket, taken.toUpperCase(Locale.ROOT))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("이미 사용 중인 사용자 이름입니다."));
         String username = uniqueUsername("first");
         socialSignup(ticket, username).andExpect(status().isCreated());
         // 같은 티켓으로 한 번 더 가입하려는 시도
@@ -389,6 +396,9 @@ class SocialAccountIntegrationTests {
                 .andExpect(jsonPath("$.hasPassword").value(true));
         assertThat(jdbcTemplate.queryForObject("SELECT password FROM users WHERE username = ?", String.class,
                 username)).isNotBlank();
+        // 로그인 아이디가 없던 계정은 사용자 이름을 로그인 아이디로 받음
+        assertThat(jdbcTemplate.queryForObject("SELECT login_id FROM users WHERE username = ?", String.class,
+                username)).isEqualTo(username);
         client.login(username, NEW_PASSWORD, uniqueIp()).andExpect(status().isOk());
 
         // 비밀번호가 생긴 뒤에는 해제 가능. 이후 비밀번호 변경은 현재 비밀번호를 요구

@@ -79,8 +79,8 @@ class AuthServiceTests {
 
     @Test
     void 아이디가_없거나_비밀번호가_틀리면_같은_인증_오류로_응답한다() {
-        when(userRepository.findByUsername("nobody")).thenReturn(Optional.empty());
-        when(userRepository.findByUsername("musicfan")).thenReturn(Optional.of(user));
+        when(userRepository.findByLoginIdLower("nobody")).thenReturn(Optional.empty());
+        when(userRepository.findByLoginIdLower("musicfan")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches(anyString(), anyString())).thenReturn(false);
 
         assertThatThrownBy(() -> authService.login(request("nobody", "password-1"), "ip", "ua"))
@@ -98,7 +98,7 @@ class AuthServiceTests {
 
     @Test
     void 없는_아이디도_bcrypt_비교를_거쳐_응답_시간으로_존재_여부가_드러나지_않는다() {
-        when(userRepository.findByUsername("nobody")).thenReturn(Optional.empty());
+        when(userRepository.findByLoginIdLower("nobody")).thenReturn(Optional.empty());
         when(passwordEncoder.matches("password-1", DUMMY_HASH)).thenReturn(false);
 
         assertThatThrownBy(() -> authService.login(request("nobody", "password-1"), "ip", "ua"))
@@ -110,7 +110,7 @@ class AuthServiceTests {
     @Test
     void 탈퇴한_계정은_비밀번호가_맞아도_같은_오류로_거절한다() {
         user.withdraw("unusable");
-        when(userRepository.findByUsername("musicfan")).thenReturn(Optional.of(user));
+        when(userRepository.findByLoginIdLower("musicfan")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("password-1", DUMMY_HASH)).thenReturn(false);
 
         assertThatThrownBy(() -> authService.login(request("musicfan", "password-1"), "ip", "ua"))
@@ -120,7 +120,7 @@ class AuthServiceTests {
 
     @Test
     void 실패는_입력한_아이디를_소문자로_바꿔_세고_성공하면_초기화한다() {
-        when(userRepository.findByUsername(" MusicFan ")).thenReturn(Optional.empty());
+        when(userRepository.findByLoginIdLower(" MusicFan ")).thenReturn(Optional.empty());
         when(passwordEncoder.matches(anyString(), anyString())).thenReturn(false);
 
         assertThatThrownBy(() -> authService.login(request(" MusicFan ", "password-1"), "ip", "ua"))
@@ -133,7 +133,7 @@ class AuthServiceTests {
 
     @Test
     void 로그인에_성공하면_리프레시_토큰을_발급하고_실패_횟수를_초기화한다() {
-        when(userRepository.findByUsername("musicfan")).thenReturn(Optional.of(user));
+        when(userRepository.findByLoginIdLower("musicfan")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("password-1", "encoded")).thenReturn(true);
         when(refreshTokenService.issue(1L, "ua")).thenReturn("raw-refresh");
         when(jwtUtil.createJwtToken(1L)).thenReturn("access");
@@ -157,7 +157,7 @@ class AuthServiceTests {
         assertThatThrownBy(() -> authService.login(request("musicfan", "password-1"), "ip", "ua"))
                 .isInstanceOf(RateLimitExceededException.class);
 
-        verify(userRepository, never()).findByUsername(anyString());
+        verify(userRepository, never()).findByLoginIdLower(anyString());
         verify(passwordEncoder, never()).matches(anyString(), anyString());
     }
 
@@ -176,7 +176,7 @@ class AuthServiceTests {
     @Test
     void 가입은_IP별_횟수를_센_뒤_위임한다() {
         SignupRequestDto request = new SignupRequestDto();
-        request.setUsername("musicfan");
+        request.setLoginId("musicfan");
         request.setPassword("password-1");
 
         when(userService.signup(request)).thenReturn(1L);
@@ -221,7 +221,7 @@ class AuthServiceTests {
         AuthResult result = authService.login(request(" Fan@Mail.test ", "password-1"), "ip", "ua");
 
         assertThat(result.body().user().username()).isEqualTo("musicfan");
-        verify(userRepository, never()).findByUsername(anyString());
+        verify(userRepository, never()).findByLoginIdLower(anyString());
     }
 
     @Test
@@ -229,7 +229,7 @@ class AuthServiceTests {
         User atUser = new User("a@b", "encoded");
         atUser.setId(2L);
         when(userRepository.findActiveByVerifiedEmail("a@b")).thenReturn(Optional.empty());
-        when(userRepository.findByUsername("a@b")).thenReturn(Optional.of(atUser));
+        when(userRepository.findByLoginIdLower("a@b")).thenReturn(Optional.of(atUser));
         when(passwordEncoder.matches("password-1", "encoded")).thenReturn(true);
         when(refreshTokenService.issue(2L, "ua")).thenReturn("raw-refresh");
         when(jwtUtil.createJwtToken(2L)).thenReturn("access");
@@ -241,7 +241,7 @@ class AuthServiceTests {
 
     @Test
     void 아이디_입력은_이메일_조회를_거치지_않는다() {
-        when(userRepository.findByUsername("musicfan")).thenReturn(Optional.of(user));
+        when(userRepository.findByLoginIdLower("musicfan")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("password-1", "encoded")).thenReturn(true);
         when(refreshTokenService.issue(1L, "ua")).thenReturn("raw-refresh");
         when(jwtUtil.createJwtToken(1L)).thenReturn("access");
@@ -255,7 +255,7 @@ class AuthServiceTests {
     void 비밀번호가_없는_소셜_계정은_더미_해시와_비교하고_일반_실패와_같은_오류로_거절한다() {
         User social = User.socialSignup("socialfan", SocialProvider.GOOGLE);
         social.setId(2L);
-        when(userRepository.findByUsername("socialfan")).thenReturn(Optional.of(social));
+        when(userRepository.findByLoginIdLower("socialfan")).thenReturn(Optional.of(social));
         // 더미 해시와 우연히 일치하더라도 비밀번호가 없는 계정은 통과시키지 않음
         when(passwordEncoder.matches("password-1", DUMMY_HASH)).thenReturn(true);
 
@@ -271,7 +271,7 @@ class AuthServiceTests {
 
     @Test
     void 로그인_응답에_비밀번호_유무와_연결된_제공자를_싣는다() {
-        when(userRepository.findByUsername("musicfan")).thenReturn(Optional.of(user));
+        when(userRepository.findByLoginIdLower("musicfan")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("password-1", "encoded")).thenReturn(true);
         when(refreshTokenService.issue(1L, "ua")).thenReturn("raw-refresh");
         when(jwtUtil.createJwtToken(1L)).thenReturn("access");
@@ -286,7 +286,7 @@ class AuthServiceTests {
     @Test
     void 정지된_계정은_비밀번호가_맞으면_정지_기한과_함께_403으로_거절하고_세션을_만들지_않는다() {
         user.suspend(LocalDateTime.of(2026, 12, 8, 12, 30), "욕설");
-        when(userRepository.findByUsername("musicfan")).thenReturn(Optional.of(user));
+        when(userRepository.findByLoginIdLower("musicfan")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("password-1", "encoded")).thenReturn(true);
 
         assertThatThrownBy(() -> authService.login(request("musicfan", "password-1"), "ip", "ua"))
@@ -301,7 +301,7 @@ class AuthServiceTests {
     @Test
     void 정지된_계정도_비밀번호가_틀리면_일반_실패_문구로_정지_여부를_드러내지_않는다() {
         user.suspend(User.INDEFINITE_SUSPENSION, "스팸");
-        when(userRepository.findByUsername("musicfan")).thenReturn(Optional.of(user));
+        when(userRepository.findByLoginIdLower("musicfan")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("wrong-password", "encoded")).thenReturn(false);
 
         assertThatThrownBy(() -> authService.login(request("musicfan", "wrong-password"), "ip", "ua"))
@@ -313,7 +313,7 @@ class AuthServiceTests {
     @Test
     void 정지_기한이_지난_계정은_그대로_로그인한다() {
         user.suspend(LocalDateTime.of(2026, 11, 30, 0, 0), "기한 지남");
-        when(userRepository.findByUsername("musicfan")).thenReturn(Optional.of(user));
+        when(userRepository.findByLoginIdLower("musicfan")).thenReturn(Optional.of(user));
         when(passwordEncoder.matches("password-1", "encoded")).thenReturn(true);
         when(refreshTokenService.issue(1L, "ua")).thenReturn("raw-refresh");
 
@@ -323,7 +323,7 @@ class AuthServiceTests {
 
     private LoginRequestDto request(String username, String password) {
         LoginRequestDto request = new LoginRequestDto();
-        request.setUsername(username);
+        request.setLoginId(username);
         request.setPassword(password);
         return request;
     }

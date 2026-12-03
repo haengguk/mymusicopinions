@@ -289,7 +289,7 @@ public class DataInitializer implements CommandLineRunner {
         String encodedPassword = passwordEncoder.encode(LOCAL_PASSWORD);
         List<User> users = new ArrayList<>();
         for (SeedUser seed : USERS) {
-            User user = new User(seed.username(), encodedPassword);
+            User user = new User(seed.username(), seed.username(), encodedPassword);
             user.setBio(seed.bio());
             user.replacePreferredGenres(Set.of(seed.genres()));
             user.completeOnboarding();
