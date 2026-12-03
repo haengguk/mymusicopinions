@@ -40,6 +40,7 @@ const ListDetailPage = lazy(() => import('./pages/ListDetailPage'))
 const ListEditorPage = lazy(() => import('./pages/ListEditorPage'))
 const RankingsPage = lazy(() => import('./pages/RankingsPage'))
 const ReviewsPage = lazy(() => import('./pages/ReviewsPage'))
+const MembersPage = lazy(() => import('./pages/MembersPage'))
 const ConcertsPage = lazy(() => import('./pages/ConcertsPage'))
 const ConcertDetailPage = lazy(() => import('./pages/ConcertDetailPage'))
 const SetlistDetailPage = lazy(() => import('./pages/SetlistDetailPage'))
@@ -144,6 +145,7 @@ function App() {
             <Route path="/reviews" element={<ReviewsPage />} />
             <Route path="/reviews/:reviewId" element={<NumericRoute param="reviewId"><ReviewDetailPage /></NumericRoute>} />
             <Route path="/lists" element={<ListsPage />} />
+            <Route path="/members" element={<MembersPage />} />
             <Route
               path="/lists/new"
               element={(
