@@ -42,12 +42,31 @@ class FlywayPostgreSqlIntegrationTests {
         Integer success = jdbcTemplate.queryForObject("""
                 SELECT COUNT(*)
                 FROM flyway_schema_history
-                WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26', '27', '28', '29', '30') AND success = TRUE
+                WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26', '27', '28', '29', '30', '31') AND success = TRUE
                 """, Integer.class);
 
-        assertThat(success).isEqualTo(30);
+        assertThat(success).isEqualTo(31);
         assertThat(flyway.info().current()).isNotNull();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("30");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("31");
+    }
+
+    @Test
+    void 게시글에는_분류_열과_분류_제약이_남아_있지_않다() {
+        Integer columns = jdbcTemplate.queryForObject("""
+                SELECT COUNT(*)
+                FROM information_schema.columns
+                WHERE table_schema = current_schema()
+                  AND table_name = 'posts'
+                  AND column_name = 'category'
+                """, Integer.class);
+        Integer constraints = jdbcTemplate.queryForObject("""
+                SELECT COUNT(*)
+                FROM pg_constraint
+                WHERE conname = 'ck_posts_category'
+                """, Integer.class);
+
+        assertThat(columns).isZero();
+        assertThat(constraints).isZero();
     }
 
     @Test
