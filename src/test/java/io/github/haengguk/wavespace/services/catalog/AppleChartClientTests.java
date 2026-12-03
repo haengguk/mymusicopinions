@@ -11,6 +11,7 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 
@@ -26,7 +27,7 @@ class AppleChartClientTests {
 
     private static final String FEED = """
             {"feed":{"country":"kr","updated":"Mon, 30 Nov 2026 07:04:20 +0000","results":[
-              {"id":"6818511627","name":"체포하겠어","artistName":"아일릿","artistId":"1734551937",
+              {"id":"6818511627","name":"체포하겠어","artistName":"아일릿","artistId":"1734551937","releaseDate":"2026-11-27",
                "artworkUrl100":"https://is1-ssl.mzstatic.com/a/100x100bb.jpg",
                "url":"https://music.apple.com/kr/album/x/6818511623?i=6818511627","genres":[{"genreId":"51"}]},
               {"id":"not-a-number","name":"잘못된 항목"},
@@ -76,6 +77,19 @@ class AppleChartClientTests {
         assertThat(feed.entries().get(0).artistName()).isEqualTo("아일릿");
         assertThat(feed.updated()).isEqualTo(java.time.ZonedDateTime
                 .parse("2026-11-30T07:04:20Z").withZoneSameInstant(ZoneId.systemDefault()).toLocalDateTime());
+    }
+
+    @Test
+    void 아티스트_ID와_발매일을_해석하고_없으면_null로_둔다() {
+        server.expect(once(), requestTo("https://rss.marketingtools.apple.com/api/v2/kr/music/most-played/10/albums.json"))
+                .andRespond(withSuccess(FEED, MediaType.APPLICATION_JSON));
+
+        List<AppleChartClient.ChartFeedEntry> entries = client.fetch("KR", ChartType.ALBUMS, 10).entries();
+
+        assertThat(entries.get(0).artistId()).isEqualTo(1734551937L);
+        assertThat(entries.get(0).releaseDate()).isEqualTo(LocalDate.of(2026, 11, 27));
+        assertThat(entries.get(1).artistId()).isNull();
+        assertThat(entries.get(1).releaseDate()).isNull();
     }
 
     @Test

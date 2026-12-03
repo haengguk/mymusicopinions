@@ -1,5 +1,6 @@
 package io.github.haengguk.wavespace.services.catalog;
 
+import io.github.haengguk.wavespace.config.ReleaseSyncProperties;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -13,10 +14,15 @@ public class CatalogScheduler {
 
     private final CatalogSyncService catalogSyncService;
     private final ArtistImageSyncService artistImageSyncService;
+    private final ReleaseSyncService releaseSyncService;
+    private final ReleaseSyncProperties releaseProperties;
 
-    public CatalogScheduler(CatalogSyncService catalogSyncService, ArtistImageSyncService artistImageSyncService) {
+    public CatalogScheduler(CatalogSyncService catalogSyncService, ArtistImageSyncService artistImageSyncService,
+            ReleaseSyncService releaseSyncService, ReleaseSyncProperties releaseProperties) {
         this.catalogSyncService = catalogSyncService;
         this.artistImageSyncService = artistImageSyncService;
+        this.releaseSyncService = releaseSyncService;
+        this.releaseProperties = releaseProperties;
     }
 
     @Scheduled(cron = "${app.catalog.sync.chart-cron:0 0 4 * * *}", zone = "${app.catalog.sync.zone:Asia/Seoul}")
@@ -35,6 +41,19 @@ public class CatalogScheduler {
             catalogSyncService.revalidate();
         } catch (RuntimeException e) {
             log.error("재검증 스케줄 실행 중 예상하지 못한 오류: {}", e.getClass().getSimpleName());
+        }
+    }
+
+    // 차트 동기화 뒤에 실행해야 오늘 차트에 든 아티스트가 순회 대상에 들어감
+    @Scheduled(cron = "${app.catalog.releases.cron:0 45 4 * * *}", zone = "${app.catalog.sync.zone:Asia/Seoul}")
+    public void syncReleases() {
+        if (!releaseProperties.enabled()) {
+            return;
+        }
+        try {
+            releaseSyncService.sync();
+        } catch (RuntimeException e) {
+            log.error("신보 수집 스케줄 실행 중 예상하지 못한 오류: {}", e.getClass().getSimpleName());
         }
     }
 

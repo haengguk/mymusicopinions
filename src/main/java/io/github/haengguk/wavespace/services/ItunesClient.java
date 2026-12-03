@@ -26,6 +26,10 @@ public class ItunesClient {
     private static final int ALBUM_LIMIT = 10;
     // lookup 한 번에 묶어 보내는 ID 수
     public static final int LOOKUP_BATCH_SIZE = 50;
+    // 아티스트 최근 앨범 lookup 한 번에 묶는 아티스트 수. limit는 아티스트마다 적용
+    public static final int ARTIST_LOOKUP_BATCH_SIZE = 10;
+    // sort=recent도 오래된 앨범이 앞에 섞여 오므로 아티스트당 넉넉히
+    private static final int RECENT_ALBUM_LIMIT = 25;
 
     private final RestClient restClient;
 
@@ -114,6 +118,32 @@ public class ItunesClient {
         ItunesResponseDto response = restClient.get()
                 .uri(uriBuilder -> {
                     uriBuilder.path("/lookup").queryParam("id", joined);
+                    if (country != null) {
+                        uriBuilder.queryParam("country", country);
+                    }
+                    return uriBuilder.build();
+                })
+                .retrieve()
+                .body(ItunesResponseDto.class);
+        return resultsOf(response);
+    }
+
+    // 신보 수집 배치 전용. 호출 제한 처리를 위해 HTTP 오류를 감싸지 않음
+    public List<ItunesResultDto> lookupRecentAlbums(List<Long> artistIds, String country) {
+        if (artistIds.isEmpty()) {
+            return List.of();
+        }
+        if (artistIds.size() > ARTIST_LOOKUP_BATCH_SIZE) {
+            throw new IllegalArgumentException("한 번에 조회할 수 있는 아티스트는 " + ARTIST_LOOKUP_BATCH_SIZE + "명까지입니다.");
+        }
+        String joined = artistIds.stream().map(String::valueOf).collect(Collectors.joining(","));
+        ItunesResponseDto response = restClient.get()
+                .uri(uriBuilder -> {
+                    uriBuilder.path("/lookup")
+                            .queryParam("id", joined)
+                            .queryParam("entity", "album")
+                            .queryParam("sort", "recent")
+                            .queryParam("limit", RECENT_ALBUM_LIMIT);
                     if (country != null) {
                         uriBuilder.queryParam("country", country);
                     }
