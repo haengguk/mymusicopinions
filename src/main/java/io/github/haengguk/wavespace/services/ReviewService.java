@@ -1,5 +1,6 @@
 package io.github.haengguk.wavespace.services;
 
+import io.github.haengguk.wavespace.config.ReviewTrendingProperties;
 import io.github.haengguk.wavespace.dto.AlbumReviewRequestDto;
 import io.github.haengguk.wavespace.dto.ArtistRatingSummaryResponseDto;
 import io.github.haengguk.wavespace.dto.ArtistReviewRequestDto;
@@ -25,6 +26,7 @@ import io.github.haengguk.wavespace.repositories.ArtistRepository;
 import io.github.haengguk.wavespace.repositories.ListenStats;
 import io.github.haengguk.wavespace.repositories.ReviewBrowseRepository;
 import io.github.haengguk.wavespace.repositories.ReviewBrowseRepository.ReviewBrowseFilter;
+import io.github.haengguk.wavespace.repositories.ReviewBrowseRepository.TrendingWindow;
 import io.github.haengguk.wavespace.repositories.ReviewLikeRepository;
 import io.github.haengguk.wavespace.repositories.ReviewRepository;
 import io.github.haengguk.wavespace.repositories.ReviewStats;
@@ -77,13 +79,15 @@ public class ReviewService {
     private final ArtistRepository artistRepository;
     private final ItunesArtistResolver artistResolver;
     private final Clock clock;
+    private final ReviewTrendingProperties trendingProperties;
 
     public ReviewService(ReviewRepository reviewRepository, SongService songService,
             ReviewLikeRepository reviewLikeRepository, TransactionTemplate transactionTemplate,
             UserRepository userRepository, ActivityRepository activityRepository,
             AlbumService albumService, AlbumRepository albumRepository, NotificationService notificationService,
             ListenService listenService, ReviewBrowseRepository reviewBrowseRepository,
-            ArtistRepository artistRepository, ItunesArtistResolver artistResolver, Clock clock) {
+            ArtistRepository artistRepository, ItunesArtistResolver artistResolver, Clock clock,
+            ReviewTrendingProperties trendingProperties) {
         this.reviewRepository = reviewRepository;
         this.songService = songService;
         this.albumService = albumService;
@@ -98,6 +102,7 @@ public class ReviewService {
         this.artistRepository = artistRepository;
         this.artistResolver = artistResolver;
         this.clock = clock;
+        this.trendingProperties = trendingProperties;
     }
 
     // 곡 조회·생성(외부 호출 포함)은 트랜잭션 밖에서 끝내고, 리뷰 저장만 하나의 트랜잭션으로 묶는다.
@@ -410,6 +415,12 @@ public class ReviewService {
                 years == null ? null : years.from(), years == null ? null : years.to(), createdFrom);
         int pageSize = size < 1 ? DEFAULT_BROWSE_PAGE_SIZE : Math.min(size, MAX_BROWSE_PAGE_SIZE);
         Pageable pageable = PageRequest.of(Math.max(page, 0), pageSize);
+        if (reviewOrder == ReviewOrder.TRENDING) {
+            LocalDateTime now = LocalDateTime.now(clock);
+            TrendingWindow window = new TrendingWindow(now, now.minusDays(trendingProperties.trendingDays()),
+                    trendingProperties.trendingMinReactions());
+            return withLiked(reviewBrowseRepository.browseTrending(filter, window, pageable), viewerId);
+        }
         return withLiked(reviewBrowseRepository.browse(filter, reviewOrder, pageable), viewerId);
     }
 
@@ -420,7 +431,7 @@ public class ReviewService {
         }
         return ReviewOrder.findByCode(order)
                 .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST,
-                        "order는 popular, week, latest, oldest, highest, lowest 중 하나여야 합니다."));
+                        "order는 trending, popular, week, latest, oldest, highest, lowest 중 하나여야 합니다."));
     }
 
     private Page<ReviewResponseDto> withLiked(Page<Review> page, Long viewerId) {

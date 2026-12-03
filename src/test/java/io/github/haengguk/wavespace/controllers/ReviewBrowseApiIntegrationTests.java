@@ -225,7 +225,7 @@ class ReviewBrowseApiIntegrationTests {
 
     @Test
     void 잘못된_조건은_400과_오류_응답_형식으로_거절한다() throws Exception {
-        assertBadRequest(get("/api/reviews").param("order", "trending"));
+        assertBadRequest(get("/api/reviews").param("order", "hot"));
         assertBadRequest(get("/api/reviews").param("order", "POPULAR"));
         assertBadRequest(get("/api/reviews").param("type", "CONCERT"));
         assertBadRequest(get("/api/reviews").param("genre", "UNKNOWN"));
