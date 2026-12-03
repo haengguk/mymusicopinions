@@ -41,7 +41,9 @@ import java.util.stream.Collectors;
 @Service
 public class ReleaseSyncService {
 
-    public record ReleaseSyncResult(BackfillResult backfill, int chartAdded, int artistsChecked, int artistAdded) {
+    // interrupted: 조회 실패로 남은 단계를 다음 실행으로 넘김. skipReason이 있으면 실행하지 않음
+    public record ReleaseSyncResult(BackfillResult backfill, int chartAdded, int artistsChecked, int artistAdded,
+            boolean interrupted, String skipReason) {
     }
 
     // 국내 서비스라 국내 스토어 기준. 해외 발매도 대부분 KR 스토어에 있음
@@ -89,10 +91,11 @@ public class ReleaseSyncService {
     public ReleaseSyncResult sync() {
         if (!running.compareAndSet(false, true)) {
             log.warn("신보 수집이 이미 실행 중이어서 건너뜁니다.");
-            return new ReleaseSyncResult(new BackfillResult(0, 0), 0, 0, 0);
+            return new ReleaseSyncResult(new BackfillResult(0, 0), 0, 0, 0, false, CatalogSyncService.ALREADY_RUNNING);
         }
         Tally tally = new Tally();
         BackfillResult backfill = new BackfillResult(0, 0);
+        boolean interrupted = false;
         try {
             backfill = backfillService.fill();
             LocalDate today = LocalDate.now(ZoneId.of(catalogProperties.zone()));
@@ -103,12 +106,14 @@ public class ReleaseSyncService {
         } catch (RuntimeException e) {
             // 예외 메시지에 요청 주소가 담길 수 있어 종류만 기록
             log.warn("신보 수집 중 조회 실패, 이번 실행을 접습니다: {}", e.getClass().getSimpleName());
+            interrupted = true;
         } finally {
             running.set(false);
         }
         log.info("신보 수집 완료: 채운 발매일 {}개, 차트에서 {}개, 아티스트 {}명 확인해 {}개 저장",
                 backfill.filled(), tally.chartAdded, tally.artistsChecked, tally.artistAdded);
-        return new ReleaseSyncResult(backfill, tally.chartAdded, tally.artistsChecked, tally.artistAdded);
+        return new ReleaseSyncResult(backfill, tally.chartAdded, tally.artistsChecked, tally.artistAdded,
+                interrupted, null);
     }
 
     // 피드 이름은 스토어 언어로 현지화돼 기존 앨범 행(lookup 이름)과 달라서 행은 lookup 결과로 만듦

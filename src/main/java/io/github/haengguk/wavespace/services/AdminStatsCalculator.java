@@ -10,6 +10,7 @@ import io.github.haengguk.wavespace.dto.AdminStatsEngagementResponseDto.RecentSi
 import io.github.haengguk.wavespace.dto.AdminStatsOverviewResponseDto;
 import io.github.haengguk.wavespace.dto.AdminStatsOverviewResponseDto.Attention;
 import io.github.haengguk.wavespace.dto.AdminStatsOverviewResponseDto.Count;
+import io.github.haengguk.wavespace.dto.AdminStatsOverviewResponseDto.FailingJob;
 import io.github.haengguk.wavespace.dto.AdminStatsOverviewResponseDto.Kpis;
 import io.github.haengguk.wavespace.dto.AdminStatsOverviewResponseDto.Members;
 import io.github.haengguk.wavespace.dto.AdminStatsOverviewResponseDto.Reports;
@@ -24,6 +25,7 @@ import io.github.haengguk.wavespace.dto.AdminStatsTrendsResponseDto;
 import io.github.haengguk.wavespace.dto.AdminStatsTrendsResponseDto.Point;
 import io.github.haengguk.wavespace.dto.AdminStatsTrendsResponseDto.Series;
 import io.github.haengguk.wavespace.dto.AdminStatsTrendsResponseDto.Unit;
+import io.github.haengguk.wavespace.models.Job;
 import io.github.haengguk.wavespace.models.SignupMethod;
 import io.github.haengguk.wavespace.repositories.AdminStatsRepository;
 import io.github.haengguk.wavespace.repositories.AdminStatsRepository.CohortReturn;
@@ -31,6 +33,7 @@ import io.github.haengguk.wavespace.repositories.AdminStatsRepository.HandlingTi
 import io.github.haengguk.wavespace.repositories.AdminStatsRepository.MemberCounts;
 import io.github.haengguk.wavespace.repositories.AdminStatsRepository.Source;
 import io.github.haengguk.wavespace.repositories.ReportRepository;
+import io.github.haengguk.wavespace.services.jobs.JobRunHistory;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Component;
 
@@ -57,12 +60,14 @@ public class AdminStatsCalculator {
 
     private final AdminStatsRepository statsRepository;
     private final ReportRepository reportRepository;
+    private final JobRunHistory jobRunHistory;
     private final Clock clock;
 
     public AdminStatsCalculator(AdminStatsRepository statsRepository, ReportRepository reportRepository,
-            Clock clock) {
+            JobRunHistory jobRunHistory, Clock clock) {
         this.statsRepository = statsRepository;
         this.reportRepository = reportRepository;
+        this.jobRunHistory = jobRunHistory;
         this.clock = clock;
     }
 
@@ -106,13 +111,24 @@ public class AdminStatsCalculator {
                 : Math.round(handling.medianSeconds() / 60);
         Reports reports = new Reports(statsRepository.countReportsReceived(period.start(), period.end()),
                 handling.handledTargets(), medianMinutes);
-        // 작업 실행 기록(AD4) 전까지 실패 작업은 비어 있음
         Attention attention = new Attention(reportRepository.countReceivedGroups(),
-                statsRepository.oldestPendingReportAt(), List.of());
+                statsRepository.oldestPendingReportAt(), failingJobs());
 
         return new AdminStatsOverviewResponseDto(generatedAt(now), range(period), visitsSince,
                 new Members(members.total(), members.suspended(), members.withdrawnInRange()), kpis, reports,
                 attention);
+    }
+
+    // 마지막 결정적 실행(건너뜀 제외)이 실패인 작업만
+    private List<FailingJob> failingJobs() {
+        List<FailingJob> failing = new ArrayList<>();
+        for (Job job : Job.values()) {
+            int failures = jobRunHistory.consecutiveFailures(job);
+            if (failures > 0) {
+                failing.add(new FailingJob(job.name(), failures));
+            }
+        }
+        return failing;
     }
 
     AdminStatsTrendsResponseDto trendsAt(int days, LocalDateTime now) {

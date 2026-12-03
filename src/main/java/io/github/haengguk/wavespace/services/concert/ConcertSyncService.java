@@ -26,16 +26,18 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @Service
 public class ConcertSyncService {
 
-    static final String CURSOR_NAME = "kopis-concerts";
+    public static final String CURSOR_NAME = "kopis-concerts";
     // 창 하나가 수천 건이 되는 일은 없어 무한 반복 방지용 상한
     private static final int MAX_PAGES_PER_WINDOW = 50;
     // 공연 하나에 상세와 시설 조회가 최대 두 번
     private static final int CALLS_PER_CONCERT = 2;
 
-    public record SyncResult(boolean listed, int created, int changed, int detailed, int missing, int venues) {
+    // skipReason이 있으면 실행하지 않음. 없는데 listed가 false면 목록 조회 실패
+    public record SyncResult(boolean listed, int created, int changed, int detailed, int missing, int venues,
+            String skipReason) {
 
-        static SyncResult skipped() {
-            return new SyncResult(false, 0, 0, 0, 0, 0);
+        static SyncResult skipped(String reason) {
+            return new SyncResult(false, 0, 0, 0, 0, 0, reason);
         }
     }
 
@@ -65,11 +67,11 @@ public class ConcertSyncService {
     public SyncResult sync() {
         if (!kopisClient.configured()) {
             log.info("KOPIS 서비스 키가 없어 공연 동기화를 건너뜁니다.");
-            return SyncResult.skipped();
+            return SyncResult.skipped("KOPIS 서비스 키가 없어 건너뜀");
         }
         if (!running.compareAndSet(false, true)) {
             log.warn("공연 동기화가 이미 실행 중이어서 건너뜁니다.");
-            return SyncResult.skipped();
+            return SyncResult.skipped("이미 실행 중이라 건너뜀");
         }
         try {
             SyncResult result = run();
@@ -115,11 +117,11 @@ public class ConcertSyncService {
         } catch (RuntimeException e) {
             // 저장한 공연은 두고 기준일은 그대로. 다음 실행이 같은 기간을 다시 확인
             logFailure("목록", e);
-            return new SyncResult(false, listing[0], listing[1], 0, 0, 0);
+            return new SyncResult(false, listing[0], listing[1], 0, 0, 0, null);
         }
         writer.advanceCursor(CURSOR_NAME, today, now);
         int[] details = fetchDetails(today, now);
-        return new SyncResult(true, listing[0], listing[1], details[0], details[1], details[2]);
+        return new SyncResult(true, listing[0], listing[1], details[0], details[1], details[2], null);
     }
 
     private void listWindow(String genre, Window window, LocalDate updatedAfter, LocalDateTime now, int[] totals) {

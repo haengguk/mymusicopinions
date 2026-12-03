@@ -4,6 +4,10 @@ import io.github.haengguk.wavespace.config.CatalogConfig;
 import io.github.haengguk.wavespace.config.CatalogSyncProperties;
 import io.github.haengguk.wavespace.config.ReleaseSyncProperties;
 import io.github.haengguk.wavespace.config.SchedulingConfig;
+import io.github.haengguk.wavespace.services.jobs.JobRunRecorder;
+import io.github.haengguk.wavespace.services.jobs.JobRunWriter;
+import io.github.haengguk.wavespace.services.jobs.JobRunners;
+import io.github.haengguk.wavespace.services.concert.ConcertSyncService;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.scheduling.annotation.ScheduledAnnotationBeanPostProcessor;
@@ -19,7 +23,10 @@ class CatalogSchedulerConfigurationTests {
             .withUserConfiguration(CatalogConfig.class, CatalogScheduler.class)
             .withBean(CatalogSyncService.class, () -> mock(CatalogSyncService.class))
             .withBean(ArtistImageSyncService.class, () -> mock(ArtistImageSyncService.class))
-            .withBean(ReleaseSyncService.class, () -> mock(ReleaseSyncService.class));
+            .withBean(ReleaseSyncService.class, () -> mock(ReleaseSyncService.class))
+            .withBean(ConcertSyncService.class, () -> mock(ConcertSyncService.class))
+            .withBean(JobRunners.class)
+            .withBean(JobRunRecorder.class, () -> new JobRunRecorder(mock(JobRunWriter.class)));
 
     @Test
     void 설정이_없으면_배치와_스케줄링이_켜지지_않는다() {

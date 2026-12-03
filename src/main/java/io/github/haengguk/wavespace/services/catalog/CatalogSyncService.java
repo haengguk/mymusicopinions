@@ -32,8 +32,15 @@ import java.util.stream.Collectors;
 @Service
 public class CatalogSyncService {
 
-    public record SyncResult(int succeededCharts, int failedCharts) {
+    // skipReason이 있으면 실행하지 않고 건너뜀
+    public record SyncResult(int succeededCharts, int failedCharts, String skipReason) {
+
+        static SyncResult skipped(String reason) {
+            return new SyncResult(0, 0, reason);
+        }
     }
+
+    static final String ALREADY_RUNNING = "이미 실행 중이라 건너뜀";
 
     private final AppleChartClient chartClient;
     private final ItunesClient itunesClient;
@@ -70,7 +77,7 @@ public class CatalogSyncService {
     public SyncResult syncCharts() {
         if (!running.compareAndSet(false, true)) {
             log.warn("차트 동기화가 이미 실행 중이어서 건너뜁니다.");
-            return new SyncResult(0, 0);
+            return SyncResult.skipped(ALREADY_RUNNING);
         }
         int succeeded = 0;
         int failed = 0;
@@ -93,7 +100,7 @@ public class CatalogSyncService {
             running.set(false);
         }
         log.info("차트 동기화 완료: 성공 {}개, 실패 {}개", succeeded, failed);
-        return new SyncResult(succeeded, failed);
+        return new SyncResult(succeeded, failed, null);
     }
 
     private int syncChart(String country, ChartType type) {
@@ -107,7 +114,9 @@ public class CatalogSyncService {
         return chartWriter.replaceSongChart(country, feed.updated(), rankedIds, lookedUp);
     }
 
-    public record RevalidationResult(int calls, int updated, int unavailable) {
+    // interrupted: 조회 실패로 남은 곡을 다음 실행으로 넘김
+    public record RevalidationResult(int calls, int updated, int unavailable, boolean interrupted,
+            String skipReason) {
     }
 
     @Transactional(propagation = Propagation.NEVER)
@@ -120,13 +129,14 @@ public class CatalogSyncService {
     @Transactional(propagation = Propagation.NEVER)
     public RevalidationResult revalidate(int maxCalls) {
         if (maxCalls <= 0) {
-            return new RevalidationResult(0, 0, 0);
+            return new RevalidationResult(0, 0, 0, false, null);
         }
         if (!revalidating.compareAndSet(false, true)) {
             log.warn("재검증이 이미 실행 중이어서 건너뜁니다.");
-            return new RevalidationResult(0, 0, 0);
+            return new RevalidationResult(0, 0, 0, false, ALREADY_RUNNING);
         }
         int[] totals = new int[3];
+        boolean interrupted = false;
         try {
             List<Song> candidates = songRepository.findRevalidationCandidates(
                     PageRequest.of(0, maxCalls * ItunesClient.LOOKUP_BATCH_SIZE));
@@ -149,13 +159,14 @@ public class CatalogSyncService {
             } catch (RuntimeException e) {
                 // 예외 메시지에 요청 주소가 담길 수 있어 종류만 기록한다.
                 log.warn("재검증 중 조회 실패, 이번 실행을 접습니다: {}", e.getClass().getSimpleName());
+                interrupted = true;
             }
             totals[0] = maxCalls - remainingCalls[0];
         } finally {
             revalidating.set(false);
         }
         log.info("재검증 완료: 호출 {}회, 갱신 {}곡, 스토어에서 사라진 곡 {}곡", totals[0], totals[1], totals[2]);
-        return new RevalidationResult(totals[0], totals[1], totals[2]);
+        return new RevalidationResult(totals[0], totals[1], totals[2], interrupted, null);
     }
 
     private void revalidateBatch(String store, List<Long> batch, int[] remainingCalls, int[] totals) {

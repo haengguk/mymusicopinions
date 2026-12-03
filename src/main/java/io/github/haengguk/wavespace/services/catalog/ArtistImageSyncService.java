@@ -34,7 +34,13 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @Service
 public class ArtistImageSyncService {
 
-    public record SyncResult(int checked, int found, int none, int withMusicbrainzId) {
+    // interrupted: 조회 실패로 남은 아티스트를 다음 실행으로 넘김. skipReason이 있으면 실행하지 않음
+    public record SyncResult(int checked, int found, int none, int withMusicbrainzId, boolean interrupted,
+            String skipReason) {
+
+        static SyncResult skipped(String reason) {
+            return new SyncResult(0, 0, 0, 0, false, reason);
+        }
     }
 
     // 한 번의 실행 동안만 유지하는 상태. MusicBrainz가 실패하면 그 실행의 나머지는 위키데이터 값만 사용
@@ -79,16 +85,17 @@ public class ArtistImageSyncService {
     public SyncResult syncImages() {
         if (!properties.configured()) {
             log.warn("WIKIMEDIA_USER_AGENT가 설정되지 않아 아티스트 사진 수집을 건너뜁니다.");
-            return new SyncResult(0, 0, 0, 0);
+            return SyncResult.skipped("WIKIMEDIA_USER_AGENT가 없어 건너뜀");
         }
         if (!running.compareAndSet(false, true)) {
             log.warn("아티스트 사진 수집이 이미 실행 중이어서 건너뜁니다.");
-            return new SyncResult(0, 0, 0, 0);
+            return SyncResult.skipped(CatalogSyncService.ALREADY_RUNNING);
         }
         int checked = 0;
         int found = 0;
         int none = 0;
         int withMusicbrainzId = 0;
+        boolean interrupted = false;
         RunState state = new RunState(musicBrainzClient.configured());
         if (!state.musicBrainzAvailable) {
             log.info("MUSICBRAINZ_USER_AGENT가 없어 MBID는 위키데이터 값만 사용합니다.");
@@ -116,6 +123,7 @@ public class ArtistImageSyncService {
                 } catch (RuntimeException e) {
                     // 위키미디어 호출 제한이나 장애에서는 더 부르지 않고 접음. 못 끝낸 아티스트는 다음 실행에서 이어 감
                     log.warn("아티스트 사진 조회 실패, 이번 실행을 접습니다: {}", e.getClass().getSimpleName());
+                    interrupted = true;
                     break;
                 }
             }
@@ -124,7 +132,7 @@ public class ArtistImageSyncService {
         }
         log.info("아티스트 사진 수집 완료: 확인 {}명, 사진 {}명, 없음 {}명, MBID {}명", checked, found, none,
                 withMusicbrainzId);
-        return new SyncResult(checked, found, none, withMusicbrainzId);
+        return new SyncResult(checked, found, none, withMusicbrainzId, interrupted, null);
     }
 
     private ArtistLookup lookUp(Artist artist, RunState state) {
