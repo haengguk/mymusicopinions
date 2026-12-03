@@ -19,7 +19,15 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  // 테스트 변환에도 적용. 로그 검사는 console 대신 logError 모듈 대체로 확인
   esbuild: {
     drop: ['console', 'debugger'],
+  },
+  test: {
+    environment: 'jsdom',
+    include: ['src/**/*.test.{js,jsx}'],
+    setupFiles: ['src/test/setup.js'],
+    restoreMocks: true,
+    css: false,
   },
 })

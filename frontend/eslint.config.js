@@ -39,4 +39,15 @@ export default defineConfig([
       globals: globals.node,
     },
   },
+  {
+    // 화면 테스트는 vitest를 명시 import. Node 전역은 테스트 도우미에만 허용
+    files: ['src/test/**/*.{js,jsx}'],
+    languageOptions: {
+      globals: { ...globals.browser, ...globals.node },
+    },
+    // 개발 서버가 불러오지 않는 파일이라 Fast Refresh 규칙 제외
+    rules: {
+      'react-refresh/only-export-components': 'off',
+    },
+  },
 ])
