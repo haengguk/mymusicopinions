@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { ChevronDown, Compass, Disc3, MicVocal, Music2 } from 'lucide-react'
+import { CalendarDays, ChevronDown, Compass, Disc3, MicVocal, Music2 } from 'lucide-react'
 
 function rankingPath({ type, sort }) {
     const params = new URLSearchParams()
@@ -17,8 +17,17 @@ const isRanking = (type, sort) => (location) => {
     return (params.get('type') ?? 'ALBUM') === type && (params.get('sort') ?? 'rating') === sort
 }
 
-// '음악' 자체가 메뉴 단추라 곡 찾기도 메뉴 항목으로
-const BROWSE_LINK = { key: 'browse', name: '음악 찾기', icon: Compass, to: '/songs', isCurrent: (location) => location.pathname === '/songs' }
+// '음악' 자체가 메뉴 단추라 곡 찾기·신보도 메뉴 항목으로
+const BROWSE_LINKS = [
+    { key: 'browse', name: '음악 찾기', icon: Compass, to: '/songs', isCurrent: (location) => location.pathname === '/songs' },
+    {
+        key: 'new-releases',
+        name: '새로 나온 앨범',
+        icon: CalendarDays,
+        to: '/new-releases',
+        isCurrent: (location) => location.pathname === '/new-releases',
+    },
+]
 
 // 순위는 정렬 묶음(제목) 아래 대상 셋. 묶음 제목이 정렬을 말하므로 항목은 대상 이름과 대상 아이콘만
 const RANKING_TYPES = [
@@ -47,7 +56,7 @@ const CLOSE_DELAY = 200
 // 닫힘 애니메이션이 끝나지 않는 환경 대비
 const EXIT_FALLBACK = 250
 
-const isMusicPath = (pathname) => pathname.startsWith('/songs') || pathname.startsWith('/rankings')
+const isMusicPath = (pathname) => ['/songs', '/rankings', '/new-releases'].some((path) => pathname.startsWith(path))
 
 function MenuLink({ link, location, linkClassName }) {
     const current = link.isCurrent(location)
@@ -74,7 +83,9 @@ function MenuLinks({ location, linkClassName, columns = false, dividerClassName 
     return (
         <>
             <ul>
-                <li><MenuLink link={BROWSE_LINK} location={location} linkClassName={linkClassName} /></li>
+                {BROWSE_LINKS.map((link) => (
+                    <li key={link.key}><MenuLink link={link} location={location} linkClassName={linkClassName} /></li>
+                ))}
             </ul>
             {/* 찾기와 순위 묶음의 경계 */}
             <div className={`relative mt-1.5 pt-1.5 before:absolute before:inset-x-0 before:top-0 before:border-t before:border-mb-border before:content-[''] ${dividerClassName} ${columns ? 'grid grid-cols-3 gap-x-1' : 'space-y-1'}`}>
