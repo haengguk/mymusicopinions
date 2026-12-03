@@ -36,10 +36,8 @@ public class MemberBrowseRepository {
                 GROUP BY f.followee_id
             ) fc ON fc.followee_id = u.id""";
 
-    private static final String NAME_CONTAINS = " AND lower(u.username) LIKE :contains ESCAPE '\\'";
-    // 정확히 같음 → 앞부분 일치 → 중간 포함
-    private static final String NAME_RANK = "CASE WHEN lower(u.username) = :exact THEN 0"
-            + " WHEN lower(u.username) LIKE :prefix ESCAPE '\\' THEN 1 ELSE 2 END, ";
+    private static final String NAME_CONTAINS = " AND " + UsernameMatch.CONTAINS;
+    private static final String NAME_RANK = UsernameMatch.RANK + ", ";
 
     // 앞부분 일치는 idx_users_username_lower 사용. 이름이 짧을수록 입력과 가까움
     private static final String PREFIX_SQL = """
@@ -109,9 +107,9 @@ public class MemberBrowseRepository {
 
     private List<Long> ids(String sql, String name, int limit, boolean contains) {
         Query query = entityManager.createNativeQuery(sql);
-        query.setParameter("prefix", escapeLike(name) + "%");
+        query.setParameter("prefix", UsernameMatch.prefix(name));
         if (contains) {
-            query.setParameter("contains", "%" + escapeLike(name) + "%");
+            query.setParameter("contains", UsernameMatch.contains(name));
         }
         query.setMaxResults(limit);
         @SuppressWarnings("unchecked")
@@ -153,16 +151,7 @@ public class MemberBrowseRepository {
             query.setParameter("since", activeSince);
         }
         if (name != null) {
-            query.setParameter("contains", "%" + escapeLike(name) + "%");
-            if (ranked) {
-                query.setParameter("exact", name);
-                query.setParameter("prefix", escapeLike(name) + "%");
-            }
+            UsernameMatch.bind(query, name, ranked);
         }
-    }
-
-    // %·_·\는 글자 그대로 찾음
-    private static String escapeLike(String value) {
-        return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 }

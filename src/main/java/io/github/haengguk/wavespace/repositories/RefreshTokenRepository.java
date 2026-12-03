@@ -30,6 +30,13 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
     @Query("update RefreshToken t set t.revokedAt = :now where t.userId = :userId and t.revokedAt is null")
     int revokeAllByUserId(@Param("userId") Long userId, @Param("now") LocalDateTime now);
 
+    // 로그인된 기기 수. 기기마다 family 하나이고, 살아 있는 family에는 회전·폐기·만료되지 않은 토큰이 하나 있음
+    @Query("""
+            select count(distinct t.familyId) from RefreshToken t
+            where t.userId = :userId and t.revokedAt is null and t.rotatedAt is null and t.expiresAt > :now
+            """)
+    long countActiveFamilies(@Param("userId") Long userId, @Param("now") LocalDateTime now);
+
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("""
             delete from RefreshToken t

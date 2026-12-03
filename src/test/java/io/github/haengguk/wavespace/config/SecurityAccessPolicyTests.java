@@ -1,7 +1,14 @@
 package io.github.haengguk.wavespace.config;
 
+import io.github.haengguk.wavespace.controllers.AdminAuditController;
 import io.github.haengguk.wavespace.controllers.AdminController;
 import io.github.haengguk.wavespace.controllers.AdminStatsController;
+import io.github.haengguk.wavespace.controllers.AdminUserController;
+import io.github.haengguk.wavespace.dto.AdminUserFilter;
+import io.github.haengguk.wavespace.dto.AdminUserSort;
+import io.github.haengguk.wavespace.models.AdminAuditAction;
+import io.github.haengguk.wavespace.services.AdminAuditService;
+import io.github.haengguk.wavespace.services.AdminUserService;
 import io.github.haengguk.wavespace.controllers.AlbumController;
 import io.github.haengguk.wavespace.controllers.ConcertController;
 import io.github.haengguk.wavespace.controllers.ApiAuthController;
@@ -128,6 +135,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest({
         AdminController.class,
         AdminStatsController.class,
+        AdminUserController.class,
+        AdminAuditController.class,
         AlbumController.class,
         MusicController.class,
         ArtistController.class,
@@ -219,6 +228,10 @@ class SecurityAccessPolicyTests {
     private AdminReportService adminReportService;
     @MockitoBean
     private AdminStatsService adminStatsService;
+    @MockitoBean
+    private AdminUserService adminUserService;
+    @MockitoBean
+    private AdminAuditService adminAuditService;
     @MockitoBean
     private UserSuspensionService userSuspensionService;
     @MockitoBean
@@ -1039,8 +1052,13 @@ class SecurityAccessPolicyTests {
         for (String path : ADMIN_STATS_PATHS) {
             mockMvc.perform(get(path)).andExpect(status().isUnauthorized());
         }
+        for (String path : ADMIN_MEMBER_PATHS) {
+            mockMvc.perform(get(path)).andExpect(status().isUnauthorized());
+        }
+        mockMvc.perform(post(SESSION_REVOKE_PATH)).andExpect(status().isUnauthorized());
 
-        verifyNoInteractions(adminReportService, userSuspensionService, adminStatsService);
+        verifyNoInteractions(adminReportService, userSuspensionService, adminStatsService, adminUserService,
+                adminAuditService);
     }
 
     @Test
@@ -1064,8 +1082,13 @@ class SecurityAccessPolicyTests {
         for (String path : ADMIN_STATS_PATHS) {
             mockMvc.perform(get(path).with(authentication(user))).andExpect(status().isForbidden());
         }
+        for (String path : ADMIN_MEMBER_PATHS) {
+            mockMvc.perform(get(path).with(authentication(user))).andExpect(status().isForbidden());
+        }
+        mockMvc.perform(post(SESSION_REVOKE_PATH).with(authentication(user))).andExpect(status().isForbidden());
 
-        verifyNoInteractions(adminReportService, userSuspensionService, adminStatsService);
+        verifyNoInteractions(adminReportService, userSuspensionService, adminStatsService, adminUserService,
+                adminAuditService);
     }
 
     @Test
@@ -1117,6 +1140,56 @@ class SecurityAccessPolicyTests {
     }
 
     @Test
+    void 관리자는_회원과_관리_기록_API의_서비스까지_도달하고_응답은_저장되지_않는다() throws Exception {
+        UsernamePasswordAuthenticationToken admin = roleAuthentication(new AuthUser(9L, "admin", UserRole.ADMIN));
+
+        for (String path : ADMIN_MEMBER_PATHS) {
+            mockMvc.perform(get(path).with(authentication(admin)))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string("Cache-Control", containsString("no-store")));
+        }
+        mockMvc.perform(get("/api/admin/users?status=SUSPENDED&sort=REPORTS&page=1&size=10")
+                        .param("q", "#42")
+                        .with(authentication(admin)))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/admin/audit-logs?action=USER_SUSPEND&adminId=9&subject=3&before=100&size=5")
+                        .with(authentication(admin)))
+                .andExpect(status().isOk());
+        // 본문 없이도, 메모와 함께도 로그아웃 가능
+        mockMvc.perform(post(SESSION_REVOKE_PATH).with(authentication(admin))).andExpect(status().isNoContent());
+        mockMvc.perform(post(SESSION_REVOKE_PATH).with(authentication(admin))
+                        .contentType("application/json")
+                        .content("{\"note\":\"계정 문의\"}"))
+                .andExpect(status().isNoContent());
+
+        verify(adminUserService).list(9L, null, AdminUserFilter.ALL, AdminUserSort.RECENT, 0, 20);
+        verify(adminUserService).list(9L, "#42", AdminUserFilter.SUSPENDED, AdminUserSort.REPORTS, 1, 10);
+        verify(adminUserService).detail(9L, 3L);
+        verify(adminAuditService).page(9L, null, null, null, null, 30);
+        verify(adminAuditService).page(9L, AdminAuditAction.USER_SUSPEND, 9L, 3L, 100L, 5);
+        verify(adminUserService).revokeSessions(9L, 3L, null);
+        verify(adminUserService).revokeSessions(9L, 3L, "계정 문의");
+    }
+
+    @Test
+    void 관리자_회원_요청은_조건값과_로그아웃_메모를_검증한다() throws Exception {
+        UsernamePasswordAuthenticationToken admin = roleAuthentication(new AuthUser(9L, "admin", UserRole.ADMIN));
+
+        mockMvc.perform(get("/api/admin/users?status=BANNED").with(authentication(admin)))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/admin/users?sort=NAME").with(authentication(admin)))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/admin/audit-logs?action=USER_DELETE").with(authentication(admin)))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post(SESSION_REVOKE_PATH).with(authentication(admin))
+                        .contentType("application/json")
+                        .content("{\"note\":\"" + "가".repeat(501) + "\"}"))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(adminUserService, adminAuditService);
+    }
+
+    @Test
     void 관리자_요청은_목록_상태값과_처리_본문과_정지_사유를_검증한다() throws Exception {
         UsernamePasswordAuthenticationToken admin = roleAuthentication(new AuthUser(9L, "admin", UserRole.ADMIN));
 
@@ -1142,6 +1215,9 @@ class SecurityAccessPolicyTests {
     private static final List<String> ADMIN_STATS_PATHS = List.of(
             "/api/admin/stats/overview", "/api/admin/stats/trends",
             "/api/admin/stats/engagement", "/api/admin/stats/retention");
+    private static final List<String> ADMIN_MEMBER_PATHS = List.of(
+            "/api/admin/users", "/api/admin/users/3", "/api/admin/audit-logs");
+    private static final String SESSION_REVOKE_PATH = "/api/admin/users/3/sessions/revoke";
 
     private static final String ADMIN_ACTION_BODY =
             "{\"targetType\":\"REVIEW\",\"targetId\":1,\"action\":\"DISMISS\",\"note\":null,\"suspend\":null}";

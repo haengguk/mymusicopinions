@@ -1,5 +1,7 @@
 package io.github.haengguk.wavespace.services;
 
+import io.github.haengguk.wavespace.dto.AdminUserFilter;
+import io.github.haengguk.wavespace.dto.AdminUserSort;
 import io.github.haengguk.wavespace.models.ListenLater;
 import io.github.haengguk.wavespace.models.Post;
 import io.github.haengguk.wavespace.models.PostComment;
@@ -31,6 +33,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -59,6 +62,10 @@ class QueryCountIntegrationTests {
     private UserService userService;
     @Autowired
     private MemberService memberService;
+    @Autowired
+    private AdminUserService adminUserService;
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
     @Autowired
     private UserRepository userRepository;
     @Autowired
@@ -224,6 +231,16 @@ class QueryCountIntegrationTests {
         assertQueryCount(6, () -> memberService.getMembers("active", "query-", 0, 2, null, "203.0.113.71"));
         // 검색은 앞부분 일치로 다 채우면 포함 검색 생략
         assertQueryCount(5, () -> memberService.search("query-", 2, null, "203.0.113.72"));
+    }
+
+    @Test
+    void 관리자_회원_목록은_방문_평가_글_신고_수를_종류별로_한_번씩_조회한다() {
+        jdbcTemplate.update("UPDATE users SET role = 'ADMIN' WHERE id = ?", viewer.getId());
+        // 관리자 확인 + 목록 + count + 마지막 방문 + 평가 수 + 글 수 + 받은 신고 수
+        assertQueryCount(7, () -> adminUserService.list(viewer.getId(), "query-", AdminUserFilter.ALL,
+                AdminUserSort.REPORTS, 0, 2));
+        assertQueryCount(7, () -> adminUserService.list(viewer.getId(), "query-", AdminUserFilter.ACTIVE,
+                AdminUserSort.LAST_VISIT, 0, 4));
     }
 
     private void assertQueryCount(long expected, Runnable action) {
