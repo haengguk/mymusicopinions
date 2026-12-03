@@ -31,3 +31,9 @@ export const suspendUser = (userId, payload) => api
 export const liftSuspension = (userId) => api.delete(`/api/admin/users/${userId}/suspension`)
 
 export const revokeUserSessions = (userId, note) => api.post(`/api/admin/users/${userId}/sessions/revoke`, { note: note || null })
+
+// 작업 목록·실행 기록. 수동 실행은 202로 runId만 받고 진행은 실행 하나를 다시 읽어 확인
+export const ADMIN_JOBS_URL = '/api/admin/jobs'
+export const adminJobRunsUrl = (job, size = 10) => `/api/admin/jobs/${job}/runs?size=${size}`
+export const fetchJobRun = (runId) => api.get(`/api/admin/jobs/runs/${runId}`).then((response) => response.data)
+export const startJobRun = (job) => api.post(`/api/admin/jobs/${job}/runs`).then((response) => response.data)

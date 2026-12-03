@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { auditNotes, auditSentence } from './auditLabels'
+import { formatDuration, formatElapsed, formatGaugeValue, formatRunMoment, triggerText } from './jobLabels'
 import { addDays, daysBetween, formatShortDate, formatVisitDay, signupSentence, suspensionUntilText } from './userLabels'
 
 const text = (pieces) => pieces.map((piece) => piece.text ?? piece.label ?? piece.user?.username).join('')
@@ -45,5 +46,39 @@ describe('userLabels', () => {
         expect(signupSentence('PASSWORD')).toBe('이메일로 가입')
         expect(suspensionUntilText('2026-12-10T10:00:00')).toBe('12월 10일까지')
         expect(suspensionUntilText('9999-12-31T00:00:00')).toBe('무기한')
+    })
+})
+
+describe('jobLabels', () => {
+    const today = '2026-12-03'
+
+    it('실행 시각은 오늘·어제·내일, 그 밖은 날짜로', () => {
+        expect(formatRunMoment('2026-12-03T05:30:00', today)).toBe('오늘 05:30')
+        expect(formatRunMoment('2026-12-02T04:00:00', today)).toBe('어제 04:00')
+        expect(formatRunMoment('2026-12-04T05:30:00', today)).toBe('내일 05:30')
+        expect(formatRunMoment('2026-11-28T03:50:00', today)).toBe('11월 28일 03:50')
+        expect(formatRunMoment('2025-12-31T03:50:00', today)).toBe('2025년 12월 31일 03:50')
+    })
+
+    it('걸린 시간과 경과는 분 단위, 1분 미만과 시간 단위를 따로', () => {
+        expect(formatDuration('2026-12-03T05:30:00', '2026-12-03T05:30:40')).toBe('1분 미만')
+        expect(formatDuration('2026-12-03T05:30:00', '2026-12-03T05:42:10')).toBe('12분')
+        expect(formatDuration('2026-12-03T05:30:00', '2026-12-03T07:05:00')).toBe('1시간 35분')
+        expect(formatDuration('2026-12-03T05:30:00', null)).toBe('')
+        const start = new Date('2026-12-03T05:30:00').getTime()
+        expect(formatElapsed('2026-12-03T05:30:00', start + 20_000)).toBe('방금 시작')
+        expect(formatElapsed('2026-12-03T05:30:00', start + 3 * 60_000)).toBe('3분째')
+    })
+
+    it('지표 값은 숫자·시각·날짜·없음을 구분', () => {
+        expect(formatGaugeValue(1240, today)).toBe('1,240')
+        expect(formatGaugeValue('2026-12-03T04:00:12', today)).toBe('오늘 04:00')
+        expect(formatGaugeValue('2026-12-02', today)).toBe('12월 2일')
+        expect(formatGaugeValue(null, today)).toBe('기록 없음')
+    })
+
+    it('수동 실행은 누른 관리자를 함께', () => {
+        expect(triggerText({ trigger: 'SCHEDULE' })).toBe('예약')
+        expect(triggerText({ trigger: 'MANUAL', triggeredBy: { id: 1, username: 'haengguk' } })).toBe('수동 · haengguk')
     })
 })

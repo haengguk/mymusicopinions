@@ -9,8 +9,17 @@ export const parseRange = (value) => (RANGE_OPTIONS.some((option) => option.key 
 
 export const REVIEW_TARGET_LABELS = { SONG: '곡', ALBUM: '앨범', ARTIST: '아티스트' }
 export const SIGNUP_METHOD_LABELS = { PASSWORD: '이메일', GOOGLE: '구글', NAVER: '네이버', KAKAO: '카카오' }
-// 작업 키는 AD4에서 확정. 모르는 키는 그대로 표시
-export const JOB_LABELS = { CONCERT_SYNC: '공연 동기화' }
+// 문장 안에 넣는 짧은 이름. 작업 화면 행 제목은 서버의 label(공연 동기화(KOPIS) 등)
+export const JOB_LABELS = {
+    CHART_SYNC: '차트 동기화',
+    CATALOG_REVALIDATE: '곡 정보 재검증',
+    RELEASE_SYNC: '신보 수집',
+    ARTIST_IMAGE_SYNC: '아티스트 사진 수집',
+    CONCERT_SYNC: '공연 동기화',
+    REFRESH_TOKEN_CLEANUP: '로그인 토큰 정리',
+    EMAIL_TOKEN_CLEANUP: '메일 토큰 정리',
+    STATS_RETENTION: '통계 보관 정리',
+}
 
 // LocalDate 문자열은 UTC로 읽으면 하루 밀리므로 숫자만 떼어 씀
 const dateParts = (value) => {
