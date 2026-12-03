@@ -61,7 +61,7 @@ export function AttentionList({ attention, generatedAt }) {
     attention.failingJobs.forEach((job) => {
         rows.push({
             key: `job-${job.job}`,
-            to: '/admin/jobs',
+            to: `/admin/jobs#${job.job}`,
             text: `${JOB_LABELS[job.job] ?? job.job} ${job.consecutiveFailures}회 연속 실패`,
             meta: null,
         })

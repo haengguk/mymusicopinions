@@ -81,7 +81,7 @@ describe('AdminOverviewPage', () => {
 
         const reports = await screen.findByRole('link', { name: /처리 대기 신고 2건.*가장 오래된 신고 2일 전/ })
         expect(reports).toHaveAttribute('href', '/admin/reports')
-        expect(screen.getByRole('link', { name: /공연 동기화 2회 연속 실패/ })).toHaveAttribute('href', '/admin/jobs')
+        expect(screen.getByRole('link', { name: /공연 동기화 2회 연속 실패/ })).toHaveAttribute('href', '/admin/jobs#CONCERT_SYNC')
     })
 
     it('주소의 range로 기간을 정해 요청', async () => {
