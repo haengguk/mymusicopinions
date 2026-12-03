@@ -69,13 +69,24 @@ public class User {
     @Setter(AccessLevel.NONE)
     private Set<PreferredGenre> preferredGenres = EnumSet.noneOf(PreferredGenre.class);
 
+    @Column(name = "created_at", nullable = false, updatable = false)
+    @Setter(AccessLevel.NONE)
+    private LocalDateTime createdAt = LocalDateTime.now();
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "signup_method", nullable = false, updatable = false, length = 16)
+    @Setter(AccessLevel.NONE)
+    private SignupMethod signupMethod = SignupMethod.PASSWORD;
+
     public User(String username, String password) {
         this.username = username;
         this.password = password;
     }
 
-    public static User socialSignup(String username) {
-        return new User(username, null);
+    public static User socialSignup(String username, SocialProvider provider) {
+        User user = new User(username, null);
+        user.signupMethod = SignupMethod.of(provider);
+        return user;
     }
 
     public boolean hasPassword() {

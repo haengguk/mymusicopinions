@@ -4,6 +4,7 @@ import io.github.haengguk.wavespace.DataInitializer;
 import io.github.haengguk.wavespace.dto.ItunesResponseDto.ItunesResultDto;
 import io.github.haengguk.wavespace.models.Post;
 import io.github.haengguk.wavespace.models.Review;
+import io.github.haengguk.wavespace.models.User;
 import io.github.haengguk.wavespace.repositories.ActivityRepository;
 import io.github.haengguk.wavespace.repositories.FollowRepository;
 import io.github.haengguk.wavespace.repositories.PostCommentRepository;
@@ -12,11 +13,15 @@ import io.github.haengguk.wavespace.repositories.ReviewRepository;
 import io.github.haengguk.wavespace.repositories.SongRepository;
 import io.github.haengguk.wavespace.repositories.UserRepository;
 import io.github.haengguk.wavespace.support.PostgreSqlIntegrationTest;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -50,16 +55,24 @@ class DataInitializerSeedIntegrationTests {
     private PasswordEncoder passwordEncoder;
     @Autowired
     private SongService songService;
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @MockitoBean
     private MusicSearchService musicSearchService;
+
+    // 다른 테스트가 사용자 테이블을 비울 수 있도록 시드가 만든 방문 기록 정리
+    @AfterEach
+    void tearDown() {
+        jdbcTemplate.update("DELETE FROM user_daily_visits");
+    }
 
     @Test
     void 시드는_사용자_리뷰_추천글_댓글을_서로_연결해_만든다() {
         when(musicSearchService.searchMusic(anyString(), anyString())).thenAnswer(invocation -> tracks());
         DataInitializer initializer = new DataInitializer(userRepository, songRepository, reviewRepository,
                 postRepository, postCommentRepository, passwordEncoder, musicSearchService, songService,
-                activityRepository, followRepository);
+                activityRepository, followRepository, jdbcTemplate);
 
         initializer.processInitialization();
 
@@ -85,6 +98,24 @@ class DataInitializerSeedIntegrationTests {
         assertThat(posts).anyMatch(post -> post.getSong() != null);
         assertThat(posts).anyMatch(post -> post.getSong() == null);
         assertThat(posts).anySatisfy(post -> assertThat(post.getCommentCount()).isPositive());
+
+        // 가입 시각은 최근 60일에 흩어지고, 회원마다 가입일 방문이 있음
+        LocalDateTime now = LocalDateTime.now();
+        List<User> seeded = userRepository.findAllById(seededUserIds);
+        assertThat(seeded).allSatisfy(user -> assertThat(user.getCreatedAt())
+                .isAfter(now.minusDays(61)).isBeforeOrEqualTo(now));
+        assertThat(seeded.stream().map(user -> user.getCreatedAt().toLocalDate()).distinct().count())
+                .isGreaterThan(1);
+        for (User user : seeded) {
+            Integer signupDayVisits = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM user_daily_visits WHERE user_id = ? AND visit_date = ?",
+                    Integer.class, user.getId(), user.getCreatedAt().toLocalDate());
+            assertThat(signupDayVisits).isEqualTo(1);
+        }
+        Integer futureVisits = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM user_daily_visits WHERE visit_date > ?", Integer.class,
+                LocalDate.now().plusDays(1));
+        assertThat(futureVisits).isZero();
     }
 
     private List<ItunesResultDto> tracks() {

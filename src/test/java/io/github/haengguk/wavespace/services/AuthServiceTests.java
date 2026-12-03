@@ -7,6 +7,7 @@ import io.github.haengguk.wavespace.dto.SignupRequestDto;
 import io.github.haengguk.wavespace.exceptions.BusinessException;
 import io.github.haengguk.wavespace.exceptions.ErrorCode;
 import io.github.haengguk.wavespace.exceptions.RateLimitExceededException;
+import io.github.haengguk.wavespace.models.SocialProvider;
 import io.github.haengguk.wavespace.models.User;
 import io.github.haengguk.wavespace.repositories.UserIdentityRepository;
 import io.github.haengguk.wavespace.repositories.UserRepository;
@@ -248,7 +249,7 @@ class AuthServiceTests {
 
     @Test
     void 비밀번호가_없는_소셜_계정은_더미_해시와_비교하고_일반_실패와_같은_오류로_거절한다() {
-        User social = User.socialSignup("socialfan");
+        User social = User.socialSignup("socialfan", SocialProvider.GOOGLE);
         social.setId(2L);
         when(userRepository.findByUsername("socialfan")).thenReturn(Optional.of(social));
         // 더미 해시와 우연히 일치하더라도 비밀번호가 없는 계정은 통과시키지 않음

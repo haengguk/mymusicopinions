@@ -69,6 +69,7 @@ class EmailFlowIntegrationTests {
     @AfterEach
     void cleanUp() {
         jdbcTemplate.update("DELETE FROM refresh_tokens");
+        jdbcTemplate.update("DELETE FROM user_daily_visits");
         jdbcTemplate.update("DELETE FROM email_tokens");
     }
 

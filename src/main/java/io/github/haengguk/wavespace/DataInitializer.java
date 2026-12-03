@@ -1,5 +1,6 @@
 package io.github.haengguk.wavespace;
 
+import io.github.haengguk.wavespace.config.ClockConfig;
 import io.github.haengguk.wavespace.dto.ItunesResponseDto;
 import io.github.haengguk.wavespace.models.Activity;
 import io.github.haengguk.wavespace.models.Follow;
@@ -20,9 +21,13 @@ import io.github.haengguk.wavespace.services.MusicSearchService;
 import io.github.haengguk.wavespace.services.SongService;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
+import java.sql.Date;
+import java.sql.Timestamp;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -42,6 +47,7 @@ public class DataInitializer implements CommandLineRunner {
     private static final long RANDOM_SEED = 20240601L;
     private static final int SONGS_PER_ARTIST = 5;
     private static final int FOLLOWS_PER_USER = 3;
+    private static final int SIGNUP_SPREAD_DAYS = 60;
 
     private static final String[] ARTISTS = {
             "Daniel Caesar", "Oasis", "John Mayer", "Red Hot Chili Peppers", "Justin Bieber",
@@ -140,6 +146,7 @@ public class DataInitializer implements CommandLineRunner {
     private final SongService songService;
     private final ActivityRepository activityRepository;
     private final FollowRepository followRepository;
+    private final JdbcTemplate jdbcTemplate;
 
     public DataInitializer(UserRepository userRepository,
             SongRepository songRepository,
@@ -150,7 +157,8 @@ public class DataInitializer implements CommandLineRunner {
             MusicSearchService musicSearchService,
             SongService songService,
             ActivityRepository activityRepository,
-            FollowRepository followRepository) {
+            FollowRepository followRepository,
+            JdbcTemplate jdbcTemplate) {
         this.userRepository = userRepository;
         this.songRepository = songRepository;
         this.reviewRepository = reviewRepository;
@@ -161,6 +169,7 @@ public class DataInitializer implements CommandLineRunner {
         this.songService = songService;
         this.activityRepository = activityRepository;
         this.followRepository = followRepository;
+        this.jdbcTemplate = jdbcTemplate;
     }
 
     @Override
@@ -195,10 +204,38 @@ public class DataInitializer implements CommandLineRunner {
         // 팔로우 시드는 마지막에 난수를 쓰므로 위 데이터는 이전 실행과 같게 유지
         createFollows(userPool, random);
         createActivities(reviews, posts);
+        createSignupsAndVisits(userPool);
 
         for (Song song : songPool) {
             songService.updateSongStats(song.getId());
         }
+    }
+
+    // 관리자 대시보드를 로컬에서 볼 수 있도록 가입 시각을 최근 60일에 흩뜨리고 가입일부터 오늘까지 방문 기록 생성.
+    // 가입 시각은 엔티티에 변경 메서드가 없어 SQL로 덮어씀. 별도 난수라 위 시드 데이터는 이전 실행과 같음
+    private void createSignupsAndVisits(List<User> users) {
+        Random random = new Random(RANDOM_SEED + 1);
+        LocalDate today = LocalDate.now(ClockConfig.SERVICE_ZONE);
+        List<Object[]> signups = new ArrayList<>();
+        List<Object[]> visits = new ArrayList<>();
+        for (User user : users) {
+            LocalDateTime createdAt = LocalDateTime.now()
+                    .minusDays(random.nextInt(SIGNUP_SPREAD_DAYS))
+                    .minusMinutes(random.nextInt(1440));
+            signups.add(new Object[] { Timestamp.valueOf(createdAt), user.getId() });
+
+            // 회원마다 자주 오는 정도를 다르게 두어 재방문 표가 한 색으로 칠해지지 않게 함
+            double visitRate = 0.15 + random.nextDouble() * 0.65;
+            LocalDate signupDate = createdAt.toLocalDate();
+            for (LocalDate day = signupDate; !day.isAfter(today); day = day.plusDays(1)) {
+                if (day.equals(signupDate) || random.nextDouble() < visitRate) {
+                    visits.add(new Object[] { Date.valueOf(day), user.getId() });
+                }
+            }
+        }
+        jdbcTemplate.batchUpdate("UPDATE users SET created_at = ? WHERE id = ?", signups);
+        jdbcTemplate.batchUpdate("INSERT INTO user_daily_visits (visit_date, user_id) VALUES (?, ?) "
+                + "ON CONFLICT (visit_date, user_id) DO NOTHING", visits);
     }
 
     // 사용자마다 자기 자신을 뺀 3명을 팔로우해 로컬 피드가 비지 않게 함

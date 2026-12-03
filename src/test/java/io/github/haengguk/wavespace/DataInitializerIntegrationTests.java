@@ -13,6 +13,7 @@ import io.github.haengguk.wavespace.services.SongService;
 import io.github.haengguk.wavespace.support.PostgreSqlIntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -51,6 +52,8 @@ class DataInitializerIntegrationTests {
     private SongService songService;
     @Autowired
     private PlatformTransactionManager transactionManager;
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @Test
     void seedRunsOnFlywaySchemaWithoutDuplicateReviews() {
@@ -69,7 +72,7 @@ class DataInitializerIntegrationTests {
 
         DataInitializer initializer = new DataInitializer(userRepository, songRepository, reviewRepository,
                 postRepository, postCommentRepository, passwordEncoder, musicSearchService, songService,
-                activityRepository, followRepository);
+                activityRepository, followRepository, jdbcTemplate);
 
         TransactionTemplate template = new TransactionTemplate(transactionManager);
         Long reviewCount = template.execute(status -> {

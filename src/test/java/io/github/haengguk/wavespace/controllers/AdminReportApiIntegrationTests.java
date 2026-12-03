@@ -27,6 +27,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -91,6 +92,8 @@ class AdminReportApiIntegrationTests {
     void tearDown() {
         jdbcTemplate.update("DELETE FROM reports");
         jdbcTemplate.update("DELETE FROM refresh_tokens");
+        jdbcTemplate.update("DELETE FROM user_daily_visits");
+        jdbcTemplate.update("DELETE FROM admin_audit_logs");
         jdbcTemplate.update("DELETE FROM email_tokens");
     }
 
@@ -328,6 +331,64 @@ class AdminReportApiIntegrationTests {
         mockMvc.perform(get("/api/board/" + postId)).andExpect(status().isOk());
         assertThat(jdbcTemplate.queryForObject("SELECT suspended_until IS NULL FROM users WHERE id = ?",
                 Boolean.class, otherAdmin.getId())).isTrue();
+        // 조치가 롤백되면 같은 트랜잭션의 관리 기록도 없음
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM admin_audit_logs", Integer.class)).isZero();
+    }
+
+    @Test
+    void 신고_처리와_정지와_해제는_관리_기록을_남기고_해제_기록에_이전_기한과_사유가_남는다() throws Exception {
+        long reviewId = createReview(authorToken, nextTrackId(), 2, "기록될 리뷰 본문");
+        report(reporterToken("arep1"), "REVIEW", reviewId, "ABUSE", null).andExpect(status().isCreated());
+        report(reporterToken("arep2"), "REVIEW", reviewId, "SPAM", null).andExpect(status().isCreated());
+
+        act("REVIEW", reviewId, "HIDE", "  욕설  ", Map.of("days", 7, "reason", "욕설 반복"))
+                .andExpect(status().isOk());
+
+        List<Map<String, Object>> logs = auditLogs();
+        assertThat(logs).hasSize(2);
+        Map<String, Object> hide = logs.get(0);
+        assertThat(hide).containsEntry("admin_id", adminId).containsEntry("action", "REPORT_HIDE")
+                .containsEntry("target_type", "REVIEW").containsEntry("target_id", reviewId)
+                .containsEntry("subject_user_id", authorId).containsEntry("note", "욕설");
+        JsonNode hideDetails = objectMapper.readTree((String) hide.get("details"));
+        assertThat(hideDetails.get("reportCount").asInt()).isEqualTo(2);
+        assertThat(hideDetails.get("reasons").get("ABUSE").asInt()).isEqualTo(1);
+        assertThat(hideDetails.get("reasons").get("SPAM").asInt()).isEqualTo(1);
+        assertThat(hideDetails.get("preview").asText()).isEqualTo("기록될 리뷰 본문");
+
+        Map<String, Object> suspension = logs.get(1);
+        assertThat(suspension).containsEntry("action", "USER_SUSPEND").containsEntry("target_type", "USER")
+                .containsEntry("target_id", authorId).containsEntry("subject_user_id", authorId)
+                .containsEntry("note", "욕설 반복");
+        JsonNode suspendDetails = objectMapper.readTree((String) suspension.get("details"));
+        assertThat(suspendDetails.get("days").asInt()).isEqualTo(7);
+        assertThat(suspendDetails.get("viaReport").get("type").asText()).isEqualTo("REVIEW");
+        assertThat(suspendDetails.get("viaReport").get("id").asLong()).isEqualTo(reviewId);
+        String until = suspendDetails.get("until").asText();
+        assertThat(until).isNotBlank();
+
+        mockMvc.perform(withToken(delete("/api/admin/users/" + authorId + "/suspension"), adminToken))
+                .andExpect(status().isNoContent());
+        Map<String, Object> lift = auditLogs().get(2);
+        assertThat(lift).containsEntry("action", "USER_SUSPENSION_LIFT").containsEntry("target_id", authorId);
+        JsonNode liftDetails = objectMapper.readTree((String) lift.get("details"));
+        assertThat(liftDetails.get("previousUntil").asText()).isEqualTo(until);
+        assertThat(liftDetails.get("previousReason").asText()).isEqualTo("욕설 반복");
+
+        // 정지 기록이 없는 회원의 해제는 바뀐 것이 없어 기록하지 않음
+        mockMvc.perform(withToken(delete("/api/admin/users/" + authorId + "/suspension"), adminToken))
+                .andExpect(status().isNoContent());
+        assertThat(auditLogs()).hasSize(3);
+
+        // 직접 정지는 신고 경로 없이, 무기한은 기간 없이 기록
+        mockMvc.perform(withToken(post("/api/admin/users/" + authorId + "/suspension"), adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"days\":null,\"reason\":\"스팸 계정\"}"))
+                .andExpect(status().isOk());
+        JsonNode direct = objectMapper.readTree((String) auditLogs().get(3).get("details"));
+        assertThat(direct.get("days").isNull()).isTrue();
+        assertThat(direct.has("viaReport")).isFalse();
+        assertThat(direct.get("until").asText()).startsWith("9999-12-31");
     }
 
     @Test
@@ -387,6 +448,11 @@ class AdminReportApiIntegrationTests {
         return mockMvc.perform(withToken(post("/api/admin/reports/actions"), adminToken)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(body)));
+    }
+
+    private List<Map<String, Object>> auditLogs() {
+        return jdbcTemplate.queryForList("SELECT admin_id, action, target_type, target_id, subject_user_id, note, "
+                + "details::text AS details FROM admin_audit_logs ORDER BY id");
     }
 
     private ResultActions suspend(Long userId, int days) throws Exception {
