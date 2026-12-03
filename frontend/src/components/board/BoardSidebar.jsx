@@ -121,6 +121,9 @@ export default function BoardSidebar({ onWrite, ...filterProps }) {
             <div className="hidden lg:block">
                 <PopularSongsPanel />
             </div>
+            <Link to="/members" className="hidden h-11 items-center justify-center rounded-lg text-[15px] font-semibold text-mb-accent-text hover:bg-mb-surface-2 lg:flex">
+                회원 둘러보기
+            </Link>
         </div>
     )
 }

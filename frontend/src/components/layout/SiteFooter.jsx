@@ -9,6 +9,7 @@ const LINKS = [
     { name: '음악', to: '/songs' },
     { name: '공연', to: '/concerts' },
     { name: '커뮤니티', to: '/board' },
+    { name: '회원', to: '/members' },
 ]
 const LOGIN_LINK = { name: '로그인', to: '/login' }
 const LEGAL_LINKS = [

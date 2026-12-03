@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useCursorList } from '../../hooks/useCursorList'
 import FollowSuggestions from '../follow/FollowSuggestions'
 import { Button, ErrorNotice } from '../ui'
@@ -44,6 +45,7 @@ export default function FriendsFeed({ followingCount }) {
                     <Button variant="secondary" className="mt-4" onClick={list.retry}>피드 새로 불러오기</Button>
                 )}
                 <FollowSuggestions className="mt-4" onFollowChange={handleSuggestionFollow} />
+                <Link to="/members" className="-ml-3 mt-2 inline-flex h-11 items-center rounded-lg px-3 text-[15px] font-semibold text-mb-accent-text hover:bg-mb-surface-2">회원 더 보기</Link>
             </section>
         )
     }
