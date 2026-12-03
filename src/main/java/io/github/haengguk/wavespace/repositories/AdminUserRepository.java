@@ -56,6 +56,10 @@ public class AdminUserRepository {
     private static final String REPORT_COUNT_JOIN = " LEFT JOIN (SELECT t.user_id, COUNT(*) AS n"
             + RECEIVED_REPORTS + " GROUP BY t.user_id) rr ON rr.user_id = u.id";
 
+    // 관리자 검색만 로그인 아이디 정확 일치도 포함. 공개 회원 검색에는 넣지 않음
+    private static final String LOGIN_ID_EXACT = "lower(u.login_id) = :loginId";
+    private static final String NAME_RANK = "CASE WHEN " + LOGIN_ID_EXACT + " THEN 0 ELSE " + UsernameMatch.RANK + " END";
+
     private static final String ROW_COLUMNS =
             "u.id, u.username, u.role, u.created_at, u.signup_method, u.suspended_until, u.deleted_at";
 
@@ -72,7 +76,7 @@ public class AdminUserRepository {
         NAME
     }
 
-    // text는 소문자로 맞춘 이메일·아이디, id는 회원 번호
+    // text는 소문자로 맞춘 이메일·사용자 이름·로그인 아이디, id는 회원 번호
     public record Search(SearchKind kind, String text, Long id) {
 
         public static final Search NONE = new Search(SearchKind.NONE, null, null);
@@ -100,7 +104,7 @@ public class AdminUserRepository {
             long receivedCount, boolean hidden) {
     }
 
-    // 아이디 검색이면 정렬보다 이름 일치 순서가 먼저. 마지막은 id로 순서 고정
+    // 이름 검색이면 정렬보다 이름 일치 순서가 먼저. 마지막은 id로 순서 고정
     public Page<UserRow> browse(Search search, AdminUserFilter filter, AdminUserSort sort, LocalDateTime now,
             Pageable pageable) {
         String join = switch (sort) {
@@ -111,7 +115,7 @@ public class AdminUserRepository {
         };
         String where = whereClause(search, filter);
         boolean ranked = search.kind() == SearchKind.NAME;
-        String order = (ranked ? UsernameMatch.RANK + ", " : "") + orderClause(sort);
+        String order = (ranked ? NAME_RANK + ", " : "") + orderClause(sort);
 
         Query query = entityManager.createNativeQuery(
                 "SELECT " + ROW_COLUMNS + " FROM users u" + join + where + " ORDER BY " + order);
@@ -260,7 +264,8 @@ public class AdminUserRepository {
             }
             case EMAIL -> where.append(" AND lower(u.email) = :email");
             case ID -> where.append(" AND u.id = :userId");
-            case NAME -> where.append(" AND ").append(UsernameMatch.CONTAINS);
+            case NAME -> where.append(" AND (").append(UsernameMatch.CONTAINS).append(" OR ").append(LOGIN_ID_EXACT)
+                    .append(")");
         }
         switch (filter) {
             case ALL -> {
@@ -290,7 +295,10 @@ public class AdminUserRepository {
             }
             case EMAIL -> query.setParameter("email", search.text());
             case ID -> query.setParameter("userId", search.id());
-            case NAME -> UsernameMatch.bind(query, search.text(), ranked);
+            case NAME -> {
+                UsernameMatch.bind(query, search.text(), ranked);
+                query.setParameter("loginId", search.text());
+            }
         }
         if (filter == AdminUserFilter.ACTIVE || filter == AdminUserFilter.SUSPENDED) {
             query.setParameter("now", now);

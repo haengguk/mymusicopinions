@@ -185,6 +185,27 @@ class AdminUserIntegrationTests {
     }
 
     @Test
+    void 로그인_아이디는_정확히_같을_때만_찾고_상세에_보인다() throws Exception {
+        String loginId = "login" + p;
+        jdbc.update("UPDATE users SET login_id = ? WHERE id = ?", loginId, target);
+
+        adminGet("/api/admin/users?q=" + loginId.toUpperCase())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.items[0].id").value(target));
+        adminGet("/api/admin/users?q=" + loginId.substring(0, loginId.length() - 1))
+                .andExpect(jsonPath("$.totalElements").value(0));
+        // 사용자 이름 검색 결과에도 그대로 섞여 정확 일치가 맨 앞
+        adminGet("/api/admin/users?q=" + p)
+                .andExpect(jsonPath("$.items[0].id").value(exact));
+
+        adminGet("/api/admin/users/" + target)
+                .andExpect(jsonPath("$.account.loginId").value(loginId));
+        adminGet("/api/admin/users/" + exact)
+                .andExpect(jsonPath("$.account.loginId").value(nullValue()));
+    }
+
+    @Test
     void 이메일은_정확히_같을_때만_회원_번호는_샵과_숫자로_찾는다() throws Exception {
         adminGet("/api/admin/users?q=MAIL" + p.toUpperCase() + "@EXAMPLE.COM")
                 .andExpect(jsonPath("$.totalElements").value(1))

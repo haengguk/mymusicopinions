@@ -183,7 +183,7 @@ public class AdminUserService {
                 target.getId(), normalizeNote(note), Map.of("revokedFamilies", families));
     }
 
-    // @가 있으면 이메일 정확 일치, #42나 숫자만이면 회원 번호, 그 밖은 아이디
+    // @가 있으면 이메일 정확 일치, #42나 숫자만이면 회원 번호, 그 밖은 사용자 이름 포함·로그인 아이디 정확 일치
     static Search parseSearch(String q) {
         if (q == null || q.isBlank()) {
             return Search.NONE;
@@ -230,6 +230,7 @@ public class AdminUserService {
                 .map(row -> new Identity(SocialProvider.valueOf(row.provider()), row.linkedAt(), row.lastLoginAt()))
                 .toList();
         return new Account(
+                user.getLoginId(),
                 maskEmail(user.getEmail()),
                 user.isEmailVerified(),
                 user.hasPassword(),

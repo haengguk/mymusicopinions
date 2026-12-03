@@ -27,8 +27,10 @@ public record AdminUserDetailResponseDto(
         ReceivedReports reports,
         List<AdminAuditPageResponseDto.Item> auditLogs) {
 
-    // emailMasked는 서버에서 가린 값, 이메일이 없으면 null. activeSessions는 로그인된 기기(세션 묶음) 수
+    // loginId는 소셜 전용·탈퇴 계정이면 null. emailMasked는 서버에서 가린 값, 이메일이 없으면 null.
+    // activeSessions는 로그인된 기기(세션 묶음) 수
     public record Account(
+            String loginId,
             String emailMasked,
             boolean emailVerified,
             boolean hasPassword,
