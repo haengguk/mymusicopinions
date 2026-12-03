@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react'
 import api from '../api/axios'
 import { logError } from '../utils/logError'
-import { songKey } from '../utils/songIdentity'
+import { MAX_SONGS, mergeSearchResults } from '../utils/searchResults'
 
 const DEBOUNCE_MS = 250
 const ITUNES_MIN_LENGTH = 2
-const MAX_SONGS = 6
-const MAX_ARTISTS = 3
 const INTERNAL_SIZE = 5
 const MAX_ALBUMS = 5
 const EMPTY = { query: '', albums: [], songs: [], artists: [], people: [], lists: [], error: false, peopleError: false, listsError: false }
@@ -15,85 +13,6 @@ const EMPTY = { query: '', albums: [], songs: [], artists: [], people: [], lists
 // 회원·리스트를 함께 찾은 결과는 음악만 찾은 결과와 따로 저장
 const cache = new Map()
 const cacheKey = (query, people, lists) => `${people}:${lists}:${query}`
-
-const fromInternal = (song) => ({
-    key: `s${song.id}`,
-    itunesId: song.itunesTrackId ? String(song.itunesTrackId) : null,
-    to: `/songs/${song.itunesTrackId || song.id}`,
-    cover: song.imageUrl,
-    title: song.title,
-    artist: song.artist,
-    reviewCount: song.reviewCount ?? 0,
-    raw: song,
-})
-
-const fromItunes = (track) => {
-    const itunesId = String(track.itunesTrackId || track.trackId)
-    return {
-        key: `t${track.trackId}`,
-        itunesId,
-        to: `/songs/${itunesId}`,
-        state: { track },
-        cover: track.artworkUrl100,
-        title: track.trackName,
-        artist: track.artistName,
-        raw: track,
-    }
-}
-
-const fromAlbum = (album) => {
-    const year = album.releaseDate ? new Date(album.releaseDate).getFullYear() : null
-    return {
-        key: `c${album.collectionId}`,
-        itunesId: String(album.collectionId),
-        to: `/albums/${album.collectionId}`,
-        cover: album.artworkUrl100,
-        title: album.collectionName,
-        sub: [album.artistName, year].filter(Boolean).join(' · '),
-        raw: album,
-    }
-}
-
-// 같은 곡이면 리뷰가 많은 쪽을 처음 나온 자리에 남김. 제목을 알 수 없는 곡은 묶지 않음
-function dedupeSongs(songs) {
-    const byKey = new Map()
-    const result = []
-    for (const song of songs) {
-        const key = songKey(song.title, song.artist)
-        if (key === null) {
-            result.push(song)
-            continue
-        }
-        const index = byKey.get(key)
-        if (index === undefined) {
-            byKey.set(key, result.length)
-            result.push(song)
-        } else if ((song.reviewCount ?? 0) > (result[index].reviewCount ?? 0)) {
-            result[index] = song
-        }
-    }
-    return result
-}
-
-// 리뷰가 쌓인 내부 DB 곡을 앞에 둠. iTunes 곡은 같은 ID이거나 제목·아티스트가 같은 내부 곡이 있으면 제외
-function merge(query, internal, itunes, albums, people, lists) {
-    const own = dedupeSongs(internal.map(fromInternal))
-    const knownIds = new Set(own.map((song) => song.itunesId).filter(Boolean))
-    const knownKeys = new Set(own.map((song) => songKey(song.title, song.artist)).filter(Boolean))
-    const fresh = itunes.map(fromItunes).filter((song) =>
-        !knownIds.has(song.itunesId) && !knownKeys.has(songKey(song.title, song.artist)))
-    const merged = [...own, ...fresh]
-    const artists = [...new Set(merged.slice(0, MAX_SONGS).map((song) => song.artist).filter(Boolean))].slice(0, MAX_ARTISTS)
-    return {
-        query,
-        albums: albums.filter((album) => album.collectionId).map(fromAlbum),
-        songs: merged,
-        artists,
-        people,
-        lists,
-        error: false,
-    }
-}
 
 // rawQuery를 250ms 늦춰 요청한다. stale은 화면의 결과가 현재 입력보다 이전 것이라는 뜻이다.
 // 더 보기 때 다시 요청하지 않도록 캐시에는 받은 결과를 모두 두고 개수 제한은 돌려줄 때 적용.
@@ -152,7 +71,7 @@ export function useSearchResults(rawQuery, { albumLimit = MAX_ALBUMS, songLimit 
             }
             const value = (index) => (results[index].status === 'fulfilled' ? results[index].value : [])
             const result = {
-                ...merge(query, value(0), value(1), value(2), value(3), value(4)),
+                ...mergeSearchResults(query, value(0), value(1), value(2), value(3), value(4)),
                 peopleError: failedAt(3),
                 listsError: failedAt(4),
             }
