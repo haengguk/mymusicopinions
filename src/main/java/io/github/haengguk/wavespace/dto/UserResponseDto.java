@@ -17,6 +17,7 @@ import java.util.List;
 public class UserResponseDto {
     private Long id;
     private String username;
+    private String avatarPath;
     // 본인 설정 화면에만 보이는 로그인 아이디. 소셜 전용 계정은 null
     private String loginId;
     // 다음 사용자 이름 변경 가능 시각. 바꾼 적이 없으면 null
@@ -37,6 +38,7 @@ public class UserResponseDto {
         UserResponseDto dto = new UserResponseDto();
         dto.setId(user.getId());
         dto.setUsername(user.getUsername());
+        dto.setAvatarPath(user.getAvatarPath());
         dto.setLoginId(user.getLoginId());
         dto.setUsernameChangeableAt(user.usernameChangeableAt());
         dto.setRole(user.getRole());

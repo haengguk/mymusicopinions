@@ -143,6 +143,7 @@ public class MemberService {
                 .map(user -> new MemberResponseDto(
                         user.getId(),
                         user.getUsername(),
+                        user.getAvatarPath(),
                         OgText.truncate(user.getBio(), BIO_LENGTH),
                         reviewCounts.getOrDefault(user.getId(), 0L),
                         followerCounts.getOrDefault(user.getId(), 0L),

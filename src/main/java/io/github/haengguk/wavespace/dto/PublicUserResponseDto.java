@@ -12,6 +12,7 @@ import lombok.Setter;
 public class PublicUserResponseDto {
     private Long id;
     private String username;
+    private String avatarPath;
     private String bio;
     private long reviewCount;
     private long postCount;
@@ -27,6 +28,7 @@ public class PublicUserResponseDto {
         PublicUserResponseDto dto = new PublicUserResponseDto();
         dto.setId(user.getId());
         dto.setUsername(user.getUsername());
+        dto.setAvatarPath(user.getAvatarPath());
         dto.setBio(user.getBio() != null ? user.getBio() : "");
         dto.setReviewCount(reviewCount);
         dto.setPostCount(postCount);

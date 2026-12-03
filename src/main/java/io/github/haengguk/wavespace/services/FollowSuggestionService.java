@@ -64,6 +64,7 @@ public class FollowSuggestionService {
                 .map(user -> new FollowSuggestionResponseDto(
                         user.getId(),
                         user.getUsername(),
+                        user.getAvatarPath(),
                         user.getBio() != null ? user.getBio() : "",
                         overlappingLabels(genresByUser.getOrDefault(user.getId(), Set.of()), myGenres),
                         songsByUser.getOrDefault(user.getId(), List.of())))

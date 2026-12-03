@@ -17,6 +17,7 @@ public class PostResponseDto {
     private LocalDateTime createdAt;
     private Long userId;
     private String username;
+    private String avatarPath;
     private int commentCount;
     private int likeCount;
     private boolean liked;
@@ -44,6 +45,7 @@ public class PostResponseDto {
         if (post.getUser() != null) {
             dto.setUserId(post.getUser().getId());
             dto.setUsername(post.getUser().getDisplayName());
+            dto.setAvatarPath(post.getUser().getAvatarPath());
         }
         if (post.getSong() != null) {
             dto.setSongId(post.getSong().getId());

@@ -10,10 +10,12 @@ public record MusicListCommentResponseDto(
         String content,
         LocalDateTime createdAt,
         Long userId,
-        String username) {
+        String username,
+        String avatarPath) {
 
     public static MusicListCommentResponseDto from(MusicListComment comment) {
         return new MusicListCommentResponseDto(comment.getId(), comment.getComment(), comment.getCreatedAt(),
-                comment.getUser().getId(), comment.getUser().getDisplayName());
+                comment.getUser().getId(), comment.getUser().getDisplayName(),
+                comment.getUser().getAvatarPath());
     }
 }

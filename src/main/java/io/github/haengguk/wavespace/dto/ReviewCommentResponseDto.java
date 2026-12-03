@@ -10,10 +10,12 @@ public record ReviewCommentResponseDto(
         String content,
         LocalDateTime createdAt,
         Long userId,
-        String username) {
+        String username,
+        String avatarPath) {
 
     public static ReviewCommentResponseDto from(ReviewComment comment) {
         return new ReviewCommentResponseDto(comment.getId(), comment.getComment(), comment.getCreatedAt(),
-                comment.getUser().getId(), comment.getUser().getDisplayName());
+                comment.getUser().getId(), comment.getUser().getDisplayName(),
+                comment.getUser().getAvatarPath());
     }
 }

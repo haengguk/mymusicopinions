@@ -22,7 +22,7 @@ public record NotificationResponseDto(
 
     public static final int COMMENT_PREVIEW_LENGTH = 80;
 
-    public record Actor(Long id, String username) {
+    public record Actor(Long id, String username, String avatarPath) {
     }
 
     // 리뷰이면 곡·앨범의 제목과 커버, 글·리스트이면 제목. 리뷰의 targetType·itunesId는 링크용(곡은 트랙 ID, 앨범은 컬렉션 ID)
@@ -36,7 +36,8 @@ public record NotificationResponseDto(
     public static NotificationResponseDto of(Notification notification, Target target, Comment comment) {
         return new NotificationResponseDto(notification.getId(), notification.getType(),
                 notification.getCreatedAt(), notification.isRead(),
-                new Actor(notification.getActor().getId(), notification.getActor().getDisplayName()),
+                new Actor(notification.getActor().getId(), notification.getActor().getDisplayName(),
+                        notification.getActor().getAvatarPath()),
                 target, comment);
     }
 

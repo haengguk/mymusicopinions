@@ -21,6 +21,7 @@ public class ReviewResponseDto {
     private LocalDateTime updatedAt;
     private Long userId;
     private String username;
+    private String avatarPath;
     private int likeCount;
     private int commentCount;
     private boolean liked;
@@ -61,6 +62,7 @@ public class ReviewResponseDto {
         if (review.getUser() != null) {
             dto.setUserId(review.getUser().getId());
             dto.setUsername(review.getUser().getDisplayName());
+            dto.setAvatarPath(review.getUser().getAvatarPath());
         }
 
         dto.setTargetType(review.getSubjectType());

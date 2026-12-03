@@ -50,6 +50,7 @@ import io.github.haengguk.wavespace.controllers.ReviewCommentController;
 import io.github.haengguk.wavespace.controllers.ReviewController;
 import io.github.haengguk.wavespace.controllers.SetlistController;
 import io.github.haengguk.wavespace.controllers.SocialAuthController;
+import io.github.haengguk.wavespace.controllers.UserAvatarController;
 import io.github.haengguk.wavespace.controllers.UserController;
 import io.github.haengguk.wavespace.controllers.UserEmailController;
 import io.github.haengguk.wavespace.controllers.UserIdentityController;
@@ -75,6 +76,7 @@ import io.github.haengguk.wavespace.services.AdminStatsService;
 import io.github.haengguk.wavespace.services.AlbumService;
 import io.github.haengguk.wavespace.services.NewReleaseService;
 import io.github.haengguk.wavespace.services.AuthService;
+import io.github.haengguk.wavespace.services.AvatarService;
 import io.github.haengguk.wavespace.services.AuthService.AuthResult;
 import io.github.haengguk.wavespace.services.EmailVerificationService;
 import io.github.haengguk.wavespace.services.PasswordResetService;
@@ -104,6 +106,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
@@ -130,6 +134,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -147,6 +152,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         ReviewController.class,
         ReviewCommentController.class,
         UserController.class,
+        UserAvatarController.class,
         MemberController.class,
         FollowController.class,
         FeedController.class,
@@ -202,6 +208,8 @@ class SecurityAccessPolicyTests {
     private PasswordResetService passwordResetService;
     @MockitoBean
     private WithdrawalService withdrawalService;
+    @MockitoBean
+    private AvatarService avatarService;
     @MockitoBean
     private SocialAuthService socialAuthService;
     @MockitoBean
@@ -424,6 +432,18 @@ class SecurityAccessPolicyTests {
         mockMvc.perform(get("/api/users/me"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+    }
+
+    @Test
+    void 프로필_사진_업로드와_삭제는_로그인이_필요하다() throws Exception {
+        mockMvc.perform(multipart(HttpMethod.PUT, "/api/users/me/avatar")
+                        .file(new MockMultipartFile("file", "a.jpg", "image/jpeg", new byte[]{1, 2, 3})))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+        mockMvc.perform(delete("/api/users/me/avatar"))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(avatarService);
     }
 
     @Test
@@ -739,7 +759,7 @@ class SecurityAccessPolicyTests {
     @Test
     void 로그인과_가입은_인증_없이_접근할_수_있다() throws Exception {
         when(authService.login(any(), any(), any())).thenReturn(new AuthResult(
-                AuthResponseDto.bearer("access", 900, new AuthUserDto(1L, "listener", UserRole.USER, true, "listener@mail.test", true, true, List.of())), "refresh-raw"));
+                AuthResponseDto.bearer("access", 900, new AuthUserDto(1L, "listener", UserRole.USER, true, "listener@mail.test", true, true, List.of(), null)), "refresh-raw"));
 
         mockMvc.perform(post("/api/auth/login").contentType("application/json")
                         .content("{\"username\":\"listener\",\"password\":\"password-1\"}"))
@@ -880,7 +900,7 @@ class SecurityAccessPolicyTests {
     @Test
     void Origin_검사는_로그인과_가입에는_적용되지_않는다() throws Exception {
         when(authService.login(any(), any(), any())).thenReturn(new AuthResult(
-                AuthResponseDto.bearer("access", 900, new AuthUserDto(1L, "listener", UserRole.USER, false, null, false, true, List.of())), "refresh-raw"));
+                AuthResponseDto.bearer("access", 900, new AuthUserDto(1L, "listener", UserRole.USER, false, null, false, true, List.of(), null)), "refresh-raw"));
 
         mockMvc.perform(post("/api/auth/login").contentType("application/json")
                         .content("{\"username\":\"listener\",\"password\":\"password-1\"}"))
@@ -890,7 +910,7 @@ class SecurityAccessPolicyTests {
     @Test
     void 유예_구간의_갱신_응답은_쿠키를_새로_심지_않는다() throws Exception {
         when(authService.refresh(any(), any(), any())).thenReturn(new AuthResult(
-                AuthResponseDto.bearer("access", 900, new AuthUserDto(1L, "listener", UserRole.USER, true, "listener@mail.test", true, true, List.of())), null));
+                AuthResponseDto.bearer("access", 900, new AuthUserDto(1L, "listener", UserRole.USER, true, "listener@mail.test", true, true, List.of(), null)), null));
 
         mockMvc.perform(post("/api/auth/refresh").header(HttpHeaders.ORIGIN, "http://localhost:5173"))
                 .andExpect(status().isOk())
@@ -948,7 +968,7 @@ class SecurityAccessPolicyTests {
     void 소셜_가입_완료는_허용된_Origin에서만_서비스에_닿고_쿠키를_바꾼다() throws Exception {
         String body = "{\"username\":\"listener\",\"agreements\":{\"terms\":true,\"privacy\":true,\"age14\":true}}";
         when(socialSignupService.complete(eq("ticket-raw"), any(), any(), any())).thenReturn(new AuthResult(
-                AuthResponseDto.bearer("access", 900, new AuthUserDto(1L, "listener", UserRole.USER, false, null, false, false, List.of("google"))),
+                AuthResponseDto.bearer("access", 900, new AuthUserDto(1L, "listener", UserRole.USER, false, null, false, false, List.of("google"), null)),
                 "refresh-raw"));
 
         mockMvc.perform(post("/api/auth/social/signup").contentType("application/json").content(body)

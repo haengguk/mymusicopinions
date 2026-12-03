@@ -18,6 +18,7 @@ public class PostCommentResponseDto {
     private boolean liked;
     private Long userId;
     private String username;
+    private String avatarPath;
 
     public static PostCommentResponseDto from(PostComment comment, boolean liked) {
         PostCommentResponseDto dto = from(comment);
@@ -35,6 +36,7 @@ public class PostCommentResponseDto {
         if (comment.getUser() != null) {
             dto.setUserId(comment.getUser().getId());
             dto.setUsername(comment.getUser().getDisplayName());
+            dto.setAvatarPath(comment.getUser().getAvatarPath());
         }
 
         return dto;

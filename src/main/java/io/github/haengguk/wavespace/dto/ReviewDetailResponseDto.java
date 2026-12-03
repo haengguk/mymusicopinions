@@ -26,7 +26,7 @@ public record ReviewDetailResponseDto(
         Target target,
         Listening listening) {
 
-    public record Author(Long id, String username) {
+    public record Author(Long id, String username, String avatarPath) {
     }
 
     // 곡 리뷰일 때만 songId가 채워짐. itunesId는 곡은 트랙 ID, 앨범은 컬렉션 ID, 아티스트는 아티스트 ID
@@ -59,7 +59,7 @@ public record ReviewDetailResponseDto(
     }
 
     private static Author authorOf(User user) {
-        return user == null ? null : new Author(user.getId(), user.getDisplayName());
+        return user == null ? null : new Author(user.getId(), user.getDisplayName(), user.getAvatarPath());
     }
 
     private static Target targetOf(Review review, SubjectStats artistStats) {

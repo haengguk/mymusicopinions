@@ -12,6 +12,7 @@ import lombok.Setter;
 public class FollowUserResponseDto {
     private Long id;
     private String username;
+    private String avatarPath;
     private String bio;
     private boolean followedByMe;
 
@@ -19,6 +20,7 @@ public class FollowUserResponseDto {
         FollowUserResponseDto dto = new FollowUserResponseDto();
         dto.setId(user.getId());
         dto.setUsername(user.getUsername());
+        dto.setAvatarPath(user.getAvatarPath());
         dto.setBio(user.getBio() != null ? user.getBio() : "");
         dto.setFollowedByMe(followedByMe);
         return dto;

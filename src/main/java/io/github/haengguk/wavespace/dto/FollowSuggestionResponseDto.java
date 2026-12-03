@@ -6,6 +6,7 @@ import java.util.List;
 public record FollowSuggestionResponseDto(
         Long id,
         String username,
+        String avatarPath,
         String bio,
         List<String> overlappingGenres,
         List<RecentSong> recentSongs) {

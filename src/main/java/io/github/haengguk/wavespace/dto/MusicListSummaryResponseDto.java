@@ -2,6 +2,7 @@ package io.github.haengguk.wavespace.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.github.haengguk.wavespace.models.MusicList;
+import io.github.haengguk.wavespace.models.User;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -23,13 +24,17 @@ public record MusicListSummaryResponseDto(
         Owner owner,
         List<String> previewImages) {
 
-    public record Owner(Long id, String username) {
+    public record Owner(Long id, String username, String avatarPath) {
+
+        public static Owner of(User user) {
+            return new Owner(user.getId(), user.getDisplayName(), user.getAvatarPath());
+        }
     }
 
     public static MusicListSummaryResponseDto of(MusicList list, List<String> previewImages) {
         return new MusicListSummaryResponseDto(list.getId(), list.getTitle(), list.getDescription(), list.isRanked(), list.isPrivate(),
                 list.isPinned(), list.getItemCount(),
                 list.getLikeCount(), list.getCommentCount(), list.getUpdatedAt(),
-                new Owner(list.getUser().getId(), list.getUser().getDisplayName()), previewImages);
+                Owner.of(list.getUser()), previewImages);
     }
 }

@@ -6,6 +6,7 @@ import java.util.List;
 public record MemberResponseDto(
         Long id,
         String username,
+        String avatarPath,
         String bio,
         long reviewCount,
         long followerCount,

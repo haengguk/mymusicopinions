@@ -29,7 +29,7 @@ public record MusicListDetailResponseDto(
                 list.isPrivate(), list.isPinned(),
                 list.getItemCount(), list.getLikeCount(), list.getCommentCount(), list.getCreatedAt(),
                 list.getUpdatedAt(),
-                new MusicListSummaryResponseDto.Owner(list.getUser().getId(), list.getUser().getDisplayName()),
+                MusicListSummaryResponseDto.Owner.of(list.getUser()),
                 liked, items.stream().map(MusicListItemResponseDto::from).toList());
     }
 }
