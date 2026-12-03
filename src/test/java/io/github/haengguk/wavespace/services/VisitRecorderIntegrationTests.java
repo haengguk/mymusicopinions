@@ -94,6 +94,14 @@ class VisitRecorderIntegrationTests {
     }
 
     @Test
+    void 비밀번호_가입은_로그인_전에도_가입한_날을_방문으로_남긴다() throws Exception {
+        String username = client.signUpUser("vs");
+        Long userId = userRepository.findByUsername(username).orElseThrow().getId();
+
+        assertThat(visitDates(userId)).containsExactly(LocalDate.now(clock));
+    }
+
+    @Test
     void 기억이_지워져도_같은_날_두_번째_기록은_무시된다() {
         User user = saveUser(new User(uniqueUsername("visit-twice"), "encoded"));
 

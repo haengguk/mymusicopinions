@@ -1,6 +1,7 @@
 package io.github.haengguk.wavespace.config;
 
 import io.github.haengguk.wavespace.controllers.AdminController;
+import io.github.haengguk.wavespace.controllers.AdminStatsController;
 import io.github.haengguk.wavespace.controllers.AlbumController;
 import io.github.haengguk.wavespace.controllers.ConcertController;
 import io.github.haengguk.wavespace.controllers.ApiAuthController;
@@ -62,6 +63,7 @@ import io.github.haengguk.wavespace.repositories.UserRepository;
 import io.github.haengguk.wavespace.models.ReviewTargetType;
 import io.github.haengguk.wavespace.models.UserRole;
 import io.github.haengguk.wavespace.services.AdminReportService;
+import io.github.haengguk.wavespace.services.AdminStatsService;
 import io.github.haengguk.wavespace.services.AlbumService;
 import io.github.haengguk.wavespace.services.AuthService;
 import io.github.haengguk.wavespace.services.AuthService.AuthResult;
@@ -125,6 +127,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest({
         AdminController.class,
+        AdminStatsController.class,
         AlbumController.class,
         MusicController.class,
         ArtistController.class,
@@ -214,6 +217,8 @@ class SecurityAccessPolicyTests {
     private ListenLaterService listenLaterService;
     @MockitoBean
     private AdminReportService adminReportService;
+    @MockitoBean
+    private AdminStatsService adminStatsService;
     @MockitoBean
     private UserSuspensionService userSuspensionService;
     @MockitoBean
@@ -1031,8 +1036,11 @@ class SecurityAccessPolicyTests {
                         .content(SUSPENSION_BODY))
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(delete("/api/admin/users/3/suspension")).andExpect(status().isUnauthorized());
+        for (String path : ADMIN_STATS_PATHS) {
+            mockMvc.perform(get(path)).andExpect(status().isUnauthorized());
+        }
 
-        verifyNoInteractions(adminReportService, userSuspensionService);
+        verifyNoInteractions(adminReportService, userSuspensionService, adminStatsService);
     }
 
     @Test
@@ -1053,8 +1061,11 @@ class SecurityAccessPolicyTests {
                 .andExpect(status().isForbidden());
         mockMvc.perform(delete("/api/admin/users/3/suspension").with(authentication(user)))
                 .andExpect(status().isForbidden());
+        for (String path : ADMIN_STATS_PATHS) {
+            mockMvc.perform(get(path).with(authentication(user))).andExpect(status().isForbidden());
+        }
 
-        verifyNoInteractions(adminReportService, userSuspensionService);
+        verifyNoInteractions(adminReportService, userSuspensionService, adminStatsService);
     }
 
     @Test
@@ -1087,6 +1098,25 @@ class SecurityAccessPolicyTests {
     }
 
     @Test
+    void 관리자는_통계_API의_서비스까지_도달하고_응답은_저장되지_않는다() throws Exception {
+        UsernamePasswordAuthenticationToken admin = roleAuthentication(new AuthUser(9L, "admin", UserRole.ADMIN));
+
+        for (String path : ADMIN_STATS_PATHS) {
+            mockMvc.perform(get(path).with(authentication(admin)))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string("Cache-Control", containsString("no-store")));
+        }
+        mockMvc.perform(get("/api/admin/stats/trends?range=90").with(authentication(admin)))
+                .andExpect(status().isOk());
+
+        verify(adminStatsService).overview(9L, 30);
+        verify(adminStatsService).trends(9L, 30);
+        verify(adminStatsService).trends(9L, 90);
+        verify(adminStatsService).engagement(9L, 30);
+        verify(adminStatsService).retention(9L, 8);
+    }
+
+    @Test
     void 관리자_요청은_목록_상태값과_처리_본문과_정지_사유를_검증한다() throws Exception {
         UsernamePasswordAuthenticationToken admin = roleAuthentication(new AuthUser(9L, "admin", UserRole.ADMIN));
 
@@ -1108,6 +1138,10 @@ class SecurityAccessPolicyTests {
 
         verifyNoInteractions(adminReportService, userSuspensionService);
     }
+
+    private static final List<String> ADMIN_STATS_PATHS = List.of(
+            "/api/admin/stats/overview", "/api/admin/stats/trends",
+            "/api/admin/stats/engagement", "/api/admin/stats/retention");
 
     private static final String ADMIN_ACTION_BODY =
             "{\"targetType\":\"REVIEW\",\"targetId\":1,\"action\":\"DISMISS\",\"note\":null,\"suspend\":null}";

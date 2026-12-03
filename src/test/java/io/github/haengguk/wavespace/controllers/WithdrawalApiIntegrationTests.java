@@ -137,6 +137,7 @@ class WithdrawalApiIntegrationTests {
         postRepository.deleteAllInBatch();
         songRepository.deleteAllInBatch();
         notificationRepository.deleteAllInBatch();
+        jdbcTemplate.update("DELETE FROM user_daily_visits");
         userRepository.deleteAllInBatch();
 
         leaver = saveUser("leaver_user");
@@ -174,6 +175,7 @@ class WithdrawalApiIntegrationTests {
     void cleanUpGenres() {
         jdbcTemplate.update("DELETE FROM user_preferred_genres");
         jdbcTemplate.update("DELETE FROM email_tokens");
+        jdbcTemplate.update("DELETE FROM user_daily_visits");
     }
 
     @Test

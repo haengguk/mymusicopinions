@@ -38,6 +38,7 @@ public class AuthService {
     private final JwtUtil jwtUtil;
     private final RateLimiter rateLimiter;
     private final EmailVerificationService emailVerificationService;
+    private final VisitRecorder visitRecorder;
     private final Clock clock;
     // 없는 아이디도 bcrypt 비교를 거치게 해 응답 시간으로 계정 존재 여부가 드러나지 않도록 함
     private final String dummyPasswordHash;
@@ -51,6 +52,7 @@ public class AuthService {
             JwtUtil jwtUtil,
             RateLimiter rateLimiter,
             EmailVerificationService emailVerificationService,
+            VisitRecorder visitRecorder,
             Clock clock) {
         this.userRepository = userRepository;
         this.userIdentityRepository = userIdentityRepository;
@@ -60,6 +62,7 @@ public class AuthService {
         this.jwtUtil = jwtUtil;
         this.rateLimiter = rateLimiter;
         this.emailVerificationService = emailVerificationService;
+        this.visitRecorder = visitRecorder;
         this.clock = clock;
         this.dummyPasswordHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
@@ -67,6 +70,8 @@ public class AuthService {
     public void signup(SignupRequestDto request, String clientIp) {
         rateLimiter.consume(RateLimitRule.SIGNUP_IP, clientIp);
         Long userId = userService.signup(request);
+        // 비밀번호 가입은 세션을 열지 않아 로그인 전까지 방문이 비므로 가입한 날을 방문으로 기록
+        visitRecorder.record(userId);
         // 메일 준비에 실패해도 가입은 이미 끝났으므로 실패로 돌려주지 않음. 사용자는 인증 메일 다시 보내기로 회복
         try {
             emailVerificationService.sendForSignup(userId);
