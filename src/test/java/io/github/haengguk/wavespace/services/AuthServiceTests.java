@@ -61,6 +61,8 @@ class AuthServiceTests {
     private RateLimiter rateLimiter;
     @Mock
     private EmailVerificationService emailVerificationService;
+    @Mock
+    private VisitRecorder visitRecorder;
 
     private AuthService authService;
     private User user;
@@ -70,7 +72,7 @@ class AuthServiceTests {
         when(passwordEncoder.encode(anyString())).thenReturn(DUMMY_HASH);
         authService = new AuthService(userRepository, userIdentityRepository, userService, refreshTokenService,
                 passwordEncoder, jwtUtil,
-                rateLimiter, emailVerificationService, CLOCK);
+                rateLimiter, emailVerificationService, visitRecorder, CLOCK);
         user =new User("musicfan", "encoded");
         user.setId(1L);
     }
@@ -183,6 +185,7 @@ class AuthServiceTests {
 
         verify(rateLimiter).consume(eq(RateLimitRule.SIGNUP_IP), eq("ip"));
         verify(userService).signup(request);
+        verify(visitRecorder).record(1L);
         verify(emailVerificationService).sendForSignup(1L);
     }
 
@@ -205,6 +208,7 @@ class AuthServiceTests {
         assertThatThrownBy(() -> authService.signup(request, "ip")).isInstanceOf(BusinessException.class);
 
         verify(emailVerificationService, never()).sendForSignup(anyLong());
+        verify(visitRecorder, never()).record(anyLong());
     }
 
     @Test
