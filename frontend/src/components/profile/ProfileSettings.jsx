@@ -4,15 +4,35 @@ import api from '../../api/axios'
 import { useAuth } from '../../context/authState'
 import { useToast } from '../../context/toastState'
 import { Button, Card, ErrorNotice, FIELD_CLASS } from '../ui'
-import { PASSWORD_HINT, validatePassword } from '../../utils/credentialRules'
+import {
+    LOGIN_ID_HINT,
+    PASSWORD_HINT,
+    normalizeLoginId,
+    validateLoginId,
+    validatePassword,
+} from '../../utils/credentialRules'
 import { logError } from '../../utils/logError'
+import AccountNameSettings from './AccountNameSettings'
 import EmailSettings from './EmailSettings'
 import IdentitySettings from './IdentitySettings'
 import LogoutEverywhereDialog from './LogoutEverywhereDialog'
 
 const FIELD = `mt-2 h-11 ${FIELD_CLASS}`
 
-export default function ProfileSettings({ bio: savedBio, email, emailVerified, hasPassword, linkedProviders, onSaved, onEmailChanged, onAccountChanged }) {
+export default function ProfileSettings({
+    bio: savedBio,
+    username,
+    loginId,
+    usernameChangeableAt,
+    email,
+    emailVerified,
+    hasPassword,
+    linkedProviders,
+    onSaved,
+    onUsernameChanged,
+    onEmailChanged,
+    onAccountChanged,
+}) {
     const navigate = useNavigate()
     const { logout, logoutEverywhere } = useAuth()
     const toast = useToast()
@@ -21,10 +41,13 @@ export default function ProfileSettings({ bio: savedBio, email, emailVerified, h
     const [currentPassword, setCurrentPassword] = useState('')
     const [password, setPassword] = useState('')
     const [passwordConfirm, setPasswordConfirm] = useState('')
+    const [newLoginId, setNewLoginId] = useState('')
     const [saving, setSaving] = useState(false)
     const [message, setMessage] = useState({ type: '', text: '' })
 
     const [logoutAllOpen, setLogoutAllOpen] = useState(false)
+    // 소셜 전용 계정은 비밀번호를 처음 설정할 때 로그인에 쓸 아이디도 함께 정함
+    const needsLoginId = !hasPassword && !loginId
 
     const [withdrawOpen, setWithdrawOpen] = useState(false)
     const [withdrawPassword, setWithdrawPassword] = useState('')
@@ -48,6 +71,12 @@ export default function ProfileSettings({ bio: savedBio, email, emailVerified, h
             setMessage({ type: 'error', text: passwordError })
             return
         }
+        const loginIdError = password && needsLoginId ? validateLoginId(newLoginId) : ''
+        if (loginIdError) {
+            setMessage({ type: 'error', text: loginIdError })
+            document.getElementById('profile-login-id')?.focus()
+            return
+        }
 
         setSaving(true)
         try {
@@ -55,6 +84,7 @@ export default function ProfileSettings({ bio: savedBio, email, emailVerified, h
                 bio: bio.trim(),
                 currentPassword: password && hasPassword ? currentPassword : undefined,
                 password: password || undefined,
+                loginId: password && needsLoginId ? newLoginId : undefined,
             })
             const nextBio = response.data.bio || ''
             setBio(nextBio)
@@ -62,6 +92,7 @@ export default function ProfileSettings({ bio: savedBio, email, emailVerified, h
             setCurrentPassword('')
             setPassword('')
             setPasswordConfirm('')
+            setNewLoginId('')
 
             // 비밀번호를 바꾸거나 처음 설정하면 서버가 이 기기를 포함한 모든 로그인 유지를 끊으므로 다시 로그인.
             // 로그인 화면 이동은 보호 라우트가 맡고, 사유만 넘김
@@ -106,6 +137,13 @@ export default function ProfileSettings({ bio: savedBio, email, emailVerified, h
 
     return (
         <div className="space-y-6">
+            <AccountNameSettings
+                username={username}
+                loginId={loginId}
+                usernameChangeableAt={usernameChangeableAt}
+                onChanged={onUsernameChanged}
+            />
+
             <form onSubmit={handleUpdate} className="rounded-lg bg-mb-surface p-5">
                 <h2 className="text-xl font-semibold">기본 정보</h2>
 
@@ -125,8 +163,29 @@ export default function ProfileSettings({ bio: savedBio, email, emailVerified, h
                     <p className="mt-1 text-sm text-mb-text-2">
                         {hasPassword
                             ? '바꿀 때만 입력하세요. 바꾸면 모든 기기에서 로그아웃돼요.'
-                            : '설정하면 아이디와 비밀번호로도 로그인할 수 있어요. 설정하면 모든 기기에서 로그아웃돼요.'}
+                            : needsLoginId
+                                ? '로그인에 쓸 아이디와 비밀번호를 정하면 소셜 계정 없이도 로그인할 수 있어요. 설정하면 모든 기기에서 로그아웃돼요.'
+                                : '설정하면 아이디와 비밀번호로도 로그인할 수 있어요. 설정하면 모든 기기에서 로그아웃돼요.'}
                     </p>
+                    {needsLoginId && (
+                        <>
+                            <label htmlFor="profile-login-id" className="mt-3 block text-sm text-mb-text-2">아이디</label>
+                            <input
+                                id="profile-login-id"
+                                type="text"
+                                value={newLoginId}
+                                onChange={(event) => setNewLoginId(normalizeLoginId(event.target.value))}
+                                className={FIELD}
+                                autoComplete="username"
+                                autoCapitalize="none"
+                                spellCheck={false}
+                                aria-describedby="profile-login-id-hint"
+                            />
+                            <p id="profile-login-id-hint" className="mt-1 text-sm text-mb-text-2">
+                                다른 사람에게 보이지 않고 나중에 바꿀 수 없어요. {LOGIN_ID_HINT}
+                            </p>
+                        </>
+                    )}
                     {hasPassword && (
                         <>
                             <label htmlFor="profile-current-password" className="mt-3 block text-sm text-mb-text-2">현재 비밀번호</label>

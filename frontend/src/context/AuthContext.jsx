@@ -80,6 +80,12 @@ export const AuthProvider = ({ children }) => {
         }
     }, [clearSession])
 
+    // 이름 변경처럼 세션은 그대로이고 사용자 정보만 바뀐 경우. 다른 탭은 다음 갱신 때 서버 값으로 맞춰짐
+    const updateUser = useCallback((patch) => {
+        clearUserSummaryCache()
+        setState((prev) => (prev.user ? { ...prev, user: { ...prev.user, ...patch } } : prev))
+    }, [])
+
     // 서버 폐기가 성공해야 이 기기도 비움. 실패하면 호출한 화면이 오류를 안내
     const logoutEverywhere = useCallback(async () => {
         await api.post('/api/users/me/sessions/revoke-all')
@@ -95,7 +101,8 @@ export const AuthProvider = ({ children }) => {
         login,
         logout,
         logoutEverywhere,
-    }), [state, login, logout, logoutEverywhere])
+        updateUser,
+    }), [state, login, logout, logoutEverywhere, updateUser])
 
     return (
         <AuthContext.Provider value={value}>

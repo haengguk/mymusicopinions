@@ -10,10 +10,13 @@ import { logError } from '../utils/logError'
 import { linkErrorMessage, providerLabel } from '../utils/socialLogin'
 
 // 들어올 때 state.focus로 받은 칸에 바로 포커스. 이메일 등록 안내에서 오면 이메일 칸
-const FOCUS_TARGETS = { bio: 'profile-bio', email: 'profile-email-edit' }
+const FOCUS_TARGETS = { bio: 'profile-bio', email: 'profile-email-edit', username: 'profile-username-edit' }
 
 const toAccount = (data) => ({
     bio: data.bio || '',
+    username: data.username || '',
+    loginId: data.loginId || null,
+    usernameChangeableAt: data.usernameChangeableAt || null,
     email: data.email || null,
     emailVerified: Boolean(data.emailVerified),
     hasPassword: data.hasPassword !== false,
@@ -103,11 +106,19 @@ export default function ProfileEditPage() {
                 ) : (
                     <ProfileSettings
                         bio={account.bio}
+                        username={account.username}
+                        loginId={account.loginId}
+                        usernameChangeableAt={account.usernameChangeableAt}
                         email={account.email}
                         emailVerified={account.emailVerified}
                         hasPassword={account.hasPassword}
                         linkedProviders={account.linkedProviders}
                         onSaved={(bio) => setAccount((current) => ({ ...current, bio }))}
+                        onUsernameChanged={(data) => setAccount((current) => ({
+                            ...current,
+                            username: data.username,
+                            usernameChangeableAt: data.usernameChangeableAt || null,
+                        }))}
                         onEmailChanged={refreshAccount}
                         onAccountChanged={refreshAccount}
                     />
