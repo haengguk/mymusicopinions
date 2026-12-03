@@ -12,6 +12,7 @@ import io.github.haengguk.wavespace.models.Concert;
 import io.github.haengguk.wavespace.models.MusicList;
 import io.github.haengguk.wavespace.models.Post;
 import io.github.haengguk.wavespace.models.Review;
+import io.github.haengguk.wavespace.models.ReviewSubject;
 import io.github.haengguk.wavespace.models.Song;
 import io.github.haengguk.wavespace.models.User;
 import io.github.haengguk.wavespace.repositories.AlbumRepository;
@@ -115,14 +116,12 @@ public class OgPreviewLoader {
     private OgPreviewResponseDto review(long reviewId) {
         Review review = reviewRepository.findDetailByIdAndDeletedAtIsNull(reviewId)
                 .orElseThrow(OgPreviewLoader::notFound);
-        Song song = review.getSong();
-        Album album = review.getAlbum();
-        CatalogStatus targetStatus = song != null ? song.getCatalogStatus() : album.getCatalogStatus();
-        if (targetStatus == CatalogStatus.REMOVED) {
+        ReviewSubject subject = ReviewSubject.of(review);
+        if (subject.removed()) {
             throw notFound();
         }
-        String targetTitle = song != null ? song.getTitle() : album.getTitle();
-        String cover = song != null ? song.visibleImageUrl() : album.visibleImageUrl();
+        String targetTitle = subject.title();
+        String cover = subject.imageUrl();
         String author = review.getUser() == null ? User.WITHDRAWN_DISPLAY_NAME : review.getUser().getDisplayName();
 
         String stars = "★ " + review.getRating().toPlainString();

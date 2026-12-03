@@ -1,7 +1,7 @@
 package io.github.haengguk.wavespace.dto;
 
 import io.github.haengguk.wavespace.models.Review;
-import io.github.haengguk.wavespace.models.ReviewTargetType;
+import io.github.haengguk.wavespace.models.ReviewSubjectType;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -33,7 +33,7 @@ public class ReviewResponseDto {
     private String songImageUrl;
 
     // 대상 구분과 앨범 정보. 곡 리뷰에서는 앨범 필드가, 앨범 리뷰에서는 곡 필드가 null
-    private ReviewTargetType targetType = ReviewTargetType.SONG;
+    private ReviewSubjectType targetType = ReviewSubjectType.SONG;
     private Long itunesCollectionId;
     private String albumTitle;
     private String albumArtist;
@@ -61,19 +61,21 @@ public class ReviewResponseDto {
             dto.setUsername(review.getUser().getDisplayName());
         }
 
-        if (review.getSong() != null) {
-            dto.setSongId(review.getSong().getId());
-            dto.setSongItunesTrackId(review.getSong().getItunesTrackId());
-            dto.setSongTitle(review.getSong().getTitle());
-            dto.setSongArtist(review.getSong().getArtist());
-            dto.setSongImageUrl(review.getSong().visibleImageUrl());
-        }
-        dto.setTargetType(review.getTargetType());
-        if (review.getAlbum() != null) {
-            dto.setItunesCollectionId(review.getAlbum().getItunesCollectionId());
-            dto.setAlbumTitle(review.getAlbum().getTitle());
-            dto.setAlbumArtist(review.getAlbum().getArtist());
-            dto.setAlbumImageUrl(review.getAlbum().visibleImageUrl());
+        dto.setTargetType(review.getSubjectType());
+        switch (review.getSubjectType()) {
+            case SONG -> {
+                dto.setSongId(review.getSong().getId());
+                dto.setSongItunesTrackId(review.getSong().getItunesTrackId());
+                dto.setSongTitle(review.getSong().getTitle());
+                dto.setSongArtist(review.getSong().getArtist());
+                dto.setSongImageUrl(review.getSong().visibleImageUrl());
+            }
+            case ALBUM -> {
+                dto.setItunesCollectionId(review.getAlbum().getItunesCollectionId());
+                dto.setAlbumTitle(review.getAlbum().getTitle());
+                dto.setAlbumArtist(review.getAlbum().getArtist());
+                dto.setAlbumImageUrl(review.getAlbum().visibleImageUrl());
+            }
         }
         return dto;
     }

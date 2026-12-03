@@ -2,7 +2,7 @@ package io.github.haengguk.wavespace.dto;
 
 import io.github.haengguk.wavespace.models.Album;
 import io.github.haengguk.wavespace.models.Review;
-import io.github.haengguk.wavespace.models.ReviewTargetType;
+import io.github.haengguk.wavespace.models.ReviewSubjectType;
 import io.github.haengguk.wavespace.models.Song;
 import io.github.haengguk.wavespace.models.User;
 
@@ -30,7 +30,7 @@ public record ReviewDetailResponseDto(
 
     // 곡 리뷰이면 songId가 채워지고 앨범 리뷰이면 null. itunesId는 곡은 트랙 ID, 앨범은 컬렉션 ID
     public record Target(
-            ReviewTargetType type,
+            ReviewSubjectType type,
             Long itunesId,
             Long songId,
             String title,
@@ -57,16 +57,22 @@ public record ReviewDetailResponseDto(
     }
 
     private static Target targetOf(Review review) {
-        Album album = review.getAlbum();
-        if (album != null) {
-            return new Target(ReviewTargetType.ALBUM, album.getItunesCollectionId(), null, album.getTitle(),
-                    album.getArtist(), album.visibleImageUrl(), album.getReleaseYear(), album.getAverageRating(),
-                    album.getReviewCount());
-        }
-        Song song = review.getSong();
+        return switch (review.getSubjectType()) {
+            case ALBUM -> targetOf(review.getAlbum());
+            case SONG -> targetOf(review.getSong());
+        };
+    }
+
+    private static Target targetOf(Album album) {
+        return new Target(ReviewSubjectType.ALBUM, album.getItunesCollectionId(), null, album.getTitle(),
+                album.getArtist(), album.visibleImageUrl(), album.getReleaseYear(), album.getAverageRating(),
+                album.getReviewCount());
+    }
+
+    private static Target targetOf(Song song) {
         // 발매 연도를 모르는 곡은 0으로 저장되어 있어 null로 바꿔 내려 줌
         Integer releaseYear = song.getReleaseYear() == 0 ? null : song.getReleaseYear();
-        return new Target(ReviewTargetType.SONG, song.getItunesTrackId(), song.getId(), song.getTitle(),
+        return new Target(ReviewSubjectType.SONG, song.getItunesTrackId(), song.getId(), song.getTitle(),
                 song.getArtist(), song.visibleImageUrl(), releaseYear, song.getAverageRating(),
                 song.getReviewCount());
     }

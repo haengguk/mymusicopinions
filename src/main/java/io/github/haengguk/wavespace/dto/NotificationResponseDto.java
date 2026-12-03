@@ -1,13 +1,12 @@
 package io.github.haengguk.wavespace.dto;
 
-import io.github.haengguk.wavespace.models.Album;
 import io.github.haengguk.wavespace.models.MusicList;
 import io.github.haengguk.wavespace.models.Notification;
 import io.github.haengguk.wavespace.models.NotificationType;
 import io.github.haengguk.wavespace.models.Post;
 import io.github.haengguk.wavespace.models.Review;
-import io.github.haengguk.wavespace.models.ReviewTargetType;
-import io.github.haengguk.wavespace.models.Song;
+import io.github.haengguk.wavespace.models.ReviewSubject;
+import io.github.haengguk.wavespace.models.ReviewSubjectType;
 
 import java.time.LocalDateTime;
 
@@ -27,7 +26,7 @@ public record NotificationResponseDto(
     }
 
     // 리뷰이면 곡·앨범의 제목과 커버, 글·리스트이면 제목. 리뷰의 targetType·itunesId는 링크용(곡은 트랙 ID, 앨범은 컬렉션 ID)
-    public record Target(Long id, String title, String imageUrl, ReviewTargetType targetType, Long itunesId) {
+    public record Target(Long id, String title, String imageUrl, ReviewSubjectType targetType, Long itunesId) {
     }
 
     // preview는 댓글 앞 80자
@@ -42,14 +41,8 @@ public record NotificationResponseDto(
     }
 
     public static Target targetOf(Review review) {
-        Song song = review.getSong();
-        if (song != null) {
-            return new Target(review.getId(), song.getTitle(), song.visibleImageUrl(), ReviewTargetType.SONG,
-                    song.getItunesTrackId());
-        }
-        Album album = review.getAlbum();
-        return new Target(review.getId(), album.getTitle(), album.visibleImageUrl(), ReviewTargetType.ALBUM,
-                album.getItunesCollectionId());
+        ReviewSubject subject = ReviewSubject.of(review);
+        return new Target(review.getId(), subject.title(), subject.imageUrl(), subject.type(), subject.itunesId());
     }
 
     public static Target targetOf(Post post) {

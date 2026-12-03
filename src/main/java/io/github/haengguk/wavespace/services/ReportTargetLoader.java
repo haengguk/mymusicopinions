@@ -6,6 +6,7 @@ import io.github.haengguk.wavespace.models.Post;
 import io.github.haengguk.wavespace.models.PostComment;
 import io.github.haengguk.wavespace.models.ReportTargetType;
 import io.github.haengguk.wavespace.models.Review;
+import io.github.haengguk.wavespace.models.ReviewSubject;
 import io.github.haengguk.wavespace.models.ReviewComment;
 import io.github.haengguk.wavespace.repositories.MusicListCommentRepository;
 import io.github.haengguk.wavespace.repositories.MusicListRepository;
@@ -95,8 +96,7 @@ public class ReportTargetLoader {
     }
 
     private ReportTarget ofReview(Review review) {
-        String title = review.getAlbum() != null ? review.getAlbum().getTitle()
-                : review.getSong() != null ? review.getSong().getTitle() : null;
+        String title = ReviewSubject.of(review).title();
         return new ReportTarget(ReportTargetType.REVIEW, review.getId(), preview(review.getComment()), title,
                 "/reviews/" + review.getId(), review.getDeletedAt() != null, review.getUser());
     }

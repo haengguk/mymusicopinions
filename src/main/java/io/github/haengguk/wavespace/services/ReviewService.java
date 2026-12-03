@@ -187,9 +187,10 @@ public class ReviewService {
             return null;
         }
         Long authorId = review.getUser().getId();
-        ListenStats stats = review.getAlbum() != null
-                ? listenService.statsOfAlbum(authorId, review.getAlbum().getId())
-                : listenService.statsOfSong(authorId, review.getSong().getId());
+        ListenStats stats = switch (review.getSubjectType()) {
+            case ALBUM -> listenService.statsOfAlbum(authorId, review.getAlbum().getId());
+            case SONG -> listenService.statsOfSong(authorId, review.getSong().getId());
+        };
         return stats.countOrZero() == 0 ? null
                 : new ReviewDetailResponseDto.Listening(stats.countOrZero(), stats.lastListenedOn());
     }
@@ -328,24 +329,22 @@ public class ReviewService {
         return reviewLikeRepository.findLikedReviewIds(viewerId, reviewIds).stream().collect(Collectors.toSet());
     }
 
-    // 대상(곡 또는 앨범)을 먼저 잠근 뒤 리뷰를 다시 읽어, 락을 기다리는 사이 삭제된 리뷰를 걸러낸다.
+    // 대상(곡 또는 앨범)을 먼저 잠근 뒤 리뷰를 다시 읽어, 락을 기다리는 사이 삭제된 리뷰는 제외
     private Review findActiveReviewLockingTarget(Long reviewId, String notFoundMessage) {
         Review found = reviewRepository.findByIdAndDeletedAtIsNull(reviewId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, notFoundMessage));
-        if (found.getAlbum() != null) {
-            albumService.lockAlbum(found.getAlbum().getId());
-        } else {
-            songService.lockSong(found.getSong().getId());
+        switch (found.getSubjectType()) {
+            case ALBUM -> albumService.lockAlbum(found.getAlbum().getId());
+            case SONG -> songService.lockSong(found.getSong().getId());
         }
         return reviewRepository.findByIdForUpdate(reviewId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, notFoundMessage));
     }
 
     private void refreshTargetStats(Review review) {
-        if (review.getAlbum() != null) {
-            albumService.updateAlbumStats(review.getAlbum().getId());
-        } else {
-            songService.updateSongStats(review.getSong().getId());
+        switch (review.getSubjectType()) {
+            case ALBUM -> albumService.updateAlbumStats(review.getAlbum().getId());
+            case SONG -> songService.updateSongStats(review.getSong().getId());
         }
     }
 

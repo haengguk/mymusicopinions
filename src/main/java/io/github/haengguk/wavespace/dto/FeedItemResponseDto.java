@@ -6,7 +6,7 @@ import io.github.haengguk.wavespace.models.ActivityType;
 import io.github.haengguk.wavespace.models.MusicList;
 import io.github.haengguk.wavespace.models.Post;
 import io.github.haengguk.wavespace.models.Review;
-import io.github.haengguk.wavespace.models.ReviewTargetType;
+import io.github.haengguk.wavespace.models.ReviewSubjectType;
 import io.github.haengguk.wavespace.models.Song;
 
 import java.math.BigDecimal;
@@ -36,7 +36,7 @@ public record FeedItemResponseDto(
             boolean liked,
             // 앨범 리뷰이면 null
             SongResponseDto song,
-            ReviewTargetType targetType,
+            ReviewSubjectType targetType,
             Long itunesCollectionId,
             String albumTitle,
             String albumArtist,
@@ -67,13 +67,15 @@ public record FeedItemResponseDto(
     public static FeedItemResponseDto ofReview(Activity activity, Review review, boolean liked) {
         Song song = review.getSong();
         Album album = review.getAlbum();
-        ReviewSummary summary = new ReviewSummary(review.getId(), review.getRating(), review.getHeadline(),
-                review.getComment(), review.getLikeCount(), review.getCommentCount(), liked, song == null ? null : SongResponseDto.from(song),
-                review.getTargetType(),
-                album == null ? null : album.getItunesCollectionId(),
-                album == null ? null : album.getTitle(),
-                album == null ? null : album.getArtist(),
-                album == null ? null : album.visibleImageUrl());
+        ReviewSummary summary = switch (review.getSubjectType()) {
+            case SONG -> new ReviewSummary(review.getId(), review.getRating(), review.getHeadline(),
+                    review.getComment(), review.getLikeCount(), review.getCommentCount(), liked, SongResponseDto.from(song),
+                    ReviewSubjectType.SONG, null, null, null, null);
+            case ALBUM -> new ReviewSummary(review.getId(), review.getRating(), review.getHeadline(),
+                    review.getComment(), review.getLikeCount(), review.getCommentCount(), liked, null,
+                    ReviewSubjectType.ALBUM, album.getItunesCollectionId(), album.getTitle(), album.getArtist(),
+                    album.visibleImageUrl());
+        };
         return new FeedItemResponseDto(activity.getId(), activity.getType(), activity.getCreatedAt(),
                 actorOf(activity), summary, null, null);
     }

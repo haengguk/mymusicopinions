@@ -66,8 +66,8 @@ public class Review {
     }
 
     // 곡과 앨범 중 정확히 하나를 가리킴(DB의 ck_reviews_target)
-    public ReviewTargetType getTargetType() {
-        return album != null ? ReviewTargetType.ALBUM : ReviewTargetType.SONG;
+    public ReviewSubjectType getSubjectType() {
+        return album != null ? ReviewSubjectType.ALBUM : ReviewSubjectType.SONG;
     }
 
     public BigDecimal getRating() {
