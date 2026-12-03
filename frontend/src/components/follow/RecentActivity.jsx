@@ -4,9 +4,11 @@ import { useCursorList } from '../../hooks/useCursorList'
 import { Button, CoverArt, EmptyState, ErrorNotice, RatingStars, SectionHeader, Skeleton, SubjectArt } from '../ui'
 import { formatRating } from '../../utils/rating'
 import { reviewSubject } from '../../utils/reviewSubject'
+import { PROFILE_TILE_GRID } from '../profile/profileLayout'
 
 const PAGE_SIZE = 12
-const GRID = 'grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6'
+// 최애와 같은 격자. 한 번에 불러오는 12개가 4열 3줄로 딱 떨어짐
+const GRID = PROFILE_TILE_GRID
 
 // 곡은 "제목, 아티스트", 앨범·아티스트는 종류를 앞에 붙여 읽음
 function subjectLabel(subject) {
@@ -70,7 +72,7 @@ export default function RecentActivity({ userId }) {
             <SectionHeader title="최근 활동" />
             {list.state === 'loading' && (
                 <div className={GRID}>
-                    {Array.from({ length: 6 }, (_, i) => (
+                    {Array.from({ length: 4 }, (_, i) => (
                         <Skeleton key={i} height="auto" borderRadius={4} style={{ aspectRatio: '1 / 1' }} />
                     ))}
                 </div>

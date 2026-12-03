@@ -6,10 +6,11 @@ import { useToast } from '../../context/toastState'
 import { logError } from '../../utils/logError'
 import { Button, CoverArt, ErrorNotice, SectionHeader, Skeleton } from '../ui'
 import PickDialog from './PickDialog'
+import { PROFILE_TILE_GRID } from './profileLayout'
 
 const SLOT_COUNT = 4
-// 넓은 화면은 최근 활동과 같은 6열 칸 너비. 네 칸이 화면을 다 채우면 표지가 지나치게 커짐
-const GRID = 'grid grid-cols-2 gap-3 sm:grid-cols-4 md:grid-cols-6'
+// 네 칸이 프로필 본문 폭을 빈틈없이 채움
+const GRID = PROFILE_TILE_GRID
 const TYPE_LABEL = { SONG: '곡', ALBUM: '앨범' }
 const emptySlots = () => Array.from({ length: SLOT_COUNT }, () => null)
 
