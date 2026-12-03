@@ -1,4 +1,5 @@
 // 링크 미리보기 순수 로직. 런타임 전역(HTMLRewriter 등)에 기대지 않아 node --test로 시험 가능
+import { KOPIS_ID_PATTERN, SETLIST_ID_PATTERN } from '../../src/utils/concert.js'
 
 export const OG_TIMEOUT_MS = 1500
 export const OG_LOCALE = 'ko_KR'
@@ -10,8 +11,13 @@ const MAX_NAME_LENGTH = 100
 const ELLIPSIS = '…'
 
 // 이 종류가 아니면 함수가 개입하지 않음. 백엔드 GET /api/og/{kind}/{id}와 같은 이름
-export const NUMERIC_KINDS = ['songs', 'albums', 'lists', 'reviews', 'users']
+export const NUMERIC_KINDS = ['songs', 'albums', 'lists', 'reviews', 'users', 'board']
 export const NAME_KINDS = ['artists']
+// 화면 라우트와 같은 정규식. 공연은 KOPIS ID, 세트리스트는 setlist.fm ID
+export const PATTERN_KINDS = {
+  concerts: KOPIS_ID_PATTERN,
+  setlists: SETLIST_ID_PATTERN,
+}
 
 // 속성 값 안에서 따옴표를 닫거나 태그를 여는 문자를 모두 엔티티로 바꿈
 export function escapeAttribute(value) {
@@ -97,7 +103,7 @@ export function buildMetaTags(og, url, siteName) {
     metaProperty('og:type', 'website'),
     metaProperty('og:site_name', siteName),
     metaProperty('og:locale', OG_LOCALE),
-    // 커버가 정사각형이라 summary_large_image 대신 summary
+    // 커버는 정사각형, 공연 포스터는 세로형이라 summary_large_image 대신 summary
     `<meta name="twitter:card" content="summary">`,
     `<link rel="canonical" href="${escapeAttribute(canonical)}">`,
   )
@@ -112,6 +118,9 @@ export function parseTarget(kind, pathname) {
   const raw = segments[2]
   if (NUMERIC_KINDS.includes(kind)) {
     return NUMERIC_ID.test(raw) ? raw : null
+  }
+  if (Object.hasOwn(PATTERN_KINDS, kind)) {
+    return PATTERN_KINDS[kind].test(raw) ? raw : null
   }
   if (NAME_KINDS.includes(kind)) {
     try {

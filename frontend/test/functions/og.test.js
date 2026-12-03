@@ -146,6 +146,29 @@ describe('parseTarget', () => {
     assert.equal(parseTarget('artists', '/artists/' + 'a'.repeat(101)), null)
     assert.equal(parseTarget('artists', '/artists/%20'), null)
   })
+
+  it('커뮤니티 글은 숫자 번호만 받고 글쓰기 경로는 넘긴다', () => {
+    assert.equal(parseTarget('board', '/board/42'), '42')
+    assert.equal(parseTarget('board', '/board/write'), null)
+    assert.equal(parseTarget('board', '/board'), null)
+  })
+
+  it('공연은 KOPIS ID, 세트리스트는 setlist.fm ID 모양만 받는다', () => {
+    assert.equal(parseTarget('concerts', '/concerts/PF279123'), 'PF279123')
+    assert.equal(parseTarget('concerts', '/concerts/PF279123/'), 'PF279123')
+    assert.equal(parseTarget('concerts', '/concerts/pf279123'), null)
+    assert.equal(parseTarget('concerts', '/concerts/PF' + '1'.repeat(15)), null)
+    assert.equal(parseTarget('concerts', '/concerts/123'), null)
+    assert.equal(parseTarget('setlists', '/setlists/6b7372f2'), '6b7372f2')
+    assert.equal(parseTarget('setlists', '/setlists/6B7372F2'), null)
+    assert.equal(parseTarget('setlists', '/setlists/12345'), null)
+    assert.equal(parseTarget('setlists', '/setlists/' + 'a'.repeat(13)), null)
+  })
+
+  it('정해지지 않은 종류는 받지 않는다', () => {
+    assert.equal(parseTarget('constructor', '/constructor/1'), null)
+    assert.equal(parseTarget('posts', '/posts/1'), null)
+  })
 })
 
 describe('fetchOgPreview', () => {
