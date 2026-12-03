@@ -507,6 +507,62 @@ class MusicListApiIntegrationTests {
     }
 
     @Test
+    void 제목_검색은_공개_리스트만_앞부분_일치를_먼저_대소문자_없이_찾는다() throws Exception {
+        long contains = createList(owner, "나의 Indie 명반");
+        long prefix = createList(other, "indie 입문");
+        long popularContains = createList(owner, "새벽 INDIE 모음");
+        long hidden = createList(owner, "비공개 indie");
+        long empty = createList(owner, "빈 indie");
+        long deleted = createList(owner, "지운 indie");
+        long unrelated = createList(owner, "재즈 입문");
+        addItem(other, prefix, "ALBUM", base + 1);
+        for (long listId : List.of(contains, popularContains, hidden, deleted, unrelated)) {
+            addItem(owner, listId, "ALBUM", base + listId);
+        }
+        jdbcTemplate.update("update lists set like_count = 9 where id = ?", popularContains);
+        jdbcTemplate.update("update lists set like_count = 3 where id = ?", contains);
+        jdbcTemplate.update("update lists set is_private = true where id = ?", hidden);
+        jdbcTemplate.update("update lists set deleted_at = now() where id = ?", deleted);
+
+        mockMvc.perform(get("/api/lists/search").param("q", " InDiE "))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[0].id").value(prefix))
+                .andExpect(jsonPath("$[0].owner.username").value(other.getUsername()))
+                .andExpect(jsonPath("$[1].id").value(popularContains))
+                .andExpect(jsonPath("$[2].id").value(contains))
+                .andExpect(jsonPath("$[2].previewImages.length()").value(1));
+        mockMvc.perform(get("/api/lists/search").param("q", "indie").param("size", "1"))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(prefix));
+        assertThat(jdbcTemplate.queryForObject("select item_count from lists where id = ?", Integer.class, empty))
+                .isZero();
+    }
+
+    @Test
+    void 제목_검색은_빈_검색어와_너무_긴_검색어에_빈_배열이고_와일드카드를_글자로_찾는다() throws Exception {
+        long percent = createList(owner, "100% 라이브");
+        long plain = createList(owner, "1000 라이브");
+        addItem(owner, percent, "SONG", base + 1);
+        addItem(owner, plain, "SONG", base + 2);
+
+        mockMvc.perform(get("/api/lists/search").param("q", "0%"))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(percent));
+        mockMvc.perform(get("/api/lists/search").param("q", "1_0"))
+                .andExpect(jsonPath("$.length()").value(0));
+        mockMvc.perform(get("/api/lists/search").param("q", "   "))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+        mockMvc.perform(get("/api/lists/search"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+        mockMvc.perform(get("/api/lists/search").param("q", "라".repeat(101)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
     void 좋아요는_토글되고_카운터와_내_좋아요_여부에_반영된다() throws Exception {
         long listId = createList(owner, "좋아요 대상");
         addItem(owner, listId, "SONG", base + 1);

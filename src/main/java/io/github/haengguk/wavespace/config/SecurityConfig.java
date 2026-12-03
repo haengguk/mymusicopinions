@@ -131,9 +131,10 @@ public class SecurityConfig {
                         "/api/users/{userId:[0-9]+}/listens",
                         "/api/users/{userId:[0-9]+}/listen-later")
                 .permitAll()
-                // 리스트 목록·상세·댓글 조회만 공개하고 쓰기와 좋아요는 로그인이 필요하다.
+                // 리스트 목록·검색·상세·댓글 조회만 공개. 쓰기와 좋아요는 로그인 필요
                 .requestMatchers(HttpMethod.GET,
                         "/api/lists",
+                        "/api/lists/search",
                         "/api/lists/{listId:[0-9]+}",
                         "/api/lists/{listId:[0-9]+}/comments")
                 .permitAll()

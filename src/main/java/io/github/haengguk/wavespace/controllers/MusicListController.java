@@ -33,6 +33,7 @@ public class MusicListController {
 
     private static final String DEFAULT_PAGE_SIZE = "" + MusicListService.DEFAULT_PAGE_SIZE;
     private static final String DEFAULT_RELATED_SIZE = "" + MusicListService.DEFAULT_RELATED_SIZE;
+    private static final String DEFAULT_SEARCH_SIZE = "" + MusicListService.DEFAULT_SEARCH_SIZE;
 
     private final MusicListService musicListService;
     private final MusicListItemService musicListItemService;
@@ -48,6 +49,13 @@ public class MusicListController {
             @RequestParam(value = "page", defaultValue = "0") int page,
             @RequestParam(value = "size", defaultValue = DEFAULT_PAGE_SIZE) int size) {
         return ResponseEntity.ok(musicListService.getPublicLists(sort, page, size));
+    }
+
+    @GetMapping("/api/lists/search")
+    public ResponseEntity<List<MusicListSummaryResponseDto>> search(
+            @RequestParam(value = "q", required = false) String query,
+            @RequestParam(value = "size", defaultValue = DEFAULT_SEARCH_SIZE) int size) {
+        return ResponseEntity.ok(musicListService.searchPublicLists(query, size));
     }
 
     @GetMapping("/api/lists/{listId}")

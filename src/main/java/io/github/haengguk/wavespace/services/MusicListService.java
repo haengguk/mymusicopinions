@@ -32,6 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -46,6 +47,9 @@ public class MusicListService {
     public static final int MAX_PAGE_SIZE = 50;
     public static final int DEFAULT_RELATED_SIZE = 3;
     public static final int MAX_RELATED_SIZE = 20;
+    public static final int DEFAULT_SEARCH_SIZE = 5;
+    public static final int MAX_SEARCH_SIZE = 20;
+    private static final int MAX_TITLE_LENGTH = 100;
 
     private static final String NOT_FOUND_MESSAGE = "해당 리스트가 없습니다.";
 
@@ -81,6 +85,21 @@ public class MusicListService {
             default -> throw new BusinessException(ErrorCode.BAD_REQUEST, "정렬은 popular 또는 recent만 쓸 수 있습니다.");
         };
         return toSummaryPage(musicListRepository.findPublic(pageOf(page, size, order)));
+    }
+
+    // 제목 최대 길이보다 긴 검색어는 어떤 리스트와도 맞지 않아 조회 생략
+    public List<MusicListSummaryResponseDto> searchPublicLists(String query, int size) {
+        if (query == null || query.isBlank()) {
+            return List.of();
+        }
+        String title = query.strip().toLowerCase(Locale.ROOT);
+        if (title.codePointCount(0, title.length()) > MAX_TITLE_LENGTH) {
+            return List.of();
+        }
+        String keyword = escapeLike(title);
+        int limit = size < 1 ? DEFAULT_SEARCH_SIZE : Math.min(size, MAX_SEARCH_SIZE);
+        return summaryAssembler.toSummaries(
+                musicListRepository.searchPublicByTitle("%" + keyword + "%", keyword + "%", PageRequest.of(0, limit)));
     }
 
     public Page<MusicListSummaryResponseDto> getUserLists(Long userId, Long viewerId, int page, int size) {
@@ -268,6 +287,11 @@ public class MusicListService {
     private Pageable pageOf(int page, int size, Sort sort) {
         int pageSize = size < 1 ? DEFAULT_PAGE_SIZE : Math.min(size, MAX_PAGE_SIZE);
         return PageRequest.of(Math.max(page, 0), pageSize, sort);
+    }
+
+    // %·_·\는 글자 그대로 찾음
+    private static String escapeLike(String value) {
+        return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
     private int relatedSizeOf(int size) {

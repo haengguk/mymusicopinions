@@ -43,6 +43,16 @@ public interface MusicListRepository extends JpaRepository<MusicList, Long> {
                     """)
     Page<MusicList> findPublic(Pageable pageable);
 
+    // 제목 검색. 앞부분이 맞는 리스트를 먼저, 같은 묶음 안에서는 좋아요 많은 순. 인자는 소문자로 바꾸고 %·_를 이스케이프한 값
+    @Query("""
+            select l from MusicList l join fetch l.user
+            where l.deletedAt is null and l.itemCount > 0 and l.isPrivate = false
+            and lower(l.title) like :contains escape '\\'
+            order by case when lower(l.title) like :prefix escape '\\' then 0 else 1 end, l.likeCount desc, l.id desc
+            """)
+    List<MusicList> searchPublicByTitle(@Param("contains") String contains, @Param("prefix") String prefix,
+            Pageable pageable);
+
     // 본인이 보면 빈 리스트와 비공개 리스트도 포함. 비로그인은 어떤 사용자와도 일치하지 않는 번호를 넘김.
     // 고정한 리스트를 최근에 고정한 것부터 앞에 두고 나머지는 최근 수정순
     @Query(value = """

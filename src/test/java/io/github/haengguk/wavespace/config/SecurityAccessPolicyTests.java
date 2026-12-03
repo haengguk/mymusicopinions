@@ -509,8 +509,9 @@ class SecurityAccessPolicyTests {
     }
 
     @Test
-    void 비로그인_사용자도_리스트_목록과_상세와_댓글을_조회할_수_있다() throws Exception {
+    void 비로그인_사용자도_리스트_목록과_검색과_상세와_댓글을_조회할_수_있다() throws Exception {
         mockMvc.perform(get("/api/lists")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/lists/search").param("q", "인디")).andExpect(status().isOk());
         mockMvc.perform(get("/api/lists/1")).andExpect(status().isOk());
         mockMvc.perform(get("/api/lists/1/comments")).andExpect(status().isOk());
         mockMvc.perform(get("/api/users/1/lists")).andExpect(status().isOk());
