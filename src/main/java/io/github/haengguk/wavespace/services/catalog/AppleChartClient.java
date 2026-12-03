@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -20,7 +21,13 @@ public class AppleChartClient {
 
     public static final int MAX_LIMIT = 200;
 
-    public record ChartFeedEntry(long id, String name, String artistName, String artworkUrl, String url) {
+    // artistId·releaseDate는 신보 수집용. 피드에 없거나 해석할 수 없으면 null
+    public record ChartFeedEntry(long id, String name, String artistName, String artworkUrl, String url,
+            Long artistId, LocalDate releaseDate) {
+
+        public ChartFeedEntry(long id, String name, String artistName, String artworkUrl, String url) {
+            this(id, name, artistName, artworkUrl, url, null, null);
+        }
     }
 
     public record ChartFeed(LocalDateTime updated, List<ChartFeedEntry> entries) {
@@ -35,7 +42,8 @@ public class AppleChartClient {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record Result(String id, String name, String artistName, String artworkUrl100, String url) {
+    record Result(String id, String name, String artistName, String artistId, String releaseDate,
+            String artworkUrl100, String url) {
     }
 
     private final RestClient restClient;
@@ -68,7 +76,8 @@ public class AppleChartClient {
                 continue;
             }
             entries.add(new ChartFeedEntry(id, result.name(), result.artistName(),
-                    httpsOrNull(result.artworkUrl100()), httpsOrNull(result.url())));
+                    httpsOrNull(result.artworkUrl100()), httpsOrNull(result.url()),
+                    parseId(result.artistId()), parseDate(result.releaseDate())));
         }
         return entries;
     }
@@ -77,6 +86,18 @@ public class AppleChartClient {
         try {
             return id == null ? null : Long.valueOf(id);
         } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    // '2026-11-30' 형식의 스토어 발매일
+    private LocalDate parseDate(String date) {
+        if (date == null || date.length() < 10) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(date.substring(0, 10));
+        } catch (DateTimeParseException e) {
             return null;
         }
     }

@@ -23,6 +23,7 @@ import org.springframework.web.client.RestClient;
 import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.LongStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -207,6 +208,27 @@ class ExternalApiClientTests {
 
         assertThat(itunesClient.lookup(11L)).isPresent();
         itunesServer.verify();
+    }
+
+    @Test
+    void 아티스트_최근_앨범은_여러_ID를_묶어_최신순으로_요청한다() {
+        itunesServer.expect(once(), requestTo(containsString("/lookup")))
+                .andExpect(queryParam("id", "11,22"))
+                .andExpect(queryParam("entity", "album"))
+                .andExpect(queryParam("sort", "recent"))
+                .andExpect(queryParam("country", "KR"))
+                .andRespond(withSuccess(ITUNES_RESULT, MediaType.APPLICATION_JSON));
+
+        assertThat(itunesClient.lookupRecentAlbums(List.of(11L, 22L), "KR")).isNotEmpty();
+        itunesServer.verify();
+    }
+
+    @Test
+    void 아티스트_최근_앨범은_한_번에_10명까지만_묶는다() {
+        List<Long> eleven = LongStream.rangeClosed(1, 11).boxed().toList();
+
+        assertThatThrownBy(() -> itunesClient.lookupRecentAlbums(eleven, "KR"))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
