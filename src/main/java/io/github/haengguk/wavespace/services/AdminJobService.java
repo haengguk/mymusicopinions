@@ -246,8 +246,8 @@ public class AdminJobService {
                 SongCatalog songs = gaugeRepository.songCatalog(now.minusDays(STALE_SONG_DAYS));
                 yield List.of(
                         new Gauge("확인한 지 %d일 넘은 곡".formatted(STALE_SONG_DAYS), songs.stale(), null),
-                        new Gauge("스토어에서 사라진 곡", songs.unavailable(), "UNAVAILABLE"),
-                        new Gauge("내린 곡", songs.removed(), "REMOVED"));
+                        new Gauge("스토어에서 사라진 곡", songs.unavailable(), "리뷰는 남고 곡 화면에 안내 표시"),
+                        new Gauge("내린 곡", songs.removed(), "재검증 대상에서 빠짐"));
             }
             case RELEASE_SYNC -> {
                 AlbumReleases albums = gaugeRepository.albumReleases(today.minusDays(RECENT_RELEASE_DAYS));
@@ -258,7 +258,7 @@ public class AdminJobService {
             case ARTIST_IMAGE_SYNC -> {
                 ArtistLookups artists = gaugeRepository.artistLookups();
                 yield List.of(
-                        new Gauge("사진 확인 대기", artists.imagePending(), "PENDING"),
+                        new Gauge("사진 확인 대기", artists.imagePending(), "아직 한 번도 찾아보지 않은 아티스트"),
                         new Gauge("MBID 없는 아티스트", artists.withoutMusicbrainzId(), null));
             }
             case CONCERT_SYNC -> {
@@ -267,7 +267,7 @@ public class AdminJobService {
                 yield List.of(
                         new Gauge("KOPIS 기준일", concerts.cursorDate(), null),
                         new Gauge("상세 대기", concerts.detailPending(), null),
-                        new Gauge("검수 대기 연결", concerts.suggestedLinks(), "SUGGESTED, 화면에 보이지 않음"));
+                        new Gauge("검수 대기 연결", concerts.suggestedLinks(), "제안 단계라 공연 화면에 아직 보이지 않음"));
             }
             case REFRESH_TOKEN_CLEANUP, EMAIL_TOKEN_CLEANUP, STATS_RETENTION -> List.of();
         };
