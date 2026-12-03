@@ -95,9 +95,10 @@ public class AlbumService {
             throw new BusinessException(ErrorCode.NOT_FOUND, NOT_FOUND_MESSAGE);
         }
 
-        Album album = stored.orElseGet(() -> lookup.get().album().toAlbum());
+        Album fresh = lookup.map(found -> found.album().toAlbum()).orElse(null);
+        Album album = stored.orElse(fresh);
         List<ItunesResultDto> tracks = lookup.map(ItunesAlbumLookup::tracks).orElse(List.of());
-        return AlbumResponseDto.of(album, toTrackResponses(tracks, album.isActive()));
+        return AlbumResponseDto.of(album, fresh, toTrackResponses(tracks, album.isActive()));
     }
 
     // 앨범 행이 있으면 iTunes 장애 중에도 행 정보로 응답

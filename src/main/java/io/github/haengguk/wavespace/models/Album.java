@@ -13,6 +13,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
@@ -38,6 +39,11 @@ public class Album {
     private String imageUrl;
     private String genre;
     private Integer releaseYear;
+    // 날짜를 모르는 옛 행은 null. releaseYear는 계속 함께 채움
+    private LocalDate releaseDate;
+    @Enumerated(EnumType.STRING)
+    @Column(length = 8)
+    private RecordType recordType;
     private Integer trackCount;
     @Column(length = 512)
     private String storeUrl;
@@ -70,6 +76,20 @@ public class Album {
 
     public String visibleStoreUrl() {
         return isActive() ? storeUrl : null;
+    }
+
+    // 채우기 배치 전용. 다른 메타데이터는 건드리지 않고 비어 있는 발매 정보만 보충
+    public void fillRelease(Album fresh, LocalDateTime checkedAt) {
+        if (releaseDate == null) {
+            releaseDate = fresh.releaseDate;
+        }
+        if (recordType == null) {
+            recordType = fresh.recordType;
+        }
+        if (releaseYear == null) {
+            releaseYear = fresh.releaseYear;
+        }
+        metadataCheckedAt = checkedAt;
     }
 
     // 평균 평점은 소수점 첫째 자리까지만 저장

@@ -6,6 +6,7 @@ import io.github.haengguk.wavespace.exceptions.ErrorCode;
 import io.github.haengguk.wavespace.models.Album;
 import io.github.haengguk.wavespace.models.ChartEntry;
 import io.github.haengguk.wavespace.models.ChartType;
+import io.github.haengguk.wavespace.models.RecordType;
 import io.github.haengguk.wavespace.models.Review;
 import io.github.haengguk.wavespace.models.Song;
 import io.github.haengguk.wavespace.models.User;
@@ -47,6 +48,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -188,6 +190,8 @@ class AlbumApiIntegrationTests {
         assertThat(album.getTitle()).isEqualTo("Test Album " + cid);
         assertThat(album.getArtist()).isEqualTo("Test Artist");
         assertThat(album.getReleaseYear()).isEqualTo(2021);
+        assertThat(album.getReleaseDate()).isEqualTo(LocalDate.of(2021, 3, 4));
+        assertThat(album.getRecordType()).isEqualTo(RecordType.ALBUM);
         assertThat(album.getTrackCount()).isEqualTo(3);
         assertThat(album.getStoreUrl()).isEqualTo("https://music.apple.com/kr/album/test/" + cid);
         assertThat(album.getStoreCountry()).isEqualTo("KR");
@@ -374,6 +378,8 @@ class AlbumApiIntegrationTests {
 
         assertThat(detail.get("albumId").isNull()).isTrue();
         assertThat(detail.get("title").asText()).isEqualTo("Test Album " + cid);
+        assertThat(detail.get("releaseDate").asText()).isEqualTo("2021-03-04");
+        assertThat(detail.get("recordType").asText()).isEqualTo("ALBUM");
         assertThat(detail.get("reviewCount").asInt()).isZero();
         JsonNode tracks = detail.get("tracks");
         assertThat(tracks).hasSize(3);
@@ -402,12 +408,30 @@ class AlbumApiIntegrationTests {
 
         assertThat(detail.get("albumId").isNull()).isFalse();
         assertThat(detail.get("reviewCount").asInt()).isEqualTo(1);
+        assertThat(detail.get("releaseDate").asText()).isEqualTo("2021-03-04");
         assertThat(detail.get("tracks")).isEmpty();
 
         long unknown = nextCollectionId();
         when(musicSearchService.lookupAlbum(unknown))
                 .thenThrow(new BusinessException(ErrorCode.EXTERNAL_API_UNAVAILABLE, "연결 실패"));
         mockMvc.perform(get("/api/albums/" + unknown)).andExpect(status().isServiceUnavailable());
+    }
+
+    @Test
+    void 발매일을_아직_못_채운_앨범_행은_상세에서_iTunes_발매일로_보충하되_행은_바꾸지_않는다() throws Exception {
+        long cid = nextCollectionId();
+        createAlbumReview(aliceToken, cid, "4");
+        Album stored = albumRepository.findByItunesCollectionId(cid).orElseThrow();
+        stored.setReleaseDate(null);
+        stored.setRecordType(null);
+        albumRepository.saveAndFlush(stored);
+
+        JsonNode detail = readJson(mockMvc.perform(get("/api/albums/" + cid)).andExpect(status().isOk()));
+
+        assertThat(detail.get("albumId").asLong()).isEqualTo(stored.getId());
+        assertThat(detail.get("releaseDate").asText()).isEqualTo("2021-03-04");
+        assertThat(detail.get("recordType").asText()).isEqualTo("ALBUM");
+        assertThat(albumRepository.findByItunesCollectionId(cid).orElseThrow().getReleaseDate()).isNull();
     }
 
     @Test

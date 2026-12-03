@@ -3,6 +3,8 @@ package io.github.haengguk.wavespace.models;
 import io.github.haengguk.wavespace.dto.ItunesResponseDto.ItunesResultDto;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 class ItunesResultCatalogTests {
@@ -36,5 +38,46 @@ class ItunesResultCatalogTests {
         assertThat(noUrl.storeCountry()).isNull();
         assertThat(odd.storeCountry()).isNull();
         assertThat(broken.storeCountry()).isNull();
+    }
+
+    @Test
+    void 앨범_변환은_발매일의_날짜_부분과_이름_끝의_발매_형태를_담는다() {
+        Album single = album("Supernova - Single", "2026-11-27T08:00:00Z").toAlbum();
+        Album ep = album("Whiplash - EP", "2026-10-21T07:00:00Z").toAlbum();
+        Album full = album("Armageddon", "2024-05-27T07:00:00Z").toAlbum();
+
+        // UTC 시각을 한국 시간으로 옮기지 않고 스토어 표기 날짜 그대로
+        assertThat(single.getReleaseDate()).isEqualTo(LocalDate.of(2026, 11, 27));
+        assertThat(single.getReleaseYear()).isEqualTo(2026);
+        assertThat(single.getRecordType()).isEqualTo(RecordType.SINGLE);
+        assertThat(ep.getRecordType()).isEqualTo(RecordType.EP);
+        assertThat(full.getRecordType()).isEqualTo(RecordType.ALBUM);
+        assertThat(full.getReleaseDate()).isEqualTo(LocalDate.of(2024, 5, 27));
+    }
+
+    @Test
+    void 발매일을_알_수_없으면_날짜는_null이고_이름이_없으면_형태도_null이다() {
+        Album noDate = album("Album", null).toAlbum();
+        Album yearOnly = album("Album", "2024").toAlbum();
+        Album broken = album(null, "2024-13-40T00:00:00Z").toAlbum();
+
+        assertThat(noDate.getReleaseDate()).isNull();
+        assertThat(noDate.getReleaseYear()).isNull();
+        assertThat(yearOnly.getReleaseDate()).isNull();
+        assertThat(yearOnly.getReleaseYear()).isEqualTo(2024);
+        assertThat(broken.getReleaseDate()).isNull();
+        assertThat(broken.getRecordType()).isNull();
+        // ' - Single'이 이름 중간에 있으면 싱글이 아님
+        assertThat(RecordType.fromCollectionName("Live - Single Night")).isEqualTo(RecordType.ALBUM);
+        assertThat(RecordType.fromCollectionName("  ")).isNull();
+    }
+
+    private ItunesResultDto album(String name, String releaseDate) {
+        ItunesResultDto result = new ItunesResultDto();
+        result.setWrapperType("collection");
+        result.setCollectionId(44L);
+        result.setCollectionName(name);
+        result.setReleaseDate(releaseDate);
+        return result;
     }
 }
