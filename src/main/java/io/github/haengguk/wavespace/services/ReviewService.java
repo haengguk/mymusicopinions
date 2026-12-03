@@ -1,6 +1,8 @@
 package io.github.haengguk.wavespace.services;
 
 import io.github.haengguk.wavespace.dto.AlbumReviewRequestDto;
+import io.github.haengguk.wavespace.dto.ArtistRatingSummaryResponseDto;
+import io.github.haengguk.wavespace.dto.ArtistReviewRequestDto;
 import io.github.haengguk.wavespace.dto.ReviewDetailResponseDto;
 import io.github.haengguk.wavespace.dto.ReviewRequestDto;
 import io.github.haengguk.wavespace.dto.ReviewResponseDto;
@@ -9,20 +11,25 @@ import io.github.haengguk.wavespace.exceptions.BusinessException;
 import io.github.haengguk.wavespace.exceptions.ErrorCode;
 import io.github.haengguk.wavespace.models.Activity;
 import io.github.haengguk.wavespace.models.Album;
+import io.github.haengguk.wavespace.models.Artist;
 import io.github.haengguk.wavespace.models.Review;
 import io.github.haengguk.wavespace.models.ReviewLike;
 import io.github.haengguk.wavespace.models.ReviewOrder;
+import io.github.haengguk.wavespace.models.ReviewSubjectType;
 import io.github.haengguk.wavespace.models.ReviewTargetType;
 import io.github.haengguk.wavespace.models.Song;
 import io.github.haengguk.wavespace.models.User;
 import io.github.haengguk.wavespace.repositories.ActivityRepository;
 import io.github.haengguk.wavespace.repositories.AlbumRepository;
+import io.github.haengguk.wavespace.repositories.ArtistRepository;
 import io.github.haengguk.wavespace.repositories.ListenStats;
 import io.github.haengguk.wavespace.repositories.ReviewBrowseRepository;
 import io.github.haengguk.wavespace.repositories.ReviewBrowseRepository.ReviewBrowseFilter;
 import io.github.haengguk.wavespace.repositories.ReviewLikeRepository;
 import io.github.haengguk.wavespace.repositories.ReviewRepository;
+import io.github.haengguk.wavespace.repositories.ReviewStats;
 import io.github.haengguk.wavespace.repositories.UserRepository;
+import io.github.haengguk.wavespace.services.catalog.ItunesArtistResolver;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -49,7 +56,9 @@ public class ReviewService {
 
     private static final String DUPLICATE_REVIEW_MESSAGE = "이미 이 노래에 대한 리뷰를 작성하셨습니다.";
     private static final String DUPLICATE_ALBUM_REVIEW_MESSAGE = "이미 이 앨범에 대한 리뷰를 작성하셨습니다.";
+    private static final String DUPLICATE_ARTIST_REVIEW_MESSAGE = "이미 이 아티스트를 평가하셨습니다.";
     private static final int MAX_ALBUM_REVIEW_PAGE_SIZE = 50;
+    private static final int MAX_ARTIST_REVIEW_PAGE_SIZE = 50;
     private static final int DEFAULT_BROWSE_PAGE_SIZE = 20;
     private static final int MAX_BROWSE_PAGE_SIZE = 50;
     private static final int WEEK_DAYS = 7;
@@ -65,13 +74,16 @@ public class ReviewService {
     private final NotificationService notificationService;
     private final ListenService listenService;
     private final ReviewBrowseRepository reviewBrowseRepository;
+    private final ArtistRepository artistRepository;
+    private final ItunesArtistResolver artistResolver;
     private final Clock clock;
 
     public ReviewService(ReviewRepository reviewRepository, SongService songService,
             ReviewLikeRepository reviewLikeRepository, TransactionTemplate transactionTemplate,
             UserRepository userRepository, ActivityRepository activityRepository,
             AlbumService albumService, AlbumRepository albumRepository, NotificationService notificationService,
-            ListenService listenService, ReviewBrowseRepository reviewBrowseRepository, Clock clock) {
+            ListenService listenService, ReviewBrowseRepository reviewBrowseRepository,
+            ArtistRepository artistRepository, ItunesArtistResolver artistResolver, Clock clock) {
         this.reviewRepository = reviewRepository;
         this.songService = songService;
         this.albumService = albumService;
@@ -83,6 +95,8 @@ public class ReviewService {
         this.notificationService = notificationService;
         this.listenService = listenService;
         this.reviewBrowseRepository = reviewBrowseRepository;
+        this.artistRepository = artistRepository;
+        this.artistResolver = artistResolver;
         this.clock = clock;
     }
 
@@ -100,6 +114,46 @@ public class ReviewService {
         validateListenedOn(request.getListenedOn());
         Long albumId = albumService.findOrCreate(itunesCollectionId).getId();
         return transactionTemplate.execute(status -> saveAlbumReview(albumId, request, userId));
+    }
+
+    // 아티스트 확인·등록(외부 호출 포함)은 트랜잭션 밖에서 끝내고 리뷰 저장만 하나의 트랜잭션으로 묶음
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public ReviewResponseDto addArtistReview(String artistName, Long itunesArtistId, ArtistReviewRequestDto request,
+            Long userId) {
+        Long artistId = findOrRegisterArtist(artistName, itunesArtistId);
+        return transactionTemplate.execute(status -> saveArtistReview(artistId, request, userId));
+    }
+
+    // 아티스트 화면을 열면 보통 이미 등록돼 있음. 없을 때만 iTunes로 확인해 등록하고, 확인되지 않으면 쓰지 않음
+    private Long findOrRegisterArtist(String artistName, Long itunesArtistId) {
+        return artistRepository.findByItunesArtistId(itunesArtistId)
+                .or(() -> artistResolver.registerFromItunes(artistName, itunesArtistId)
+                        .flatMap(resolved -> artistRepository.findByItunesArtistId(resolved.itunesArtistId())))
+                .map(Artist::getId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.BAD_REQUEST, "존재하지 않는 아티스트입니다."));
+    }
+
+    private ReviewResponseDto saveArtistReview(Long artistId, ArtistReviewRequestDto request, Long userId) {
+        User user = userRepository.getReferenceById(userId);
+        Artist artist = lockArtist(artistId);
+
+        if (reviewRepository.existsByArtistIdAndUserIdAndDeletedAtIsNull(artist.getId(), userId)) {
+            throw new BusinessException(ErrorCode.CONFLICT, DUPLICATE_ARTIST_REVIEW_MESSAGE);
+        }
+
+        Review review = new Review();
+        review.setArtist(artist);
+        review.setRating(request.getRating());
+        review.setHeadline(request.getHeadline());
+        review.setComment(request.getComment());
+        review.setUser(user);
+        return ReviewResponseDto.from(persist(review, DUPLICATE_ARTIST_REVIEW_MESSAGE));
+    }
+
+    // 아티스트 행은 사진 동기화도 고쳐 쓰므로 집계 대신 잠금만 걸어 같은 아티스트의 리뷰 쓰기를 줄 세움
+    private Artist lockArtist(Long artistId) {
+        return artistRepository.findByIdForUpdate(artistId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "해당 아티스트가 없습니다."));
     }
 
     private ReviewResponseDto saveReview(Long songId, ReviewRequestDto reviewRequestDto, Long userId) {
@@ -178,7 +232,24 @@ public class ReviewService {
         Review review = reviewRepository.findDetailByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "해당 리뷰가 없습니다."));
         boolean liked = findLikedReviewIds(viewerId, List.of(review)).contains(id);
-        return ReviewDetailResponseDto.from(review, liked, listeningOf(review));
+        return ReviewDetailResponseDto.from(review, liked, listeningOf(review), artistStatsOf(review));
+    }
+
+    // 곡·앨범은 대상 행에 저장된 집계를 쓰므로 null
+    private ReviewDetailResponseDto.SubjectStats artistStatsOf(Review review) {
+        return switch (review.getSubjectType()) {
+            case SONG, ALBUM -> null;
+            case ARTIST -> {
+                ReviewStats stats = reviewRepository.findStatsByArtistId(review.getArtist().getId());
+                yield new ReviewDetailResponseDto.SubjectStats(stats.reviewCount().intValue(),
+                        roundRating(stats.averageRating()));
+            }
+        };
+    }
+
+    // 곡·앨범에 저장하는 평균과 같은 소수 첫째 자리 반올림
+    private static double roundRating(Double average) {
+        return average == null ? 0.0 : Math.round(average * 10.0) / 10.0;
     }
 
     // 작성자가 이 대상을 들은 기록. 없으면 null
@@ -190,8 +261,10 @@ public class ReviewService {
         ListenStats stats = switch (review.getSubjectType()) {
             case ALBUM -> listenService.statsOfAlbum(authorId, review.getAlbum().getId());
             case SONG -> listenService.statsOfSong(authorId, review.getSong().getId());
+            // 아티스트는 들은 기록 대상이 아님
+            case ARTIST -> null;
         };
-        return stats.countOrZero() == 0 ? null
+        return stats == null || stats.countOrZero() == 0 ? null
                 : new ReviewDetailResponseDto.Listening(stats.countOrZero(), stats.lastListenedOn());
     }
 
@@ -259,6 +332,41 @@ public class ReviewService {
         return property;
     }
 
+    // 아티스트 행이 아직 없으면 평가도 없으므로 외부 조회 없이 전부 0
+    public ArtistRatingSummaryResponseDto getArtistRatings(Long itunesArtistId, Long viewerId) {
+        Optional<Artist> artist = artistRepository.findByItunesArtistId(itunesArtistId);
+        RatingDistribution distribution = artist
+                .map(found -> RatingDistribution.from(reviewRepository.countRatingsByArtistId(found.getId())))
+                .orElseGet(() -> RatingDistribution.from(List.of()));
+        ReviewResponseDto myReview = viewerId == null ? null : artist
+                .flatMap(found -> reviewRepository.findByArtistIdAndUserIdAndDeletedAtIsNull(found.getId(), viewerId))
+                .map(review -> ReviewResponseDto.from(review, findLikedReviewIds(viewerId, List.of(review))
+                        .contains(review.getId())))
+                .orElse(null);
+        return new ArtistRatingSummaryResponseDto(itunesArtistId, distribution.total(), distribution.average(),
+                distribution.buckets(), myReview);
+    }
+
+    // 정렬은 popular(좋아요 → 댓글 → 최신) 또는 recent. 마지막 id로 페이지 사이 순서 고정
+    public Page<ReviewResponseDto> getReviewsByArtist(Long itunesArtistId, String sort, int page, int size,
+            Long viewerId) {
+        Pageable pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), MAX_ARTIST_REVIEW_PAGE_SIZE),
+                artistReviewSort(sort));
+        return artistRepository.findByItunesArtistId(itunesArtistId)
+                .map(artist -> withLiked(reviewRepository.findCommentedByArtistId(artist.getId(), pageable), viewerId))
+                .orElseGet(() -> new PageImpl<>(List.of(), pageable, 0));
+    }
+
+    private Sort artistReviewSort(String sort) {
+        if (sort == null || sort.isBlank() || "popular".equals(sort)) {
+            return Sort.by(Sort.Direction.DESC, "likeCount", "commentCount", "id");
+        }
+        if ("recent".equals(sort)) {
+            return Sort.by(Sort.Direction.DESC, "createdAt", "id");
+        }
+        throw new BusinessException(ErrorCode.BAD_REQUEST, "정렬 기준은 popular 또는 recent만 사용할 수 있습니다.");
+    }
+
     public Page<ReviewResponseDto> getReviewBySongId(Long songId, Pageable pageable, Long viewerId) {
         return withLiked(reviewRepository.findBySongIdAndDeletedAtIsNull(songId, pageable), viewerId);
     }
@@ -291,7 +399,7 @@ public class ReviewService {
     public Page<ReviewResponseDto> browseReviews(String order, String type, String genre, Integer year, Integer decade,
             int page, int size, Long viewerId) {
         ReviewOrder reviewOrder = parseOrder(order);
-        ReviewTargetType targetType = type == null || type.isBlank() ? null : CatalogFilters.targetType(type);
+        ReviewSubjectType targetType = type == null || type.isBlank() ? null : CatalogFilters.reviewSubjectType(type);
         CatalogFilters.YearRange years = CatalogFilters.yearRange(year, decade);
         List<String> genreNames = CatalogFilters.itunesGenreNames(CatalogFilters.optionalGenre(genre));
         LocalDateTime createdFrom = reviewOrder == ReviewOrder.WEEK
@@ -329,13 +437,14 @@ public class ReviewService {
         return reviewLikeRepository.findLikedReviewIds(viewerId, reviewIds).stream().collect(Collectors.toSet());
     }
 
-    // 대상(곡 또는 앨범)을 먼저 잠근 뒤 리뷰를 다시 읽어, 락을 기다리는 사이 삭제된 리뷰는 제외
+    // 대상(곡·앨범·아티스트)을 먼저 잠근 뒤 리뷰를 다시 읽어, 락을 기다리는 사이 삭제된 리뷰는 제외
     private Review findActiveReviewLockingTarget(Long reviewId, String notFoundMessage) {
         Review found = reviewRepository.findByIdAndDeletedAtIsNull(reviewId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, notFoundMessage));
         switch (found.getSubjectType()) {
             case ALBUM -> albumService.lockAlbum(found.getAlbum().getId());
             case SONG -> songService.lockSong(found.getSong().getId());
+            case ARTIST -> lockArtist(found.getArtist().getId());
         }
         return reviewRepository.findByIdForUpdate(reviewId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, notFoundMessage));
@@ -345,6 +454,9 @@ public class ReviewService {
         switch (review.getSubjectType()) {
             case ALBUM -> albumService.updateAlbumStats(review.getAlbum().getId());
             case SONG -> songService.updateSongStats(review.getSong().getId());
+            // 아티스트 평가는 읽을 때 세므로 갱신할 집계 없음
+            case ARTIST -> {
+            }
         }
     }
 

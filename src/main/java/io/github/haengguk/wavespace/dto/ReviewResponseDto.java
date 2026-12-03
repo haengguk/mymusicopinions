@@ -32,12 +32,14 @@ public class ReviewResponseDto {
     private String songArtist;
     private String songImageUrl;
 
-    // 대상 구분과 앨범 정보. 곡 리뷰에서는 앨범 필드가, 앨범 리뷰에서는 곡 필드가 null
+    // 대상 구분과 앨범·아티스트 정보. 대상 종류에 맞는 필드만 채우고 나머지는 null
     private ReviewSubjectType targetType = ReviewSubjectType.SONG;
     private Long itunesCollectionId;
     private String albumTitle;
     private String albumArtist;
     private String albumImageUrl;
+    private Long itunesArtistId;
+    private String artistName;
 
     public static ReviewResponseDto from(Review review, boolean liked) {
         ReviewResponseDto dto = from(review);
@@ -75,6 +77,10 @@ public class ReviewResponseDto {
                 dto.setAlbumTitle(review.getAlbum().getTitle());
                 dto.setAlbumArtist(review.getAlbum().getArtist());
                 dto.setAlbumImageUrl(review.getAlbum().visibleImageUrl());
+            }
+            case ARTIST -> {
+                dto.setItunesArtistId(review.getArtist().getItunesArtistId());
+                dto.setArtistName(review.getArtist().getName());
             }
         }
         return dto;

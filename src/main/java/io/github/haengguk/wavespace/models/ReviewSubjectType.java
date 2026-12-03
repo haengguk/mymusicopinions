@@ -4,5 +4,6 @@ package io.github.haengguk.wavespace.models;
 // 값이 늘면 default 없는 switch가 컴파일 오류로 처리 안 된 곳을 알림
 public enum ReviewSubjectType {
     SONG,
-    ALBUM
+    ALBUM,
+    ARTIST
 }

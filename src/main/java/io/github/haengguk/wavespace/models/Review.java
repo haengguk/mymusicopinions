@@ -27,6 +27,10 @@ public class Review {
     @JoinColumn(name = "album_id")
     private Album album;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "artist_id")
+    private Artist artist;
+
     @Column(name = "rating_half", nullable = false)
     private byte ratingHalf;
 
@@ -65,9 +69,12 @@ public class Review {
         return user != null && userId != null && user.getId().equals(userId);
     }
 
-    // 곡과 앨범 중 정확히 하나를 가리킴(DB의 ck_reviews_target)
+    // 곡·앨범·아티스트 중 정확히 하나를 가리킴(DB의 ck_reviews_target)
     public ReviewSubjectType getSubjectType() {
-        return album != null ? ReviewSubjectType.ALBUM : ReviewSubjectType.SONG;
+        if (album != null) {
+            return ReviewSubjectType.ALBUM;
+        }
+        return artist != null ? ReviewSubjectType.ARTIST : ReviewSubjectType.SONG;
     }
 
     public BigDecimal getRating() {

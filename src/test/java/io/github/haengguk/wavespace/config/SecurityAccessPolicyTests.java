@@ -23,6 +23,7 @@ import io.github.haengguk.wavespace.controllers.MemberController;
 import io.github.haengguk.wavespace.controllers.MusicListController;
 import io.github.haengguk.wavespace.controllers.NotificationController;
 import io.github.haengguk.wavespace.controllers.OgController;
+import io.github.haengguk.wavespace.dto.ArtistRatingSummaryResponseDto;
 import io.github.haengguk.wavespace.dto.ArtistSetlistsResponseDto;
 import io.github.haengguk.wavespace.dto.ConcertPageResponseDto;
 import io.github.haengguk.wavespace.dto.ConcertSetlistsResponseDto;
@@ -312,6 +313,23 @@ class SecurityAccessPolicyTests {
 
         mockMvc.perform(get("/api/artists/oasis/albums"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void 비로그인_사용자도_아티스트_평가를_조회하고_작성은_로그인이_필요하다() throws Exception {
+        when(reviewService.getArtistRatings(eq(1L), eq(null)))
+                .thenReturn(new ArtistRatingSummaryResponseDto(1L, 0, 0.0, List.of(), null));
+        when(reviewService.getReviewsByArtist(eq(1L), any(), anyInt(), anyInt(), eq(null))).thenReturn(Page.empty());
+
+        mockMvc.perform(get("/api/artists/{artistName}/ratings", "oasis").param("artistId", "1"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/artists/{artistName}/reviews", "oasis").param("artistId", "1"))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/artists/{artistName}/reviews", "oasis").param("artistId", "1")
+                        .contentType("application/json").content("{\"rating\":4}"))
+                .andExpect(status().isUnauthorized());
+
+        verify(reviewService, never()).addArtistReview(any(), any(), any(), any());
     }
 
     @Test

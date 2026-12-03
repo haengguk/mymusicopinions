@@ -2,8 +2,10 @@ package io.github.haengguk.wavespace.repositories;
 
 import io.github.haengguk.wavespace.dto.ArtistSeed;
 import io.github.haengguk.wavespace.models.Artist;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -14,6 +16,11 @@ import java.util.Optional;
 public interface ArtistRepository extends JpaRepository<Artist, Long> {
 
     Optional<Artist> findByItunesArtistId(Long itunesArtistId);
+
+    // 아티스트 리뷰 작성·수정·삭제를 같은 아티스트 안에서 줄 세우는 잠금
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select artist from Artist artist where artist.id = :id")
+    Optional<Artist> findByIdForUpdate(@Param("id") Long id);
 
     // iTunes 아티스트 두 개가 같은 MBID일 수 있어 목록
     List<Artist> findByMusicbrainzId(String musicbrainzId);

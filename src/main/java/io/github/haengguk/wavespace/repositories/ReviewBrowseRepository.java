@@ -2,7 +2,7 @@ package io.github.haengguk.wavespace.repositories;
 
 import io.github.haengguk.wavespace.models.Review;
 import io.github.haengguk.wavespace.models.ReviewOrder;
-import io.github.haengguk.wavespace.models.ReviewTargetType;
+import io.github.haengguk.wavespace.models.ReviewSubjectType;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.TypedQuery;
 import org.springframework.data.domain.Page;
@@ -17,7 +17,8 @@ import java.util.List;
 @Repository
 public class ReviewBrowseRepository {
 
-    // 곡 리뷰의 발매 연도는 곡 값, 모르면(0) 같은 iTunes 앨범의 값. 앨범 리뷰는 앨범 값
+    // 곡 리뷰의 발매 연도는 곡 값, 모르면(0) 같은 iTunes 앨범의 값. 앨범 리뷰는 앨범 값.
+    // 아티스트 리뷰는 연도·장르가 없어 두 조건이 있으면 빠짐
     private static final String RELEASE_YEAR = "coalesce(a.releaseYear, nullif(s.releaseYear, 0), sa.releaseYear)";
 
     private final EntityManager entityManager;
@@ -31,6 +32,7 @@ public class ReviewBrowseRepository {
         String where = whereClause(filter);
         TypedQuery<Review> query = entityManager.createQuery(
                 "select r from Review r left join fetch r.user left join fetch r.song s left join fetch r.album a"
+                        + " left join fetch r.artist"
                         + yearJoin(filter) + where + " order by " + orderClause(order), Review.class);
         bind(query, filter);
         query.setFirstResult((int) pageable.getOffset());
@@ -50,10 +52,12 @@ public class ReviewBrowseRepository {
     private String whereClause(ReviewBrowseFilter filter) {
         StringBuilder where = new StringBuilder(
                 " where r.deletedAt is null and r.comment is not null and trim(r.comment) <> ''");
-        if (filter.type() == ReviewTargetType.SONG) {
-            where.append(" and r.song is not null");
-        } else if (filter.type() == ReviewTargetType.ALBUM) {
-            where.append(" and r.album is not null");
+        if (filter.type() != null) {
+            where.append(switch (filter.type()) {
+                case SONG -> " and r.song is not null";
+                case ALBUM -> " and r.album is not null";
+                case ARTIST -> " and r.artist is not null";
+            });
         }
         if (!filter.genreNames().isEmpty()) {
             where.append(" and lower(coalesce(a.genre, s.genre)) in :genreNames");
@@ -98,9 +102,9 @@ public class ReviewBrowseRepository {
         }
     }
 
-    // type이 null이면 곡·앨범 모두, yearFrom이 null이면 연도 조건 없음, createdFrom이 null이면 전체 기간.
+    // type이 null이면 모든 대상, yearFrom이 null이면 연도 조건 없음, createdFrom이 null이면 전체 기간.
     // 장르 이름은 소문자
-    public record ReviewBrowseFilter(ReviewTargetType type, List<String> genreNames, Integer yearFrom, Integer yearTo,
+    public record ReviewBrowseFilter(ReviewSubjectType type, List<String> genreNames, Integer yearFrom, Integer yearTo,
             LocalDateTime createdFrom) {
     }
 }

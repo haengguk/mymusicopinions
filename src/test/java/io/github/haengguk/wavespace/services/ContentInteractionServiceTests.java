@@ -12,6 +12,7 @@ import io.github.haengguk.wavespace.models.SongLike;
 import io.github.haengguk.wavespace.models.User;
 import io.github.haengguk.wavespace.repositories.ActivityRepository;
 import io.github.haengguk.wavespace.repositories.AlbumRepository;
+import io.github.haengguk.wavespace.repositories.ArtistRepository;
 import io.github.haengguk.wavespace.repositories.ListenLaterRepository;
 import io.github.haengguk.wavespace.repositories.ListenRepository;
 import io.github.haengguk.wavespace.repositories.ListenStats;
@@ -26,6 +27,7 @@ import io.github.haengguk.wavespace.repositories.ReviewStats;
 import io.github.haengguk.wavespace.repositories.SongLikeRepository;
 import io.github.haengguk.wavespace.repositories.SongRepository;
 import io.github.haengguk.wavespace.repositories.UserRepository;
+import io.github.haengguk.wavespace.services.catalog.ItunesArtistResolver;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -92,7 +94,8 @@ class ContentInteractionServiceTests {
         reviewService = new ReviewService(reviewRepository, songService, reviewLikeRepository, transactionTemplate,
                 userRepository, activityRepository,
                 mock(AlbumService.class), mock(AlbumRepository.class), mock(NotificationService.class),
-                mock(ListenService.class), mock(ReviewBrowseRepository.class), Clock.systemDefaultZone());
+                mock(ListenService.class), mock(ReviewBrowseRepository.class), mock(ArtistRepository.class),
+                mock(ItunesArtistResolver.class), Clock.systemDefaultZone());
         postService = new PostService(postRepository, songService, postLikeRepository, userRepository, transactionTemplate,
                 activityRepository, mock(NotificationService.class), mock(SongRepository.class), Clock.systemDefaultZone(), 30);
         postCommentService = new PostCommentService(postRepository, postCommentRepository, postCommentLikeRepository,

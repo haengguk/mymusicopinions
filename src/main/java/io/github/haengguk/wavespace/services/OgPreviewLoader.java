@@ -21,6 +21,7 @@ import io.github.haengguk.wavespace.repositories.ConcertRepository;
 import io.github.haengguk.wavespace.repositories.MusicListRepository;
 import io.github.haengguk.wavespace.repositories.PostRepository;
 import io.github.haengguk.wavespace.repositories.ReviewRepository;
+import io.github.haengguk.wavespace.repositories.ReviewStats;
 import io.github.haengguk.wavespace.repositories.SongRepository;
 import io.github.haengguk.wavespace.repositories.UserRepository;
 import io.github.haengguk.wavespace.services.concert.ConcertQueryService;
@@ -163,14 +164,23 @@ public class OgPreviewLoader {
                 .findFirst()
                 .flatMap(artistRepository::findByItunesArtistId);
         String displayName = artist.map(Artist::getName).orElse(name);
-        ArtistStatsResponseDto stats = songService.getArtistStats(name);
-
-        String summary = stats.reviewCount() == 0 ? "아직 평가가 없어요"
-                : "평가 " + stats.reviewCount() + SEPARATOR + "평균 " + OgText.stars(stats.averageRating());
+        String summary = artistRatingSummary(artist.orElse(null), name);
         Artist photo = artist.filter(OgText::hasPhoto).orElse(null);
         String description = photo == null ? summary : join(summary, OgText.photoCredit(photo));
         return new OgPreviewResponseDto(displayName, description, photo == null ? null : OgText.photoUrl(photo),
                 "/artists/" + UriUtils.encodePathSegment(name, StandardCharsets.UTF_8));
+    }
+
+    // 아티스트 직접 평가가 있으면 그 평가, 없으면 곡 평가 요약
+    private String artistRatingSummary(Artist artist, String name) {
+        ReviewStats artistRatings = artist == null ? null : reviewRepository.findStatsByArtistId(artist.getId());
+        if (artistRatings != null && artistRatings.reviewCount() > 0) {
+            return "평가 " + artistRatings.reviewCount() + SEPARATOR + "평균 "
+                    + OgText.stars(artistRatings.averageRating());
+        }
+        ArtistStatsResponseDto stats = songService.getArtistStats(name);
+        return stats.reviewCount() == 0 ? "아직 평가가 없어요"
+                : "평가 " + stats.reviewCount() + SEPARATOR + "평균 " + OgText.stars(stats.averageRating());
     }
 
     private OgPreviewResponseDto post(long postId) {

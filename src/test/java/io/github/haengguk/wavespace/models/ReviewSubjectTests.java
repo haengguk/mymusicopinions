@@ -37,6 +37,19 @@ class ReviewSubjectTests {
     }
 
     @Test
+    void 아티스트_리뷰는_아티스트_이름과_아티스트_ID를_대상으로_쓰고_이미지는_없다() {
+        Artist artist = new Artist(909253L, "Radiohead");
+        artist.applyFoundImage("Q44190", "Radiohead.jpg", "작가", "CC BY-SA 4.0",
+                "https://creativecommons.org/licenses/by-sa/4.0", null);
+        Review review = new Review();
+        review.setArtist(artist);
+
+        assertThat(review.getSubjectType()).isEqualTo(ReviewSubjectType.ARTIST);
+        assertThat(ReviewSubject.of(review)).isEqualTo(new ReviewSubject(ReviewSubjectType.ARTIST, 909253L,
+                "Radiohead", "Radiohead", null, false));
+    }
+
+    @Test
     void 내려간_대상은_removed이고_스토어에_없는_대상은_표지를_숨긴다() {
         Song removed = new Song();
         removed.setTitle("내려간 곡");
