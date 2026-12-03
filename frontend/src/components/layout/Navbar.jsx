@@ -63,7 +63,7 @@ function SearchTrigger({ onOpen }) {
             className="hidden h-10 w-[280px] items-center gap-2 rounded-lg bg-mb-bg px-3 text-left text-[15px] text-mb-text-2 hover:text-mb-text lg:flex"
         >
             <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="flex-1 truncate">곡, 아티스트 검색</span>
+            <span className="flex-1 truncate">음악, 회원, 리스트 검색</span>
             <kbd className="mb-kbd bg-mb-surface" aria-hidden="true">{isMac ? '⌘K' : 'Ctrl K'}</kbd>
         </button>
     )

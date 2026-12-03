@@ -8,8 +8,9 @@ function measure(tab, list, underline) {
     return { x: tab.offsetLeft, y: tab.offsetTop, width: tab.offsetWidth, height: tab.offsetHeight }
 }
 
-// variant "underline": 상세 화면 탭, "segment": 정렬·카테고리 같은 묶음 선택
-export default function Tabs({ items, value, onChange, variant = 'underline', label, idBase, className = '' }) {
+// variant "underline": 상세 화면 탭, "segment": 정렬·카테고리 같은 묶음 선택.
+// fill은 underline 탭이 줄을 나눠 가짐(SEED 기준 탭 5개 이하일 때)
+export default function Tabs({ items, value, onChange, variant = 'underline', label, idBase, fill = false, className = '' }) {
     const refs = useRef([])
     const listRef = useRef(null)
     const indicatorRef = useRef(null)
@@ -86,9 +87,10 @@ export default function Tabs({ items, value, onChange, variant = 'underline', la
         refs.current[next]?.focus()
     }
 
+    // fill은 끝 탭이 줄 끝에 붙어 밑줄 스프링이 넘치는 순간 가로 스크롤바가 잠깐 생김. 탭이 줄을 나눠 가져 스크롤이 필요 없으므로 잘라냄
     const wrapper = variant === 'segment'
         ? 'relative inline-flex gap-1 rounded-lg bg-mb-surface-2 p-1'
-        : 'relative flex overflow-x-auto border-b border-mb-border'
+        : `relative flex ${fill ? 'overflow-hidden' : 'overflow-x-auto'} border-b border-mb-border`
 
     return (
         <div ref={listRef} role="tablist" aria-label={label} className={`${wrapper} ${className}`}>
@@ -103,7 +105,7 @@ export default function Tabs({ items, value, onChange, variant = 'underline', la
                 const active = item.key === value
                 const style = variant === 'segment'
                     ? `relative rounded-md px-4 py-1.5 text-sm font-semibold before:absolute before:-inset-y-1.5 before:inset-x-0 before:content-[''] ${active ? 'text-mb-text' : 'text-mb-text-2 hover:text-mb-text'}`
-                    : `shrink-0 px-4 py-3 text-[15px] font-semibold ${active ? 'text-mb-accent-text' : 'text-mb-text-2 hover:text-mb-text'}`
+                    : `${fill ? 'min-w-0 flex-1 whitespace-nowrap px-1 sm:px-2' : 'shrink-0 px-4'} py-3 text-[15px] font-semibold ${active ? 'text-mb-accent-text' : 'text-mb-text-2 hover:text-mb-text'}`
                 return (
                     <button
                         key={item.key}
