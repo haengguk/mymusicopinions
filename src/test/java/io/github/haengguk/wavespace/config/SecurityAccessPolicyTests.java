@@ -19,6 +19,7 @@ import io.github.haengguk.wavespace.controllers.ListenController;
 import io.github.haengguk.wavespace.controllers.ListenLaterController;
 import io.github.haengguk.wavespace.controllers.MusicController;
 import io.github.haengguk.wavespace.controllers.MusicListCommentController;
+import io.github.haengguk.wavespace.controllers.MemberController;
 import io.github.haengguk.wavespace.controllers.MusicListController;
 import io.github.haengguk.wavespace.controllers.NotificationController;
 import io.github.haengguk.wavespace.controllers.OgController;
@@ -27,6 +28,7 @@ import io.github.haengguk.wavespace.dto.ConcertPageResponseDto;
 import io.github.haengguk.wavespace.dto.ConcertSetlistsResponseDto;
 import io.github.haengguk.wavespace.services.concert.ArtistConcertService;
 import io.github.haengguk.wavespace.services.concert.ConcertQueryService;
+import io.github.haengguk.wavespace.dto.MemberPageResponseDto;
 import io.github.haengguk.wavespace.dto.OgPreviewResponseDto;
 import io.github.haengguk.wavespace.dto.SetlistDetailResponseDto;
 import io.github.haengguk.wavespace.services.setlist.SetlistService;
@@ -72,6 +74,7 @@ import io.github.haengguk.wavespace.services.ListenLaterService;
 import io.github.haengguk.wavespace.services.ListenService;
 import io.github.haengguk.wavespace.services.MusicListCommentService;
 import io.github.haengguk.wavespace.services.MusicListItemService;
+import io.github.haengguk.wavespace.services.MemberService;
 import io.github.haengguk.wavespace.services.MusicListService;
 import io.github.haengguk.wavespace.services.MusicSearchService;
 import io.github.haengguk.wavespace.services.NotificationInboxService;
@@ -127,6 +130,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         ReviewController.class,
         ReviewCommentController.class,
         UserController.class,
+        MemberController.class,
         FollowController.class,
         FeedController.class,
         FollowSuggestionController.class,
@@ -213,6 +217,8 @@ class SecurityAccessPolicyTests {
     private UserSuspensionService userSuspensionService;
     @MockitoBean
     private OgPreviewService ogPreviewService;
+    @MockitoBean
+    private MemberService memberService;
     @MockitoBean
     private SetlistService setlistService;
     @MockitoBean
@@ -431,6 +437,18 @@ class SecurityAccessPolicyTests {
 
         verify(feedService, never()).getFeed(any(), any(), anyInt());
         verify(feedService, never()).getAllFeed(any(), any(), anyInt());
+    }
+
+    @Test
+    void 회원_검색과_목록은_로그인이_필요_없고_변경_메서드는_로그인이_필요하다() throws Exception {
+        when(memberService.search(any(), anyInt(), any(), any())).thenReturn(List.of());
+        when(memberService.getMembers(any(), any(), anyInt(), anyInt(), any(), any()))
+                .thenReturn(new MemberPageResponseDto(List.of(), 0, 20, 0, 0));
+
+        mockMvc.perform(get("/api/users/search").param("q", "a")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/users").param("sort", "followers")).andExpect(status().isOk());
+        mockMvc.perform(post("/api/users")).andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/users/search")).andExpect(status().isUnauthorized());
     }
 
     @Test

@@ -115,8 +115,10 @@ public class SecurityConfig {
                         "/api/setlists/**",
                         "/api/concerts/**")
                 .permitAll()
-                // 사용자 번호 경로만 공개하고 /api/users/me 계열은 로그인이 필요하다.
+                // 회원 목록·검색과 사용자 번호 경로만 공개. /api/users/me 계열은 로그인 필요
                 .requestMatchers(HttpMethod.GET,
+                        "/api/users",
+                        "/api/users/search",
                         "/api/users/{userId:[0-9]+}",
                         "/api/users/{userId:[0-9]+}/reviews",
                         "/api/users/{userId:[0-9]+}/rating-stats",

@@ -6,8 +6,11 @@ import org.flywaydb.core.api.MigrationInfo;
 import org.flywaydb.core.api.output.MigrateResult;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 
+import java.sql.ResultSet;
+import java.sql.Statement;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -42,12 +45,12 @@ class FlywayPostgreSqlIntegrationTests {
         Integer success = jdbcTemplate.queryForObject("""
                 SELECT COUNT(*)
                 FROM flyway_schema_history
-                WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26', '27', '28', '29', '30', '31') AND success = TRUE
+                WHERE version IN ('1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17', '18', '19', '20', '21', '22', '23', '24', '25', '26', '27', '28', '29', '30', '31', '32') AND success = TRUE
                 """, Integer.class);
 
-        assertThat(success).isEqualTo(31);
+        assertThat(success).isEqualTo(32);
         assertThat(flyway.info().current()).isNotNull();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("31");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("32");
     }
 
     @Test
@@ -407,6 +410,39 @@ class FlywayPostgreSqlIntegrationTests {
                 .contains("UNIQUE")
                 .contains("(user_id, song_id)")
                 .contains("WHERE (deleted_at IS NULL)");
+    }
+
+    @Test
+    void 탈퇴하지_않은_회원_이름_앞부분_검색은_소문자_인덱스를_탄다() {
+        String indexDefinition = jdbcTemplate.queryForObject("""
+                SELECT indexdef
+                FROM pg_indexes
+                WHERE schemaname = current_schema()
+                  AND indexname = 'idx_users_username_lower'
+                """, String.class);
+        assertThat(indexDefinition)
+                .contains("lower((username)::text) text_pattern_ops")
+                .contains("WHERE (deleted_at IS NULL)");
+
+        // 테스트 DB는 행이 적어 순차 탐색이 더 싸므로 꺼 두고 인덱스를 쓸 수 있는 식인지만 확인
+        String plan = jdbcTemplate.execute((ConnectionCallback<String>) connection -> {
+            try (Statement statement = connection.createStatement()) {
+                statement.execute("SET enable_seqscan = off");
+                try (ResultSet result = statement.executeQuery("""
+                        EXPLAIN SELECT u.id FROM users u
+                        WHERE u.deleted_at IS NULL AND lower(u.username) LIKE 'abc%' ESCAPE '\\'
+                        """)) {
+                    StringBuilder lines = new StringBuilder();
+                    while (result.next()) {
+                        lines.append(result.getString(1)).append('\n');
+                    }
+                    return lines.toString();
+                } finally {
+                    statement.execute("RESET enable_seqscan");
+                }
+            }
+        });
+        assertThat(plan).contains("idx_users_username_lower");
     }
 
     @Test

@@ -73,6 +73,14 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
 
     long countByUserIdAndDeletedAtIsNull(Long userId);
 
+    @Query("""
+            select new io.github.haengguk.wavespace.repositories.UserCount(review.user.id, count(review))
+            from Review review
+            where review.user.id in :userIds and review.deletedAt is null
+            group by review.user.id
+            """)
+    List<UserCount> countLiveByUserIds(@Param("userIds") Collection<Long> userIds);
+
     boolean existsBySongIdAndUserIdAndDeletedAtIsNull(Long songId, Long userId);
 
     boolean existsByAlbumIdAndUserIdAndDeletedAtIsNull(Long albumId, Long userId);

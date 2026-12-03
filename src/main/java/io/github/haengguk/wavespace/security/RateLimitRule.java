@@ -20,7 +20,9 @@ public enum RateLimitRule {
     // 에지 함수와 공유 봇이 같은 출구 IP로 들어올 수 있어 분당 한도를 넉넉히 두고, 응답은 에지에서 캐시
     OG_PREVIEW_IP(120, Duration.ofMinutes(1)),
     // 공개 경로가 setlist.fm 일일 호출 예산을 쓰므로 캐시 적중도 같은 한도로 셈
-    SETLIST_IP(30, Duration.ofMinutes(1));
+    SETLIST_IP(30, Duration.ofMinutes(1)),
+    // 회원 검색·목록은 공개라 아이디를 한꺼번에 긁어 가지 못하도록 제한. 팔레트 입력마다 한 번씩 셈
+    USER_SEARCH_IP(60, Duration.ofMinutes(1));
 
     private final int limit;
     private final Duration window;

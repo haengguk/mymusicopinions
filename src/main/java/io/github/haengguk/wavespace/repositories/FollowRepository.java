@@ -30,6 +30,14 @@ public interface FollowRepository extends JpaRepository<Follow, Long> {
     @Query("select count(f) from Follow f where f.follower.id = :userId and f.followee.deletedAt is null")
     long countFollowing(@Param("userId") Long userId);
 
+    @Query("""
+            select new io.github.haengguk.wavespace.repositories.UserCount(f.followee.id, count(f))
+            from Follow f
+            where f.followee.id in :userIds and f.follower.deletedAt is null
+            group by f.followee.id
+            """)
+    List<UserCount> countFollowersByUserIds(@Param("userIds") Collection<Long> userIds);
+
     @Query(value = """
             select f from Follow f join fetch f.follower follower
             where f.followee.id = :userId and follower.deletedAt is null

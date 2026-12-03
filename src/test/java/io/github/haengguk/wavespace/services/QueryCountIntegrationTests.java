@@ -58,6 +58,8 @@ class QueryCountIntegrationTests {
     @Autowired
     private UserService userService;
     @Autowired
+    private MemberService memberService;
+    @Autowired
     private UserRepository userRepository;
     @Autowired
     private NotificationRepository notificationRepository;
@@ -213,6 +215,15 @@ class QueryCountIntegrationTests {
         // 사용자 확인 1회 + 목록 1회(한 페이지에 다 담겨 count 쿼리 생략)
         assertQueryCount(2, () -> listenLaterService.getListenLater(viewer.getId(), 0, 20));
         assertQueryCount(1, () -> userService.getMyLikedSongs(viewer.getId()));
+    }
+
+    @Test
+    void 회원_목록은_리뷰_수_팔로워_수_장르를_종류별로_한_번씩_조회한다() {
+        // 목록 + count + 회원 + 리뷰 수 + 팔로워 수 + 장르, 로그인 사용자는 팔로우 여부 1회 추가
+        assertQueryCount(7, () -> memberService.getMembers("new", "query-", 0, 2, viewer.getId(), "203.0.113.70"));
+        assertQueryCount(6, () -> memberService.getMembers("active", "query-", 0, 2, null, "203.0.113.71"));
+        // 검색은 앞부분 일치로 다 채우면 포함 검색 생략
+        assertQueryCount(5, () -> memberService.search("query-", 2, null, "203.0.113.72"));
     }
 
     private void assertQueryCount(long expected, Runnable action) {
