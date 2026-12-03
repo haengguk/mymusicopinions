@@ -1,14 +1,20 @@
 import RollingNumber from './RollingNumber'
 
+// 판 배치. 4칸은 모바일 2×2 → 1×4, 7칸은 모바일 4열(마지막 칸이 두 칸 폭) → 1×7
+const PANEL_GRID = {
+    4: 'grid-cols-2 md:grid-cols-4',
+    7: 'grid-cols-4 md:grid-cols-7 [&>*:last-child]:col-span-2 md:[&>*:last-child]:col-span-1',
+}
+
 // items: [{ label, value, suffix, note }]. note는 라벨 아래 보조 줄(비교 값 등).
-// variant "panel"은 네 칸을 흰 판 하나에 담아 모바일 2×2, 768px 이상 1×4로 배치하고 왼쪽 정렬
+// variant "panel"은 칸들을 흰 판 하나에 담아 PANEL_GRID대로 배치하고 왼쪽 정렬
 export default function StatTriplet({ items, variant = 'inline', className = '' }) {
     const panel = variant === 'panel'
     const hasNote = items.some((item) => item.note !== undefined)
     return (
         <dl
             className={panel
-                ? `grid grid-cols-2 gap-px overflow-hidden rounded-lg bg-mb-border md:grid-cols-4 ${className}`
+                ? `grid gap-px overflow-hidden rounded-lg bg-mb-border ${PANEL_GRID[items.length] ?? PANEL_GRID[4]} ${className}`
                 : `grid divide-x divide-mb-border ${className}`}
             style={panel ? undefined : { gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
         >
