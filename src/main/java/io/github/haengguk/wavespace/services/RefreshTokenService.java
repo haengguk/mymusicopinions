@@ -35,6 +35,7 @@ public class RefreshTokenService {
 
     private final RefreshTokenRepository refreshTokenRepository;
     private final UserRepository userRepository;
+    private final VisitRecorder visitRecorder;
     private final Clock clock;
     private final Duration refreshTtl;
     private final SecureRandom secureRandom = new SecureRandom();
@@ -42,18 +43,22 @@ public class RefreshTokenService {
     public RefreshTokenService(
             RefreshTokenRepository refreshTokenRepository,
             UserRepository userRepository,
+            VisitRecorder visitRecorder,
             Clock clock,
             @Value("${app.auth.refresh-ttl:30d}") Duration refreshTtl) {
         this.refreshTokenRepository = refreshTokenRepository;
         this.userRepository = userRepository;
+        this.visitRecorder = visitRecorder;
         this.clock = clock;
         this.refreshTtl = refreshTtl;
     }
 
-    // 로그인마다 새 family 시작
+    // 로그인마다 새 family 시작. 세션이 생기는 시점이라 그날 방문으로 기록
     @Transactional
     public String issue(Long userId, String userAgent) {
-        return save(userId, UUID.randomUUID(), userAgent, LocalDateTime.now(clock));
+        String raw = save(userId, UUID.randomUUID(), userAgent, LocalDateTime.now(clock));
+        visitRecorder.record(userId);
+        return raw;
     }
 
     // 재사용 감지로 family를 폐기한 뒤 401을 던지므로 예외에도 롤백하지 않음
@@ -82,6 +87,7 @@ public class RefreshTokenService {
         if (token.isRotated()) {
             if (Duration.between(token.getRotatedAt(), now).compareTo(REUSE_GRACE) <= 0) {
                 // 이미 다른 응답이 새 쿠키를 심었으므로 액세스 토큰만 발급
+                visitRecorder.record(user.getId());
                 return new Rotation(user, null);
             }
             refreshTokenRepository.revokeFamily(token.getFamilyId(), now);
@@ -90,6 +96,7 @@ public class RefreshTokenService {
 
         token.markRotated(now);
         String next = save(user.getId(), token.getFamilyId(), userAgent, now);
+        visitRecorder.record(user.getId());
         return new Rotation(user, next);
     }
 
