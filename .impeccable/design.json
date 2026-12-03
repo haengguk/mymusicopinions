@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-03T00:00:00Z",
+  "generatedAt": "2026-12-03T11:43:14Z",
   "title": "Design System: Wavespace",
   "extensions": {
     "colorMeta": {
@@ -68,9 +68,9 @@
       "name": "Navbar",
       "kind": "nav",
       "refersTo": "input-search",
-      "description": "상단 고정 64px 흰 바. 로고, 검색칸, 메뉴 링크, 로그인 버튼.",
-      "html": "<header class=\"ds-nav\"><span class=\"ds-nav-logo\">Wavespace</span><label class=\"ds-nav-search\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg><input type=\"search\" placeholder=\"곡, 아티스트 검색\"></label><nav class=\"ds-nav-links\"><a class=\"ds-nav-active\" href=\"#\">음악</a><a href=\"#\">커뮤니티</a></nav><span class=\"ds-nav-actions\"><button class=\"ds-nav-btn\">로그인</button><button class=\"ds-nav-btn ds-nav-btn-primary\">회원가입</button></span></header>",
-      "css": ".ds-nav { display: flex; align-items: center; gap: 16px; height: 64px; padding: 0 24px; background: var(--mb-surface, #fff); border-bottom: 1px solid var(--mb-border, #e3e5e8); } .ds-nav-logo { font: 800 20px/1 inherit; color: var(--mb-text, #16181b); } .ds-nav-search { position: relative; width: 280px; color: var(--mb-text-2, #5e6369); } .ds-nav-search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); } .ds-nav-search input { box-sizing: border-box; width: 100%; height: 40px; padding: 0 12px 0 36px; border: none; border-radius: 8px; background: var(--mb-bg, #f2f3f5); color: var(--mb-text, #16181b); font: 400 15px/1.4 inherit; } .ds-nav-links { display: flex; gap: 24px; } .ds-nav-links a { font: 500 15px/1.4 inherit; color: var(--mb-text-2, #5e6369); text-decoration: none; } .ds-nav-links a:hover { color: var(--mb-text, #16181b); } .ds-nav-links a.ds-nav-active { font-weight: 700; color: var(--mb-text, #16181b); } .ds-nav-actions { margin-left: auto; display: flex; gap: 8px; } .ds-nav-btn { height: 40px; padding: 0 16px; border: 1px solid var(--mb-border, #e3e5e8); border-radius: 8px; background: var(--mb-surface, #fff); color: var(--mb-text, #16181b); font: 600 15px/1 inherit; cursor: pointer; } .ds-nav-btn:hover { background: var(--mb-surface-2, #f7f8fa); } .ds-nav-btn-primary { border-color: transparent; background: var(--mb-accent, #0077cc); color: #fff; } .ds-nav-btn-primary:hover { background: var(--mb-accent-hover, #0066b0); } .ds-nav a:focus-visible, .ds-nav button:focus-visible { outline: 2px solid var(--mb-accent, #0077cc); outline-offset: 2px; }"
+      "description": "상단 고정 64px 흰 바. 로고, 검색 팔레트를 여는 280px 검색칸, 음악 메뉴 단추와 메뉴 링크, 로그인 단추.",
+      "html": "<header class=\"ds-nav\"><span class=\"ds-nav-logo\">Wavespace</span><button type=\"button\" class=\"ds-nav-search\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg><span>음악, 회원, 리스트 검색</span><kbd>Ctrl K</kbd></button><nav class=\"ds-nav-links\"><button type=\"button\" class=\"ds-nav-link ds-nav-active\" aria-expanded=\"false\">음악 <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"/></svg></button><a class=\"ds-nav-link\" href=\"#\">리뷰</a><a class=\"ds-nav-link\" href=\"#\">리스트</a><a class=\"ds-nav-link\" href=\"#\">공연</a><a class=\"ds-nav-link\" href=\"#\">커뮤니티</a></nav><span class=\"ds-nav-actions\"><button class=\"ds-nav-btn\">로그인</button><button class=\"ds-nav-btn ds-nav-btn-primary\">회원가입</button></span></header>",
+      "css": ".ds-nav { display: flex; align-items: center; gap: 24px; height: 64px; padding: 0 24px; background: var(--mb-surface, #fff); border-bottom: 1px solid var(--mb-border, #e3e5e8); } .ds-nav-logo { font: 800 20px/1 inherit; letter-spacing: -0.025em; color: var(--mb-text, #16181b); } .ds-nav-search { display: flex; align-items: center; gap: 8px; width: 280px; height: 40px; padding: 0 12px; border: none; border-radius: 8px; background: var(--mb-bg, #f2f3f5); color: var(--mb-text-2, #5e6369); font: 400 15px/1 inherit; text-align: left; cursor: pointer; } .ds-nav-search span { flex: 1; } .ds-nav-search:hover { color: var(--mb-text, #16181b); } .ds-nav-search kbd { padding: 2px 6px; border-radius: 4px; background: var(--mb-surface, #fff); font: 500 12px/1.4 inherit; } .ds-nav-links { display: flex; align-items: center; gap: 24px; } .ds-nav-link { display: inline-flex; align-items: center; gap: 2px; height: 44px; padding: 0; border: none; background: none; font: 600 15px/1 inherit; color: var(--mb-text-2, #5e6369); text-decoration: none; cursor: pointer; } .ds-nav-link:hover, .ds-nav-link.ds-nav-active { color: var(--mb-text, #16181b); } .ds-nav-actions { margin-left: auto; display: flex; gap: 8px; } .ds-nav-btn { height: 44px; padding: 0 16px; border: 1px solid var(--mb-border, #e3e5e8); border-radius: 8px; background: var(--mb-surface, #fff); color: var(--mb-text, #16181b); font: 600 15px/1 inherit; cursor: pointer; } .ds-nav-btn:hover { background: var(--mb-surface-2, #f7f8fa); } .ds-nav-btn-primary { border-color: transparent; background: var(--mb-accent, #0077cc); color: #fff; } .ds-nav-btn-primary:hover { background: var(--mb-accent-hover, #0066b0); } .ds-nav a:focus-visible, .ds-nav button:focus-visible { outline: 2px solid var(--mb-accent, #0077cc); outline-offset: 2px; }"
     },
     {
       "name": "Card",
@@ -84,9 +84,9 @@
       "name": "Underline Tabs",
       "kind": "custom",
       "refersTo": "tab-active",
-      "description": "상세·목록 화면의 탭. 활성은 3px 코발트 밑줄과 링크 코발트 글자.",
-      "html": "<div class=\"ds-tabs\" role=\"tablist\"><button class=\"ds-tab ds-tab-active\" role=\"tab\" aria-selected=\"true\">홈</button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\">리뷰 12</button></div>",
-      "css": ".ds-tabs { display: flex; border-bottom: 1px solid var(--mb-border, #e3e5e8); } .ds-tab { margin-bottom: -1px; padding: 12px 16px; border: none; border-bottom: 3px solid transparent; background: none; color: var(--mb-text-2, #5e6369); font: 600 15px/1.4 inherit; cursor: pointer; transition: color 150ms; } .ds-tab:hover { color: var(--mb-text, #16181b); } .ds-tab-active, .ds-tab-active:hover { border-bottom-color: var(--mb-accent, #0077cc); color: var(--mb-accent-text, #0066b0); } .ds-tab:focus-visible { outline: 2px solid var(--mb-accent, #0077cc); outline-offset: -2px; }"
+      "description": "상세·목록 화면의 탭. 활성은 3px 코발트 밑줄과 링크 코발트 글자, 개수는 활성에서도 뮤트 400.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\"><button class=\"ds-tab ds-tab-active\" role=\"tab\" aria-selected=\"true\">홈</button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\">리뷰<span class=\"ds-tab-count\">12</span></button></div>",
+      "css": ".ds-tabs { display: flex; border-bottom: 1px solid var(--mb-border, #e3e5e8); } .ds-tab { margin-bottom: -1px; padding: 12px 16px; border: none; border-bottom: 3px solid transparent; background: none; color: var(--mb-text-2, #5e6369); font: 600 15px/1.4 inherit; white-space: nowrap; cursor: pointer; transition: color 150ms; } .ds-tab:hover { color: var(--mb-text, #16181b); } .ds-tab-active, .ds-tab-active:hover { border-bottom-color: var(--mb-accent, #0077cc); color: var(--mb-accent-text, #0066b0); } .ds-tab-count { margin-left: 4px; font-weight: 400; font-size: 14px; color: var(--mb-text-2, #5e6369); } .ds-tab:focus-visible { outline: 2px solid var(--mb-accent, #0077cc); outline-offset: -2px; }"
     },
     {
       "name": "Stat Triplet",
@@ -131,15 +131,15 @@
   ],
   "narrative": {
     "northStar": "밝은 음반 진열대",
-    "overview": "연한 회색 바탕(page-gray) 위에 흰 카드가 놓이고, 그 위에 커버 아트와 평점이 올라간다. 화면의 색은 거의 커버 아트와 별점(amber)이 가져오고, UI 자체는 코발트 블루 하나로만 말한다. 사용자가 남긴 평점과 리뷰, 곡 커버가 주인공이며 나머지 요소는 그것을 찾고 읽기 쉽게 정렬하는 역할만 한다. 카테고리 표준(Musicboard, Letterboxd)의 완성도를 따르되 외형을 복제하지 않는다.\n\n밀도는 중간이고 면 구분은 테두리가 아니라 바탕색 차이(회색 바탕 / 흰 카드)로 한다. 그림자와 장식 라벨은 없다(예외는 상세 히어로의 커버 하나). 리뷰·게시글이 0~3개뿐인 상태가 흔하므로 빈 상태, 로딩 스켈레톤, 인라인 오류를 모든 화면이 같은 부품으로 갖춘다.\n\n본문은 Pretendard Variable 한 가지, 15px이다. 서체로 개성을 만들지 않고 위계는 크기와 굵기(400/600/700)만으로 만든다.",
+    "overview": "연한 회색 바탕(page-gray) 위에 흰 카드가 놓이고, 그 위에 커버 아트와 평점이 올라간다. 화면의 색은 거의 커버 아트와 별점(amber)이 가져오고, UI 자체는 코발트 블루 하나로만 말한다. 사용자가 남긴 평점과 리뷰, 곡 커버가 주인공이며 나머지 요소는 그것을 찾고 읽기 쉽게 정렬하는 역할만 한다. 카테고리 표준(Musicboard, Letterboxd)의 완성도를 따르되 외형을 복제하지 않는다.\n\n밀도는 중간이고 면 구분은 테두리가 아니라 바탕색 차이(회색 바탕 / 흰 카드)로 한다. 그림자와 장식 라벨은 없다. 리뷰·게시글이 0~3개뿐인 상태가 흔하므로 빈 상태, 로딩 스켈레톤, 인라인 오류를 모든 화면이 같은 부품으로 갖춘다.\n\n본문은 Pretendard Variable 한 가지, 15px이다. 라틴과 한글의 높이·굵기를 맞추려고 쓰며 서체로 개성을 만들지 않는다. 이름·탭·내비·메타 숫자는 600이다. 위계는 크기와 굵기(400/600/700)만으로 만든다.",
     "keyCharacteristics": [
       "회색 바탕 #f2f3f5 위의 흰 카드(8px 라운드, 테두리·그림자 없음)",
-      "강조색은 코발트 블루 하나, 별점은 앰버, 오류만 빨강. 커버 번짐·아바타 색·로고 블루는 데이터·브랜드 색",
-      "단일 Pretendard Variable, 본문 15px / 1.6, 메타 14px(배지·출처 표기만 12px), 모든 숫자 tabular-nums",
+      "강조색은 코발트 블루 하나, 별점은 앰버, 오류만 빨강",
+      "단일 Pretendard Variable, 본문 15px / 1.6, 모든 숫자 tabular-nums",
       "표준 높이 44px, 8px 라운드의 버튼과 입력",
       "콘텐츠 폭은 화면별로 1200 / 960 / 760px 세 단계",
-      "곡·앨범 상세 머리는 커버 색이 번진 DetailHero(16px 라운드, 커버 그림자, 안쪽 보조 글자는 반투명 잉크)",
-      "아이콘은 lucide-react만 사용, 자동 재생은 히스토그램 막대 등장과 로딩 중 로고 파형, 나머지는 사용자 행동에 대한 스프링 피드백"
+      "아이콘은 lucide-react만 사용, 진입 모션은 히스토그램 막대 하나(로딩 중 로고 파형 제외)이고 나머지 움직임은 사용자 행동에 대한 스프링 피드백뿐",
+      "곡·앨범 상세 머리만 커버 색이 번진 DetailHero(16px 라운드, 커버 그림자)이고 그 안의 보조 글자는 반투명 잉크"
     ],
     "rules": [
       { "name": "The One Blue Rule", "body": "UI의 강조색은 코발트 하나다. 두 번째 강조색이나 색 배경 면을 추가하지 않는다. 별점의 앰버, 커버 번짐, 아바타 색, 로고 블루는 데이터·브랜드 색이지 UI 강조색이 아니다.", "section": "colors" },
@@ -147,9 +147,7 @@
       { "name": "The Field Border Rule", "body": "입력칸 테두리만 input-border다. 카드·목록의 구분은 border가 맡는다.", "section": "colors" },
       { "name": "The Plain Label Rule", "body": "라벨·탭·상태 글자는 보통의 한국어 문장 표기로 쓴다. 대문자 eyebrow, 넓은 자간, 장식 라벨을 쓰지 않는다. (자간 조정은 로고 'Wavespace'의 tracking-tight 한 곳뿐이다.)", "section": "typography" },
       { "name": "The Tabular Numbers Rule", "body": "개수·평점·날짜·시간 등 모든 숫자는 전역 설정의 tabular-nums로 정렬한다. 숫자 열을 만들 때 다른 서체를 쓰지 않는다.", "section": "typography" },
-      { "name": "The Tone-Not-Shadow Rule", "body": "면의 구분은 바탕색 차이가 맡는다. 카드·버튼·팝오버·흰 면 위의 커버에 box-shadow를 쓰지 않는다. 예외는 상세 히어로의 커버 하나다.", "section": "elevation" },
-      { "name": "The Tinted Text Rule", "body": "커버 색이 번진 면(.mb-tint) 안의 보조 글자는 회색 대신 반투명 잉크 rgb(22 24 27 / 0.72)다. 번짐 불투명도 상한은 가장 약한 글자를 검은 커버 기준으로 계산해 정한다(상세 히어로 30%, 첨부 곡 카드 25%·사용 15%). 번짐 면 위 글자에 링크 코발트 같은 고정색을 쓰지 않고, 10% 아래로 내려 보이지 않는 번짐은 두지 않는다.", "section": "colors" },
-      { "name": "The Sixteen Pixel Field Rule", "body": "768px 미만에서 입력 글자는 16px다. iOS Safari가 16px 미만 입력칸에 포커스하면 화면을 확대한다. 입력칸 모양은 components/ui/fieldClass.js의 FIELD_CLASS 하나에서 가져온다.", "section": "components" }
+      { "name": "The Tone-Not-Shadow Rule", "body": "면의 구분은 바탕색 차이가 맡는다. 카드·버튼·팝오버·흰 면 위의 커버에 box-shadow를 쓰지 않는다. 예외는 상세 히어로의 커버 하나다.", "section": "elevation" }
     ],
     "dos": [
       "Do 바탕은 mb-bg, 카드는 mb-surface로 두고 구분은 바탕색 차이로 한다.",
@@ -159,18 +157,17 @@
       "Do 로그인이 필요한 동작은 /login으로 보내되 state: { from: location }을 넘겨 로그인 후 원래 위치로 돌려보낸다.",
       "Do 아이콘은 lucide-react만 쓰고 장식 아이콘에는 aria-hidden=\"true\"를 준다.",
       "Do 한국어 문장 표기의 라벨과 word-break: keep-all을 유지하고, 긴 본문은 68ch로 제한한다.",
-      "Do 새 화면 폭은 1200 / 960 / 760 중에서 고른다.",
-      "Do 새 입력칸은 FIELD_CLASS를 가져다 쓰고, 터치 대상은 정수 별점처럼 촘촘한 묶음도 칸마다 최소 24px를 지킨다."
+      "Do 새 화면 폭은 1200 / 960 / 760 중에서 고른다."
     ],
     "donts": [
       "Don't alert()를 쓰지 않는다. 확인·오류는 모두 화면 안에 인라인으로 둔다.",
       "Don't 이모지나 글리프 문자를 아이콘 대신 쓰지 않는다.",
       "Don't 대문자 eyebrow, 넓은 자간, 장식 라벨을 쓰지 않는다.",
       "Don't 카드·버튼·팝오버·흰 면 위의 커버에 그림자를 쓰지 않는다. 그림자는 상세 히어로의 커버 하나뿐이다.",
-      "Don't 두 번째 강조색이나 그라데이션, 색 배경 면을 추가하지 않는다. 상태 배지도 코발트의 진하기로만 구별한다.",
-      "Don't 메타 글자를 14px 아래로 내리지 않는다. 12px는 배지·알림 수·출처 표기에만 쓴다.",
-      "Don't 화면이 저절로 움직이게 하지 않는다. 자동 재생은 히스토그램 막대 등장과 로딩 중 로고 파형뿐이고 둘 다 동작 줄이기 설정에서 멈춘다. 모션 라이브러리 의존성은 추가하지 않는다.",
-      "Don't 백엔드가 liked를 주지 않는 리뷰·게시글 좋아요의 눌림 상태를 추측해 표시하지 않는다.",
+      "Don't 두 번째 강조색이나 그라데이션, 색 배경 면을 추가하지 않는다. 상태 배지도 코발트의 진하기로만 구별한다. 커버 번짐(히어로·첨부 곡 카드)은 커버가 정하는 데이터 색이라 예외이며, 그 위 글자는 .mb-tint로 대비를 지킨다. 수록곡 접힘 안개(.mb-fog-bottom)도 예외다. 색을 칠하지 않고 목록의 불투명도만 아래 80px에서 줄이는 마스크라 서피스·다크 모드와 무관하다.",
+      "Don't 메타 글자를 14px 아래로 내리지 않는다. 12px는 Badge 크기로 정한 곳에만 쓴다.",
+      "Don't 화면이 저절로 움직이게 하지 않는다. 자동 재생은 히스토그램 막대 등장, 로딩 중 로고 파형, 미리듣기 재생 중 막대뿐이고, 나머지 모션은 누르거나 올리거나 값이 바뀔 때만 재생한다. 스프링 프리셋 밖의 값을 컴포넌트마다 새로 만들지 않고, 목록 항목마다 순차 등장시키지 않으며, 색·불투명도에는 넘침을 주지 않고, 버튼을 원이나 알약으로 바꾸지 않으며, 글자가 떨어지거나 흩어지는 연출을 쓰지 않는다. 모션 라이브러리 의존성은 추가하지 않는다.",
+      "Don't 좋아요의 눌림 상태를 추측해 표시하지 않는다. 리뷰·게시글·리스트는 서버 응답의 liked를 그대로 쓰고, 응답에 liked가 없는 곳은 눌림 표시 없이 개수만 보인다.",
       "Don't 이전 --mmo-* 토큰, 크림·테라코타·초록 팔레트, Manrope, .song-page 범위 토큰을 쓰지 않는다."
     ]
   }
