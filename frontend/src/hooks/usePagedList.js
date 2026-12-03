@@ -6,6 +6,7 @@ import { useListSnapshot } from './useListSnapshot'
 const EMPTY = { items: [], page: 0, last: true, loading: true, error: false }
 
 // 공개 목록을 페이지 단위로 불러와 이어 붙임. url이 바뀌면 처음부터 다시 시작.
+// url이 없으면 선행 데이터(대상 ID 등)를 기다리는 중이라 요청 없이 loading 유지
 export function usePagedList(url, pageSize = 10) {
     const { restored, save } = useListSnapshot(url)
     const [state, setState] = useState(() => (restored ? { ...restored, loading: false, error: false } : EMPTY))
@@ -28,7 +29,7 @@ export function usePagedList(url, pageSize = 10) {
         })
 
     useEffect(() => {
-        if (restoredUrlRef.current === url) return
+        if (!url || restoredUrlRef.current === url) return
         restoredUrlRef.current = null
         load(0)
     }, [url]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -39,6 +40,7 @@ export function usePagedList(url, pageSize = 10) {
     }, [save, state])
 
     const start = (page) => {
+        if (!url) return
         setState((prev) => ({ ...prev, loading: true, error: false }))
         load(page)
     }

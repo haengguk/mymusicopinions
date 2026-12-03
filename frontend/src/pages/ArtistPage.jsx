@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Star } from 'lucide-react'
 import api from '../api/axios'
 import {
     ArtistPhotoCredit, Avatar, Button, Card, CoverArt, EmptyState, ErrorNotice, InfoGrid, SectionHeader,
@@ -7,15 +8,14 @@ import {
 } from '../components/ui'
 import { commonsPhotoUrl } from '../utils/commons'
 import { logError } from '../utils/logError'
+import { formatAverage, formatRating } from '../utils/rating'
 import useDocumentTitle from '../hooks/useDocumentTitle'
 import ArtistConcerts from '../components/concert/ArtistConcerts'
 import ConcertRow from '../components/concert/ConcertRow'
+import ArtistReviewsTab from '../components/artist/ArtistReviewsTab'
+import { useArtistReviews } from '../components/artist/useArtistReviews'
 
-const TAB_ITEMS = [
-    { key: 'home', label: '홈' },
-    { key: 'albums', label: '앨범' },
-    { key: 'concerts', label: '공연' },
-]
+const TAB_KEYS = ['home', 'albums', 'concerts', 'reviews']
 const ALBUM_GRID = 'grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4'
 const HOME_ALBUM_COUNT = 8
 // iTunes는 앨범 종류를 따로 주지 않아 이름 끝의 표기로 구분하고 화면에서는 그 꼬리를 뗌
@@ -59,6 +59,28 @@ function AlbumGrid({ albums }) {
     )
 }
 
+// 예전 머리 숫자였던 곡 리뷰 기반 통계를 홈 탭 맨 위 한 줄로. 곡 찾기 링크를 같은 줄 끝에 둠
+function SongStatsLine({ artistName, stats }) {
+    const hasStats = stats && stats.reviewCount > 0
+    return (
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+            <p className="text-sm text-mb-text-2 tabular-nums">
+                {hasStats ? (
+                    <>
+                        곡 평가 <b className="font-semibold text-mb-text">{stats.reviewCount}</b>개 · 평균{' '}
+                        <Star className="inline h-3.5 w-3.5 fill-mb-star align-[-2px] text-mb-star-edge" aria-hidden="true" />{' '}
+                        <b className="font-semibold text-mb-text">{formatAverage(stats.averageRating)}</b>
+                        {' '}· 평가된 곡 <b className="font-semibold text-mb-text">{stats.trackCount}</b>곡
+                    </>
+                ) : (
+                    stats ? '아직 평가된 곡이 없습니다' : null
+                )}
+            </p>
+            <Button variant="ghost" size="sm" className="-mr-2" to={`/songs?q=${encodeURIComponent(artistName)}`}>이 아티스트의 곡 찾기</Button>
+        </div>
+    )
+}
+
 function ArtistContent({ artistName, artistId }) {
     useDocumentTitle(artistName)
 
@@ -66,6 +88,7 @@ function ArtistContent({ artistName, artistId }) {
     const [albums, setAlbums] = useState([])
     const [stats, setStats] = useState(null)
     const [profile, setProfile] = useState(null)
+    const [profileSettled, setProfileSettled] = useState(false)
     const [photoFailed, setPhotoFailed] = useState(false)
     const [state, setState] = useState('loading')
     const [concerts, setConcerts] = useState({ state: 'loading', items: [] })
@@ -73,7 +96,7 @@ function ArtistContent({ artistName, artistId }) {
     // 세트리스트 상세에 다녀와도 공연 탭이 그대로 열려 있도록 탭은 주소에 둠
     const [searchParams, setSearchParams] = useSearchParams()
     const tabParam = searchParams.get('tab')
-    const tab = TAB_ITEMS.some((item) => item.key === tabParam) ? tabParam : 'home'
+    const tab = TAB_KEYS.includes(tabParam) ? tabParam : 'home'
     const setTab = (key) => setSearchParams((prev) => {
         const next = new URLSearchParams(prev)
         if (key === 'home') next.delete('tab')
@@ -121,6 +144,8 @@ function ArtistContent({ artistName, artistId }) {
                 if (active) setProfile(response.data)
             } catch (error) {
                 logError('Failed to fetch artist profile', error)
+            } finally {
+                if (active) setProfileSettled(true)
             }
         }
 
@@ -170,13 +195,26 @@ function ArtistContent({ artistName, artistId }) {
         ]
     }, [albums, topTracks])
 
+    // 주소에 ID가 없으면(이름만으로 들어온 경우) 프로필이 찾은 iTunes 아티스트 ID로 평가
+    const ratingArtistId = artistId ?? profile?.itunesArtistId ?? null
+    const ratingUnavailable = !ratingArtistId && profileSettled
+    const reviews = useArtistReviews(artistName, ratingArtistId)
+    const { summary, myReview } = reviews
+    const rated = summary && summary.reviewCount > 0
+
+    // 뮤직보드 머리 숫자 구성. 평가가 없으면 숫자 칸은 줄표, 버튼이 첫 평가를 권함
     const statItems = [
-        { label: '총 평가', value: stats ? stats.reviewCount : null },
-        stats && stats.reviewCount > 0
-            ? { label: '평균 평점', value: stats.averageRating.toFixed(1), suffix: '/ 5' }
-            : { label: '평균 평점', value: null },
-        { label: '평가된 곡', value: stats ? stats.trackCount : null },
+        { label: '아티스트 평가', value: rated ? summary.reviewCount : null },
+        { label: '평균', value: rated ? formatAverage(summary.averageRating) : null, suffix: rated ? '/ 5' : undefined },
+        { label: '내 평가', value: myReview ? formatRating(myReview.rating) : null, suffix: myReview ? '/ 5' : undefined },
     ]
+    const tabItems = [
+        { key: 'home', label: '홈' },
+        { key: 'albums', label: '앨범' },
+        { key: 'concerts', label: '공연' },
+        { key: 'reviews', label: rated ? `리뷰 ${summary.reviewCount}` : '리뷰' },
+    ]
+    const previewReviews = reviews.popular.error ? [] : reviews.popular.items
 
     const hasInfo = info.some((item) => item.value)
 
@@ -211,7 +249,12 @@ function ArtistContent({ artistName, artistId }) {
 
                 <div className="w-full lg:w-[320px] lg:shrink-0">
                     <StatTriplet items={statItems} />
-                    <Button className="mt-4 w-full" to={`/songs?q=${encodeURIComponent(artistName)}`}>이 아티스트의 곡 찾기</Button>
+                    <Button className="mt-4 w-full" onClick={reviews.openDialog} disabled={ratingUnavailable}>
+                        {reviews.writeLabel}
+                    </Button>
+                    {reviews.ratings.state === 'error' && (
+                        <ErrorNotice className="mt-2">아티스트 평가를 불러오지 못했습니다.</ErrorNotice>
+                    )}
                 </div>
             </header>
 
@@ -228,12 +271,14 @@ function ArtistContent({ artistName, artistId }) {
 
             {state === 'ready' && (
                 <>
-                    <Tabs className="mt-8" label="아티스트 탭" idBase="artist" value={tab} onChange={setTab} items={TAB_ITEMS} />
+                    <Tabs className="mt-8" label="아티스트 탭" idBase="artist" value={tab} onChange={setTab} items={tabItems} />
 
                     <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
                         <div {...tabPanelProps('artist', tab)} className="min-w-0">
                             {tab === 'home' ? (
                                 <>
+                                    <SongStatsLine artistName={artistName} stats={stats} />
+
                                     <section aria-labelledby="top-tracks-heading">
                                         <h2 id="top-tracks-heading" className="mb-3 text-xl font-semibold">인기 곡</h2>
                                         {topTracks.length === 0 ? (
@@ -256,6 +301,13 @@ function ArtistContent({ artistName, artistId }) {
                                         )}
                                     </section>
 
+                                    {previewReviews.length > 0 && (
+                                        <section className="mt-8">
+                                            <SectionHeader title="인기 리뷰" onMore={() => setTab('reviews')} moreLabel="리뷰 탭에서 더 보기" />
+                                            <div className="grid gap-3">{previewReviews.map((review) => reviews.renderReview(review))}</div>
+                                        </section>
+                                    )}
+
                                     {concerts.state === 'ready' && concerts.items.length > 0 && (
                                         <section className="mt-8">
                                             <SectionHeader title="다가오는 공연" onMore={() => setTab('concerts')} moreLabel="공연 탭에서 더 보기" />
@@ -276,6 +328,8 @@ function ArtistContent({ artistName, artistId }) {
                                 </>
                             ) : tab === 'concerts' ? (
                                 <ArtistConcerts artistName={artistName} artistId={artistId} concerts={concertData} />
+                            ) : tab === 'reviews' ? (
+                                <ArtistReviewsTab reviews={reviews} unavailable={ratingUnavailable} />
                             ) : (
                                 <section aria-labelledby="albums-heading">
                                     <h2 id="albums-heading" className="mb-3 text-xl font-semibold">앨범</h2>
@@ -297,6 +351,8 @@ function ArtistContent({ artistName, artistId }) {
                     </div>
                 </>
             )}
+
+            {reviews.dialogElement}
         </div>
     )
 }
