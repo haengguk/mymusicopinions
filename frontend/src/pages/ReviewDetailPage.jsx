@@ -17,9 +17,15 @@ import { formatDate } from '../utils/formatDate'
 import { formatListenDate } from '../utils/listenDate'
 import { logError } from '../utils/logError'
 import { formatRating } from '../utils/rating'
+import { reviewTargetPath } from '../utils/reviewSubject'
 
 const SHELL = 'mx-auto max-w-[1200px] px-4 pb-16 md:px-6'
 const WITHDRAWN_NAME = '탈퇴한 사용자'
+// 곡은 대화상자 기본 안내 사용
+const PLACEHOLDERS = {
+    ALBUM: '이 앨범에 대한 생각을 남겨 주세요.',
+    ARTIST: '이 아티스트에 대한 생각을 남겨 주세요.',
+}
 
 // 리뷰가 바뀌면 상태를 새로 시작하도록 번호를 key로 씀.
 export default function ReviewDetailPage() {
@@ -103,7 +109,7 @@ function ReviewDetailView({ reviewId }) {
     }
 
     const { target, author } = review
-    const targetPath = `${target.type === 'ALBUM' ? '/albums' : '/songs'}/${target.itunesId}`
+    const targetPath = reviewTargetPath(target)
     const isOwner = Boolean(user?.username) && user.username === author?.username
     const hasText = Boolean(review.comment?.trim())
 
@@ -262,7 +268,7 @@ function ReviewDetailView({ reviewId }) {
             {dialogOpen && (
                 <ReviewDialog
                     title={`${target.title} 리뷰`}
-                    placeholder={target.type === 'ALBUM' ? '이 앨범에 대한 생각을 남겨 주세요.' : undefined}
+                    placeholder={PLACEHOLDERS[target.type]}
                     initialRating={Number(review.rating) || 0}
                     initialHeadline={review.headline || ''}
                     initialComment={review.comment || ''}

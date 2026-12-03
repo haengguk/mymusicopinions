@@ -40,6 +40,11 @@ function useRatingSummary(url) {
 
 const ratingsUrl = (review) => {
     if (review?.targetType === 'ALBUM') return review.itunesCollectionId ? `/api/albums/${review.itunesCollectionId}/ratings` : null
+    if (review?.targetType === 'ARTIST') {
+        return review.itunesArtistId && review.artistName
+            ? `/api/artists/${encodeURIComponent(review.artistName)}/ratings?artistId=${review.itunesArtistId}`
+            : null
+    }
     return review?.songId ? `/api/songs/${review.songId}/ratings` : null
 }
 

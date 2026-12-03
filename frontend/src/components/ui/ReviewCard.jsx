@@ -4,14 +4,14 @@ import { Heart, LoaderCircle, MessageSquare } from 'lucide-react'
 import ReportButton from '../content/ReportButton'
 import Avatar from './Avatar'
 import Button from './Button'
-import CoverArt from './CoverArt'
 import ErrorNotice from './ErrorNotice'
 import ExpandableComment from './ExpandableComment'
 import LikeIcon from './LikeIcon'
 import RatingStars from './RatingStars'
 import RollingNumber from './RollingNumber'
+import SubjectArt from './SubjectArt'
 import UserLink from './UserLink'
-import { isAlbumReview, reviewSubject } from '../../utils/reviewSubject'
+import { reviewSubject } from '../../utils/reviewSubject'
 
 const formatDate = (value) => {
     if (!value) return ''
@@ -49,16 +49,16 @@ export default function ReviewCard({
 }) {
     const [confirming, setConfirming] = useState(false)
     const comment = review.comment || ''
-    // 앨범 리뷰는 곡 props 대신 리뷰 자체의 앨범 정보 사용
-    const subject = isAlbumReview(review)
+    // 앨범·아티스트 리뷰는 곡 props 대신 리뷰 자체의 대상 정보 사용
+    const subject = review.targetType && review.targetType !== 'SONG'
         ? reviewSubject(review)
-        : { to: songTo, title: songTitle, sub: songArtist, cover: songCover }
+        : { to: songTo, title: songTitle, sub: songArtist, cover: songCover, imageShape: 'square' }
 
     return (
         <article id={id} className="rounded-lg bg-mb-surface p-4">
             {showSong && (
                 <SongLink to={subject.to}>
-                    <CoverArt src={subject.cover} alt="" size={56} />
+                    <SubjectArt shape={subject.imageShape} name={subject.title} src={subject.cover} size={56} />
                     <span className="min-w-0">
                         <span className="block truncate font-semibold text-mb-text">{subject.title}</span>
                         <span className="block truncate text-sm text-mb-text-2">{subject.sub}</span>

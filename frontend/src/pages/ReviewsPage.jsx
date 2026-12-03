@@ -32,6 +32,7 @@ const TYPE_OPTIONS = [
     { value: '', label: '전체' },
     { value: 'ALBUM', label: '앨범' },
     { value: 'SONG', label: '곡' },
+    { value: 'ARTIST', label: '아티스트' },
 ]
 
 const ORDER_OPTIONS = ORDERS.map((order) => ({ value: order.key, label: order.option }))
@@ -40,14 +41,18 @@ function readFilters(searchParams) {
     const order = searchParams.get('order')
     const type = searchParams.get('type')
     const page = Number(searchParams.get('page'))
-    return {
+    return withoutCatalogFilters({
         order: ORDERS.some((item) => item.key === order) ? order : 'popular',
         type: TYPE_OPTIONS.some((item) => item.value && item.value === type) ? type : '',
         genre: searchParams.get('genre') || '',
         period: readPeriod(searchParams),
         page: Number.isInteger(page) && page > 1 ? page : 1,
-    }
+    })
 }
+
+// 아티스트 리뷰는 장르·발매 연도가 없어 그 조건을 걸면 항상 빈 목록이므로 조건을 비우고 칸도 숨김
+const hasCatalogFilters = (filters) => filters.type !== 'ARTIST'
+const withoutCatalogFilters = (filters) => (hasCatalogFilters(filters) ? filters : { ...filters, genre: '', period: '' })
 
 // 기본값(인기 · 전체 · 1쪽)은 주소에서 빼서 '/reviews'가 그대로 인기 리뷰
 function writeFilters(filters) {
@@ -99,20 +104,24 @@ function SideFilters({ filters, genreOptions, onChange }) {
                 value={filters.type}
                 onChange={(type) => onChange({ type })}
             />
-            <FilterDisclosure
-                label="장르"
-                valueLabel={optionLabel(genreOptions, filters.genre)}
-                options={genreOptions}
-                value={filters.genre}
-                onChange={(genre) => onChange({ genre })}
-            />
-            <FilterDisclosure
-                label="발매 연도"
-                valueLabel={optionLabel(YEAR_OPTIONS, filters.period)}
-                options={YEAR_OPTIONS}
-                value={filters.period}
-                onChange={(period) => onChange({ period })}
-            />
+            {hasCatalogFilters(filters) && (
+                <>
+                    <FilterDisclosure
+                        label="장르"
+                        valueLabel={optionLabel(genreOptions, filters.genre)}
+                        options={genreOptions}
+                        value={filters.genre}
+                        onChange={(genre) => onChange({ genre })}
+                    />
+                    <FilterDisclosure
+                        label="발매 연도"
+                        valueLabel={optionLabel(YEAR_OPTIONS, filters.period)}
+                        options={YEAR_OPTIONS}
+                        value={filters.period}
+                        onChange={(period) => onChange({ period })}
+                    />
+                </>
+            )}
         </div>
     )
 }
@@ -140,22 +149,26 @@ function CompactFilters({ filters, genreOptions, onChange, onReset }) {
             >
                 {TYPE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
             </InlineSelect>
-            <InlineSelect
-                label="장르"
-                value={filters.genre}
-                display={optionLabel(genreOptions, filters.genre)}
-                onChange={(genre) => onChange({ genre })}
-            >
-                {genreOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-            </InlineSelect>
-            <InlineSelect
-                label="발매 연도"
-                value={filters.period}
-                display={optionLabel(YEAR_OPTIONS, filters.period)}
-                onChange={(period) => onChange({ period })}
-            >
-                {YEAR_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-            </InlineSelect>
+            {hasCatalogFilters(filters) && (
+                <>
+                    <InlineSelect
+                        label="장르"
+                        value={filters.genre}
+                        display={optionLabel(genreOptions, filters.genre)}
+                        onChange={(genre) => onChange({ genre })}
+                    >
+                        {genreOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                    </InlineSelect>
+                    <InlineSelect
+                        label="발매 연도"
+                        value={filters.period}
+                        display={optionLabel(YEAR_OPTIONS, filters.period)}
+                        onChange={(period) => onChange({ period })}
+                    >
+                        {YEAR_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                    </InlineSelect>
+                </>
+            )}
             {filtered && <Button variant="ghost" className="h-11 px-3" onClick={onReset}>필터 초기화</Button>}
         </div>
     )
@@ -204,7 +217,7 @@ export default function ReviewsPage() {
 
     // 조건을 바꾸면 1쪽부터. 쪽 이동만 기록에 쌓아 뒤로 가기로 앞 쪽에 돌아옴
     const update = (patch) => {
-        setSearchParams(writeFilters({ ...filters, page: 1, ...patch }), { replace: true })
+        setSearchParams(writeFilters(withoutCatalogFilters({ ...filters, page: 1, ...patch })), { replace: true })
         scrollToList()
     }
     const changePage = (page) => {

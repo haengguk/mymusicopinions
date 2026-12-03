@@ -1,9 +1,25 @@
+import { artistPath } from './concert'
+
 export const isAlbumReview = (review) => review?.targetType === 'ALBUM'
 
+// 대상 종류 이름. 리뷰 대상 카드·접근성 문구가 같이 사용
+export const SUBJECT_KIND_LABEL = { SONG: '곡', ALBUM: '앨범', ARTIST: '아티스트' }
+
+// 아티스트 화면 링크. 이름만 있고 ID가 없으면 이름 검색으로 이동
+export const artistSubjectPath = (name, itunesArtistId) =>
+    name ? artistPath({ name, itunesArtistId }) : undefined
+
+// 리뷰 상세 대상(ReviewDetailResponseDto.target) 화면 주소. 아티스트는 이름 경로에 iTunes 아티스트 ID 부착
+export function reviewTargetPath(target) {
+    if (target.type === 'ARTIST') return artistSubjectPath(target.title, target.itunesId)
+    return `${target.type === 'ALBUM' ? '/albums' : '/songs'}/${target.itunesId}`
+}
+
 // 대상 종류(targetType)별 링크·제목·보조 줄·표지. 피드 항목(song 중첩)과 리뷰 응답(평면) 모두 받음.
-// imageShape는 표지 모양: square(곡·앨범 커버), poster(세로 포스터), round(원형 사진). 지금 대상은 모두 square
+// imageShape는 표지 모양: square(곡·앨범 커버), round(아티스트 이니셜 원)
 const SUBJECTS = {
     ALBUM: (review) => ({
+        kind: 'ALBUM',
         to: review.itunesCollectionId ? `/albums/${review.itunesCollectionId}` : undefined,
         title: review.albumTitle,
         sub: review.albumArtist ? `앨범 · ${review.albumArtist}` : '앨범',
@@ -11,10 +27,21 @@ const SUBJECTS = {
         imageShape: 'square',
         isAlbum: true,
     }),
+    // 위키미디어 사진은 크레딧을 둘 수 있는 아티스트 화면에서만 쓰므로 표지 없음
+    ARTIST: (review) => ({
+        kind: 'ARTIST',
+        to: artistSubjectPath(review.artistName, review.itunesArtistId),
+        title: review.artistName,
+        sub: '아티스트',
+        cover: undefined,
+        imageShape: 'round',
+        isAlbum: false,
+    }),
     SONG: (review) => {
         const song = review?.song
         if (song) {
             return {
+                kind: 'SONG',
                 to: `/songs/${song.itunesTrackId || song.id}`,
                 title: song.title,
                 sub: song.artist,
@@ -25,6 +52,7 @@ const SUBJECTS = {
         }
         const songKey = review?.songItunesTrackId || review?.songId
         return {
+            kind: 'SONG',
             to: songKey ? `/songs/${songKey}` : undefined,
             title: review?.songTitle,
             sub: review?.songArtist,

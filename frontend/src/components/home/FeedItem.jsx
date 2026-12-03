@@ -6,7 +6,7 @@ import { useAuth } from '../../context/authState'
 import { useToast } from '../../context/toastState'
 import { formatDate } from '../../utils/formatDate'
 import { logError } from '../../utils/logError'
-import { Avatar, CoverArt, RatingStars, UserLink } from '../ui'
+import { Avatar, CoverArt, RatingStars, SubjectArt, UserLink } from '../ui'
 import LikeButton from '../content/LikeButton'
 import { reviewSubject } from '../../utils/reviewSubject'
 import ListCard from '../lists/ListCard'
@@ -113,11 +113,11 @@ function ReviewItem({ item }) {
         <article className="rounded-lg bg-mb-surface p-4 sm:p-5">
             <div className="flex items-center gap-3">
                 <Link to={subject.to} tabIndex={-1} aria-hidden="true" className="shrink-0 rounded">
-                    <CoverArt src={subject.cover?.replace('100x100', '200x200')} alt="" size={56} />
+                    <SubjectArt shape={subject.imageShape} name={subject.title} src={subject.cover?.replace('100x100', '200x200')} size={56} />
                 </Link>
                 <div className="min-w-0 flex-1">
                     <Link to={subject.to} className="block truncate rounded font-semibold text-mb-text hover:underline">{subject.title}</Link>
-                    <p className="truncate text-sm text-mb-text-2">{subject.isAlbum ? subject.sub : [subject.sub, '곡'].filter(Boolean).join(' · ')}</p>
+                    <p className="truncate text-sm text-mb-text-2">{subject.kind === 'SONG' ? [subject.sub, '곡'].filter(Boolean).join(' · ') : subject.sub}</p>
                 </div>
             </div>
 

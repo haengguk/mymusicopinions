@@ -1,26 +1,27 @@
 import { Link } from 'react-router-dom'
 import { Star } from 'lucide-react'
-import { Button, CoverArt } from '../ui'
+import { Button, SubjectArt } from '../ui'
 import { formatAverage } from '../../utils/rating'
+import { SUBJECT_KIND_LABEL, reviewTargetPath } from '../../utils/reviewSubject'
 
-// 리뷰가 가리키는 곡·앨범의 요약. target은 ReviewDetailResponseDto.target
+// 리뷰가 가리키는 곡·앨범·아티스트의 요약. target은 ReviewDetailResponseDto.target
 export default function ReviewTargetCard({ target, className = '' }) {
-    const isAlbum = target.type === 'ALBUM'
-    const kind = isAlbum ? '앨범' : '곡'
-    const to = `${isAlbum ? '/albums' : '/songs'}/${target.itunesId}`
+    const isArtist = target.type === 'ARTIST'
+    const kind = SUBJECT_KIND_LABEL[target.type] ?? '곡'
+    const to = reviewTargetPath(target)
     const cover = target.imageUrl?.replace('100x100', '300x300')
 
     return (
         <section aria-label={`리뷰한 ${kind}`} className={`rounded-lg bg-mb-surface p-4 ${className}`}>
             <div className="flex gap-4">
-                <Link to={to} tabIndex={-1} aria-hidden="true" className="shrink-0 rounded">
-                    <CoverArt src={cover} alt="" className="w-24 sm:w-32" />
+                <Link to={to} tabIndex={-1} aria-hidden="true" className={`shrink-0 ${isArtist ? 'rounded-full' : 'rounded'}`}>
+                    <SubjectArt shape={isArtist ? 'round' : 'square'} name={target.title} src={cover} className="w-24 sm:w-32" />
                 </Link>
-                <div className="min-w-0">
+                <div className="min-w-0 self-center">
                     <p className="text-lg font-semibold leading-snug text-mb-text [overflow-wrap:anywhere]">
                         <Link to={to} className="rounded hover:underline">{target.title}</Link>
                     </p>
-                    {target.artist && (
+                    {!isArtist && target.artist && (
                         <p className="-my-1 text-[15px] text-mb-text-2 [overflow-wrap:anywhere]">
                             <Link to={`/artists/${encodeURIComponent(target.artist)}`} className="inline-flex min-h-11 items-center rounded hover:underline">{target.artist}</Link>
                         </p>

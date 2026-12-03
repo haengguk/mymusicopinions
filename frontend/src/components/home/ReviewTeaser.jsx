@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom'
-import { Avatar, CoverArt, RatingStars } from '../ui'
+import { Avatar, RatingStars, SubjectArt } from '../ui'
 import { reviewSubject } from '../../utils/reviewSubject'
 
-// 리뷰 하나를 곡 상세로 이어 주는 작은 카드. 카드 전체가 링크다.
+// 리뷰 하나를 대상 상세로 이어 주는 작은 카드. 카드 전체가 링크
 export default function ReviewTeaser({ review }) {
     const author = review.username || '익명'
     const subject = reviewSubject(review)
@@ -10,7 +10,7 @@ export default function ReviewTeaser({ review }) {
     const body = (
         <>
             <div className="flex items-center gap-3">
-                <CoverArt src={subject.cover} alt="" size={56} />
+                <SubjectArt shape={subject.imageShape} name={subject.title} src={subject.cover} size={56} />
                 <div className="min-w-0">
                     <p className="truncate font-semibold text-mb-text">{subject.title}</p>
                     <p className="truncate text-sm text-mb-text-2">{subject.sub}</p>

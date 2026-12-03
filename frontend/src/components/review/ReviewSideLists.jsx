@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
-import { CoverArt, RatingStars, SectionHeader } from '../ui'
+import { RatingStars, SectionHeader, SubjectArt } from '../ui'
 import { useApiList } from '../../hooks/useApiList'
-import { reviewSubject } from '../../utils/reviewSubject'
+import { SUBJECT_KIND_LABEL, reviewSubject } from '../../utils/reviewSubject'
 
 const SHOWN = 3
 // 현재 리뷰가 목록에 섞여 있어도 세 개를 채우도록 하나 더 받음
@@ -13,13 +13,22 @@ function useOtherReviews(url, currentId) {
     return state === 'ready' ? items.filter((review) => review.id !== currentId).slice(0, SHOWN) : []
 }
 
+// 같은 대상의 인기 리뷰 주소. 대상 종류마다 정렬 이름이 달라 따로 지정
+function othersUrlOf(target) {
+    if (target.type === 'ALBUM') return `/api/albums/${target.itunesId}/reviews?sort=likeCount&size=${FETCHED}`
+    if (target.type === 'ARTIST') {
+        return `/api/artists/${encodeURIComponent(target.title)}/reviews?artistId=${target.itunesId}&sort=popular&size=${FETCHED}`
+    }
+    return `/api/songs/${target.songId}/reviews?sort=likeCount,desc&size=${FETCHED}`
+}
+
 function ReviewRow({ review, withCover }) {
     const subject = withCover ? reviewSubject(review) : null
     const hasText = Boolean(review.comment?.trim())
     return (
         <li>
             <Link to={`/reviews/${review.id}`} className="flex gap-3 p-4 hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px]">
-                {withCover && <CoverArt src={subject.cover?.replace('100x100', '200x200')} alt="" size={48} />}
+                {withCover && <SubjectArt shape={subject.imageShape} name={subject.title} src={subject.cover?.replace('100x100', '200x200')} size={48} />}
                 <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-x-2">
                         <span className="min-w-0 truncate font-semibold text-mb-text">{withCover ? subject.title : (review.username || '익명')}</span>
@@ -50,10 +59,7 @@ function Block({ title, reviews, withCover }) {
 // 같은 대상의 인기 리뷰와 작성자의 최근 리뷰. 지금 보는 리뷰는 제외하고 없으면 해당 섹션을 숨김
 export default function ReviewSideLists({ review, className = '' }) {
     const { target, author } = review
-    const isAlbum = target.type === 'ALBUM'
-    const othersUrl = isAlbum
-        ? `/api/albums/${target.itunesId}/reviews?sort=likeCount&size=${FETCHED}`
-        : `/api/songs/${target.songId}/reviews?sort=likeCount,desc&size=${FETCHED}`
+    const othersUrl = othersUrlOf(target)
     const others = useOtherReviews(othersUrl, review.id)
     const recent = useOtherReviews(author?.id ? `/api/users/${author.id}/reviews?size=${FETCHED}` : null, review.id)
 
@@ -61,7 +67,7 @@ export default function ReviewSideLists({ review, className = '' }) {
 
     return (
         <div className={`space-y-8 ${className}`}>
-            <Block title={isAlbum ? '이 앨범의 다른 리뷰' : '이 곡의 다른 리뷰'} reviews={others} />
+            <Block title={`이 ${SUBJECT_KIND_LABEL[target.type] ?? '곡'}의 다른 리뷰`} reviews={others} />
             <Block title={`${author?.username ?? '작성자'}의 최근 리뷰`} reviews={recent} withCover />
         </div>
     )

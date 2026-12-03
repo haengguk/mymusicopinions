@@ -1,12 +1,19 @@
 import { Link } from 'react-router-dom'
 import { FileText, ListMusic, MessageSquareText } from 'lucide-react'
 import { useCursorList } from '../../hooks/useCursorList'
-import { Button, CoverArt, EmptyState, ErrorNotice, RatingStars, SectionHeader, Skeleton } from '../ui'
+import { Button, CoverArt, EmptyState, ErrorNotice, RatingStars, SectionHeader, Skeleton, SubjectArt } from '../ui'
 import { formatRating } from '../../utils/rating'
 import { reviewSubject } from '../../utils/reviewSubject'
 
 const PAGE_SIZE = 12
 const GRID = 'grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6'
+
+// 곡은 "제목, 아티스트", 앨범·아티스트는 종류를 앞에 붙여 읽음
+function subjectLabel(subject) {
+    if (subject.kind === 'ALBUM') return `앨범 ${subject.title}`
+    if (subject.kind === 'ARTIST') return `아티스트 ${subject.title}`
+    return `${subject.title ?? '곡'}${subject.sub ? `, ${subject.sub}` : ''}`
+}
 
 function ActivityTile({ item }) {
     const isReview = item.type === 'REVIEW'
@@ -24,7 +31,7 @@ function ActivityTile({ item }) {
             : song ? `${song.title} · ${song.artist}` : ''
     const cover = isReview ? subject.cover : isList ? detail.previewImages?.[0] : song?.imageUrl
     const label = isReview
-        ? `${subject.isAlbum ? `앨범 ${subject.title}` : (subject.title ?? '곡')}${subject.isAlbum || !subject.sub ? '' : `, ${subject.sub}`}, ${formatRating(detail.rating)}점 평가${detail.comment?.trim() ? ', 리뷰 있음' : ''}`
+        ? `${subjectLabel(subject)}, ${formatRating(detail.rating)}점 평가${detail.comment?.trim() ? ', 리뷰 있음' : ''}`
         : isList
             ? `리스트 ${detail.title}, 항목 ${detail.itemCount}개`
             : `글 ${detail.title}`
@@ -32,7 +39,9 @@ function ActivityTile({ item }) {
     return (
         <li className="min-w-0">
             <Link to={to} aria-label={label} title={title} className="block rounded">
-                <CoverArt src={cover?.replace('100x100', '300x300')} alt="" className="w-full" />
+                {isReview
+                    ? <SubjectArt shape={subject.imageShape} name={subject.title} src={cover?.replace('100x100', '300x300')} className="w-full" />
+                    : <CoverArt src={cover?.replace('100x100', '300x300')} alt="" className="w-full" />}
                 <span className="mt-1.5 block truncate text-sm font-semibold leading-snug text-mb-text" aria-hidden="true">{title}</span>
                 {sub && <span className="block truncate text-sm leading-snug text-mb-text-2" aria-hidden="true">{sub}</span>}
                 <span className="mt-1.5 flex h-5 items-center justify-between gap-1 text-mb-text-2" aria-hidden="true">

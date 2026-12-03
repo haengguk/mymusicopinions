@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Avatar, CoverArt } from '../ui'
+import { Avatar, SubjectArt } from '../ui'
 import { formatDateTime } from '../../utils/formatDate'
 import { formatRelativeTime } from '../../utils/formatRelativeTime'
 
@@ -63,7 +63,14 @@ export default function NotificationRow({ item, now }) {
                     <time dateTime={item.createdAt} title={formatDateTime(item.createdAt)}>{formatRelativeTime(item.createdAt, now)}</time>
                 </p>
             </div>
-            {showCover && <CoverArt src={item.target.imageUrl?.replace('100x100', '200x200')} alt="" size={48} />}
+            {showCover && (
+                <SubjectArt
+                    shape={item.target.targetType === 'ARTIST' ? 'round' : 'square'}
+                    name={item.target.title}
+                    src={item.target.imageUrl?.replace('100x100', '200x200')}
+                    size={48}
+                />
+            )}
         </>
     )
 
