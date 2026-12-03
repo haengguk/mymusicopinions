@@ -36,7 +36,7 @@ import java.util.regex.Pattern;
 @Service
 public class SetlistService {
 
-    static final Pattern SETLIST_ID = Pattern.compile("^[0-9a-f]{6,12}$");
+    public static final Pattern SETLIST_ID = Pattern.compile("^[0-9a-f]{6,12}$");
     static final int MAX_PAGE = 100;
     // 페스티벌처럼 연결 아티스트가 많아도 한 요청의 외부 호출 수를 제한
     static final int MAX_CONCERT_ARTISTS = 3;

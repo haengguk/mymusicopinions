@@ -4,40 +4,59 @@ import io.github.haengguk.wavespace.models.Album;
 import io.github.haengguk.wavespace.models.Artist;
 import io.github.haengguk.wavespace.models.ArtistImageStatus;
 import io.github.haengguk.wavespace.models.CatalogStatus;
+import io.github.haengguk.wavespace.models.Concert;
+import io.github.haengguk.wavespace.models.ConcertListing;
+import io.github.haengguk.wavespace.models.MbidSource;
 import io.github.haengguk.wavespace.models.MusicList;
 import io.github.haengguk.wavespace.models.MusicListItem;
+import io.github.haengguk.wavespace.models.Post;
 import io.github.haengguk.wavespace.models.Review;
 import io.github.haengguk.wavespace.models.Song;
 import io.github.haengguk.wavespace.models.User;
 import io.github.haengguk.wavespace.repositories.AlbumRepository;
 import io.github.haengguk.wavespace.repositories.ArtistRepository;
+import io.github.haengguk.wavespace.repositories.ConcertRepository;
 import io.github.haengguk.wavespace.repositories.MusicListItemRepository;
 import io.github.haengguk.wavespace.repositories.MusicListRepository;
+import io.github.haengguk.wavespace.repositories.PostRepository;
 import io.github.haengguk.wavespace.repositories.ReviewRepository;
 import io.github.haengguk.wavespace.repositories.SongRepository;
 import io.github.haengguk.wavespace.repositories.UserRepository;
 import io.github.haengguk.wavespace.services.MusicSearchService;
+import io.github.haengguk.wavespace.services.setlist.SetlistFmClient;
+import io.github.haengguk.wavespace.services.setlist.SetlistFmResponse;
 import io.github.haengguk.wavespace.support.PostgreSqlIntegrationTest;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.util.UriUtils;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
 import static io.github.haengguk.wavespace.support.AuthTestClient.IP_HEADER;
 import static io.github.haengguk.wavespace.support.AuthTestClient.uniqueIp;
 import static org.hamcrest.Matchers.nullValue;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -67,10 +86,20 @@ class OgPreviewApiIntegrationTests {
     private UserRepository userRepository;
     @Autowired
     private ArtistRepository artistRepository;
+    @Autowired
+    private PostRepository postRepository;
+    @Autowired
+    private ConcertRepository concertRepository;
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @MockitoBean
     private MusicSearchService musicSearchService;
+    @MockitoBean
+    private SetlistFmClient setlistFmClient;
 
+    private final List<Post> posts = new ArrayList<>();
+    private final List<Concert> concerts = new ArrayList<>();
     private final List<Review> reviews = new ArrayList<>();
     private final List<MusicListItem> items = new ArrayList<>();
     private final List<MusicList> lists = new ArrayList<>();
@@ -80,8 +109,16 @@ class OgPreviewApiIntegrationTests {
     private final List<User> users = new ArrayList<>();
 
     // 다른 테스트의 일괄 삭제가 FK에 막히지 않도록 만든 행을 자식부터 정리
+    @BeforeEach
+    void setUp() {
+        reset(setlistFmClient);
+        when(setlistFmClient.configured()).thenReturn(true);
+    }
+
     @AfterEach
     void tearDown() {
+        postRepository.deleteAll(posts);
+        concertRepository.deleteAll(concerts);
         musicListItemRepository.deleteAll(items);
         musicListRepository.deleteAll(lists);
         reviewRepository.deleteAll(reviews);
@@ -89,6 +126,8 @@ class OgPreviewApiIntegrationTests {
         albumRepository.deleteAll(albums);
         artistRepository.deleteAll(artists);
         userRepository.deleteAll(users);
+        posts.clear();
+        concerts.clear();
         items.clear();
         lists.clear();
         reviews.clear();
@@ -327,6 +366,135 @@ class OgPreviewApiIntegrationTests {
     }
 
     @Test
+    void 글은_제목과_작성자_댓글_수_본문_앞_100자와_첨부_곡_커버를_돌려준다() throws Exception {
+        User author = saveUser("writer");
+        Song song = saveSong("첨부 곡", "가수", 2018, COVER_100);
+        Post post = savePost(author, "같이 들어요", "다".repeat(130), song, 3);
+
+        preview("board", post.getId())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("같이 들어요"))
+                .andExpect(jsonPath("$.description")
+                        .value("writer" + author.getId() + "님의 글 · 댓글 3 · " + "다".repeat(100) + "…"))
+                .andExpect(jsonPath("$.image").value(COVER_600))
+                .andExpect(jsonPath("$.path").value("/board/" + post.getId()));
+    }
+
+    @Test
+    void 곡이_없거나_내린_곡을_첨부한_글은_이미지가_없고_탈퇴한_작성자의_글도_보인다() throws Exception {
+        User withdrawn = saveUser("leaver");
+        Post plain = savePost(withdrawn, "곡 없는 글", "본문", null, 0);
+        withdrawn.withdraw("unusable");
+        userRepository.save(withdrawn);
+        Song removed = saveSong("내린 곡", "가수", 2018, COVER_100);
+        removed.setCatalogStatus(CatalogStatus.REMOVED);
+        songRepository.save(removed);
+        Post withRemoved = savePost(saveUser("writer"), "내린 곡 글", null, removed, 0);
+
+        preview("board", plain.getId())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.description").value("탈퇴한 사용자님의 글 · 댓글 0 · 본문"))
+                .andExpect(jsonPath("$.image").value(nullValue()));
+        preview("board", withRemoved.getId())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.image").value(nullValue()));
+    }
+
+    @Test
+    void 삭제된_글과_없는_글은_404다() throws Exception {
+        Post deleted = savePost(saveUser("writer"), "지운 글", "본문", null, 0);
+        deleted.markDeleted();
+        postRepository.save(deleted);
+
+        preview("board", deleted.getId()).andExpect(status().isNotFound());
+        preview("board", SEQUENCE.incrementAndGet()).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/og/board/abc").header(IP_HEADER, uniqueIp())).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void 공연은_공연명_기간_시설_이름_출처와_KOPIS_포스터를_돌려준다() throws Exception {
+        Concert concert = saveConcert("연말 콘서트", LocalDate.of(2026, 12, 20), LocalDate.of(2026, 12, 21),
+                "올림픽홀 (대공연장)");
+        Concert oneDay = saveConcert("하루 공연", LocalDate.of(2026, 12, 24), LocalDate.of(2026, 12, 24), "클럽");
+
+        preview("concerts", concert.getKopisId())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("연말 콘서트"))
+                .andExpect(jsonPath("$.description").value("2026.12.20 – 12.21 · 올림픽홀 · 공연 정보 KOPIS"))
+                .andExpect(jsonPath("$.image").value("https://www.kopis.or.kr/upload/poster.gif"))
+                .andExpect(jsonPath("$.path").value("/concerts/" + concert.getKopisId()));
+        preview("concerts", oneDay.getKopisId())
+                .andExpect(jsonPath("$.description").value("2026.12.24 · 클럽 · 공연 정보 KOPIS"));
+    }
+
+    @Test
+    void 내리거나_사라진_공연과_형식이_틀린_공연_ID는_404다() throws Exception {
+        Concert removed = saveConcert("내린 공연", LocalDate.of(2026, 12, 20), LocalDate.of(2026, 12, 20), "공연장");
+        jdbcTemplate.update("update concerts set catalog_status = 'REMOVED' where id = ?", removed.getId());
+        Concert missing = saveConcert("사라진 공연", LocalDate.of(2026, 12, 20), LocalDate.of(2026, 12, 20), "공연장");
+        missing.markDetailMissing(LocalDateTime.now());
+        concertRepository.save(missing);
+
+        preview("concerts", removed.getKopisId()).andExpect(status().isNotFound());
+        preview("concerts", missing.getKopisId()).andExpect(status().isNotFound());
+        preview("concerts", "PF" + SEQUENCE.incrementAndGet() % 1_000_000_000L).andExpect(status().isNotFound());
+        preview("concerts", "pf123").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void 세트리스트는_아티스트_날짜_공연장_곡_수_출처를_돌려주고_연결된_아티스트_사진을_쓴다() throws Exception {
+        String mbid = UUID.randomUUID().toString();
+        Artist artist = new Artist(SEQUENCE.incrementAndGet(), "세트 가수");
+        artist.recordMusicbrainzId(mbid, MbidSource.WIKIDATA, LocalDateTime.now());
+        artist.applyFoundImage("Q2", "Live photo.jpg", "박사진", "CC BY 4.0",
+                "https://creativecommons.org/licenses/by/4.0", LocalDateTime.now());
+        artists.add(artistRepository.save(artist));
+        String setlistId = newSetlistId();
+        when(setlistFmClient.setlist(setlistId)).thenReturn(Optional.of(setlist(setlistId, mbid)));
+
+        preview("setlists", setlistId)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Silica Gel 세트리스트 · 2026.11.21"))
+                .andExpect(jsonPath("$.description")
+                        .value("Spotify O-EAST, Tokyo · 곡 3개 · 출처 setlist.fm · 사진: 박사진 · CC BY 4.0"))
+                .andExpect(jsonPath("$.image")
+                        .value("https://commons.wikimedia.org/wiki/Special:FilePath/Live%20photo.jpg?width=600"))
+                .andExpect(jsonPath("$.path").value("/setlists/" + setlistId));
+    }
+
+    @Test
+    void 연결된_아티스트가_없는_세트리스트는_이미지_없이_돌려준다() throws Exception {
+        String setlistId = newSetlistId();
+        when(setlistFmClient.setlist(setlistId))
+                .thenReturn(Optional.of(setlist(setlistId, UUID.randomUUID().toString())));
+
+        preview("setlists", setlistId)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.description").value("Spotify O-EAST, Tokyo · 곡 3개 · 출처 setlist.fm"))
+                .andExpect(jsonPath("$.image").value(nullValue()));
+    }
+
+    @Test
+    void 없는_세트리스트와_setlist_fm_장애와_형식이_틀린_ID는_404다() throws Exception {
+        String missing = newSetlistId();
+        String failing = newSetlistId();
+        when(setlistFmClient.setlist(missing)).thenReturn(Optional.empty());
+        when(setlistFmClient.setlist(failing)).thenThrow(new ResourceAccessException("timeout"));
+
+        preview("setlists", missing).andExpect(status().isNotFound());
+        preview("setlists", failing).andExpect(status().isNotFound());
+        preview("setlists", "XYZ").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void setlist_fm_키가_없으면_부르지_않고_404다() throws Exception {
+        when(setlistFmClient.configured()).thenReturn(false);
+
+        preview("setlists", newSetlistId()).andExpect(status().isNotFound());
+        verify(setlistFmClient, never()).setlist(anyString());
+    }
+
+    @Test
     void 같은_대상은_10분_동안_캐시된_응답을_돌려준다() throws Exception {
         Song song = saveSong("처음 제목", "가수", 2018, null);
         preview("songs", song.getItunesTrackId()).andExpect(jsonPath("$.title").value("처음 제목 · 가수"));
@@ -353,6 +521,52 @@ class OgPreviewApiIntegrationTests {
 
     private ResultActions preview(String kind, long id) throws Exception {
         return mockMvc.perform(get("/api/og/{kind}/{id}", kind, id).header(IP_HEADER, uniqueIp()));
+    }
+
+    private ResultActions preview(String kind, String id) throws Exception {
+        return mockMvc.perform(get("/api/og/{kind}/{id}", kind, id).header(IP_HEADER, uniqueIp()));
+    }
+
+    private Post savePost(User author, String title, String content, Song song, int comments) {
+        Post post = new Post();
+        post.setUser(author);
+        post.setTitle(title);
+        post.setContent(content);
+        post.setSong(song);
+        for (int i = 0; i < comments; i++) {
+            post.increaseCommentCount();
+        }
+        Post saved = postRepository.save(post);
+        posts.add(saved);
+        return saved;
+    }
+
+    private Concert saveConcert(String title, LocalDate start, LocalDate end, String venueName) {
+        ConcertListing listing = new ConcertListing(title, "대중음악", start, end, venueName, "서울특별시",
+                "https://www.kopis.or.kr/upload/poster.gif", false);
+        Concert concert = concertRepository.save(
+                new Concert("PF" + SEQUENCE.incrementAndGet() % 1_000_000_000L, listing, LocalDateTime.now()));
+        concerts.add(concert);
+        return concert;
+    }
+
+    // 캐시가 세트리스트 ID 단위라 테스트마다 새 ID
+    private static String newSetlistId() {
+        return String.format("%010x", SEQUENCE.incrementAndGet() & 0xFFFFFFFFFFL);
+    }
+
+    private static SetlistFmResponse.Setlist setlist(String setlistId, String mbid) {
+        SetlistFmResponse.SongSet main = new SetlistFmResponse.SongSet(null, null, List.of(
+                new SetlistFmResponse.Song("Crybaby", null, null, null, null),
+                new SetlistFmResponse.Song("Desert Eagle", null, null, null, null)));
+        SetlistFmResponse.SongSet encore = new SetlistFmResponse.SongSet(null, 1, List.of(
+                new SetlistFmResponse.Song("NO PAIN", null, null, null, null)));
+        return new SetlistFmResponse.Setlist(setlistId, "21-11-2026",
+                new SetlistFmResponse.Artist(mbid, "Silica Gel", "https://www.setlist.fm/setlists/silica-gel.html"),
+                new SetlistFmResponse.Venue("Spotify O-EAST",
+                        new SetlistFmResponse.City("Tokyo", new SetlistFmResponse.Country("JP", "Japan"))),
+                null, new SetlistFmResponse.Sets(List.of(main, encore)), null,
+                "https://www.setlist.fm/setlist/silica-gel/2026/x.html");
     }
 
     private Song saveSong(String title, String artist, int releaseYear, String imageUrl) {

@@ -7,18 +7,22 @@ import io.github.haengguk.wavespace.exceptions.BusinessException;
 import io.github.haengguk.wavespace.exceptions.ErrorCode;
 import io.github.haengguk.wavespace.models.Album;
 import io.github.haengguk.wavespace.models.Artist;
-import io.github.haengguk.wavespace.models.ArtistImageStatus;
 import io.github.haengguk.wavespace.models.CatalogStatus;
+import io.github.haengguk.wavespace.models.Concert;
 import io.github.haengguk.wavespace.models.MusicList;
+import io.github.haengguk.wavespace.models.Post;
 import io.github.haengguk.wavespace.models.Review;
 import io.github.haengguk.wavespace.models.Song;
 import io.github.haengguk.wavespace.models.User;
 import io.github.haengguk.wavespace.repositories.AlbumRepository;
 import io.github.haengguk.wavespace.repositories.ArtistRepository;
+import io.github.haengguk.wavespace.repositories.ConcertRepository;
 import io.github.haengguk.wavespace.repositories.MusicListRepository;
+import io.github.haengguk.wavespace.repositories.PostRepository;
 import io.github.haengguk.wavespace.repositories.ReviewRepository;
 import io.github.haengguk.wavespace.repositories.SongRepository;
 import io.github.haengguk.wavespace.repositories.UserRepository;
+import io.github.haengguk.wavespace.services.concert.ConcertQueryService;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -26,23 +30,23 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.util.UriUtils;
 
 import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 import static io.github.haengguk.wavespace.services.OgText.SEPARATOR;
+import static io.github.haengguk.wavespace.services.OgText.join;
 
-// DB에 저장된 대상만 다루고 외부 조회는 하지 않음. 삭제·숨김·빈 리스트·탈퇴 사용자·내려간 곡은 404
+// DB에 저장된 대상만 다루고 외부 조회는 하지 않음(세트리스트는 OgSetlistPreviewLoader). 삭제·숨김·빈 리스트·탈퇴 사용자·내려간 곡은 404
 @Service
 @Transactional(readOnly = true)
 public class OgPreviewLoader {
 
     static final int REVIEW_EXCERPT_LENGTH = 100;
     static final int LIST_DESCRIPTION_LENGTH = 80;
-    private static final int PHOTO_AUTHOR_LENGTH = 40;
+    static final int POST_EXCERPT_LENGTH = 100;
+    // KOPIS 이용 조건의 출처 표기를 미리보기 문구에 맞게 줄인 것
+    static final String KOPIS_CREDIT = "공연 정보 KOPIS";
     private static final String NOT_FOUND_MESSAGE = "미리보기 대상을 찾을 수 없습니다.";
-    private static final String WIKIMEDIA_FILE_PATH = "https://commons.wikimedia.org/wiki/Special:FilePath/";
-    private static final int ARTIST_PHOTO_WIDTH = 600;
 
     private final SongRepository songRepository;
     private final AlbumRepository albumRepository;
@@ -50,12 +54,15 @@ public class OgPreviewLoader {
     private final MusicListRepository musicListRepository;
     private final UserRepository userRepository;
     private final ArtistRepository artistRepository;
+    private final PostRepository postRepository;
+    private final ConcertRepository concertRepository;
     private final SongService songService;
     private final MusicListSummaryAssembler summaryAssembler;
 
     public OgPreviewLoader(SongRepository songRepository, AlbumRepository albumRepository,
             ReviewRepository reviewRepository, MusicListRepository musicListRepository,
-            UserRepository userRepository, ArtistRepository artistRepository, SongService songService,
+            UserRepository userRepository, ArtistRepository artistRepository, PostRepository postRepository,
+            ConcertRepository concertRepository, SongService songService,
             MusicListSummaryAssembler summaryAssembler) {
         this.songRepository = songRepository;
         this.albumRepository = albumRepository;
@@ -63,6 +70,8 @@ public class OgPreviewLoader {
         this.musicListRepository = musicListRepository;
         this.userRepository = userRepository;
         this.artistRepository = artistRepository;
+        this.postRepository = postRepository;
+        this.concertRepository = concertRepository;
         this.songService = songService;
         this.summaryAssembler = summaryAssembler;
     }
@@ -77,6 +86,8 @@ public class OgPreviewLoader {
             case "lists" -> list(parseId(id));
             case "users" -> user(parseId(id));
             case "artists" -> artist(id.trim());
+            case "board" -> post(parseId(id));
+            case "concerts" -> concert(id);
             default -> throw notFound();
         };
     }
@@ -157,30 +168,43 @@ public class OgPreviewLoader {
 
         String summary = stats.reviewCount() == 0 ? "아직 평가가 없어요"
                 : "평가 " + stats.reviewCount() + SEPARATOR + "평균 " + OgText.stars(stats.averageRating());
-        Artist photo = artist.filter(found -> found.getImageStatus() == ArtistImageStatus.FOUND
-                && found.getImageFile() != null).orElse(null);
-        // 위키미디어 자유 라이선스 사진은 크레딧 표기가 조건이라 사진을 쓰는 미리보기 문구에도 함께 적음
-        String description = photo == null ? summary : join(summary, photoCredit(photo));
-        return new OgPreviewResponseDto(displayName, description, photo == null ? null : photoUrl(photo),
+        Artist photo = artist.filter(OgText::hasPhoto).orElse(null);
+        String description = photo == null ? summary : join(summary, OgText.photoCredit(photo));
+        return new OgPreviewResponseDto(displayName, description, photo == null ? null : OgText.photoUrl(photo),
                 "/artists/" + UriUtils.encodePathSegment(name, StandardCharsets.UTF_8));
     }
 
-    private static String photoUrl(Artist artist) {
-        return WIKIMEDIA_FILE_PATH + UriUtils.encodePathSegment(artist.getImageFile(), StandardCharsets.UTF_8)
-                + "?width=" + ARTIST_PHOTO_WIDTH;
+    private OgPreviewResponseDto post(long postId) {
+        Post post = postRepository.findByIdAndDeletedAtIsNull(postId).orElseThrow(OgPreviewLoader::notFound);
+        String description = join(post.getUser().getDisplayName() + "님의 글", "댓글 " + post.getCommentCount(),
+                OgText.truncate(post.getContent(), POST_EXCERPT_LENGTH));
+        // 요청으로 내린 곡이 첨부돼 있어도 글은 보이므로 커버만 뺌
+        Song song = post.getSong();
+        String cover = song == null || song.getCatalogStatus() == CatalogStatus.REMOVED ? null
+                : song.visibleImageUrl();
+        return new OgPreviewResponseDto(OgText.clean(post.getTitle()), description, OgText.cover600(cover),
+                "/board/" + postId);
     }
 
-    private static String photoCredit(Artist artist) {
-        List<String> parts = new ArrayList<>();
-        String author = OgText.truncate(artist.getImageAuthor(), PHOTO_AUTHOR_LENGTH);
-        if (!author.isEmpty()) {
-            parts.add(author);
+    // 권리자 요청으로 내렸거나 KOPIS에서 사라진 공연은 상세 화면과 같이 404
+    private OgPreviewResponseDto concert(String kopisId) {
+        if (!ConcertQueryService.KOPIS_ID.matcher(kopisId).matches()) {
+            throw notFound();
         }
-        String license = OgText.clean(artist.getImageLicense());
-        if (!license.isEmpty()) {
-            parts.add(license);
-        }
-        return parts.isEmpty() ? "" : "사진: " + String.join(SEPARATOR, parts);
+        Concert concert = concertRepository.findByKopisId(kopisId)
+                .filter(found -> found.getCatalogStatus() == CatalogStatus.ACTIVE)
+                .orElseThrow(OgPreviewLoader::notFound);
+        String description = join(OgText.dateRange(concert.getStartDate(), concert.getEndDate()),
+                facilityName(concert.getVenueName()), KOPIS_CREDIT);
+        return new OgPreviewResponseDto(OgText.clean(concert.getTitle()), description, concert.getPosterUrl(),
+                "/concerts/" + kopisId);
+    }
+
+    // 상세를 받은 공연장은 "시설 (관)" 형태라 관 이름은 뺌
+    private static String facilityName(String venueName) {
+        String cleaned = OgText.clean(venueName);
+        int hall = cleaned.indexOf(" (");
+        return hall > 0 ? cleaned.substring(0, hall) : cleaned;
     }
 
     private static String titleWithArtist(String title, String artist) {
@@ -191,17 +215,6 @@ public class OgPreviewLoader {
     // 발매 연도를 모르면 0 또는 null
     private static String year(Integer releaseYear) {
         return releaseYear == null || releaseYear <= 0 ? "" : String.valueOf(releaseYear);
-    }
-
-    // 빈 조각은 건너뛰고 " · "로 이음
-    private static String join(String... parts) {
-        List<String> kept = new ArrayList<>();
-        for (String part : parts) {
-            if (part != null && !part.isBlank()) {
-                kept.add(part);
-            }
-        }
-        return String.join(SEPARATOR, kept);
     }
 
     private static long parseId(String id) {

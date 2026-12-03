@@ -2,6 +2,8 @@ package io.github.haengguk.wavespace.services;
 
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 class OgTextTests {
@@ -39,5 +41,20 @@ class OgTextTests {
         assertThat(OgText.cover600("https://example.com/cover.png")).isEqualTo("https://example.com/cover.png");
         assertThat(OgText.cover600(null)).isNull();
         assertThat(OgText.cover600(" ")).isNull();
+    }
+
+    @Test
+    void 공연_기간은_하루면_날짜_하나_같은_해면_끝_연도를_뺀다() {
+        assertThat(OgText.dateRange(LocalDate.of(2026, 12, 20), LocalDate.of(2026, 12, 20))).isEqualTo("2026.12.20");
+        assertThat(OgText.dateRange(LocalDate.of(2026, 12, 20), LocalDate.of(2026, 12, 21)))
+                .isEqualTo("2026.12.20 – 12.21");
+        assertThat(OgText.dateRange(LocalDate.of(2026, 12, 31), LocalDate.of(2027, 1, 2)))
+                .isEqualTo("2026.12.31 – 2027.01.02");
+    }
+
+    @Test
+    void 빈_조각은_건너뛰고_잇는다() {
+        assertThat(OgText.join("가", null, " ", "나")).isEqualTo("가 · 나");
+        assertThat(OgText.join()).isEmpty();
     }
 }
