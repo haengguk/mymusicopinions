@@ -22,6 +22,7 @@ public class User {
     private static final String WITHDRAWN_USERNAME_PREFIX = "deleted-";
     public static final int MAX_EMAIL_LENGTH = 254;
     public static final int MAX_SUSPENSION_REASON_LENGTH = 500;
+    public static final int MAX_AVATAR_KEY_LENGTH = 100;
     // 무기한 정지 표현. 날짜 비교만으로 정지 여부를 판단하기 위한 먼 미래 값
     public static final LocalDateTime INDEFINITE_SUSPENSION = LocalDateTime.of(9999, 12, 31, 0, 0);
     public static final Duration USERNAME_CHANGE_INTERVAL = Duration.ofDays(14);
@@ -48,6 +49,11 @@ public class User {
 
     @Column
     private String bio;
+
+    // 프로필 사진의 R2 객체 키. 사진이 없으면 null
+    @Column(name = "avatar_key", length = MAX_AVATAR_KEY_LENGTH)
+    @Setter(AccessLevel.NONE)
+    private String avatarKey;
 
     private LocalDateTime deletedAt;
 
@@ -191,6 +197,18 @@ public class User {
         return isWithdrawn() ? WITHDRAWN_DISPLAY_NAME : username;
     }
 
+    // API에 내보내는 사진 경로. 탈퇴 회원은 이니셜 자리로 돌아가도록 null
+    public String getAvatarPath() {
+        return isWithdrawn() ? null : avatarKey;
+    }
+
+    // 바꾸기 전 키를 돌려줘 호출한 쪽이 커밋 뒤 이전 객체를 지우게 함
+    public String replaceAvatarKey(String avatarKey) {
+        String previous = this.avatarKey;
+        this.avatarKey = avatarKey;
+        return previous;
+    }
+
     // 같은 아이디 재가입을 위한 아이디 변경과 로그인 불가 비밀번호로 교체
     public void withdraw(String unusableEncodedPassword) {
         this.deletedAt = LocalDateTime.now();
@@ -199,6 +217,7 @@ public class User {
         this.loginId = null;
         this.password = unusableEncodedPassword;
         this.bio = null;
+        this.avatarKey = null;
         // 인증 주소 유니크 인덱스에서 빠져 같은 주소로 다시 가입·인증 가능
         this.email = null;
         this.emailVerifiedAt = null;

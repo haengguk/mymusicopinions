@@ -22,7 +22,9 @@ public enum RateLimitRule {
     // 공개 경로가 setlist.fm 일일 호출 예산을 쓰므로 캐시 적중도 같은 한도로 셈
     SETLIST_IP(30, Duration.ofMinutes(1)),
     // 회원 검색·목록은 공개라 아이디를 한꺼번에 긁어 가지 못하도록 제한. 팔레트 입력마다 한 번씩 셈
-    USER_SEARCH_IP(60, Duration.ofMinutes(1));
+    USER_SEARCH_IP(60, Duration.ofMinutes(1)),
+    // 사진 업로드마다 R2 쓰기 요청(유료 한도)과 이미지 디코드 비용이 들어 사용자별 제한
+    AVATAR_UPLOAD_USER(10, Duration.ofHours(1));
 
     private final int limit;
     private final Duration window;

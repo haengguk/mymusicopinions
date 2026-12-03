@@ -2,6 +2,7 @@ package io.github.haengguk.wavespace.services;
 
 import io.github.haengguk.wavespace.exceptions.BusinessException;
 import io.github.haengguk.wavespace.exceptions.ErrorCode;
+import io.github.haengguk.wavespace.media.MediaDeleteRequested;
 import io.github.haengguk.wavespace.models.MusicList;
 import io.github.haengguk.wavespace.models.Post;
 import io.github.haengguk.wavespace.models.PostComment;
@@ -24,6 +25,7 @@ import io.github.haengguk.wavespace.repositories.SongLikeRepository;
 import io.github.haengguk.wavespace.repositories.SongRepository;
 import io.github.haengguk.wavespace.repositories.UserIdentityRepository;
 import io.github.haengguk.wavespace.repositories.UserRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -58,6 +60,7 @@ public class WithdrawalService {
     private final NotificationService notificationService;
     private final RefreshTokenService refreshTokenService;
     private final EmailTokenService emailTokenService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public WithdrawalService(
             UserRepository userRepository,
@@ -79,7 +82,8 @@ public class WithdrawalService {
             MusicListLikeRepository musicListLikeRepository,
             NotificationService notificationService,
             RefreshTokenService refreshTokenService,
-            EmailTokenService emailTokenService) {
+            EmailTokenService emailTokenService,
+            ApplicationEventPublisher eventPublisher) {
         this.userRepository = userRepository;
         this.userIdentityRepository = userIdentityRepository;
         this.passwordEncoder = passwordEncoder;
@@ -100,12 +104,14 @@ public class WithdrawalService {
         this.notificationService = notificationService;
         this.refreshTokenService = refreshTokenService;
         this.emailTokenService = emailTokenService;
+        this.eventPublisher = eventPublisher;
     }
 
     // 곡 통계 정합성을 위해 작성한 리뷰·게시글·댓글은 유지하고 "탈퇴한 사용자"로 표시
     @Transactional
     public void withdraw(Long userId, String currentPassword) {
-        User user = userRepository.findById(userId)
+        // 같은 회원의 사진 교체와 겹쳐도 지울 사진 키를 놓치지 않도록 회원 행 잠금
+        User user = userRepository.findByIdForUpdate(userId)
                 .filter(found -> !found.isWithdrawn())
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "사용자를 찾을 수 없습니다."));
 
@@ -153,7 +159,11 @@ public class WithdrawalService {
         userIdentityRepository.deleteAllByUserId(userId);
 
         // 삭제 처리된 리뷰·게시글·리스트·댓글은 조회 제외 대상이라 카운터 차감 불필요
+        String avatarKey = user.getAvatarKey();
         user.withdraw(passwordEncoder.encode(UUID.randomUUID().toString()));
+        if (avatarKey != null) {
+            eventPublisher.publishEvent(new MediaDeleteRequested(avatarKey));
+        }
     }
 
     private <T> void undoLikes(List<Long> targetIds, Function<Long, Optional<T>> lockTarget,
