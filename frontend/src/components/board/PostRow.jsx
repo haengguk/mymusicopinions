@@ -45,7 +45,7 @@ export default function PostRow({ post, now }) {
                 to={`/board/${post.id}`}
                 className="flex gap-4 p-4 hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px]"
             >
-                <Avatar name={author} size={40} />
+                <Avatar name={author} path={post.avatarPath} size={40} />
                 <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-1.5">
                         {isHot && <Badge tone="hot">인기</Badge>}

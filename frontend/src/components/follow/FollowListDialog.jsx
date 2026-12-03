@@ -37,7 +37,7 @@ function FollowRows({ userId, tab, mine, onMyFollowingChange }) {
                 <ul className="divide-y divide-mb-border">
                     {list.items.map((person) => (
                         <li key={person.id} className="flex items-center gap-3 px-4 py-3">
-                            <Avatar name={person.username} size={40} />
+                            <Avatar name={person.username} path={person.avatarPath} size={40} />
                             <div className="min-w-0 flex-1">
                                 <UserLink userId={person.id} username={person.username} preview={false} className="block truncate font-semibold text-mb-text hover:underline">
                                     {person.username}

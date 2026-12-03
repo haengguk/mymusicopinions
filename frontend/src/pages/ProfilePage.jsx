@@ -9,6 +9,7 @@ import DiaryTab from '../components/profile/DiaryTab'
 import ListenLaterTab from '../components/profile/ListenLaterTab'
 import PostRows from '../components/profile/PostRows'
 import ProfileHeader, { ProfileHeaderSkeleton } from '../components/profile/ProfileHeader'
+import { PROFILE_CONTAINER } from '../components/profile/profileLayout'
 import ProfilePicks from '../components/profile/ProfilePicks'
 import RatingSummaryCard from '../components/profile/RatingSummaryCard'
 import { Button, CoverCard, EmptyState, ErrorNotice, ReviewCard, Skeleton, Tabs, tabPanelProps } from '../components/ui'
@@ -103,6 +104,7 @@ function MyProfile() {
             setUserInfo({
                 id: response.data.id,
                 username: response.data.username,
+                avatarPath: response.data.avatarPath || null,
                 bio: response.data.bio || '',
                 listenCount: response.data.listenCount ?? null,
                 email: response.data.email || null,
@@ -174,7 +176,7 @@ function MyProfile() {
         return (
             <div aria-busy="true">
                 <ProfileHeaderSkeleton />
-                <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-8 md:px-6">
+                <div className={`${PROFILE_CONTAINER} pb-16 pt-8`}>
                     <Skeleton height={300} borderRadius={8} />
                 </div>
             </div>
@@ -183,7 +185,7 @@ function MyProfile() {
 
     if (infoError) {
         return (
-            <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-10 md:px-6">
+            <div className={`${PROFILE_CONTAINER} pb-16 pt-10`}>
                 <EmptyState
                     title="프로필을 불러오지 못했습니다"
                     description="네트워크 상태를 확인하고 다시 시도해 주세요."
@@ -207,6 +209,8 @@ function MyProfile() {
         <>
             <ProfileHeader
                 username={userInfo.username}
+                avatarPath={userInfo.avatarPath}
+                onAvatarChanged={(avatarPath) => setUserInfo((current) => ({ ...current, avatarPath }))}
                 bio={userInfo.bio}
                 {...followCounts}
                 onOpenFollow={setFollowDialog}
@@ -219,7 +223,7 @@ function MyProfile() {
                 )}
             />
             {/* 머리 띠 아래 본문. 첫 구역이 mt-6을 가져 띠와 32px 간격 */}
-            <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-2 md:px-6">
+            <div className={`${PROFILE_CONTAINER} pb-16 pt-2`}>
             <EmailVerifyBanner
                 email={userInfo.email}
                 verified={userInfo.emailVerified}

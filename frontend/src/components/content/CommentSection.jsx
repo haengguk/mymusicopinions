@@ -330,7 +330,7 @@ export default function CommentSection({ baseUrl, reportType, withLikes = false,
                         <li key={comment.id} id={`comment-${comment.id}`} className="mb-anchor scroll-mt-24 rounded-lg bg-mb-surface p-4">
                             <div className="flex items-center gap-2">
                                 <UserLink userId={comment.userId} username={comment.username} className="shrink-0">
-                                    <Avatar name={comment.username || '익명'} size={32} />
+                                    <Avatar name={comment.username || '익명'} path={comment.avatarPath} size={32} />
                                 </UserLink>
                                 <p className="text-sm text-mb-text-2">
                                     <UserLink userId={comment.userId} username={comment.username} className="font-semibold text-mb-text hover:underline">{comment.username || '익명'}</UserLink>

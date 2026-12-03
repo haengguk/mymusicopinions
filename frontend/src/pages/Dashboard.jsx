@@ -63,7 +63,7 @@ export default function Dashboard() {
 
             <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
                 <div className="min-w-0">
-                    <HomeComposer username={user?.username} />
+                    <HomeComposer username={user?.username} avatarPath={user?.avatarPath} />
 
                     <div className="mt-8 flex items-center justify-between gap-3">
                         <h2 className="text-xl font-semibold text-mb-text">타임라인</h2>

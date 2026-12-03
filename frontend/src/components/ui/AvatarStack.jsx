@@ -17,7 +17,7 @@ const uniqueReviewers = (reviews) => {
             seen.add(key)
             return true
         })
-        .map((review) => ({ userId: review.userId, username: review.username || '익명' }))
+        .map((review) => ({ userId: review.userId, username: review.username || '익명', avatarPath: review.avatarPath }))
 }
 
 // 곡에 리뷰를 남긴 최근 작성자를 겹쳐 보여 준다. 리뷰가 없으면 줄 자체를 그리지 않는다.
@@ -52,7 +52,7 @@ export default function AvatarStack({ songId, refreshKey, className = '' }) {
                 {data.people.map((person, index) => {
                     const linked = person.userId && person.username !== WITHDRAWN_NAME
                     const to = user?.username === person.username ? '/profile' : `/users/${person.userId}`
-                    const face = <Avatar name={person.username} size={28} className="ring-2 ring-mb-bg" />
+                    const face = <Avatar name={person.username} path={person.avatarPath} size={28} className="ring-2 ring-mb-bg" />
                     return (
                         <li key={person.userId ?? `${person.username}-${index}`} className={`mb-stack-item relative ${index > 0 ? '-ml-2 [@media(pointer:coarse)]:-ml-1' : ''}`}>
                             {linked ? (

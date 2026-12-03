@@ -40,7 +40,7 @@ export default function ListFeedCard({ list, compact = false, headingLevel = 'h2
 
             <div className="relative z-10 mt-3 flex w-fit items-center gap-2">
                 <UserLink userId={list.owner.id} username={list.owner.username} className="shrink-0 rounded-full">
-                    <Avatar name={list.owner.username} size={compact ? 28 : 32} />
+                    <Avatar name={list.owner.username} path={list.owner.avatarPath} size={compact ? 28 : 32} />
                 </UserLink>
                 <UserLink userId={list.owner.id} username={list.owner.username} className="truncate text-title font-semibold text-mb-text hover:underline">
                     {list.owner.username}

@@ -11,6 +11,7 @@ import DiaryTab from '../components/profile/DiaryTab'
 import ListenLaterTab from '../components/profile/ListenLaterTab'
 import PostRows from '../components/profile/PostRows'
 import ProfileHeader, { ProfileHeaderSkeleton } from '../components/profile/ProfileHeader'
+import { PROFILE_CONTAINER } from '../components/profile/profileLayout'
 import ProfilePicks from '../components/profile/ProfilePicks'
 import { Button, EmptyState, ErrorNotice, ReviewCard, Skeleton, Tabs, tabPanelProps } from '../components/ui'
 import { logError } from '../utils/logError'
@@ -64,7 +65,7 @@ function UserProfileView({ userId }) {
         return (
             <div aria-busy="true">
                 <ProfileHeaderSkeleton />
-                <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-8 md:px-6">
+                <div className={`${PROFILE_CONTAINER} pb-16 pt-8`}>
                     <Skeleton height={300} borderRadius={8} />
                 </div>
             </div>
@@ -74,7 +75,7 @@ function UserProfileView({ userId }) {
     if (status !== 'ready') {
         const notFound = status === 'notFound'
         return (
-            <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-10 md:px-6">
+            <div className={`${PROFILE_CONTAINER} pb-16 pt-10`}>
                 <EmptyState
                     title={notFound ? '사용자를 찾을 수 없습니다' : '프로필을 불러오지 못했습니다'}
                     description={notFound ? '탈퇴했거나 존재하지 않는 사용자입니다.' : '네트워크 상태를 확인하고 다시 시도해 주세요.'}
@@ -112,6 +113,7 @@ function UserProfileView({ userId }) {
         <>
             <ProfileHeader
                 username={profile.username}
+                avatarPath={profile.avatarPath}
                 bio={profile.bio}
                 followerCount={profile.followerCount}
                 followingCount={profile.followingCount}
@@ -128,7 +130,7 @@ function UserProfileView({ userId }) {
                 )}
             />
             {/* 머리 띠 아래 본문. 첫 구역이 mt-6을 가져 띠와 32px 간격 */}
-            <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-2 md:px-6">
+            <div className={`${PROFILE_CONTAINER} pb-16 pt-2`}>
 
             <ProfilePicks userId={userId} />
 

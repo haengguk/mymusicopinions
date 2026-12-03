@@ -147,6 +147,7 @@ Compose가 고정하는 값(`.env.prod`에 넣어도 무시된다):
 | 변수 | 값 | 용도 |
 | --- | --- | --- |
 | `VITE_API_BASE_URL` | `https://api.<도메인>/api` | 빌드 시 포함. 비밀값을 넣지 않는다 |
+| `VITE_MEDIA_BASE_URL` | `https://media.<도메인>` | 프로필 사진 공개 주소. 비우면 사진 표시·업로드 화면을 숨긴다 |
 | `OG_API_BASE` | `https://api.<도메인>` | 공유 링크 미리보기 Functions가 `/api/og/...`를 조회 |
 | `NODE_VERSION` | `22` | `frontend/.node-version`과 같게 |
 

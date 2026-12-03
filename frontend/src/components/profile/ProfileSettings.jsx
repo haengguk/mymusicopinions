@@ -12,16 +12,28 @@ import {
     validatePassword,
 } from '../../utils/credentialRules'
 import { logError } from '../../utils/logError'
-import AccountNameSettings from './AccountNameSettings'
 import EmailSettings from './EmailSettings'
 import IdentitySettings from './IdentitySettings'
 import LogoutEverywhereDialog from './LogoutEverywhereDialog'
+import ProfileBanner from './ProfileBanner'
 
 const FIELD = `mt-2 h-11 ${FIELD_CLASS}`
+// 라벨을 안에 둔 둥근 입력 상자. 포커스 표시는 바깥 상자 한 겹만. 전역 :focus-visible 고리를 이기도록 안쪽은 focus-visible 변형까지 끔
+const BOX_INPUT = 'mt-0.5 block w-full border-0 bg-transparent p-0 text-base text-mb-text outline-none placeholder:text-mb-text-2 focus:outline-none focus:ring-0 focus-visible:outline-none md:text-body'
+
+function FieldBox({ id, label, className = '', children }) {
+    return (
+        <div className={`rounded-xl border border-mb-input-border bg-mb-surface px-4 pb-2.5 pt-2 transition-colors focus-within:border-mb-accent focus-within:ring-1 focus-within:ring-mb-accent ${className}`}>
+            <label htmlFor={id} className="block text-sm text-mb-text-2">{label}</label>
+            {children}
+        </div>
+    )
+}
 
 export default function ProfileSettings({
     bio: savedBio,
     username,
+    avatarPath,
     loginId,
     usernameChangeableAt,
     email,
@@ -29,6 +41,7 @@ export default function ProfileSettings({
     hasPassword,
     linkedProviders,
     onSaved,
+    onAvatarChanged,
     onUsernameChanged,
     onEmailChanged,
     onAccountChanged,
@@ -137,102 +150,106 @@ export default function ProfileSettings({
 
     return (
         <div className="space-y-6">
-            <AccountNameSettings
-                username={username}
-                loginId={loginId}
-                usernameChangeableAt={usernameChangeableAt}
-                onChanged={onUsernameChanged}
-            />
-
-            <form onSubmit={handleUpdate} className="rounded-lg bg-mb-surface p-5">
-                <h2 className="text-xl font-semibold">기본 정보</h2>
-
-                <label htmlFor="profile-bio" className="mt-4 block text-title font-semibold">소개</label>
-                <textarea
-                    id="profile-bio"
-                    value={bio}
-                    onChange={(event) => setBio(event.target.value)}
-                    maxLength={200}
-                    className={`mt-2 h-28 resize-none ${FIELD_CLASS} py-2 leading-relaxed`}
-                    placeholder="나를 표현하는 소개를 입력하세요."
+            <section aria-label="프로필" className="rounded-lg bg-mb-surface p-4 sm:p-6">
+                <ProfileBanner
+                    username={username}
+                    loginId={loginId}
+                    avatarPath={avatarPath}
+                    usernameChangeableAt={usernameChangeableAt}
+                    onAvatarChanged={onAvatarChanged}
+                    onUsernameChanged={onUsernameChanged}
                 />
-                <p className="mt-1 text-right text-sm text-mb-text-2">{bio.length}/200</p>
 
-                <fieldset className="mt-4">
-                    <legend className="text-title font-semibold">{hasPassword ? '비밀번호 변경' : '비밀번호 설정'}</legend>
-                    <p className="mt-1 text-sm text-mb-text-2">
-                        {hasPassword
-                            ? '바꿀 때만 입력하세요. 바꾸면 모든 기기에서 로그아웃돼요.'
-                            : needsLoginId
-                                ? '로그인에 쓸 아이디와 비밀번호를 정하면 소셜 계정 없이도 로그인할 수 있어요. 설정하면 모든 기기에서 로그아웃돼요.'
-                                : '설정하면 아이디와 비밀번호로도 로그인할 수 있어요. 설정하면 모든 기기에서 로그아웃돼요.'}
-                    </p>
-                    {needsLoginId && (
-                        <>
-                            <label htmlFor="profile-login-id" className="mt-3 block text-sm text-mb-text-2">아이디</label>
-                            <input
-                                id="profile-login-id"
-                                type="text"
-                                value={newLoginId}
-                                onChange={(event) => setNewLoginId(normalizeLoginId(event.target.value))}
-                                className={FIELD}
-                                autoComplete="username"
-                                autoCapitalize="none"
-                                spellCheck={false}
-                                aria-describedby="profile-login-id-hint"
-                            />
-                            <p id="profile-login-id-hint" className="mt-1 text-sm text-mb-text-2">
-                                다른 사람에게 보이지 않고 나중에 바꿀 수 없어요. {LOGIN_ID_HINT}
-                            </p>
-                        </>
-                    )}
-                    {hasPassword && (
-                        <>
-                            <label htmlFor="profile-current-password" className="mt-3 block text-sm text-mb-text-2">현재 비밀번호</label>
-                            <input
-                                id="profile-current-password"
-                                type="password"
-                                value={currentPassword}
-                                onChange={(event) => setCurrentPassword(event.target.value)}
-                                className={FIELD}
-                                autoComplete="current-password"
-                            />
-                        </>
-                    )}
-                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                        <div>
-                            <label htmlFor="profile-new-password" className="block text-sm text-mb-text-2">새 비밀번호</label>
-                            <input
-                                id="profile-new-password"
-                                type="password"
-                                value={password}
-                                onChange={(event) => setPassword(event.target.value)}
-                                className={FIELD}
-                                autoComplete="new-password"
-                                aria-describedby="profile-new-password-hint"
-                            />
-                            <p id="profile-new-password-hint" className="mt-1 text-sm text-mb-text-2">{PASSWORD_HINT}</p>
+                <form onSubmit={handleUpdate} className="mt-6">
+                    <FieldBox id="profile-bio" label="소개">
+                        <textarea
+                            id="profile-bio"
+                            value={bio}
+                            onChange={(event) => setBio(event.target.value)}
+                            maxLength={200}
+                            rows={3}
+                            className={`${BOX_INPUT} resize-none leading-relaxed`}
+                            placeholder="나를 표현하는 소개를 입력하세요."
+                        />
+                    </FieldBox>
+                    <p className="mt-1 text-right text-sm text-mb-text-2">{bio.length}/200</p>
+
+                    <fieldset className="mt-4">
+                        <legend className="text-title font-semibold">{hasPassword ? '비밀번호 변경' : '비밀번호 설정'}</legend>
+                        <p className="mt-1 text-sm text-mb-text-2">
+                            {hasPassword
+                                ? '바꿀 때만 입력하세요. 바꾸면 모든 기기에서 로그아웃돼요.'
+                                : needsLoginId
+                                    ? '로그인에 쓸 아이디와 비밀번호를 정하면 소셜 계정 없이도 로그인할 수 있어요. 설정하면 모든 기기에서 로그아웃돼요.'
+                                    : '설정하면 아이디와 비밀번호로도 로그인할 수 있어요. 설정하면 모든 기기에서 로그아웃돼요.'}
+                        </p>
+                        {needsLoginId && (
+                            <>
+                                <FieldBox id="profile-login-id" label="아이디" className="mt-3">
+                                    <input
+                                        id="profile-login-id"
+                                        type="text"
+                                        value={newLoginId}
+                                        onChange={(event) => setNewLoginId(normalizeLoginId(event.target.value))}
+                                        className={BOX_INPUT}
+                                        autoComplete="username"
+                                        autoCapitalize="none"
+                                        spellCheck={false}
+                                        aria-describedby="profile-login-id-hint"
+                                    />
+                                </FieldBox>
+                                <p id="profile-login-id-hint" className="mt-1 text-sm text-mb-text-2">
+                                    다른 사람에게 보이지 않고 나중에 바꿀 수 없어요. {LOGIN_ID_HINT}
+                                </p>
+                            </>
+                        )}
+                        {hasPassword && (
+                            <FieldBox id="profile-current-password" label="현재 비밀번호" className="mt-3">
+                                <input
+                                    id="profile-current-password"
+                                    type="password"
+                                    value={currentPassword}
+                                    onChange={(event) => setCurrentPassword(event.target.value)}
+                                    className={BOX_INPUT}
+                                    autoComplete="current-password"
+                                />
+                            </FieldBox>
+                        )}
+                        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                            <div>
+                                <FieldBox id="profile-new-password" label="새 비밀번호">
+                                    <input
+                                        id="profile-new-password"
+                                        type="password"
+                                        value={password}
+                                        onChange={(event) => setPassword(event.target.value)}
+                                        className={BOX_INPUT}
+                                        autoComplete="new-password"
+                                        aria-describedby="profile-new-password-hint"
+                                    />
+                                </FieldBox>
+                                <p id="profile-new-password-hint" className="mt-1 text-sm text-mb-text-2">{PASSWORD_HINT}</p>
+                            </div>
+                            <FieldBox id="profile-confirm-password" label="새 비밀번호 확인" className="self-start">
+                                <input
+                                    id="profile-confirm-password"
+                                    type="password"
+                                    value={passwordConfirm}
+                                    onChange={(event) => setPasswordConfirm(event.target.value)}
+                                    className={BOX_INPUT}
+                                    autoComplete="new-password"
+                                />
+                            </FieldBox>
                         </div>
-                        <div>
-                            <label htmlFor="profile-confirm-password" className="block text-sm text-mb-text-2">새 비밀번호 확인</label>
-                            <input
-                                id="profile-confirm-password"
-                                type="password"
-                                value={passwordConfirm}
-                                onChange={(event) => setPasswordConfirm(event.target.value)}
-                                className={FIELD}
-                                autoComplete="new-password"
-                            />
-                        </div>
+                    </fieldset>
+
+                    {message.type === 'error' && <ErrorNotice className="mt-3">{message.text}</ErrorNotice>}
+
+                    <div className="mt-5 flex justify-end">
+                        <Button type="submit" loading={saving}>{saving ? '저장 중' : '변경 저장'}</Button>
                     </div>
-                </fieldset>
-
-                {message.type === 'error' && <ErrorNotice className="mt-3">{message.text}</ErrorNotice>}
-
-                <div className="mt-4 flex justify-end">
-                    <Button type="submit" loading={saving}>{saving ? '저장 중' : '변경 저장'}</Button>
-                </div>
-            </form>
+                </form>
+            </section>
 
             <IdentitySettings linked={linkedProviders} hasPassword={hasPassword} onChanged={onAccountChanged} />
 

@@ -275,7 +275,7 @@ function ListDetailView({ listId }) {
                         {/* 리뷰 카드와 같은 작성자 머리: 큰 아바타 옆에 작성자 / 업데이트 날짜 두 줄 */}
                         <div className="flex items-center gap-3">
                             <UserLink userId={list.owner.id} username={list.owner.username} className="shrink-0 rounded-full">
-                                <Avatar name={list.owner.username} size={56} />
+                                <Avatar name={list.owner.username} path={list.owner.avatarPath} size={56} />
                             </UserLink>
                             <div className="min-w-0 flex-1">
                                 <p className="truncate text-body leading-[1.375rem] text-mb-text-2">

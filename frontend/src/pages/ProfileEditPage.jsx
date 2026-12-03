@@ -15,6 +15,7 @@ const FOCUS_TARGETS = { bio: 'profile-bio', email: 'profile-email-edit', usernam
 const toAccount = (data) => ({
     bio: data.bio || '',
     username: data.username || '',
+    avatarPath: data.avatarPath || null,
     loginId: data.loginId || null,
     usernameChangeableAt: data.usernameChangeableAt || null,
     email: data.email || null,
@@ -107,6 +108,7 @@ export default function ProfileEditPage() {
                     <ProfileSettings
                         bio={account.bio}
                         username={account.username}
+                        avatarPath={account.avatarPath}
                         loginId={account.loginId}
                         usernameChangeableAt={account.usernameChangeableAt}
                         email={account.email}
@@ -114,6 +116,7 @@ export default function ProfileEditPage() {
                         hasPassword={account.hasPassword}
                         linkedProviders={account.linkedProviders}
                         onSaved={(bio) => setAccount((current) => ({ ...current, bio }))}
+                        onAvatarChanged={(avatarPath) => setAccount((current) => ({ ...current, avatarPath }))}
                         onUsernameChanged={(data) => setAccount((current) => ({
                             ...current,
                             username: data.username,

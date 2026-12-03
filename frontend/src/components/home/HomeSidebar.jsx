@@ -98,7 +98,7 @@ function RecommendedUsers() {
                     const genres = person.overlappingGenres || []
                     return (
                         <li key={person.id} className="flex items-center gap-3">
-                            <Avatar name={person.username} size={40} />
+                            <Avatar name={person.username} path={person.avatarPath} size={40} />
                             <div className="min-w-0 flex-1">
                                 <UserLink userId={person.id} username={person.username} className="block truncate font-semibold text-mb-text hover:underline">
                                     {person.username}

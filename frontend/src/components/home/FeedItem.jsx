@@ -62,7 +62,7 @@ function Actor({ actor, verb, children }) {
     return (
         <div className="flex items-center gap-3">
             <UserLink userId={actor.id} username={actor.username} className="shrink-0">
-                <Avatar name={actor.username} size={40} />
+                <Avatar name={actor.username} path={actor.avatarPath} size={40} />
             </UserLink>
             <div className="min-w-0 flex-1">
                 <p className="text-body text-mb-text-2">
@@ -146,7 +146,7 @@ function ReviewItem({ item }) {
 
             <div className="mt-4 flex items-center">
                 <UserLink userId={actor.id} username={actor.username} className="flex min-w-0 items-center gap-2 font-semibold text-mb-text hover:underline">
-                    <Avatar name={actor.username} size={28} />
+                    <Avatar name={actor.username} path={actor.avatarPath} size={28} />
                     <span className="truncate">{actor.username}</span>
                 </UserLink>
             </div>

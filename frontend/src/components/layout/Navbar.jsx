@@ -184,7 +184,7 @@ export default function Navbar() {
                                 aria-label={user.username}
                                 className="flex items-center gap-2 rounded-lg p-1.5 hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px] lg:pr-3"
                             >
-                                <Avatar name={user.username} size={32} />
+                                <Avatar name={user.username} path={user.avatarPath} size={32} />
                                 {/* 1024px 미만은 메뉴 링크가 다섯 개라 이름 길이만큼 헤더가 넘칠 수 있어 아바타만 */}
                                 <span className="hidden text-title font-semibold text-mb-text lg:inline">{user.username}</span>
                             </button>
@@ -251,7 +251,7 @@ export default function Navbar() {
                         ) : user ? (
                             <>
                                 <div className="flex h-12 items-center gap-2">
-                                    <Avatar name={user.username} size={32} />
+                                    <Avatar name={user.username} path={user.avatarPath} size={32} />
                                     <span className="font-semibold text-mb-text">{user.username}</span>
                                 </div>
                                 <Link to="/profile" className="flex h-12 items-center text-body text-mb-text">내 프로필</Link>

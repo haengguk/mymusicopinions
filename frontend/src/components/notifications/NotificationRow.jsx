@@ -50,7 +50,7 @@ export default function NotificationRow({ item, now }) {
 
     const content = (
         <>
-            <Avatar name={item.actor.username} size={40} />
+            <Avatar name={item.actor.username} path={item.actor.avatarPath} size={40} />
             <div className="min-w-0 flex-1">
                 <p className="text-body leading-snug text-mb-text-2 [overflow-wrap:anywhere]">
                     {isNew && <span className="sr-only">새 알림, </span>}

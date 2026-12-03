@@ -10,7 +10,7 @@ function SuggestionCard({ person, followed, onFollowChange }) {
     return (
         <Card className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <div className="flex min-w-0 flex-1 items-center gap-3">
-                <Avatar name={person.username} size={48} />
+                <Avatar name={person.username} path={person.avatarPath} size={48} />
                 <div className="min-w-0">
                     <UserLink userId={person.id} username={person.username} className="block truncate font-semibold text-mb-text hover:underline">
                         {person.username}

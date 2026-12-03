@@ -69,7 +69,7 @@ export default function UserPreview({ anchorRef, userId, username, to, onPointer
             className="mb-preview fixed left-0 top-0 z-[55] w-[280px] rounded-lg border border-mb-border bg-mb-surface p-4"
         >
             <div className="flex items-center gap-3">
-                <Avatar name={username} size={40} />
+                <Avatar name={username} path={summary?.avatarPath} size={40} />
                 <div className="min-w-0">
                     <p className="truncate font-semibold text-mb-text">{username}</p>
                     {bio && <p className="truncate text-sm text-mb-text-2">{bio}</p>}

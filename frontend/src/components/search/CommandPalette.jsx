@@ -152,7 +152,7 @@ export default function CommandPalette({ onClose }) {
                 to: user?.username === member.username ? '/profile' : `/users/${member.id}`,
                 label: member.username,
                 sub: memberSub(member),
-                lead: <Avatar name={member.username} size={40} />,
+                lead: <Avatar name={member.username} path={member.avatarPath} size={40} />,
             })),
             ...lists.slice(0, limit('list')).map((list) => ({
                 key: `l-${list.id}`,

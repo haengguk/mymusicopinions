@@ -20,7 +20,7 @@ export default function MemberRow({ member, self, followed, onFollowChange }) {
     return (
         <div className="relative flex min-h-[72px] items-center gap-3 px-4 py-3 transition-colors hover:bg-mb-surface-2">
             <Link to={self ? '/profile' : `/users/${member.id}`} tabIndex={-1} aria-hidden="true" className="absolute inset-0" />
-            <Avatar name={member.username} size={48} />
+            <Avatar name={member.username} path={member.avatarPath} size={48} />
             <div className="min-w-0 flex-1">
                 <UserLink userId={member.id} username={member.username} className="relative z-10 inline-block max-w-full truncate align-top text-base font-semibold text-mb-text hover:underline">
                     {member.username}

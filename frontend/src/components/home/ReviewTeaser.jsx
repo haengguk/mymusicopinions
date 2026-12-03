@@ -21,7 +21,7 @@ export default function ReviewTeaser({ review }) {
                 <p className="mt-1 line-clamp-2 text-mb-text">{review.comment}</p>
             )}
             <div className="mt-3 flex items-center gap-2 text-sm text-mb-text-2">
-                <Avatar name={author} size={24} />
+                <Avatar name={author} path={review.avatarPath} size={24} />
                 <span className="truncate">{author}</span>
             </div>
         </>
