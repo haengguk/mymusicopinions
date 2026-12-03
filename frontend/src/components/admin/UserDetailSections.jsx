@@ -24,7 +24,8 @@ export function DetailSection({ id, title, children }) {
 
 function LoginMethods({ account, today }) {
     const lines = []
-    if (account.hasPassword) lines.push('아이디·비밀번호')
+    // 로그인 아이디가 없는 비밀번호 계정은 인증된 이메일로만 비밀번호 로그인
+    if (account.hasPassword) lines.push(account.loginId ? `아이디 ${account.loginId} · 비밀번호` : '이메일·비밀번호')
     account.identities.forEach((identity) => {
         const parts = [PROVIDER_LABELS[identity.provider] ?? identity.provider, `${formatFullDate(identity.linkedAt)} 연결`]
         if (identity.lastLoginAt) parts.push(`마지막 로그인 ${formatVisitDay(identity.lastLoginAt, today)}`)
