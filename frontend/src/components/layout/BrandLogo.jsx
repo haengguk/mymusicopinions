@@ -63,7 +63,7 @@ export default function BrandLogo({ height = 28, alt = SITE_NAME, busy = false, 
                 data-playing={playing || undefined}
             >
                 {BARS.map((bar) => (
-                    <rect key={bar.x} x={bar.x} y={(SOURCE_HEIGHT - bar.h) / 2} width="16" height={bar.h} rx="8" fill="#0001fb" />
+                    <rect key={bar.x} x={bar.x} y={(SOURCE_HEIGHT - bar.h) / 2} width="16" height={bar.h} rx="8" style={{ fill: 'var(--mb-logo)' }} />
                 ))}
             </svg>
             <span aria-hidden="true" className="block h-full overflow-hidden" style={{ marginLeft: (WORDMARK_X - MARK_WIDTH) * scale }}>

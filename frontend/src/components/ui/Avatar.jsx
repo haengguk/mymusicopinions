@@ -1,16 +1,6 @@
-// 글자색은 배경 대비 4.5:1 이상 유지
-const PALETTE = [
-    ['#dbeafe', '#1e40af'],
-    ['#ede9fe', '#5b21b6'],
-    ['#fce7f3', '#9d174d'],
-    ['#ffedd5', '#9a3412'],
-    ['#fef3c7', '#92400e'],
-    ['#dcfce7', '#166534'],
-    ['#ccfbf1', '#115e59'],
-    ['#cffafe', '#155e75'],
-    ['#ffe4e6', '#9f1239'],
-    ['#e0e7ff', '#3730a3'],
-]
+// 값은 index.css의 --mb-avatar-* 토큰. 순서를 바꾸면 기존 사용자의 색이 바뀌므로 유지
+const PALETTE = ['blue', 'violet', 'pink', 'orange', 'amber', 'green', 'teal', 'cyan', 'rose', 'indigo']
+    .map((hue) => [`var(--mb-avatar-${hue})`, `var(--mb-avatar-${hue}-ink)`])
 
 // 같은 이름은 어느 화면에서나 같은 색이 되도록 이름 해시로 선택
 function paletteFor(name) {

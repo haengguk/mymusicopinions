@@ -17,7 +17,8 @@
       "cobalt-wash": { "role": "primary", "displayName": "코발트 워시", "canonical": "#e6f2fb", "tonalRamp": ["#002a49", "#00406f", "#005a9e", "#0077cc", "#3d95d9", "#7db6e6", "#bcd9f1", "#e6f2fb"] },
       "star-amber": { "role": "secondary", "displayName": "별 앰버", "canonical": "#f5a800", "tonalRamp": ["#5c3f00", "#8a5e00", "#b87f00", "#f5a800", "#f8bd3d", "#fbd075", "#fde6b0", "#fef5dc"] },
       "star-edge": { "role": "secondary", "displayName": "별 외곽선", "canonical": "#b87e00", "tonalRamp": ["#5c3f00", "#8a5e00", "#b87e00", "#f5a800", "#f8bd3d", "#fbd075", "#fde6b0", "#fef5dc"] },
-      "alert-red": { "role": "semantic", "displayName": "경고 레드", "canonical": "#c62828", "tonalRamp": ["#3d0a0a", "#6a1414", "#962020", "#c62828", "#d95f5f", "#e89494", "#f3c6c6", "#fbeaea"] }
+      "alert-red": { "role": "semantic", "displayName": "경고 레드", "canonical": "#c62828", "tonalRamp": ["#3d0a0a", "#6a1414", "#962020", "#c62828", "#d95f5f", "#e89494", "#f3c6c6", "#fbeaea"] },
+      "logo-blue": { "role": "brand", "displayName": "로고 블루", "canonical": "#0001fb", "cssVar": "--mb-logo", "purpose": "BrandLogo 파형과 시작 화면 로고 전용 브랜드 자산 색. UI 강조색 아님." }
     },
     "typographyMeta": {
       "display": { "displayName": "Display", "purpose": "화면 h1(곡명, 화면 제목, 아티스트명). 28px, sm 이상 40px, 700. 토큰 text-headline → text-display(2.5rem), 히어로 text-display-sm·text-display-lg." },
@@ -28,6 +29,9 @@
       "title": { "displayName": "Title", "purpose": "카드 제목, 폼 라벨, 탭·버튼 글자. 15px/600. 토큰 text-title(0.9375rem)." },
       "lead": { "displayName": "Lead", "purpose": "대화상자·알림 패널 제목, 피드·리스트 카드 제목, 홈 사이드 제목. 17px/600. 토큰 text-lead(1.0625rem)." },
       "meta": { "displayName": "Meta", "purpose": "날짜, 아티스트, 통계 줄, 카운터, 보조 안내. 14px 뮤트." }
+    },
+    "dataColors": {
+      "avatar": { "purpose": "Avatar.jsx가 이름 해시로 고르는 작성자 구별용 데이터 색 10쌍(모두 7:1 이상). 버튼·배지에 쓰지 않음. 배열 순서가 해시 인덱스라 순서 고정.", "pairs": [{ "name": "blue", "background": "#dbeafe", "backgroundVar": "--mb-avatar-blue", "text": "#1e40af", "textVar": "--mb-avatar-blue-ink" }, { "name": "violet", "background": "#ede9fe", "backgroundVar": "--mb-avatar-violet", "text": "#5b21b6", "textVar": "--mb-avatar-violet-ink" }, { "name": "pink", "background": "#fce7f3", "backgroundVar": "--mb-avatar-pink", "text": "#9d174d", "textVar": "--mb-avatar-pink-ink" }, { "name": "orange", "background": "#ffedd5", "backgroundVar": "--mb-avatar-orange", "text": "#9a3412", "textVar": "--mb-avatar-orange-ink" }, { "name": "amber", "background": "#fef3c7", "backgroundVar": "--mb-avatar-amber", "text": "#92400e", "textVar": "--mb-avatar-amber-ink" }, { "name": "green", "background": "#dcfce7", "backgroundVar": "--mb-avatar-green", "text": "#166534", "textVar": "--mb-avatar-green-ink" }, { "name": "teal", "background": "#ccfbf1", "backgroundVar": "--mb-avatar-teal", "text": "#115e59", "textVar": "--mb-avatar-teal-ink" }, { "name": "cyan", "background": "#cffafe", "backgroundVar": "--mb-avatar-cyan", "text": "#155e75", "textVar": "--mb-avatar-cyan-ink" }, { "name": "rose", "background": "#ffe4e6", "backgroundVar": "--mb-avatar-rose", "text": "#9f1239", "textVar": "--mb-avatar-rose-ink" }, { "name": "indigo", "background": "#e0e7ff", "backgroundVar": "--mb-avatar-indigo", "text": "#3730a3", "textVar": "--mb-avatar-indigo-ink" }] }
     },
     "shadows": [],
     "motion": [

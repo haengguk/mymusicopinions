@@ -16,6 +16,7 @@ colors:
   star-amber: "#f5a800"
   star-edge: "#b87e00"
   alert-red: "#c62828"
+  logo-blue: "#0001fb"
 typography:
   display:
     fontFamily: "Pretendard Variable, Pretendard, -apple-system, BlinkMacSystemFont, Segoe UI, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
@@ -145,7 +146,7 @@ components:
 
 <!-- impeccable:design-map -->
 Name: Wavespace
-Colors: primary: cobalt #0077cc; secondary: star-amber #f5a800; neutral: page-gray #f2f3f5; semantic: alert-red #c62828; primary: cobalt-deep #0066b0; primary: cobalt-link #0066b0 (+8 more in the sidecar)
+Colors: primary: cobalt #0077cc; secondary: star-amber #f5a800; neutral: page-gray #f2f3f5; semantic: alert-red #c62828; primary: cobalt-deep #0066b0; primary: cobalt-link #0066b0 (+9 more in the sidecar)
 Fonts: Pretendard Variable (display, headline, section, stat, body, title, lead, meta)
 Spacing: xs 8px, sm 12px, md 16px, lg 24px, xl 48px
 Radius: cover 4px, segment 6px, control 8px, card 8px, round 9999px

@@ -16,6 +16,7 @@ colors:
   star-amber: "#f5a800"
   star-edge: "#b87e00"
   alert-red: "#c62828"
+  logo-blue: "#0001fb"
 typography:
   display:
     fontFamily: "Pretendard Variable, Pretendard, -apple-system, BlinkMacSystemFont, Segoe UI, Apple SD Gothic Neo, Malgun Gothic, sans-serif"
@@ -193,8 +194,22 @@ components:
 ### Data & Brand Colors
 UI 강조색이 아니라 데이터나 브랜드 자산이 가져오는 색이다. 아래 세 곳 밖으로 번지게 하지 않는다.
 - **커버 번짐** (`DetailHero`, `AttachedSongCard`): 커버 아트 자체를 흐리게 깐 색. 토큰이 아니라 그 곡의 커버가 정한다.
-- **아바타 색** (`Avatar.jsx`): 이름으로 고르는 10쌍(연한 바탕 100 / 진한 글자 800 계열, 모든 쌍 7:1 이상). 작성자를 구별하는 데이터 색이며 버튼·배지에 쓰지 않는다.
-- **로고 블루** (#0001fb): `BrandLogo`의 파형과 시작 화면 로고에만 쓰는 브랜드 자산 색. UI 코발트(#0077cc)를 대신하지 않는다.
+- **아바타 색** (`--mb-avatar-{색}` 바탕 / `--mb-avatar-{색}-ink` 글자, `index.css`): `Avatar.jsx`가 이름 해시로 고르는 10쌍(연한 바탕 100 / 진한 글자 800 계열, 모든 쌍 7:1 이상). 작성자를 구별하는 데이터 색이며 버튼·배지에 쓰지 않는다. 배열 순서가 해시의 인덱스라 순서를 바꾸면 기존 사용자의 색이 바뀐다.
+
+| 순서 | 바탕 | 글자 |
+|---|---|---|
+| `blue` | `--mb-avatar-blue` #dbeafe | `--mb-avatar-blue-ink` #1e40af |
+| `violet` | `--mb-avatar-violet` #ede9fe | `--mb-avatar-violet-ink` #5b21b6 |
+| `pink` | `--mb-avatar-pink` #fce7f3 | `--mb-avatar-pink-ink` #9d174d |
+| `orange` | `--mb-avatar-orange` #ffedd5 | `--mb-avatar-orange-ink` #9a3412 |
+| `amber` | `--mb-avatar-amber` #fef3c7 | `--mb-avatar-amber-ink` #92400e |
+| `green` | `--mb-avatar-green` #dcfce7 | `--mb-avatar-green-ink` #166534 |
+| `teal` | `--mb-avatar-teal` #ccfbf1 | `--mb-avatar-teal-ink` #115e59 |
+| `cyan` | `--mb-avatar-cyan` #cffafe | `--mb-avatar-cyan-ink` #155e75 |
+| `rose` | `--mb-avatar-rose` #ffe4e6 | `--mb-avatar-rose-ink` #9f1239 |
+| `indigo` | `--mb-avatar-indigo` #e0e7ff | `--mb-avatar-indigo-ink` #3730a3 |
+
+- **로고 블루** (`--mb-logo`, #0001fb): `BrandLogo`의 파형과 시작 화면 로고에만 쓰는 브랜드 자산 색. UI 코발트(#0077cc)를 대신하지 않는다. 시작 화면(`index.html`)과 파비콘은 CSS가 읽히기 전에 그려져 같은 값을 직접 쓴다.
 
 ### Tinted Surface Text
 커버 색이 번진 면(`.mb-tint`: `DetailHero`, `AttachedSongCard`) 안에서는 `--mb-text-2`를 반투명 잉크 `rgb(22 24 27 / 0.72)`로 바꾼다. 회색 대신 바탕 색을 머금은 보조 글자가 된다. 번짐 불투명도 상한은 그 위에 놓이는 가장 약한 글자를 검은 커버 기준으로 계산해 정한다. 히어로는 30%(흰 면 위 반투명 잉크), 첨부 곡 카드는 25%(서피스 2 위 14px 반투명 잉크 '첨부한 곡')이고 카드는 15%를 쓴다. 번짐 면 위 글자에는 링크 코발트처럼 고정된 색을 쓰지 않는다. 고정색은 바탕이 어두워지면 대비가 함께 떨어진다. 반대로 번짐을 10% 아래로 내리면 보이지 않는 이미지를 받는 셈이라 그때는 번짐을 없앤다. 번짐을 더 진하게 올리거나 블러를 다른 방식으로 바꾸면 이 대비부터 다시 잰다. 블러는 가장자리가 투명하게 풀려 같은 불투명도라도 늘린 썸네일보다 옅다.
@@ -555,5 +570,5 @@ Meta(14px)와 Badge(12px)는 Tailwind 기본 `text-sm`·`text-xs`(기본 줄 높
 
 - 장르 탭은 Wavespace에 저장된 곡만 대상으로 한다. 곡은 리뷰·추천글이 생길 때 저장되므로 iTunes 전체 장르를 둘러볼 수는 없다.
 - 곡 상세의 '뒤로' 버튼과 미리듣기 원형 버튼 등 일부는 Button 변형 밖의 개별 스타일이다(알약형 1곳).
-- 토큰 밖 예외 값: 스크롤바 hover(#C9CCD0), 구글 로그인 버튼 색(`index.css`의 `--social-google-*`, 구글 브랜드 가이드), 네이버 버튼 이미지의 초록(공식 PNG 그대로), 카카오 버튼 노랑(`--social-kakao-*`, 카카오 디자인 가이드), 아바타 10쌍(`Avatar.jsx`), 로고 블루 #0001fb(`BrandLogo.jsx`, `index.html` 시작 화면), 달력 선택일 글자 #fff(`index.css`).
+- 토큰 밖 예외 값: 스크롤바 hover(#C9CCD0), 구글 로그인 버튼 색(`index.css`의 `--social-google-*`, 구글 브랜드 가이드), 네이버 버튼 이미지의 초록(공식 PNG 그대로), 카카오 버튼 노랑(`--social-kakao-*`, 카카오 디자인 가이드), 로고 블루 #0001fb(`index.html` 시작 화면·`favicon.svg`. `BrandLogo.jsx`는 `--mb-logo`), 달력 선택일 글자 #fff(`index.css`).
 - 리스트 편집기 폭은 1100px로 1200 / 960 / 760 단계 밖이다.

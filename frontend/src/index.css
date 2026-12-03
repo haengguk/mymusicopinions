@@ -21,6 +21,31 @@
     --mb-star-edge: #b87e00;
     --mb-danger: #c62828;
 
+    /* 아바타 데이터 색 10쌍(바탕 / 글자, 모두 7:1 이상). 작성자 구별 전용이라 버튼·배지에 쓰지 않음 */
+    --mb-avatar-blue: #dbeafe;
+    --mb-avatar-blue-ink: #1e40af;
+    --mb-avatar-violet: #ede9fe;
+    --mb-avatar-violet-ink: #5b21b6;
+    --mb-avatar-pink: #fce7f3;
+    --mb-avatar-pink-ink: #9d174d;
+    --mb-avatar-orange: #ffedd5;
+    --mb-avatar-orange-ink: #9a3412;
+    --mb-avatar-amber: #fef3c7;
+    --mb-avatar-amber-ink: #92400e;
+    --mb-avatar-green: #dcfce7;
+    --mb-avatar-green-ink: #166534;
+    --mb-avatar-teal: #ccfbf1;
+    --mb-avatar-teal-ink: #115e59;
+    --mb-avatar-cyan: #cffafe;
+    --mb-avatar-cyan-ink: #155e75;
+    --mb-avatar-rose: #ffe4e6;
+    --mb-avatar-rose-ink: #9f1239;
+    --mb-avatar-indigo: #e0e7ff;
+    --mb-avatar-indigo-ink: #3730a3;
+
+    /* 로고 파형의 브랜드 자산 색. UI 코발트를 대신하지 않음 */
+    --mb-logo: #0001fb;
+
     /* 구글 로그인 버튼 공식 Light 테마 색. 제공자 가이드를 따르는 예외라 다른 곳에 쓰지 않음 */
     --social-google-fill: #ffffff;
     --social-google-border: #747775;
