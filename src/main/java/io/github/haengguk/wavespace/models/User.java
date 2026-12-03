@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.EnumSet;
 import java.util.Set;
@@ -23,6 +24,7 @@ public class User {
     public static final int MAX_SUSPENSION_REASON_LENGTH = 500;
     // 무기한 정지 표현. 날짜 비교만으로 정지 여부를 판단하기 위한 먼 미래 값
     public static final LocalDateTime INDEFINITE_SUSPENSION = LocalDateTime.of(9999, 12, 31, 0, 0);
+    public static final Duration USERNAME_CHANGE_INTERVAL = Duration.ofDays(14);
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -35,6 +37,10 @@ public class User {
     @Column(name = "login_id")
     @Setter(AccessLevel.NONE)
     private String loginId;
+
+    // 가입 때 정한 이름은 변경으로 치지 않아 첫 변경은 바로 가능
+    @Setter(AccessLevel.NONE)
+    private LocalDateTime usernameChangedAt;
 
     // 소셜 가입 계정은 비밀번호가 없음
     @Column
@@ -102,6 +108,21 @@ public class User {
 
     public boolean hasPassword() {
         return password != null;
+    }
+
+    // 바꾼 적이 없으면 null(언제든 변경 가능)
+    public LocalDateTime usernameChangeableAt() {
+        return usernameChangedAt == null ? null : usernameChangedAt.plus(USERNAME_CHANGE_INTERVAL);
+    }
+
+    public boolean canChangeUsernameAt(LocalDateTime now) {
+        LocalDateTime changeableAt = usernameChangeableAt();
+        return changeableAt == null || !now.isBefore(changeableAt);
+    }
+
+    public void changeUsername(String username, LocalDateTime now) {
+        this.username = username;
+        this.usernameChangedAt = now;
     }
 
     // 이미 정한 로그인 아이디는 바꾸지 않음

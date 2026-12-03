@@ -38,6 +38,7 @@ import io.github.haengguk.wavespace.dto.ConcertSetlistsResponseDto;
 import io.github.haengguk.wavespace.services.concert.ArtistConcertService;
 import io.github.haengguk.wavespace.services.concert.ConcertQueryService;
 import io.github.haengguk.wavespace.dto.MemberPageResponseDto;
+import io.github.haengguk.wavespace.dto.UsernameAvailabilityResponseDto;
 import io.github.haengguk.wavespace.dto.OgPreviewResponseDto;
 import io.github.haengguk.wavespace.dto.SetlistDetailResponseDto;
 import io.github.haengguk.wavespace.services.setlist.SetlistService;
@@ -94,6 +95,7 @@ import io.github.haengguk.wavespace.services.RankingService;
 import io.github.haengguk.wavespace.services.ReviewCommentService;
 import io.github.haengguk.wavespace.services.ReviewService;
 import io.github.haengguk.wavespace.services.UserService;
+import io.github.haengguk.wavespace.services.UsernameService;
 import io.github.haengguk.wavespace.services.UserSuspensionService;
 import io.github.haengguk.wavespace.services.WithdrawalService;
 import io.github.haengguk.wavespace.services.YoutubeService;
@@ -102,6 +104,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
@@ -241,6 +244,9 @@ class SecurityAccessPolicyTests {
     private OgPreviewService ogPreviewService;
     @MockitoBean
     private MemberService memberService;
+
+    @MockitoBean
+    private UsernameService usernameService;
     @MockitoBean
     private SetlistService setlistService;
     @MockitoBean
@@ -491,6 +497,22 @@ class SecurityAccessPolicyTests {
         mockMvc.perform(get("/api/users").param("sort", "followers")).andExpect(status().isOk());
         mockMvc.perform(post("/api/users")).andExpect(status().isUnauthorized());
         mockMvc.perform(delete("/api/users/search")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void 사용자_이름_확인은_로그인이_필요_없고_이름_변경은_로그인이_필요하다() throws Exception {
+        when(usernameService.availability(any(), any(), any()))
+                .thenReturn(new UsernameAvailabilityResponseDto(true, null, null));
+
+        mockMvc.perform(get("/api/users/username-availability").param("username", "새이름"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.available").value(true));
+        mockMvc.perform(post("/api/users/username-availability")).andExpect(status().isUnauthorized());
+        mockMvc.perform(put("/api/users/me/username")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"새이름\"}"))
+                .andExpect(status().isUnauthorized());
+        verifyNoInteractions(userService);
     }
 
     @Test

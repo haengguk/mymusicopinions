@@ -38,6 +38,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -65,6 +66,8 @@ class UserServiceActivityTests {
     private ListenRepository listenRepository;
     @Mock
     private SongLikeRepository songLikeRepository;
+    @Mock
+    private UsernameService usernameService;
 
     @InjectMocks
     private UserService userService;
@@ -109,7 +112,7 @@ class UserServiceActivityTests {
 
         assertThat(result.getBio()).isEqualTo("새로운 소개");
         verify(passwordEncoder, never()).encode(anyString());
-        verify(userRepository).save(user);
+        verify(userRepository).saveAndFlush(user);
         verify(refreshTokenService, never()).revokeAll(anyLong());
     }
 
@@ -126,14 +129,15 @@ class UserServiceActivityTests {
         userService.updateUserInfo(user.getId(), request);
 
         assertThat(user.getPassword()).isEqualTo("encoded-password");
-        verify(userRepository).save(user);
+        verify(userRepository).saveAndFlush(user);
         verify(refreshTokenService).revokeAll(1L);
     }
 
     @Test
-    void 비밀번호가_없는_소셜_계정은_현재_비밀번호_없이_비밀번호를_설정한다() {
+    void 비밀번호가_없는_소셜_계정은_현재_비밀번호_없이_비밀번호와_로그인_아이디를_설정한다() {
         UserUpdateRequestDto request = new UserUpdateRequestDto();
         request.setPassword("new-password");
+        request.setLoginId("social_fan");
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(passwordEncoder.encode("new-password")).thenReturn("encoded-password");
 
@@ -141,6 +145,7 @@ class UserServiceActivityTests {
 
         assertThat(user.hasPassword()).isTrue();
         assertThat(user.getPassword()).isEqualTo("encoded-password");
+        assertThat(user.getLoginId()).isEqualTo("social_fan");
         verify(passwordEncoder, never()).matches(anyString(), anyString());
         verify(refreshTokenService).revokeAll(1L);
     }
@@ -234,7 +239,8 @@ class UserServiceActivityTests {
         request.setLoginId("fresh_login");
         request.setUsername("MusicFan");
         request.setPassword("1234");
-        when(userRepository.existsByUsernameLower("MusicFan", UserService.NO_USER_ID)).thenReturn(true);
+        doThrow(new BusinessException(ErrorCode.CONFLICT, UserService.DUPLICATE_USERNAME_MESSAGE))
+                .when(usernameService).assertAvailable("MusicFan", UserService.NO_USER_ID);
 
         assertThatThrownBy(() -> userService.signup(request))
                 .isInstanceOf(BusinessException.class)

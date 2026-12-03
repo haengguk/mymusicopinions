@@ -16,7 +16,9 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface UsernameFormat {
 
-    String message() default "사용자 이름은 2~20자의 한글, 영문, 숫자, 밑줄(_)만 사용할 수 있습니다.";
+    String MESSAGE = "사용자 이름은 2~20자의 한글, 영문, 숫자, 밑줄(_)만 사용할 수 있습니다.";
+
+    String message() default MESSAGE;
 
     Class<?>[] groups() default {};
 

@@ -1,7 +1,6 @@
 package io.github.haengguk.wavespace.services;
 
 import io.github.haengguk.wavespace.models.SocialProvider;
-import io.github.haengguk.wavespace.repositories.UserRepository;
 import org.springframework.stereotype.Component;
 
 import java.security.SecureRandom;
@@ -17,11 +16,11 @@ public class SocialUsernameSuggester {
     private static final int MAX_ATTEMPTS = 10;
     private static final Pattern DISALLOWED = Pattern.compile("[^가-힣A-Za-z0-9_]");
 
-    private final UserRepository userRepository;
+    private final UsernameService usernameService;
     private final SecureRandom random = new SecureRandom();
 
-    public SocialUsernameSuggester(UserRepository userRepository) {
-        this.userRepository = userRepository;
+    public SocialUsernameSuggester(UsernameService usernameService) {
+        this.usernameService = usernameService;
     }
 
     // 가입 티켓에 넣을 때와 화면에 보일 때 모두 쓰므로 DB를 조회하지 않는 기본형과 중복 확인형을 나눔
@@ -31,23 +30,19 @@ public class SocialUsernameSuggester {
 
     public String availableFrom(String suggested) {
         String base = suggested == null || suggested.isBlank() ? "user" : suggested;
-        if (isAvailable(base)) {
+        if (usernameService.isAvailable(base)) {
             return base;
         }
         for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
             String suffix = String.format("%0" + SUFFIX_DIGITS + "d", random.nextInt((int) Math.pow(10, SUFFIX_DIGITS)));
             String trimmed = base.substring(0, Math.min(base.length(), MAX_LENGTH - SUFFIX_DIGITS));
             String candidate = trimmed + suffix;
-            if (isAvailable(candidate)) {
+            if (usernameService.isAvailable(candidate)) {
                 return candidate;
             }
         }
         // 끝내 못 찾으면 비워 두어 사용자가 직접 정함
         return "";
-    }
-
-    private boolean isAvailable(String username) {
-        return !userRepository.existsByUsernameLower(username, UserService.NO_USER_ID);
     }
 
     private static String base(String email, SocialProvider provider) {

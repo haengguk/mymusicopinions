@@ -31,6 +31,7 @@ public class SocialSignupService {
 
     private final SocialSignupTickets tickets;
     private final SocialUsernameSuggester usernameSuggester;
+    private final UsernameService usernameService;
     private final UserRepository userRepository;
     private final UserIdentityRepository userIdentityRepository;
     private final EmailVerificationService emailVerificationService;
@@ -42,6 +43,7 @@ public class SocialSignupService {
     public SocialSignupService(
             SocialSignupTickets tickets,
             SocialUsernameSuggester usernameSuggester,
+            UsernameService usernameService,
             UserRepository userRepository,
             UserIdentityRepository userIdentityRepository,
             EmailVerificationService emailVerificationService,
@@ -51,6 +53,7 @@ public class SocialSignupService {
             Clock clock) {
         this.tickets = tickets;
         this.usernameSuggester = usernameSuggester;
+        this.usernameService = usernameService;
         this.userRepository = userRepository;
         this.userIdentityRepository = userIdentityRepository;
         this.emailVerificationService = emailVerificationService;
@@ -76,9 +79,7 @@ public class SocialSignupService {
                 .isPresent()) {
             throw new BusinessException(ErrorCode.CONFLICT, IDENTITY_TAKEN_MESSAGE);
         }
-        if (userRepository.existsByUsernameLower(username, NO_USER_ID)) {
-            throw new BusinessException(ErrorCode.CONFLICT, UserService.DUPLICATE_USERNAME_MESSAGE);
-        }
+        usernameService.assertAvailable(username, NO_USER_ID);
 
         User user;
         try {

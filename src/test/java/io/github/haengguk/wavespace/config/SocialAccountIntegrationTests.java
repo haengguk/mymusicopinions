@@ -388,18 +388,33 @@ class SocialAccountIntegrationTests {
                 .andExpect(jsonPath("$.message").value("비밀번호를 먼저 설정해 주세요."));
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM user_identities", Integer.class)).isEqualTo(1);
 
-        // 현재 비밀번호 없이 비밀번호를 "설정"
+        // 로그인 아이디가 없는 계정은 비밀번호를 처음 설정할 때 아이디도 함께 정해야 함
         mockMvc.perform(put("/api/users/me").header(HttpHeaders.AUTHORIZATION, bearer(session))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"password\":\"" + NEW_PASSWORD + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("비밀번호로 로그인할 때 쓸 아이디를 입력해주세요."));
+        String takenLoginId = "taken_login_" + System.nanoTime() % 1_000_000_000L;
+        jdbcTemplate.update("INSERT INTO users (login_id, username, password, created_at, signup_method) "
+                + "VALUES (?, ?, 'hash', LOCALTIMESTAMP, 'PASSWORD')", takenLoginId, uniqueUsername("other"));
+        mockMvc.perform(put("/api/users/me").header(HttpHeaders.AUTHORIZATION, bearer(session))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"password\":\"" + NEW_PASSWORD + "\",\"loginId\":\"" + takenLoginId + "\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("이미 사용 중인 아이디입니다."));
+
+        // 현재 비밀번호 없이 비밀번호를 "설정"
+        String loginId = "set_login_" + System.nanoTime() % 1_000_000_000L;
+        mockMvc.perform(put("/api/users/me").header(HttpHeaders.AUTHORIZATION, bearer(session))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"password\":\"" + NEW_PASSWORD + "\",\"loginId\":\"" + loginId + "\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.hasPassword").value(true));
+                .andExpect(jsonPath("$.hasPassword").value(true))
+                .andExpect(jsonPath("$.loginId").value(loginId));
         assertThat(jdbcTemplate.queryForObject("SELECT password FROM users WHERE username = ?", String.class,
                 username)).isNotBlank();
-        // 로그인 아이디가 없던 계정은 사용자 이름을 로그인 아이디로 받음
-        assertThat(jdbcTemplate.queryForObject("SELECT login_id FROM users WHERE username = ?", String.class,
-                username)).isEqualTo(username);
-        client.login(username, NEW_PASSWORD, uniqueIp()).andExpect(status().isOk());
+        client.login(loginId, NEW_PASSWORD, uniqueIp()).andExpect(status().isOk());
+        client.login(username, NEW_PASSWORD, uniqueIp()).andExpect(status().isUnauthorized());
 
         // 비밀번호가 생긴 뒤에는 해제 가능. 이후 비밀번호 변경은 현재 비밀번호를 요구
         mockMvc.perform(delete("/api/users/me/identities/google")

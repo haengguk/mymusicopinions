@@ -8,6 +8,7 @@ import io.github.haengguk.wavespace.dto.PublicUserResponseDto;
 import io.github.haengguk.wavespace.dto.ReviewResponseDto;
 import io.github.haengguk.wavespace.dto.UserResponseDto;
 import io.github.haengguk.wavespace.dto.UserUpdateRequestDto;
+import io.github.haengguk.wavespace.dto.UsernameChangeRequestDto;
 import io.github.haengguk.wavespace.dto.SongResponseDto;
 import io.github.haengguk.wavespace.dto.WithdrawRequestDto;
 import io.github.haengguk.wavespace.security.AuthUser;
@@ -46,6 +47,13 @@ public class UserController {
             @AuthenticationPrincipal AuthUser authUser,
             @Valid @RequestBody UserUpdateRequestDto requestDto) {
         return ResponseEntity.ok(userService.updateUserInfo(authUser.id(), requestDto));
+    }
+
+    @PutMapping("/me/username")
+    public ResponseEntity<UserResponseDto> changeUsername(
+            @AuthenticationPrincipal AuthUser authUser,
+            @Valid @RequestBody UsernameChangeRequestDto requestDto) {
+        return ResponseEntity.ok(userService.changeUsername(authUser.id(), requestDto.getUsername()));
     }
 
     @PutMapping("/me/genres")

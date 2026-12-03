@@ -12,6 +12,11 @@ public class UsernameFormatValidator implements ConstraintValidator<UsernameForm
 
     @Override
     public boolean isValid(String value, ConstraintValidatorContext context) {
-        return value == null || value.isBlank() || USERNAME.matcher(value).matches();
+        return value == null || value.isBlank() || matches(value);
+    }
+
+    // 요청 본문 검증을 거치지 않는 사용 가능 확인에서도 같은 규칙 사용
+    public static boolean matches(String value) {
+        return value != null && USERNAME.matcher(value).matches();
     }
 }

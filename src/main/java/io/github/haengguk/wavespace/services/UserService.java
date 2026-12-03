@@ -47,6 +47,7 @@ public class UserService {
     static final String DUPLICATE_LOGIN_ID_MESSAGE = "이미 사용 중인 아이디입니다.";
     static final String DUPLICATE_USERNAME_MESSAGE = "이미 사용 중인 사용자 이름입니다.";
     static final long NO_USER_ID = -1L;
+    static final String USERNAME_CHANGE_INTERVAL_MESSAGE = "사용자 이름은 14일에 한 번만 바꿀 수 있습니다.";
     private static final int MAX_BIO_LENGTH = 255;
 
     private final UserRepository userRepository;
@@ -60,6 +61,7 @@ public class UserService {
     private final ListenLaterRepository listenLaterRepository;
     private final SongLikeRepository songLikeRepository;
     private final FollowRepository followRepository;
+    private final UsernameService usernameService;
     private final Clock clock;
 
     public UserService(
@@ -74,6 +76,7 @@ public class UserService {
             ListenLaterRepository listenLaterRepository,
             SongLikeRepository songLikeRepository,
             FollowRepository followRepository,
+            UsernameService usernameService,
             Clock clock) {
         this.userRepository = userRepository;
         this.userIdentityRepository = userIdentityRepository;
@@ -86,6 +89,7 @@ public class UserService {
         this.listenLaterRepository = listenLaterRepository;
         this.songLikeRepository = songLikeRepository;
         this.followRepository = followRepository;
+        this.usernameService = usernameService;
         this.clock = clock;
     }
 
@@ -115,9 +119,30 @@ public class UserService {
         if (userRepository.existsByLoginIdLower(loginId)) {
             throw new BusinessException(ErrorCode.CONFLICT, DUPLICATE_LOGIN_ID_MESSAGE);
         }
-        if (userRepository.existsByUsernameLower(username, NO_USER_ID)) {
+        usernameService.assertAvailable(username, NO_USER_ID);
+    }
+
+    // 같은 회원의 동시 변경이 변경 간격을 함께 통과하지 않도록 회원 행 잠금
+    @Transactional
+    public UserResponseDto changeUsername(Long userId, String username) {
+        User user = userRepository.findByIdForUpdate(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "사용자를 찾을 수 없습니다."));
+        if (username.equals(user.getUsername())) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "지금 쓰고 있는 사용자 이름입니다.");
+        }
+        LocalDateTime now = LocalDateTime.now(clock);
+        if (!user.canChangeUsernameAt(now)) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, USERNAME_CHANGE_INTERVAL_MESSAGE);
+        }
+        // 본인 이름의 대소문자만 바꾸는 변경은 허용
+        usernameService.assertAvailable(username, userId);
+        user.changeUsername(username, now);
+        try {
+            userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException e) {
             throw new BusinessException(ErrorCode.CONFLICT, DUPLICATE_USERNAME_MESSAGE);
         }
+        return toMyInfo(user);
     }
 
     @Transactional(readOnly = true)
@@ -156,8 +181,9 @@ public class UserService {
                 if (!passwordEncoder.matches(currentPassword, persistentUser.getPassword())) {
                     throw new BusinessException(ErrorCode.BAD_REQUEST, "현재 비밀번호가 일치하지 않습니다.");
                 }
+            } else {
+                assignLoginIdForPasswordLogin(persistentUser, requestDto.getLoginId());
             }
-            assignLoginIdForPasswordLogin(persistentUser);
             persistentUser.setPassword(passwordEncoder.encode(requestDto.getPassword()));
             // 비밀번호를 바꾸면 다른 기기의 세션도 이어지지 않도록 리프레시 토큰 전체 폐기
             refreshTokenService.revokeAll(userId);
@@ -170,20 +196,28 @@ public class UserService {
             persistentUser.setBio(requestDto.getBio());
         }
 
-        userRepository.save(persistentUser);
+        try {
+            userRepository.saveAndFlush(persistentUser);
+        } catch (DataIntegrityViolationException e) {
+            // 같은 로그인 아이디를 동시에 정한 경우
+            throw new BusinessException(ErrorCode.CONFLICT, DUPLICATE_LOGIN_ID_MESSAGE);
+        }
 
         return toMyInfo(persistentUser);
     }
 
-    // 소셜 전용 계정이 비밀번호를 처음 설정하면 사용자 이름을 로그인 아이디로 지정. 이미 다른 회원의 아이디면 설정 불가
-    private void assignLoginIdForPasswordLogin(User user) {
+    // 비밀번호를 처음 설정하는 소셜 전용 계정은 로그인 아이디도 함께 정함. 이미 있으면 보낸 값은 무시
+    private void assignLoginIdForPasswordLogin(User user, String requestedLoginId) {
         if (user.getLoginId() != null) {
             return;
         }
-        if (userRepository.existsByLoginIdLower(user.getUsername())) {
+        if (requestedLoginId == null || requestedLoginId.isBlank()) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "비밀번호로 로그인할 때 쓸 아이디를 입력해주세요.");
+        }
+        if (userRepository.existsByLoginIdLower(requestedLoginId)) {
             throw new BusinessException(ErrorCode.CONFLICT, DUPLICATE_LOGIN_ID_MESSAGE);
         }
-        user.assignLoginId(user.getUsername());
+        user.assignLoginId(requestedLoginId);
     }
 
     private UserResponseDto toMyInfo(User user) {

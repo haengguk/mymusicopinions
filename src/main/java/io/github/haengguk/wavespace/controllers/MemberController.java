@@ -2,9 +2,11 @@ package io.github.haengguk.wavespace.controllers;
 
 import io.github.haengguk.wavespace.dto.MemberPageResponseDto;
 import io.github.haengguk.wavespace.dto.MemberResponseDto;
+import io.github.haengguk.wavespace.dto.UsernameAvailabilityResponseDto;
 import io.github.haengguk.wavespace.security.AuthUser;
 import io.github.haengguk.wavespace.security.ClientIpResolver;
 import io.github.haengguk.wavespace.services.MemberService;
+import io.github.haengguk.wavespace.services.UsernameService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -24,10 +26,13 @@ public class MemberController {
     private static final String DEFAULT_PAGE_SIZE = "" + MemberService.DEFAULT_PAGE_SIZE;
 
     private final MemberService memberService;
+    private final UsernameService usernameService;
     private final ClientIpResolver clientIpResolver;
 
-    public MemberController(MemberService memberService, ClientIpResolver clientIpResolver) {
+    public MemberController(MemberService memberService, UsernameService usernameService,
+            ClientIpResolver clientIpResolver) {
         this.memberService = memberService;
+        this.usernameService = usernameService;
         this.clientIpResolver = clientIpResolver;
     }
 
@@ -50,6 +55,16 @@ public class MemberController {
             @AuthenticationPrincipal AuthUser authUser,
             HttpServletRequest request) {
         return ResponseEntity.ok(memberService.getMembers(sort, query, page, size, viewerId(authUser),
+                clientIpResolver.resolve(request)));
+    }
+
+    // 가입·이름 변경 화면의 실시간 확인용. 로그인 아이디는 비공개라 확인 API를 두지 않음
+    @GetMapping("/username-availability")
+    public ResponseEntity<UsernameAvailabilityResponseDto> usernameAvailability(
+            @RequestParam(value = "username", required = false) String username,
+            @AuthenticationPrincipal AuthUser authUser,
+            HttpServletRequest request) {
+        return ResponseEntity.ok(usernameService.availability(username, viewerId(authUser),
                 clientIpResolver.resolve(request)));
     }
 
