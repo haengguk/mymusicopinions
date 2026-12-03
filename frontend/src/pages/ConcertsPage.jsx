@@ -1,12 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import api from '../api/axios'
 import ConcertCard from '../components/concert/ConcertCard'
 import ConcertFilters from '../components/concert/ConcertFilters'
 import { KopisCredit } from '../components/concert/SourceCredit'
 import { Button, EmptyState, ErrorNotice, Pagination, Skeleton, Tabs, tabPanelProps } from '../components/ui'
 import useDocumentTitle from '../hooks/useDocumentTitle'
-import { logError } from '../utils/logError'
+import { useKeptResult } from '../hooks/useKeptResult'
 import { PERIODS, STATUS_TABS, periodRange } from '../utils/concert'
 
 const PAGE_SIZE = 20
@@ -58,33 +57,6 @@ function apiUrl(filters) {
     return `/api/concerts?${params}`
 }
 
-// 조건이 바뀌어도 이전 결과를 지우지 않고 새 응답이 올 때까지 흐리게 둠. 첫 로딩만 스켈레톤
-function useConcertPage(url) {
-    const [result, setResult] = useState({ url: null, data: null, error: false, changed: false })
-    const [retryKey, setRetryKey] = useState(0)
-
-    useEffect(() => {
-        let active = true
-        api.get(url)
-            .then((response) => {
-                // 이전 결과가 있던 자리에서만 위로 올라오는 전환. 첫 표시는 불투명도만
-                if (active) setResult((prev) => ({ url, data: response.data, error: false, changed: prev.data !== null }))
-            })
-            .catch((error) => {
-                logError('공연 목록을 불러오지 못했습니다.', error)
-                if (active) setResult((prev) => ({ ...prev, url, error: true }))
-            })
-        return () => { active = false }
-    }, [url, retryKey])
-
-    const retry = () => {
-        setResult((prev) => ({ ...prev, url: null, error: false }))
-        setRetryKey((key) => key + 1)
-    }
-
-    return { ...result, busy: result.url !== url, retry }
-}
-
 function PosterSkeletons() {
     return (
         <div className={GRID} aria-hidden="true">
@@ -104,7 +76,7 @@ export default function ConcertsPage() {
     const [searchParams, setSearchParams] = useSearchParams()
     const filters = readFilters(searchParams)
     const url = apiUrl(filters)
-    const concerts = useConcertPage(url)
+    const concerts = useKeptResult(url, '공연 목록을 불러오지 못했습니다.')
     const resultsRef = useRef(null)
     const filtered = filters.period !== 'all' || Boolean(filters.area) || Boolean(filters.q)
 
