@@ -1,13 +1,16 @@
 package io.github.haengguk.wavespace.dto;
 
 import io.github.haengguk.wavespace.models.Album;
+import io.github.haengguk.wavespace.models.RecordType;
 import io.github.haengguk.wavespace.models.Song;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import org.springframework.beans.BeanUtils;
 import lombok.Data;
 
 import java.net.URI;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Locale;
 
@@ -81,6 +84,8 @@ public class ItunesResponseDto {
             album.setImageUrl(artworkUrl100);
             album.setGenre(primaryGenreName);
             album.setReleaseYear(releaseDate == null ? null : parseReleaseYear());
+            album.setReleaseDate(parseReleaseDate());
+            album.setRecordType(RecordType.fromCollectionName(collectionName));
             album.setTrackCount(trackCount);
             album.setStoreUrl(collectionViewUrl);
             album.setStoreCountry(countryOf(collectionViewUrl));
@@ -115,6 +120,18 @@ public class ItunesResponseDto {
                 return null;
             }
             return trackTimeMillis.intValue();
+        }
+
+        // '2026-11-27T08:00:00Z'의 날짜 부분. 시간대 변환 없이 Apple 스토어 표기 날짜 그대로
+        private LocalDate parseReleaseDate() {
+            if (releaseDate == null || releaseDate.length() < 10) {
+                return null;
+            }
+            try {
+                return LocalDate.parse(releaseDate.substring(0, 10));
+            } catch (DateTimeParseException e) {
+                return null;
+            }
         }
 
         private int parseReleaseYear() {

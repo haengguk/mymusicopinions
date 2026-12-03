@@ -63,6 +63,8 @@ public class Artist {
     private MbidSource mbidSource;
     @Setter(AccessLevel.NONE)
     private LocalDateTime mbidCheckedAt;
+    // 신보 확인 순회 차례 판단용
+    private LocalDateTime releasesCheckedAt;
 
     public Artist(Long itunesArtistId, String name) {
         this.itunesArtistId = itunesArtistId;
