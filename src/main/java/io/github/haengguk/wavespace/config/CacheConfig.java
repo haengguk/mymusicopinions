@@ -24,6 +24,7 @@ public class CacheConfig {
     public static final String SETLISTS_BY_ARTIST = "setlistsByArtist";
     public static final String SETLIST = "setlist";
     public static final String SETLIST_SEARCH = "setlistSearch";
+    public static final String ADMIN_STATS = "adminStats";
 
     @Bean
     public CacheManager cacheManager() {
@@ -41,7 +42,9 @@ public class CacheConfig {
                 // setlist.fm 약관상 짧은 캐시만 허용. 호출 예산을 아끼되 수정된 세트리스트는 하루 안에 반영
                 cache(SETLISTS_BY_ARTIST, Duration.ofHours(6), 2_000),
                 cache(SETLIST, Duration.ofHours(6), 2_000),
-                cache(SETLIST_SEARCH, Duration.ofHours(6), 2_000)));
+                cache(SETLIST_SEARCH, Duration.ofHours(6), 2_000),
+                // 관리자 통계는 원본을 바로 집계. 하루 몇 번 보는 화면이라 5분 늦게 반영해도 충분하고 키는 API·기간 조합뿐
+                cache(ADMIN_STATS, Duration.ofMinutes(5), 32)));
         return cacheManager;
     }
 
