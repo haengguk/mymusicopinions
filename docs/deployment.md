@@ -67,6 +67,7 @@ Dockerfile은 jar를 빌드 머신 구조로 컴파일하므로 QEMU에서 실�
 | 04:00 | Wavespace Apple 차트 동기화 |
 | 04:15 | Calfit DB 백업 |
 | 04:30 | Wavespace 곡 재검증 |
+| 04:45 | Wavespace 신보 수집(iTunes) |
 | 05:00 | Wavespace 아티스트 사진 수집 |
 | 05:30 | Wavespace 공연 동기화(KOPIS) |
 
@@ -106,6 +107,7 @@ VM의 `/opt/wavespace/.env.prod`(chmod 600)에 둔다. 예제는 `.env.example`�
 | `GOOGLE_*`, `NAVER_*`, `KAKAO_*` | 아이디와 비밀 둘 다 있는 제공자만 켜진다. 하나도 없으면 로그인·가입 화면에 소셜 버튼이 나오지 않는다 |
 | `YOUTUBE_API_KEY` | 선택 |
 | `APP_CATALOG_SYNC_ENABLED` | `true`. 상시 실행 인스턴스 하나에서만 켠다 |
+| `APP_CATALOG_RELEASES_ENABLED` | `true`. 신보 수집(04:45). `APP_CATALOG_SYNC_ENABLED`도 켜져 있어야 돈다 |
 | `WIKIMEDIA_USER_AGENT` | `Wavespace/1.0 (https://<도메인>)`. 비우면 사진 수집을 건너뛴다 |
 | `MUSICBRAINZ_USER_AGENT` | 같은 형식. 비우면 아티스트 MBID는 위키데이터 값만 쓴다 |
 | `KOPIS_SERVICE_KEY` | KOPIS 공연 정보 키. 비우면 공연 동기화를 건너뛴다. 발급 후 1년 만료, 3개월 안 쓰면 취소 |
@@ -131,6 +133,9 @@ Compose가 고정하는 값(`.env.prod`에 넣어도 무시된다):
 배치는 iTunes에 3초 이상 간격으로 요청하고, 429를 받으면 `Retry-After` 또는 지수 백오프를 따른다.
 재검증은 스토어에서 사라진 곡을 `UNAVAILABLE`로 바꿔 목록·검색·차트에서 숨긴다.
 권리자 요청으로 내릴 곡은 `songs.catalog_status`를 `REMOVED`로 직접 바꾸며, 재검증은 이를 되살리지 않는다.
+신보 수집(`APP_CATALOG_RELEASES_*`)은 발매일이 빈 앨범 채우기(최대 10회) → 앨범 차트의 최근 발매 lookup →
+최근 180일 리뷰가 있거나 차트에 든 아티스트 순회(실행당 120명, 호출 하나에 10명, 같은 아티스트 3일 간격) 순으로 돈다.
+발매일이 최근 60일이고 미래가 아닌 앨범만 저장하며, 하루 iTunes 호출은 30회 안팎이다.
 
 ### Cloudflare Pages
 

@@ -6,10 +6,12 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -60,4 +62,57 @@ public interface ArtistRepository extends JpaRepository<Artist, Long> {
             """)
     List<Artist> findDueForImageCheck(@Param("foundBefore") LocalDateTime foundBefore,
             @Param("noneBefore") LocalDateTime noneBefore, Pageable pageable);
+
+    // 신보 확인 차례가 된 아티스트. 최근 리뷰(곡·앨범·아티스트)가 있거나 지금 차트에 든 아티스트만.
+    // 확인한 지 오래된 순 → 최근 리뷰 많은 순. chartArtistIds는 비어 있으면 안 됨(IN 절)
+    @Query(value = """
+            select artist.id
+            from artists artist
+            left join (
+                select target.artist_id, count(*) as review_count
+                from (
+                    select review.artist_id
+                    from reviews review
+                    where review.artist_id is not null
+                      and review.deleted_at is null
+                      and review.created_at >= :reviewedSince
+                    union all
+                    select song_artist.id
+                    from reviews review
+                    join songs song on song.id = review.song_id
+                    join artists song_artist on song_artist.itunes_artist_id = song.itunes_artist_id
+                    where review.deleted_at is null
+                      and review.created_at >= :reviewedSince
+                    union all
+                    select album_artist.id
+                    from reviews review
+                    join albums album on album.id = review.album_id
+                    join artists album_artist on album_artist.itunes_artist_id = album.itunes_artist_id
+                    where review.deleted_at is null
+                      and review.created_at >= :reviewedSince
+                ) target
+                group by target.artist_id
+            ) recent on recent.artist_id = artist.id
+            where (artist.releases_checked_at is null or artist.releases_checked_at < :checkedBefore)
+              and (recent.review_count is not null
+                   or artist.itunes_artist_id in (:chartArtistIds)
+                   or exists (
+                       select 1 from chart_entries entry
+                       join songs song on song.id = entry.song_id
+                       where song.itunes_artist_id = artist.itunes_artist_id)
+                   or exists (
+                       select 1 from chart_entries entry
+                       join albums album on album.itunes_collection_id = entry.itunes_collection_id
+                       where album.itunes_artist_id = artist.itunes_artist_id))
+            order by artist.releases_checked_at asc nulls first, coalesce(recent.review_count, 0) desc, artist.id asc
+            limit :limit
+            """, nativeQuery = true)
+    List<Long> findReleaseCheckTargetIds(@Param("checkedBefore") LocalDateTime checkedBefore,
+            @Param("reviewedSince") LocalDateTime reviewedSince,
+            @Param("chartArtistIds") Collection<Long> chartArtistIds,
+            @Param("limit") int limit);
+
+    @Modifying
+    @Query("update Artist artist set artist.releasesCheckedAt = :checkedAt where artist.id in :ids")
+    int markReleasesChecked(@Param("ids") Collection<Long> ids, @Param("checkedAt") LocalDateTime checkedAt);
 }
