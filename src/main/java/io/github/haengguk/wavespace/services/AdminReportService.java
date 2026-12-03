@@ -13,6 +13,8 @@ import io.github.haengguk.wavespace.dto.AdminReportQueue;
 import io.github.haengguk.wavespace.dto.AdminSummaryResponseDto;
 import io.github.haengguk.wavespace.exceptions.BusinessException;
 import io.github.haengguk.wavespace.exceptions.ErrorCode;
+import io.github.haengguk.wavespace.models.AdminAuditAction;
+import io.github.haengguk.wavespace.models.AdminAuditTargetType;
 import io.github.haengguk.wavespace.models.Report;
 import io.github.haengguk.wavespace.models.ReportAction;
 import io.github.haengguk.wavespace.models.ReportReason;
@@ -23,6 +25,7 @@ import io.github.haengguk.wavespace.repositories.ReportGroupKey;
 import io.github.haengguk.wavespace.repositories.ReportRepository;
 import io.github.haengguk.wavespace.repositories.UserRepository;
 import io.github.haengguk.wavespace.services.ReportTargetLoader.TargetKey;
+import io.github.haengguk.wavespace.services.UserSuspensionService.ViaReport;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -46,6 +49,7 @@ import java.util.stream.Collectors;
 public class AdminReportService {
 
     private static final int MAX_PAGE_SIZE = 50;
+    private static final int AUDIT_PREVIEW_LENGTH = 100;
 
     private final ReportRepository reportRepository;
     private final UserRepository userRepository;
@@ -58,6 +62,7 @@ public class AdminReportService {
     private final MusicListService musicListService;
     private final MusicListCommentService musicListCommentService;
     private final ReviewCommentService reviewCommentService;
+    private final AdminAuditLogger auditLogger;
     private final Clock clock;
 
     public AdminReportService(
@@ -72,6 +77,7 @@ public class AdminReportService {
             MusicListService musicListService,
             MusicListCommentService musicListCommentService,
             ReviewCommentService reviewCommentService,
+            AdminAuditLogger auditLogger,
             Clock clock) {
         this.reportRepository = reportRepository;
         this.userRepository = userRepository;
@@ -84,6 +90,7 @@ public class AdminReportService {
         this.musicListService = musicListService;
         this.musicListCommentService = musicListCommentService;
         this.reviewCommentService = reviewCommentService;
+        this.auditLogger = auditLogger;
         this.clock = clock;
     }
 
@@ -154,12 +161,40 @@ public class AdminReportService {
         if (request.action() == ReportAction.HIDE) {
             hide(type, targetId);
         }
+        auditLogger.record(admin, AdminAuditAction.of(request.action()), AdminAuditTargetType.of(type), targetId,
+                target.author() == null ? null : target.author().getId(), normalize(request.note()),
+                auditDetails(type, targetId, handledAt, handled, target));
+
         LocalDateTime suspendedUntil = null;
         if (request.suspend() != null) {
-            suspendedUntil = suspensionService.suspendBy(admin, target.author().getId(), request.suspend())
-                    .getSuspendedUntil();
+            suspendedUntil = suspensionService.suspendBy(admin, target.author().getId(), request.suspend(),
+                    new ViaReport(type, targetId)).getSuspendedUntil();
         }
         return new AdminReportActionResponseDto(handled, status, suspendedUntil);
+    }
+
+    // 이번 처리로 닫힌 신고만 사유별로 셈. 처리 시각이 이 처리의 묶음 키
+    private Map<String, Object> auditDetails(ReportTargetType type, Long targetId, LocalDateTime handledAt,
+            int handled, ReportTarget target) {
+        Map<String, Long> reasons = new LinkedHashMap<>();
+        reportRepository.findHandledByTargets(Set.of(handledAt), Set.of(targetId)).stream()
+                .filter(report -> report.getTargetType() == type)
+                .collect(Collectors.groupingBy(Report::getReason, () -> new EnumMap<>(ReportReason.class),
+                        Collectors.counting()))
+                .forEach((reason, count) -> reasons.put(reason.name(), count));
+
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("reportCount", handled);
+        details.put("reasons", reasons);
+        details.put("preview", auditPreview(target.preview()));
+        return details;
+    }
+
+    private static String auditPreview(String preview) {
+        if (preview == null || preview.length() <= AUDIT_PREVIEW_LENGTH) {
+            return preview;
+        }
+        return preview.substring(0, AUDIT_PREVIEW_LENGTH);
     }
 
     private void hide(ReportTargetType type, Long targetId) {
