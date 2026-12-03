@@ -72,6 +72,7 @@ import io.github.haengguk.wavespace.models.UserRole;
 import io.github.haengguk.wavespace.services.AdminReportService;
 import io.github.haengguk.wavespace.services.AdminStatsService;
 import io.github.haengguk.wavespace.services.AlbumService;
+import io.github.haengguk.wavespace.services.NewReleaseService;
 import io.github.haengguk.wavespace.services.AuthService;
 import io.github.haengguk.wavespace.services.AuthService.AuthResult;
 import io.github.haengguk.wavespace.services.EmailVerificationService;
@@ -182,6 +183,8 @@ class SecurityAccessPolicyTests {
     private SongService songService;
     @MockitoBean
     private AlbumService albumService;
+    @MockitoBean
+    private NewReleaseService newReleaseService;
     @MockitoBean
     private ReviewService reviewService;
     @MockitoBean
@@ -375,6 +378,9 @@ class SecurityAccessPolicyTests {
         mockMvc.perform(get("/api/albums/1/ratings")).andExpect(status().isOk());
         mockMvc.perform(get("/api/albums/1/reviews")).andExpect(status().isOk());
         mockMvc.perform(get("/api/albums/popular")).andExpect(status().isOk());
+        mockMvc.perform(get("/api/albums/new-releases?sort=latest&type=all&genre=ROCK"))
+                .andExpect(status().isOk());
+        verify(newReleaseService).getNewReleases("latest", "all", "ROCK", 0, NewReleaseService.DEFAULT_PAGE_SIZE);
     }
 
     @Test

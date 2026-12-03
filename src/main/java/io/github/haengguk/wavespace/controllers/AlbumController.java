@@ -4,10 +4,12 @@ import io.github.haengguk.wavespace.dto.AlbumRatingSummaryResponseDto;
 import io.github.haengguk.wavespace.dto.AlbumResponseDto;
 import io.github.haengguk.wavespace.dto.AlbumReviewRequestDto;
 import io.github.haengguk.wavespace.dto.AlbumStatusResponseDto;
+import io.github.haengguk.wavespace.dto.NewReleasePageResponseDto;
 import io.github.haengguk.wavespace.dto.PopularAlbumResponseDto;
 import io.github.haengguk.wavespace.dto.ReviewResponseDto;
 import io.github.haengguk.wavespace.security.AuthUser;
 import io.github.haengguk.wavespace.services.AlbumService;
+import io.github.haengguk.wavespace.services.NewReleaseService;
 import io.github.haengguk.wavespace.services.ReviewService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
@@ -28,12 +30,17 @@ import java.util.List;
 @RequestMapping("/api/albums")
 public class AlbumController {
 
+    private static final String NEW_RELEASE_PAGE_SIZE = "" + NewReleaseService.DEFAULT_PAGE_SIZE;
+
     private final AlbumService albumService;
     private final ReviewService reviewService;
+    private final NewReleaseService newReleaseService;
 
-    public AlbumController(AlbumService albumService, ReviewService reviewService) {
+    public AlbumController(AlbumService albumService, ReviewService reviewService,
+            NewReleaseService newReleaseService) {
         this.albumService = albumService;
         this.reviewService = reviewService;
+        this.newReleaseService = newReleaseService;
     }
 
     @GetMapping("/popular")
@@ -41,6 +48,16 @@ public class AlbumController {
             @RequestParam(value = "country", defaultValue = "KR") String country,
             @RequestParam(value = "limit", defaultValue = "12") int limit) {
         return albumService.getPopular(country, limit);
+    }
+
+    @GetMapping("/new-releases")
+    public NewReleasePageResponseDto getNewReleases(
+            @RequestParam(value = "sort", required = false) String sort,
+            @RequestParam(value = "type", required = false) String type,
+            @RequestParam(value = "genre", required = false) String genre,
+            @RequestParam(value = "page", defaultValue = "0") int page,
+            @RequestParam(value = "size", defaultValue = NEW_RELEASE_PAGE_SIZE) int size) {
+        return newReleaseService.getNewReleases(sort, type, genre, page, size);
     }
 
     @GetMapping("/{itunesCollectionId}")
