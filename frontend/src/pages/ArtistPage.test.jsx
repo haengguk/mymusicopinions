@@ -1,4 +1,4 @@
-﻿import { screen, within } from '@testing-library/react'
+﻿import { screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import api from '../api/axios'
 import { renderWithProviders } from '../test/render'
@@ -21,6 +21,7 @@ function mockApi(overrides = {}) {
         '/status': { data: { listenLater: false } },
         '/api/users/me/lists': { data: [] },
         '/api/music/previews/artists': { status: 200, data: PREVIEW },
+        '/similar': { data: { status: 'NONE', items: [] } },
         ...overrides,
     }
     api.get.mockImplementation((url) => {
@@ -252,5 +253,54 @@ describe('ArtistPage 사이드', () => {
         const plain = await screen.findByRole('region', { name: '정보' })
         expect(within(plain).getAllByRole('term').map((term) => term.textContent)).toEqual(['첫 발매', '앨범', '출처'])
         expect(within(plain).getByText('iTunes')).toBeInTheDocument()
+    })
+
+    it('비슷한 아티스트는 행 전체 링크로 보이고 평가가 있을 때만 보조 줄, 아래에 ListenBrainz 출처', async () => {
+        mockApi({
+            '/similar': {
+                data: {
+                    status: 'FOUND',
+                    items: [
+                        { itunesArtistId: 31, name: '닮은 가수', image: null, reviewCount: 12, averageRating: 4.25 },
+                        { itunesArtistId: 32, name: '조용한 가수', image: null, reviewCount: 0, averageRating: 0 },
+                    ],
+                },
+            },
+        })
+        renderArtist('가수 열다섯')
+
+        // 넓은 화면 사이드와 좁은 화면 하단에 같은 목록. CSS로 한쪽만 보임
+        const sections = await screen.findAllByRole('region', { name: '비슷한 아티스트' })
+        expect(sections).toHaveLength(2)
+        const section = within(sections[0])
+        const rows = await section.findAllByRole('link', { name: /가수/ })
+        expect(rows.map((row) => row.getAttribute('href'))).toEqual([
+            expect.stringContaining('31'),
+            expect.stringContaining('32'),
+        ])
+        expect(rows[0]).toHaveTextContent('4.3 · 평가 12')
+        expect(rows[1]).toHaveTextContent(/^조용한 가수$/)
+        const credit = section.getByRole('link', { name: /ListenBrainz/ })
+        expect(credit).toHaveAttribute('href', 'https://listenbrainz.org')
+        expect(credit).toHaveAttribute('target', '_blank')
+        expect(api.get).toHaveBeenCalledWith(expect.stringContaining('/similar'), { params: { artistId: 123 } })
+    })
+
+    it('비슷한 아티스트가 없거나 기능이 꺼져 있으면 구역째 숨김', async () => {
+        mockApi({ '/similar': { data: { status: 'DISABLED', items: [] } } })
+        renderArtist('가수 열여섯')
+
+        await screen.findByRole('region', { name: '정보' })
+        await waitFor(() => expect(api.get).toHaveBeenCalledWith(expect.stringContaining('/similar'), expect.anything()))
+        await waitFor(() => expect(screen.queryByRole('heading', { name: '비슷한 아티스트' })).toBeNull())
+    })
+
+    it('아티스트 ID를 확인하지 못하면 비슷한 아티스트를 조회하지 않음', async () => {
+        mockApi({ '/profile': { data: { itunesArtistId: null, imageStatus: 'NONE' } } })
+        renderArtist('가수 열일곱')
+
+        await screen.findByText('아티스트를 확인하지 못해 리뷰를 쓰거나 담을 수 없습니다.')
+        expect(screen.queryByRole('heading', { name: '비슷한 아티스트' })).toBeNull()
+        expect(api.get).not.toHaveBeenCalledWith(expect.stringContaining('/similar'), expect.anything())
     })
 })

@@ -13,6 +13,8 @@ import ConcertRow from '../components/concert/ConcertRow'
 import ArtistHero from '../components/artist/ArtistHero'
 import ArtistReviewsTab from '../components/artist/ArtistReviewsTab'
 import ArtistInfoCard from '../components/artist/ArtistInfoCard'
+import SimilarArtists from '../components/artist/SimilarArtists'
+import useSimilarArtists from '../components/artist/useSimilarArtists'
 import ArtistSideActions from '../components/artist/ArtistSideActions'
 import useArtistPreview from '../components/artist/useArtistPreview'
 import useArtistMedia from '../components/artist/useArtistMedia'
@@ -178,6 +180,7 @@ function ArtistContent({ artistName, artistId }) {
     const ratingUnavailable = !ratingArtistId && profileSettled
     const reviews = useArtistReviews(artistName, ratingArtistId)
     const preview = useArtistPreview(artistName, ratingArtistId, profileSettled)
+    const similar = useSimilarArtists(artistName, ratingArtistId, profileSettled)
     const { summary, myReview } = reviews
     const rated = summary && summary.reviewCount > 0
 
@@ -321,6 +324,7 @@ function ArtistContent({ artistName, artistId }) {
                                         />
                                     </div>
                                 )}
+                                <SimilarArtists similar={similar} idBase="similar-side" className="mt-8 hidden lg:block" />
                             </aside>
 
                             {home && hasHomeRest && (
@@ -351,6 +355,9 @@ function ArtistContent({ artistName, artistId }) {
                                     )}
                                 </div>
                             )}
+
+                            {/* 좁은 화면에서는 홈 탭 맨 끝. 넓은 화면은 사이드에 같은 목록 */}
+                            {home && <SimilarArtists similar={similar} idBase="similar-bottom" className="lg:hidden" />}
                         </div>
                     </>
                 )}
