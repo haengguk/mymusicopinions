@@ -14,6 +14,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Objects;
 
@@ -108,6 +109,39 @@ public class Artist {
     private LocalDateTime mbidCheckedAt;
     // 신보 확인 순회 차례 판단용
     private LocalDateTime releasesCheckedAt;
+
+    // 위키데이터 정보 카드. 사진과 같은 조회에서 채우고, 위키데이터 항목이 없으면 NONE으로 모두 비움
+    @Setter(AccessLevel.NONE)
+    @Enumerated(EnumType.STRING)
+    @Column(name = "info_kind", length = 8)
+    private ArtistInfoKind infoKind;
+    @Setter(AccessLevel.NONE)
+    private LocalDate beginDate;
+    @Setter(AccessLevel.NONE)
+    @Enumerated(EnumType.STRING)
+    @Column(length = 8)
+    private DatePrecision beginPrecision;
+    @Setter(AccessLevel.NONE)
+    @Column(name = "origin_label")
+    private String originLabel;
+    @Setter(AccessLevel.NONE)
+    @Column(name = "website_url", length = 512)
+    private String websiteUrl;
+    @Setter(AccessLevel.NONE)
+    @Column(name = "instagram_handle", length = 30)
+    private String instagramHandle;
+    @Setter(AccessLevel.NONE)
+    @Column(name = "youtube_channel_id", length = 24)
+    private String youtubeChannelId;
+    @Setter(AccessLevel.NONE)
+    @Column(name = "x_handle", length = 15)
+    private String xHandle;
+    @Setter(AccessLevel.NONE)
+    @Enumerated(EnumType.STRING)
+    @Column(name = "info_status", nullable = false, length = 16)
+    private ArtistImageStatus infoStatus = ArtistImageStatus.PENDING;
+    @Setter(AccessLevel.NONE)
+    private LocalDateTime infoCheckedAt;
 
     public Artist(Long itunesArtistId, String name) {
         this.itunesArtistId = itunesArtistId;
@@ -275,5 +309,26 @@ public class Artist {
         this.imageHeight = null;
         this.imageSource = null;
         this.imageStatus = ArtistImageStatus.NONE;
+    }
+
+    public void applyInfo(ArtistInfoKind kind, LocalDate beginDate, DatePrecision beginPrecision, String originLabel,
+            String websiteUrl, String instagramHandle, String youtubeChannelId, String xHandle,
+            LocalDateTime checkedAt) {
+        this.infoKind = kind;
+        this.beginDate = beginDate;
+        this.beginPrecision = beginDate == null ? null : beginPrecision;
+        this.originLabel = originLabel;
+        this.websiteUrl = websiteUrl;
+        this.instagramHandle = instagramHandle;
+        this.youtubeChannelId = youtubeChannelId;
+        this.xHandle = xHandle;
+        this.infoStatus = ArtistImageStatus.FOUND;
+        this.infoCheckedAt = checkedAt;
+    }
+
+    // 위키데이터 항목이 없어졌거나 처음부터 없을 때. 이전에 읽은 값은 함께 지움
+    public void applyNoInfo(LocalDateTime checkedAt) {
+        applyInfo(null, null, null, null, null, null, null, null, checkedAt);
+        this.infoStatus = ArtistImageStatus.NONE;
     }
 }

@@ -3,19 +3,25 @@ package io.github.haengguk.wavespace.services.catalog;
 import io.github.haengguk.wavespace.models.Artist;
 import io.github.haengguk.wavespace.models.ArtistAlias;
 import io.github.haengguk.wavespace.models.ArtistAliasSource;
+import io.github.haengguk.wavespace.models.ArtistInfoKind;
+import io.github.haengguk.wavespace.models.ArtistRelation;
+import io.github.haengguk.wavespace.models.ArtistRelationType;
+import io.github.haengguk.wavespace.models.DatePrecision;
 import io.github.haengguk.wavespace.models.MbidSource;
 import io.github.haengguk.wavespace.repositories.ArtistAliasRepository;
+import io.github.haengguk.wavespace.repositories.ArtistRelationRepository;
 import io.github.haengguk.wavespace.repositories.ArtistRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-// 외부 조회가 끝난 뒤 아티스트의 사진·MBID·별칭을 짧은 트랜잭션으로 반영
+// 외부 조회가 끝난 뒤 아티스트의 사진·MBID·별칭·위키데이터 정보를 짧은 트랜잭션으로 반영
 @Service
 public class ArtistImageWriter {
 
@@ -82,18 +88,44 @@ public class ArtistImageWriter {
     public record AliasCandidate(String alias, ArtistAliasSource source) {
     }
 
+    // 멤버·소속 그룹·레이블 한 줄. position은 종류 안에서 1부터
+    public record RelationLookup(ArtistRelationType relation, int position, String name, String wikidataId,
+            Long itunesArtistId) {
+    }
+
+    // 위키데이터 정보 카드. found가 false면 위키데이터 항목이 없어 모두 비움
+    public record InfoLookup(boolean found, ArtistInfoKind kind, LocalDate beginDate, DatePrecision beginPrecision,
+            String origin, String website, String instagram, String youtubeChannelId, String xHandle,
+            List<RelationLookup> relations) {
+
+        public static InfoLookup found(ArtistInfoKind kind, LocalDate beginDate, DatePrecision beginPrecision,
+                String origin, String website, String instagram, String youtubeChannelId, String xHandle,
+                List<RelationLookup> relations) {
+            return new InfoLookup(true, kind, beginDate, beginPrecision, origin, website, instagram, youtubeChannelId,
+                    xHandle, List.copyOf(relations));
+        }
+
+        public static InfoLookup none() {
+            return new InfoLookup(false, null, null, null, null, null, null, null, null, List.of());
+        }
+    }
+
     // 아티스트 한 명의 조회 결과 전체. 한 트랜잭션으로 반영
-    // 위키미디어를 조회하지 않았으면 image·banner·aliases가, Fanart.tv를 조회하지 못했으면 fanart가 null이고 기존 값 유지
+    // 위키미디어를 조회하지 않았으면 image·banner·aliases·info가, Fanart.tv를 조회하지 못했으면 fanart가 null이고 기존 값 유지.
+    // info는 이름 묶음 조회만 실패해도 null
     public record ArtistLookup(ImageLookup image, BannerLookup banner, MbidLookup mbid, List<AliasCandidate> aliases,
-            FanartLookup fanart) {
+            FanartLookup fanart, InfoLookup info) {
     }
 
     private final ArtistRepository artistRepository;
     private final ArtistAliasRepository artistAliasRepository;
+    private final ArtistRelationRepository artistRelationRepository;
 
-    public ArtistImageWriter(ArtistRepository artistRepository, ArtistAliasRepository artistAliasRepository) {
+    public ArtistImageWriter(ArtistRepository artistRepository, ArtistAliasRepository artistAliasRepository,
+            ArtistRelationRepository artistRelationRepository) {
         this.artistRepository = artistRepository;
         this.artistAliasRepository = artistAliasRepository;
+        this.artistRelationRepository = artistRelationRepository;
     }
 
     @Transactional
@@ -120,6 +152,23 @@ public class ArtistImageWriter {
         }
         if (lookup.fanart() != null) {
             artist.applyFanart(lookup.fanart().thumbUrl(), lookup.fanart().backgroundUrl(), checkedAt);
+        }
+        if (lookup.info() != null) {
+            recordInfo(artist, lookup.info(), checkedAt);
+        }
+    }
+
+    private void recordInfo(Artist artist, InfoLookup info, LocalDateTime checkedAt) {
+        if (info.found()) {
+            artist.applyInfo(info.kind(), info.beginDate(), info.beginPrecision(), info.origin(), info.website(),
+                    info.instagram(), info.youtubeChannelId(), info.xHandle(), checkedAt);
+        } else {
+            artist.applyNoInfo(checkedAt);
+        }
+        artistRelationRepository.deleteByArtistId(artist.getId());
+        for (RelationLookup relation : info.relations()) {
+            artistRelationRepository.save(new ArtistRelation(artist, relation.relation(), (short) relation.position(),
+                    relation.name(), relation.wikidataId(), relation.itunesArtistId()));
         }
     }
 

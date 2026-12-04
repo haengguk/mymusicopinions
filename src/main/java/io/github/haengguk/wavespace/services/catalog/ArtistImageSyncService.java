@@ -13,9 +13,12 @@ import io.github.haengguk.wavespace.services.catalog.ArtistImageWriter.ArtistLoo
 import io.github.haengguk.wavespace.services.catalog.ArtistImageWriter.BannerLookup;
 import io.github.haengguk.wavespace.services.catalog.ArtistImageWriter.FanartLookup;
 import io.github.haengguk.wavespace.services.catalog.ArtistImageWriter.ImageLookup;
+import io.github.haengguk.wavespace.services.catalog.ArtistImageWriter.InfoLookup;
 import io.github.haengguk.wavespace.services.catalog.ArtistImageWriter.MbidLookup;
 import io.github.haengguk.wavespace.services.catalog.FanartTvClient.ArtistImages;
 import io.github.haengguk.wavespace.services.catalog.WikimediaClient.CommonsFile;
+import io.github.haengguk.wavespace.services.catalog.WikidataInfoParser.InfoClaims;
+import io.github.haengguk.wavespace.services.catalog.WikidataInfoParser.RelatedEntity;
 import io.github.haengguk.wavespace.services.catalog.WikimediaClient.WikidataEntity;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -27,12 +30,14 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-// 아티스트 사진·배경·MBID·별칭을 위키데이터 P2850 ID로만 찾아 반영. 이름으로는 맞추지 않음
+// 아티스트 사진·배경·MBID·별칭·정보 카드를 위키데이터 P2850 ID로만 찾아 반영. 이름으로는 맞추지 않음
 // MBID는 위키데이터 P434를 먼저 쓰고, 없으면 MusicBrainz의 Apple Music 링크 관계로 보완
 // Fanart.tv는 키가 있을 때만 그 MBID로 조회하고, 위키미디어 결과와 따로 저장
 // 외부 호출은 트랜잭션 밖에서 하고, 결과는 아티스트마다 짧은 트랜잭션으로 저장
@@ -112,6 +117,7 @@ public class ArtistImageSyncService {
         boolean wikimediaPending = properties.configured()
                 && (artist.getImageStatus() == ArtistImageStatus.PENDING
                         || artist.getBannerStatus() == ArtistImageStatus.PENDING
+                        || artist.getInfoStatus() == ArtistImageStatus.PENDING
                         || (artist.getMbidCheckedAt() == null && artist.getMbidSource() != MbidSource.MANUAL));
         boolean fanartPending = fanartClient.configured() && artist.getMusicbrainzId() != null
                 && artist.getFanartStatus() == ArtistImageStatus.PENDING;
@@ -213,7 +219,7 @@ public class ArtistImageSyncService {
     private ArtistLookup lookUp(Artist artist, RunState state) {
         if (!state.wikimediaEnabled) {
             return new ArtistLookup(null, null, MbidLookup.unknown(), null,
-                    lookUpFanart(artist.getMusicbrainzId(), state));
+                    lookUpFanart(artist.getMusicbrainzId(), state), null);
         }
         long itunesArtistId = artist.getItunesArtistId();
         Optional<String> item = wikimediaCaller.call(() -> wikimediaClient.findItemByAppleMusicArtistId(itunesArtistId));
@@ -228,7 +234,32 @@ public class ArtistImageSyncService {
                 ? MbidLookup.unknown()
                 : lookUpMusicbrainzId(itunesArtistId, entity, state);
         FanartLookup fanart = lookUpFanart(musicbrainzIdAfter(artist, mbid), state);
-        return new ArtistLookup(image, banner, mbid, aliasCandidates(artist.getName(), entity), fanart);
+        return new ArtistLookup(image, banner, mbid, aliasCandidates(artist.getName(), entity), fanart,
+                lookUpInfo(entity));
+    }
+
+    // 장소·멤버·그룹·레이블 이름은 한 번에 묶어 조회하고, 장소가 국가가 아니면 그 국가 이름만 한 번 더 조회.
+    // 이름 조회가 실패하면 정보만 이번에 건너뛰고(null) 기존 값 유지. 사진 수집은 계속
+    private InfoLookup lookUpInfo(Optional<WikidataEntity> entity) {
+        if (entity.isEmpty()) {
+            return InfoLookup.none();
+        }
+        InfoClaims claims = entity.get().info();
+        List<String> ids = claims.relatedIds();
+        try {
+            Map<String, RelatedEntity> related = new LinkedHashMap<>();
+            if (!ids.isEmpty()) {
+                related.putAll(wikimediaCaller.call(() -> wikimediaClient.findRelatedEntities(ids)));
+            }
+            Optional<String> country = WikidataInfoParser.originCountryId(claims, related);
+            if (country.isPresent()) {
+                related.putAll(wikimediaCaller.call(() -> wikimediaClient.findRelatedEntities(List.of(country.get()))));
+            }
+            return WikidataInfoParser.build(claims, related);
+        } catch (RuntimeException e) {
+            log.warn("위키데이터 정보 이름 조회 실패, 이번에는 정보를 건너뜁니다: {}", e.getClass().getSimpleName());
+            return null;
+        }
     }
 
     private ImageLookup lookUpImage(String wikidataId, String fileName) {

@@ -3,7 +3,12 @@ package io.github.haengguk.wavespace.controllers;
 import io.github.haengguk.wavespace.dto.ItunesResponseDto.ItunesResultDto;
 import io.github.haengguk.wavespace.models.Artist;
 import io.github.haengguk.wavespace.models.ArtistImageStatus;
+import io.github.haengguk.wavespace.models.ArtistInfoKind;
+import io.github.haengguk.wavespace.models.ArtistRelation;
+import io.github.haengguk.wavespace.models.ArtistRelationType;
+import io.github.haengguk.wavespace.models.DatePrecision;
 import io.github.haengguk.wavespace.models.Song;
+import io.github.haengguk.wavespace.repositories.ArtistRelationRepository;
 import io.github.haengguk.wavespace.repositories.ArtistRepository;
 import io.github.haengguk.wavespace.repositories.SongRepository;
 import io.github.haengguk.wavespace.services.ItunesClient;
@@ -17,6 +22,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.client.ResourceAccessException;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
@@ -52,6 +58,8 @@ class ArtistProfileApiIntegrationTests {
     private SongRepository songRepository;
     @Autowired
     private ArtistRepository artistRepository;
+    @Autowired
+    private ArtistRelationRepository artistRelationRepository;
 
     @BeforeEach
     void setUp() {
@@ -196,6 +204,41 @@ class ArtistProfileApiIntegrationTests {
         Artist registered = artistRepository.findByItunesArtistId(artistId).orElseThrow();
         assertThat(registered.getImageStatus()).isEqualTo(ArtistImageStatus.PENDING);
         verify(onDemandImages).request(argThat(artist -> artist.getItunesArtistId().equals(artistId)));
+    }
+
+    @Test
+    void 위키데이터_정보를_읽은_아티스트는_정보와_멤버_레이블을_함께_받고_아직이면_정보가_없다() throws Exception {
+        String name = "정보 그룹 " + SEQUENCE.incrementAndGet();
+        long artistId = SEQUENCE.incrementAndGet();
+        Artist artist = saveArtist(artistId, name, ArtistImageStatus.FOUND);
+        artist.applyInfo(ArtistInfoKind.GROUP, LocalDate.of(2015, 1, 1), DatePrecision.YEAR, "서울, 대한민국",
+                "https://example.com", "group.official", null, "group_x", LocalDateTime.now());
+        artistRepository.save(artist);
+        artistRelationRepository.save(new ArtistRelation(artist, ArtistRelationType.MEMBER, (short) 1, "첫째", "Q20", 777L));
+        artistRelationRepository.save(new ArtistRelation(artist, ArtistRelationType.MEMBER, (short) 2, "둘째", "Q21", null));
+        artistRelationRepository.save(new ArtistRelation(artist, ArtistRelationType.LABEL, (short) 1, "레이블", "Q30", null));
+
+        mockMvc.perform(get("/api/artists/{name}/profile", name).param("artistId", String.valueOf(artistId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.infoStatus").value("FOUND"))
+                .andExpect(jsonPath("$.info.wikidataId").value("Q1"))
+                .andExpect(jsonPath("$.info.kind").value("GROUP"))
+                .andExpect(jsonPath("$.info.beginDate").value("2015-01-01"))
+                .andExpect(jsonPath("$.info.beginPrecision").value("YEAR"))
+                .andExpect(jsonPath("$.info.origin").value("서울, 대한민국"))
+                .andExpect(jsonPath("$.info.x").value("group_x"))
+                .andExpect(jsonPath("$.info.members.length()").value(2))
+                .andExpect(jsonPath("$.info.members[0].name").value("첫째"))
+                .andExpect(jsonPath("$.info.members[0].itunesArtistId").value(777))
+                .andExpect(jsonPath("$.info.memberTotal").value(2))
+                .andExpect(jsonPath("$.info.labels[0]").value("레이블"));
+
+        String pendingName = "정보 대기 " + SEQUENCE.incrementAndGet();
+        long pendingId = SEQUENCE.incrementAndGet();
+        saveArtist(pendingId, pendingName, ArtistImageStatus.FOUND);
+        mockMvc.perform(get("/api/artists/{name}/profile", pendingName).param("artistId", String.valueOf(pendingId)))
+                .andExpect(jsonPath("$.infoStatus").value("NONE"))
+                .andExpect(jsonPath("$.info").doesNotExist());
     }
 
     @Test

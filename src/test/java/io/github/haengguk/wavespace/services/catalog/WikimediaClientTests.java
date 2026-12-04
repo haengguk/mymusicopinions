@@ -57,6 +57,31 @@ class WikimediaClientTests {
     }
 
     @Test
+    void 관련_항목은_한_번에_묶어_이름_Apple_Music_ID_소속_국가를_읽고_없는_항목은_뺀다() {
+        server.expect(once(), requestTo(org.hamcrest.Matchers.startsWith(WikimediaClient.WIKIDATA_API)))
+                .andExpect(queryParam("action", "wbgetentities"))
+                .andExpect(queryParam("ids", "Q8684%7CQ20%7CQ404"))
+                .andRespond(withSuccess("""
+                        {"entities":{
+                          "Q8684":{"id":"Q8684","labels":{"ko":{"value":"서울"},"en":{"value":"Seoul"}},
+                            "claims":{"P17":[{"mainsnak":{"snaktype":"value","datavalue":{"value":{"id":"Q884"}}},"rank":"normal"}]}},
+                          "Q20":{"id":"Q20","labels":{"en":{"value":"Member"}},
+                            "claims":{"P2850":[{"mainsnak":{"snaktype":"value","datavalue":{"value":"123"}},"rank":"normal"}]}},
+                          "Q404":{"id":"Q404","missing":""}
+                        }}
+                        """, MediaType.APPLICATION_JSON));
+
+        var related = client.findRelatedEntities(java.util.List.of("Q8684", "Q20", "Q404"));
+
+        assertThat(related).containsOnlyKeys("Q8684", "Q20");
+        assertThat(related.get("Q8684").label()).isEqualTo("서울");
+        assertThat(related.get("Q8684").countryId()).isEqualTo("Q884");
+        assertThat(related.get("Q20").label()).isEqualTo("Member");
+        assertThat(related.get("Q20").itunesArtistId()).isEqualTo(123L);
+        server.verify();
+    }
+
+    @Test
     void 검색_결과가_없으면_비어_있다() {
         server.expect(once(), requestTo(org.hamcrest.Matchers.startsWith(WikimediaClient.WIKIDATA_API)))
                 .andRespond(withSuccess("{\"query\":{\"search\":[]}}", MediaType.APPLICATION_JSON));

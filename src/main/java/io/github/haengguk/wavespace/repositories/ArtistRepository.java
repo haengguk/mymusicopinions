@@ -55,7 +55,7 @@ public interface ArtistRepository extends JpaRepository<Artist, Long> {
     List<Artist> findWithoutItunesAlias();
 
     // 처음 보는 아티스트가 먼저, 그다음 FOUND는 foundBefore, NONE은 noneBefore 이전에 확인한 순서대로
-    // MBID를 한 번도 확인하지 않은 아티스트와 배경을 아직 고르지 않은 아티스트도 포함. 수동 지정 MBID는 다시 볼 필요 없음
+    // MBID를 한 번도 확인하지 않은 아티스트, 배경·위키데이터 정보를 아직 읽지 않은 아티스트도 포함. 수동 지정 MBID는 다시 볼 필요 없음
     // Fanart.tv는 MBID가 있는 아티스트만, 위키미디어와 따로 정한 주기로. 끈 출처의 조건은 보지 않음
     @Query("""
             select artist from Artist artist
@@ -64,6 +64,7 @@ public interface ArtistRepository extends JpaRepository<Artist, Long> {
                     or (artist.imageStatus = FOUND and artist.imageCheckedAt < :foundBefore)
                     or (artist.imageStatus = NONE and artist.imageCheckedAt < :noneBefore)
                     or artist.bannerStatus = PENDING
+                    or artist.infoStatus = PENDING
                     or (artist.mbidCheckedAt is null and (artist.mbidSource is null or artist.mbidSource <> MANUAL))))
                or (:fanart = true and artist.musicbrainzId is not null and (
                        artist.fanartStatus = PENDING

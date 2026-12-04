@@ -1,12 +1,15 @@
 package io.github.haengguk.wavespace.services;
 
+import io.github.haengguk.wavespace.dto.ArtistInfoDto;
 import io.github.haengguk.wavespace.dto.ArtistProfileResponseDto;
 import io.github.haengguk.wavespace.dto.ItunesAlbumLookup;
 import io.github.haengguk.wavespace.dto.ItunesResponseDto.ItunesResultDto;
 import io.github.haengguk.wavespace.models.Album;
 import io.github.haengguk.wavespace.models.Artist;
+import io.github.haengguk.wavespace.models.ArtistImageStatus;
 import io.github.haengguk.wavespace.models.Song;
 import io.github.haengguk.wavespace.repositories.AlbumRepository;
+import io.github.haengguk.wavespace.repositories.ArtistRelationRepository;
 import io.github.haengguk.wavespace.repositories.ArtistRepository;
 import io.github.haengguk.wavespace.repositories.SongRepository;
 import io.github.haengguk.wavespace.services.catalog.ArtistImageOnDemandService;
@@ -35,10 +38,12 @@ public class MusicSearchService {
     private final ItunesArtistResolver artistResolver;
     private final ArtistImageOnDemandService onDemandImages;
     private final ArtistMediaResolver artistMedia;
+    private final ArtistRelationRepository artistRelationRepository;
 
     public MusicSearchService(ItunesClient itunesClient, SongRepository songRepository,
             ArtistRepository artistRepository, AlbumRepository albumRepository, ItunesArtistResolver artistResolver,
-            ArtistImageOnDemandService onDemandImages, ArtistMediaResolver artistMedia) {
+            ArtistImageOnDemandService onDemandImages, ArtistMediaResolver artistMedia,
+            ArtistRelationRepository artistRelationRepository) {
         this.itunesClient = itunesClient;
         this.songRepository = songRepository;
         this.artistRepository = artistRepository;
@@ -46,6 +51,7 @@ public class MusicSearchService {
         this.artistResolver = artistResolver;
         this.onDemandImages = onDemandImages;
         this.artistMedia = artistMedia;
+        this.artistRelationRepository = artistRelationRepository;
     }
 
     // 뮤직비디오는 곡으로 저장하지 않도록 곡 항목만 반환
@@ -146,8 +152,11 @@ public class MusicSearchService {
         }
         Artist found = artist.get();
         boolean collecting = onDemandImages.request(found);
+        ArtistInfoDto info = found.getInfoStatus() == ArtistImageStatus.FOUND
+                ? ArtistInfoDto.of(found, artistRelationRepository.findByArtistIdOrdered(found.getId()))
+                : null;
         return ArtistProfileResponseDto.of(found.getItunesArtistId(), found.getName(), artistMedia.image(found),
-                artistMedia.banner(found), collecting);
+                artistMedia.banner(found), info, collecting);
     }
 
     // 사진은 없어도 화면을 쓸 수 있으므로 iTunes 실패는 사진 없음으로 처리

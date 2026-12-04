@@ -1,6 +1,8 @@
 package io.github.haengguk.wavespace.services.catalog;
 
 import io.github.haengguk.wavespace.config.WikimediaProperties;
+import io.github.haengguk.wavespace.services.catalog.WikidataInfoParser.InfoClaims;
+import io.github.haengguk.wavespace.services.catalog.WikidataInfoParser.RelatedEntity;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
@@ -8,8 +10,10 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.util.HtmlUtils;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -30,6 +34,8 @@ public class WikimediaClient {
     static final String PAGE_BANNER_PROPERTY = "P948";
     // 배너 후보를 고르는 데 충분하고 응답이 커지지 않는 수
     static final int CATEGORY_IMAGE_LIMIT = 20;
+    // wbgetentities가 한 번에 받는 항목 수 상한
+    static final int ENTITY_BATCH_SIZE = 50;
     // 공연 출연진이 한국어 또는 영어로 적히므로 두 언어 이름만 사용
     private static final List<String> NAME_LANGUAGES = List.of("ko", "en");
 
@@ -42,8 +48,16 @@ public class WikimediaClient {
     // 위키데이터 항목에서 쓰는 값. 이름은 한국어·영어 순, 사진이 없으면 imageFile은 null.
     // birthNames는 사람 항목의 출생명(P1477). 대표 이름이 본명인지 가리는 데 사용
     // commonsCategory(P373)와 pageBanner(P948)는 머리말 배경 후보. 없으면 null
+    // info는 정보 카드 값(출생·결성, 출신, 멤버, 레이블, 웹사이트, SNS). 이름이 필요한 값은 Q-ID로 담김
     public record WikidataEntity(String id, String imageFile, List<String> musicbrainzIds, List<String> labels,
-            List<String> aliases, List<String> birthNames, String commonsCategory, String pageBanner) {
+            List<String> aliases, List<String> birthNames, String commonsCategory, String pageBanner,
+            InfoClaims info) {
+
+        public WikidataEntity(String id, String imageFile, List<String> musicbrainzIds, List<String> labels,
+                List<String> aliases, List<String> birthNames, String commonsCategory, String pageBanner) {
+            this(id, imageFile, musicbrainzIds, labels, aliases, birthNames, commonsCategory, pageBanner,
+                    InfoClaims.EMPTY);
+        }
     }
 
     private final RestClient restClient;
@@ -71,7 +85,7 @@ public class WikimediaClient {
     }
 
     // 사진(P18), MusicBrainz 아티스트 ID(P434), 출생명(P1477), 공용 분류(P373), 페이지 배너(P948),
-    // 한국어·영어 이름과 별칭을 한 번의 호출로 조회
+    // 정보 카드 속성, 한국어·영어 이름과 별칭을 한 번의 호출로 조회
     public Optional<WikidataEntity> findEntity(String wikidataId) {
         JsonNode body = get(WIKIDATA_API + "?action=wbgetentities&ids={ids}&props=claims|labels|aliases"
                 + "&languages=" + String.join("|", NAME_LANGUAGES) + "&format=json&formatversion=2", wikidataId);
@@ -89,9 +103,28 @@ public class WikimediaClient {
                     aliases(entity.path("aliases")),
                     monolingualTexts(claims.path(BIRTH_NAME_PROPERTY)),
                     preferredValue(claims.path(COMMONS_CATEGORY_PROPERTY)).orElse(null),
-                    preferredValue(claims.path(PAGE_BANNER_PROPERTY)).orElse(null)));
+                    preferredValue(claims.path(PAGE_BANNER_PROPERTY)).orElse(null),
+                    WikidataInfoParser.claims(entity)));
         }
         return Optional.empty();
+    }
+
+    // 장소·멤버·그룹·레이블 이름을 한국어·영어로 묶어 조회. Apple Music ID(P2850)와 소속 국가(P17)도 함께 읽음.
+    // 없는 항목은 결과에서 빠짐
+    public Map<String, RelatedEntity> findRelatedEntities(List<String> ids) {
+        Map<String, RelatedEntity> related = new LinkedHashMap<>();
+        for (int from = 0; from < ids.size(); from += ENTITY_BATCH_SIZE) {
+            String batch = String.join("|", ids.subList(from, Math.min(from + ENTITY_BATCH_SIZE, ids.size())));
+            JsonNode body = get(WIKIDATA_API + "?action=wbgetentities&ids={ids}&props=claims|labels"
+                    + "&languages=" + String.join("|", NAME_LANGUAGES) + "&format=json&formatversion=2", batch);
+            for (JsonNode entity : body.path("entities")) {
+                if (!entity.has("missing")) {
+                    RelatedEntity found = WikidataInfoParser.related(entity);
+                    related.put(found.id(), found);
+                }
+            }
+        }
+        return related;
     }
 
     public Optional<CommonsFile> findFileLicense(String fileName) {

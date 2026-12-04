@@ -4,14 +4,19 @@ import io.github.haengguk.wavespace.models.Artist;
 import io.github.haengguk.wavespace.models.ArtistAlias;
 import io.github.haengguk.wavespace.models.ArtistAliasSource;
 import io.github.haengguk.wavespace.models.ArtistImageStatus;
+import io.github.haengguk.wavespace.models.ArtistInfoKind;
 import io.github.haengguk.wavespace.models.ArtistMediaSource;
+import io.github.haengguk.wavespace.models.DatePrecision;
 import io.github.haengguk.wavespace.models.MbidSource;
 import io.github.haengguk.wavespace.models.Song;
 import io.github.haengguk.wavespace.repositories.ArtistAliasRepository;
+import io.github.haengguk.wavespace.repositories.ArtistRelationRepository;
 import io.github.haengguk.wavespace.repositories.ArtistRepository;
 import io.github.haengguk.wavespace.repositories.SongRepository;
 import io.github.haengguk.wavespace.services.catalog.ArtistImageSyncService.SyncResult;
 import io.github.haengguk.wavespace.services.catalog.FanartTvClient.ArtistImages;
+import io.github.haengguk.wavespace.services.catalog.WikidataInfoParser.InfoClaims;
+import io.github.haengguk.wavespace.services.catalog.WikidataInfoParser.RelatedEntity;
 import io.github.haengguk.wavespace.services.catalog.WikimediaClient.CommonsFile;
 import io.github.haengguk.wavespace.services.catalog.WikimediaClient.WikidataEntity;
 import io.github.haengguk.wavespace.support.PostgreSqlIntegrationTest;
@@ -25,8 +30,10 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -66,6 +73,8 @@ class ArtistImageSyncIntegrationTests {
     @Autowired
     private ArtistAliasRepository artistAliasRepository;
     @Autowired
+    private ArtistRelationRepository artistRelationRepository;
+    @Autowired
     private SongRepository songRepository;
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -79,7 +88,8 @@ class ArtistImageSyncIntegrationTests {
         artistRegistrar.registerNewArtists(100_000);
         jdbcTemplate.update("""
                 update artists set image_status = 'NONE', image_checked_at = now(), mbid_checked_at = now(),
-                    banner_status = 'NONE', banner_checked_at = now(), fanart_status = 'NONE', fanart_checked_at = now()
+                    banner_status = 'NONE', banner_checked_at = now(), fanart_status = 'NONE', fanart_checked_at = now(),
+                    info_status = 'NONE', info_checked_at = now()
                 """);
     }
 
@@ -358,6 +368,88 @@ class ArtistImageSyncIntegrationTests {
     }
 
     @Test
+    void 위키데이터_정보와_멤버_레이블을_저장하고_다시_수집하면_통째로_교체한다() {
+        long artistId = newId();
+        saveSong(artistId, "정보 그룹");
+        String item = "Q" + artistId;
+        InfoClaims first = new InfoClaims(ArtistInfoKind.GROUP, LocalDate.of(2015, 1, 1), DatePrecision.YEAR,
+                List.of("Q8684"), List.of("Q20", "Q21"), List.of(), List.of("Q30"), "https://example.com",
+                "group.official", null, "group_x");
+        when(wikimediaClient.findItemByAppleMusicArtistId(artistId)).thenReturn(Optional.of(item));
+        when(wikimediaClient.findEntity(item)).thenReturn(Optional.of(new WikidataEntity(item, null, List.of(),
+                List.of(), List.of(), List.of(), null, null, first)));
+        when(wikimediaClient.findRelatedEntities(List.of("Q8684", "Q20", "Q21", "Q30"))).thenReturn(Map.of(
+                "Q8684", new RelatedEntity("Q8684", "서울", null, "Q884"),
+                "Q20", new RelatedEntity("Q20", "첫째 멤버", 777L, null),
+                "Q21", new RelatedEntity("Q21", "둘째 멤버", null, null),
+                "Q30", new RelatedEntity("Q30", "레이블", null, null)));
+        when(wikimediaClient.findRelatedEntities(List.of("Q884")))
+                .thenReturn(Map.of("Q884", new RelatedEntity("Q884", "대한민국", null, "Q884")));
+
+        assertThat(syncService.syncArtist(artistRegistrarId(artistId))).isTrue();
+
+        Artist artist = artistRepository.findByItunesArtistId(artistId).orElseThrow();
+        assertThat(artist.getInfoStatus()).isEqualTo(ArtistImageStatus.FOUND);
+        assertThat(artist.getInfoKind()).isEqualTo(ArtistInfoKind.GROUP);
+        assertThat(artist.getBeginDate()).isEqualTo(LocalDate.of(2015, 1, 1));
+        assertThat(artist.getBeginPrecision()).isEqualTo(DatePrecision.YEAR);
+        assertThat(artist.getOriginLabel()).isEqualTo("서울, 대한민국");
+        assertThat(artist.getWebsiteUrl()).isEqualTo("https://example.com");
+        assertThat(artist.getInstagramHandle()).isEqualTo("group.official");
+        assertThat(artist.getXHandle()).isEqualTo("group_x");
+        assertThat(relationsOf(artist)).containsExactly(
+                "LABEL:1:레이블:null", "MEMBER:1:첫째 멤버:777", "MEMBER:2:둘째 멤버:null");
+
+        // 다음 수집에서 멤버가 바뀌면 이전 행은 남지 않음. 같은 대상을 다시 넣어도 유니크 충돌 없음
+        InfoClaims second = new InfoClaims(ArtistInfoKind.GROUP, null, null, List.of(), List.of("Q21"), List.of(),
+                List.of(), null, null, null, null);
+        when(wikimediaClient.findEntity(item)).thenReturn(Optional.of(new WikidataEntity(item, null, List.of(),
+                List.of(), List.of(), List.of(), null, null, second)));
+        when(wikimediaClient.findRelatedEntities(List.of("Q21")))
+                .thenReturn(Map.of("Q21", new RelatedEntity("Q21", "둘째 멤버", null, null)));
+
+        syncService.syncArtist(artist.getId());
+
+        Artist reloaded = artistRepository.findByItunesArtistId(artistId).orElseThrow();
+        assertThat(reloaded.getOriginLabel()).isNull();
+        assertThat(reloaded.getWebsiteUrl()).isNull();
+        assertThat(relationsOf(reloaded)).containsExactly("MEMBER:1:둘째 멤버:null");
+    }
+
+    @Test
+    void 이름_묶음_조회가_실패하면_정보만_건너뛰고_사진은_반영한다() {
+        long artistId = newId();
+        saveSong(artistId, "정보 실패");
+        String item = "Q" + artistId;
+        InfoClaims claims = new InfoClaims(ArtistInfoKind.PERSON, null, null, List.of("Q8684"), List.of(), List.of(),
+                List.of(), null, null, null, null);
+        when(wikimediaClient.findItemByAppleMusicArtistId(artistId)).thenReturn(Optional.of(item));
+        when(wikimediaClient.findEntity(item)).thenReturn(Optional.of(new WikidataEntity(item, "Face.jpg", List.of(),
+                List.of(), List.of(), List.of(), null, null, claims)));
+        when(wikimediaClient.findFileLicense("Face.jpg")).thenReturn(Optional.of(new CommonsFile("Face.jpg", "작가",
+                CC_BY_SA, "https://creativecommons.org/licenses/by-sa/4.0", 800, 1000, "image/jpeg")));
+        when(wikimediaClient.findRelatedEntities(List.of("Q8684"))).thenThrow(new IllegalStateException("장애"));
+
+        assertThat(syncService.syncArtist(artistRegistrarId(artistId))).isTrue();
+
+        Artist artist = artistRepository.findByItunesArtistId(artistId).orElseThrow();
+        assertThat(artist.getImageStatus()).isEqualTo(ArtistImageStatus.FOUND);
+        assertThat(artist.getInfoStatus()).isEqualTo(ArtistImageStatus.PENDING);
+    }
+
+    @Test
+    void 위키데이터_항목이_없으면_정보는_NONE이다() {
+        long artistId = newId();
+        saveSong(artistId, "항목 없음");
+        when(wikimediaClient.findItemByAppleMusicArtistId(artistId)).thenReturn(Optional.empty());
+
+        assertThat(syncService.syncArtist(artistRegistrarId(artistId))).isTrue();
+
+        assertThat(artistRepository.findByItunesArtistId(artistId).orElseThrow().getInfoStatus())
+                .isEqualTo(ArtistImageStatus.NONE);
+    }
+
+    @Test
     void 별칭은_iTunes_이름과_위키데이터_이름_별칭을_정규화해_중복_없이_저장한다() {
         long artistId = newId();
         saveSong(artistId, "Silica Gel");
@@ -570,6 +662,19 @@ class ArtistImageSyncIntegrationTests {
         assertThat(syncService.needsCollection(reloaded)).isFalse();
     }
 
+    // 곡만 저장된 아티스트를 등록하고 내부 번호를 돌려줌
+    private Long artistRegistrarId(long itunesArtistId) {
+        artistRegistrar.registerNewArtists(100);
+        return artistRepository.findByItunesArtistId(itunesArtistId).orElseThrow().getId();
+    }
+
+    private List<String> relationsOf(Artist artist) {
+        return artistRelationRepository.findByArtistIdOrdered(artist.getId()).stream()
+                .map(relation -> relation.getRelation() + ":" + relation.getPosition() + ":" + relation.getName() + ":"
+                        + relation.getItunesArtistId())
+                .toList();
+    }
+
     private List<String> aliasesOf(Artist artist) {
         return artistAliasRepository.findByArtistId(artist.getId()).stream()
                 .map(alias -> alias.getAlias() + ":" + alias.getNormalized() + ":" + alias.getSource())
@@ -596,6 +701,10 @@ class ArtistImageSyncIntegrationTests {
         // 배경은 사진과 같은 조회에서 정해지므로 사진 재검사 주기만 보도록 확인한 것으로 둠
         artist.setBannerStatus(status == ArtistImageStatus.PENDING ? ArtistImageStatus.PENDING : ArtistImageStatus.NONE);
         artist.setBannerCheckedAt(checkedAt);
+        // 위키데이터 정보도 사진과 같은 조회에서 정해지므로 같은 상태로 둠
+        if (status != ArtistImageStatus.PENDING) {
+            artist.applyNoInfo(checkedAt);
+        }
         artist.recordMusicbrainzId(null, null, LocalDateTime.now());
         return artistRepository.saveAndFlush(artist);
     }
