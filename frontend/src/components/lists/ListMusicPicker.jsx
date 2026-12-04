@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, Search, X } from 'lucide-react'
 import { useSearchResults } from '../../hooks/useSearchResults'
-import { Button, CoverArt, ErrorNotice, Skeleton } from '../ui'
+import { Button, ErrorNotice, Skeleton, SubjectArt } from '../ui'
 import { itemKey, itemSub } from './listItemUtils'
 
 const CLOSE_MS = 150
@@ -20,7 +20,7 @@ function PickRow({ entry, sub, checked, onToggle }) {
                 onClick={() => onToggle(entry)}
                 className="flex min-h-16 w-full items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-mb-surface-2"
             >
-                <CoverArt src={entry.imageUrl} alt="" size={48} />
+                <SubjectArt shape={entry.type === 'ARTIST' ? 'round' : 'square'} name={entry.title} photo={entry.artistImage} src={entry.imageUrl} size={48} />
                 <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold text-mb-text">{entry.title}</span>
                     <span className="block truncate text-sm text-mb-text-2">{sub}</span>

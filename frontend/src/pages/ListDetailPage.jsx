@@ -291,7 +291,7 @@ function ListDetailView({ listId }) {
                             {list.ranked && (
                                 <span className="inline-flex items-center gap-1"><ListOrdered className="h-4 w-4" aria-hidden="true" />순위 리스트</span>
                             )}
-                            <span>곡·앨범 {list.itemCount}개</span>
+                            <span>항목 {list.itemCount}개</span>
                             {list.private && (
                                 <span className="inline-flex items-center gap-1"><Lock className="h-4 w-4" aria-hidden="true" />비공개</span>
                             )}

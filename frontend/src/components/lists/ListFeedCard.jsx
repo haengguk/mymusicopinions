@@ -63,7 +63,7 @@ export default function ListFeedCard({ list, compact = false, headingLevel = 'h2
                         {list.commentCount}
                     </Link>
                 </span>
-                <span>곡·앨범 {list.itemCount}개</span>
+                <span>항목 {list.itemCount}개</span>
             </div>
         </article>
     )

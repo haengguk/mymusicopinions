@@ -8,7 +8,7 @@ const CLOSE_MS = 150
 const MAX_TITLE = 100
 const FIELD = `${FIELD_CLASS} py-2`
 
-// 곡·앨범 상세에서 여는 "리스트에 추가" 대화상자. 열 때마다 새로 마운트.
+// 곡·앨범 상세와 아티스트 화면에서 여는 "리스트에 추가" 대화상자. 열 때마다 새로 마운트.
 // 이미 담긴 리스트는 서버가 contains 로 알려 주며, 항목 삭제 API가 없어 여기서는 담기만 지원.
 export default function AddToListDialog({ type, itunesId, targetTitle, onClose }) {
     const dialogRef = useRef(null)

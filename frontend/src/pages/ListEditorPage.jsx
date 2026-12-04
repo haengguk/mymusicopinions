@@ -8,7 +8,7 @@ import UnsavedDialog from '../components/content/UnsavedDialog'
 import ListBannerPicker from '../components/lists/ListBannerPicker'
 import ListMusicPicker from '../components/lists/ListMusicPicker'
 import { itemKey, TYPE_LABEL } from '../components/lists/listItemUtils'
-import { Button, Card, CoverArt, EmptyState, ErrorNotice, Skeleton, SubmitButton, FIELD_CLASS } from '../components/ui'
+import { Button, Card, EmptyState, ErrorNotice, Skeleton, SubjectArt, SubmitButton, FIELD_CLASS } from '../components/ui'
 import useDocumentTitle from '../hooks/useDocumentTitle'
 import useUnsavedGuard from '../hooks/useUnsavedGuard'
 import { kick } from '../utils/kick'
@@ -195,6 +195,7 @@ function ListEditor({ listId }) {
                     title: item.title,
                     artist: item.artist,
                     imageUrl: item.imageUrl,
+                    artistImage: item.artistImage,
                     note: item.note || '',
                 }))
                 const loadedOptions = { ranked: data.ranked, private: data.private, pinned: data.pinned }
@@ -405,7 +406,7 @@ function ListEditor({ listId }) {
                                         {ranked && (
                                             <span className="text-right text-lg font-bold text-mb-text-2" aria-hidden="true">{index + 1}</span>
                                         )}
-                                        <CoverArt src={item.imageUrl} alt="" size={48} />
+                                        <SubjectArt shape={item.type === 'ARTIST' ? 'round' : 'square'} name={item.title} photo={item.artistImage} src={item.imageUrl} size={48} />
                                         <div className="min-w-0">
                                             <p className="truncate font-semibold text-mb-text">{item.title}</p>
                                             <p className="truncate text-sm text-mb-text-2">{[TYPE_LABEL[item.type], item.artist].filter(Boolean).join(' · ')}</p>

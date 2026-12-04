@@ -1,6 +1,10 @@
-export const TYPE_LABEL = { SONG: '곡', ALBUM: '앨범' }
+export const TYPE_LABEL = { SONG: '곡', ALBUM: '앨범', ARTIST: '아티스트' }
 
-export const itemPath = (item) => (item.type === 'ALBUM' ? `/albums/${item.itunesId}` : `/songs/${item.itunesId}`)
+// 아티스트는 이름이 title이고 같은 이름의 다른 아티스트와 섞이지 않도록 ID를 함께 넘김
+export const itemPath = (item) => {
+    if (item.type === 'ARTIST') return `/artists/${encodeURIComponent(item.title)}?id=${item.itunesId}`
+    return item.type === 'ALBUM' ? `/albums/${item.itunesId}` : `/songs/${item.itunesId}`
+}
 export const itemKey = (item) => `${item.type}:${item.itunesId}`
 export const itemSub = (item) => [TYPE_LABEL[item.type], item.artist].filter(Boolean).join(' · ')
 
@@ -20,6 +24,7 @@ export const ITEM_TYPES = [
     { key: 'all', label: '전체' },
     { key: 'ALBUM', label: '앨범' },
     { key: 'SONG', label: '곡' },
+    { key: 'ARTIST', label: '아티스트' },
 ]
 
 // 값이 없는 항목(평가 없음, 발매 연도 모름)은 오름·내림 어느 쪽이든 맨 뒤

@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Star } from 'lucide-react'
 import api from '../api/axios'
 import {
-    ArtistPhotoCredit, Button, Card, CoverArt, EmptyState, ErrorNotice, InfoGrid, RatingHistogram, SectionHeader,
+    AppleMusicLink, ArtistPhotoCredit, Button, Card, CoverArt, EmptyState, ErrorNotice, InfoGrid, PreviewCredit, RatingHistogram, SectionHeader,
     Skeleton, StatTriplet, Tabs, TrackRow, tabPanelProps,
 } from '../components/ui'
 import { logError } from '../utils/logError'
@@ -14,6 +14,7 @@ import ConcertRow from '../components/concert/ConcertRow'
 import ArtistHero from '../components/artist/ArtistHero'
 import ArtistReviewsTab from '../components/artist/ArtistReviewsTab'
 import ArtistSideActions from '../components/artist/ArtistSideActions'
+import useArtistPreview from '../components/artist/useArtistPreview'
 import useArtistMedia from '../components/artist/useArtistMedia'
 import { useArtistReviews } from '../components/artist/useArtistReviews'
 
@@ -63,34 +64,11 @@ function AlbumGrid({ albums }) {
     )
 }
 
-// 예전 머리 숫자였던 곡 리뷰 기반 통계를 홈 탭 맨 위 한 줄로. 곡 찾기 링크를 같은 줄 끝에 둠
-function SongStatsLine({ artistName, stats }) {
-    const hasStats = stats && stats.reviewCount > 0
-    return (
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-            <p className="text-sm text-mb-text-2 tabular-nums">
-                {hasStats ? (
-                    <>
-                        곡 평가 <b className="font-semibold text-mb-text">{stats.reviewCount}</b>개 · 평균{' '}
-                        <Star className="inline h-3.5 w-3.5 fill-mb-star align-[-2px] text-mb-star-edge" aria-hidden="true" />{' '}
-                        <b className="font-semibold text-mb-text">{formatAverage(stats.averageRating)}</b>
-                        {' '}· 평가된 곡 <b className="font-semibold text-mb-text">{stats.trackCount}</b>곡
-                    </>
-                ) : (
-                    stats ? '아직 평가된 곡이 없습니다' : null
-                )}
-            </p>
-            <Button variant="ghost" size="sm" className="-mr-2" to={`/songs?q=${encodeURIComponent(artistName)}`}>이 아티스트의 곡 찾기</Button>
-        </div>
-    )
-}
-
 function ArtistContent({ artistName, artistId }) {
     useDocumentTitle(artistName)
 
     const [topTracks, setTopTracks] = useState([])
     const [albums, setAlbums] = useState([])
-    const [stats, setStats] = useState(null)
     const [profile, setProfile] = useState(null)
     const [profileSettled, setProfileSettled] = useState(false)
     const [state, setState] = useState('loading')
@@ -129,16 +107,6 @@ function ArtistContent({ artistName, artistId }) {
             }
         }
 
-        // 통계가 없어도 화면은 쓸 수 있으므로 실패하면 값 자리에 줄표를 보여 준다.
-        const fetchStats = async () => {
-            try {
-                const response = await api.get(`/api/artists/${encoded}/stats`)
-                if (active) setStats(response.data)
-            } catch (error) {
-                logError('Failed to fetch artist stats', error)
-            }
-        }
-
         // 사진이 없어도 화면은 쓸 수 있으므로 실패하면 앨범 커버, 이니셜 순서로 대신한다.
         // 서버가 사진을 모으는 중(PENDING)이면 잠시 뒤 한 번만 다시 받아 실제 사진·배경으로 교체
         const fetchProfile = async (retry) => {
@@ -160,7 +128,6 @@ function ArtistContent({ artistName, artistId }) {
 
         if (artistName) {
             fetchData()
-            fetchStats()
             fetchProfile(true)
         }
         return () => {
@@ -210,6 +177,7 @@ function ArtistContent({ artistName, artistId }) {
     const ratingArtistId = artistId ?? profile?.itunesArtistId ?? null
     const ratingUnavailable = !ratingArtistId && profileSettled
     const reviews = useArtistReviews(artistName, ratingArtistId)
+    const preview = useArtistPreview(artistName, ratingArtistId, profileSettled)
     const { summary, myReview } = reviews
     const rated = summary && summary.reviewCount > 0
 
@@ -298,8 +266,6 @@ function ArtistContent({ artistName, artistId }) {
                             <div className="min-w-0 lg:col-start-1 lg:row-start-1">
                                 {home ? (
                                     <>
-                                        <SongStatsLine artistName={artistName} stats={stats} />
-
                                         <section aria-labelledby="top-tracks-heading">
                                             <h2 id="top-tracks-heading" className="mb-3 text-xl font-semibold">인기 곡</h2>
                                             {topTracks.length === 0 ? (
@@ -340,7 +306,7 @@ function ArtistContent({ artistName, artistId }) {
 
                             {/* 사이드가 화면보다 길어 고정하지 않음. 다른 탭의 좁은 화면에서는 긴 목록 아래 같은 블록이 반복되지 않도록 숨김 */}
                             <aside className={`min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 ${home ? '' : 'hidden lg:block'}`}>
-                                <ArtistSideActions artistName={artistName} artistId={ratingArtistId} idSettled={profileSettled} reviews={reviews} />
+                                <ArtistSideActions artistName={artistName} artistId={ratingArtistId} idSettled={profileSettled} preview={preview} reviews={reviews} />
                                 {showInfoCard && <section className="mt-6" aria-labelledby="artist-info-heading">
                                     <Card>
                                         <h2 id="artist-info-heading" className="mb-3 text-lg font-semibold text-mb-text">정보</h2>
@@ -352,8 +318,12 @@ function ArtistContent({ artistName, artistId }) {
                                             <Skeleton height={124} />
                                         )}
                                         <InfoGrid items={info} single className={ratingUnavailable ? 'text-sm' : 'mt-3 text-sm'} />
-                                        {/* 정보 행마다 아래 선이 있어 마지막 행의 선이 출처와의 구분선 */}
-                                        <ArtistPhotoCredit image={media.photo} banner={media.banner} className={hasInfo ? 'pt-3' : 'mt-2'} />
+                                        {/* 듣는 곳과 출처는 카드 맨 아래 한 묶음. 정보 행마다 아래 선이 있어 마지막 행의 선이 구분선 */}
+                                        <div className="mt-2 flex flex-col items-start gap-1">
+                                            <AppleMusicLink href={ratingArtistId ? `https://music.apple.com/kr/artist/${ratingArtistId}` : null} />
+                                            {preview && <PreviewCredit />}
+                                            <ArtistPhotoCredit image={media.photo} banner={media.banner} />
+                                        </div>
                                     </Card>
                                 </section>}
                             </aside>

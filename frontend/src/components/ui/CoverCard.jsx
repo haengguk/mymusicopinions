@@ -7,12 +7,12 @@ import CoverArt from './CoverArt'
 const STRETCHED = "after:absolute after:inset-0 after:rounded after:content-[''] focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-mb-accent"
 
 // reviewCount가 undefined면 통계 줄을 그리지 않고, 0이면 "리뷰 없음"을 보여 준다.
-// artistTo가 있으면 아티스트 이름을 아티스트 화면 링크로
-export default function CoverCard({ to, state, cover, title, artist, artistTo, averageRating, reviewCount, footer }) {
+// artistTo가 있으면 아티스트 이름을 아티스트 화면 링크로. art를 주면 커버 대신 그 이미지(아티스트 원형 사진 등)
+export default function CoverCard({ to, state, cover, art, title, artist, artistTo, averageRating, reviewCount, footer }) {
     const titleClass = 'mt-2 line-clamp-2 font-semibold leading-snug text-mb-text'
     return (
         <div className={`min-w-0 ${to ? 'relative' : ''}`}>
-            <CoverArt src={cover} alt="" className="w-full" />
+            {art ?? <CoverArt src={cover} alt="" className="w-full" />}
             {to ? (
                 <Link to={to} state={state} className={`block ${STRETCHED}`}>
                     <span className={titleClass}>{title}</span>

@@ -4,13 +4,13 @@ import { useToast } from '../../context/toastState'
 import { usePagedList } from '../../hooks/usePagedList'
 import { targetPath, targetTypeLabel } from '../../utils/listenTarget'
 import { logError } from '../../utils/logError'
-import { Button, CoverCard, EmptyState, ErrorNotice, Skeleton } from '../ui'
+import { Button, CoverCard, EmptyState, ErrorNotice, Skeleton, SubjectArt } from '../ui'
 
 const PAGE_SIZE = 24
 const GRID = 'grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6'
 const entryKey = (target) => `${target.type}-${target.itunesId}`
 
-// 나중에 듣기 커버 그리드. 곡과 앨범이 섞여 있음. mine이면 빼기 버튼을 보여 주고, 빼면 onRemoved를 부름
+// 나중에 듣기 커버 그리드. 곡·앨범·아티스트가 섞여 있고 아티스트는 원형 사진. mine이면 빼기 버튼을 보여 주고, 빼면 onRemoved를 부름
 export default function ListenLaterTab({ userId, mine = false, onRemoved }) {
     const list = usePagedList(`/api/users/${userId}/listen-later`, PAGE_SIZE)
     const toast = useToast()
@@ -58,7 +58,7 @@ export default function ListenLaterTab({ userId, mine = false, onRemoved }) {
 
     if (list.items.length === 0) {
         return mine ? (
-            <EmptyState title="나중에 들을 음악이 없습니다" description="곡이나 앨범 상세에서 나중에 듣기를 눌러 담아 보세요." actionLabel="곡 찾기" actionTo="/songs" />
+            <EmptyState title="나중에 들을 음악이 없습니다" description="곡·앨범·아티스트 화면에서 나중에 듣기를 눌러 담아 보세요." actionLabel="곡 찾기" actionTo="/songs" />
         ) : (
             <EmptyState title="나중에 들을 음악이 없습니다" description="아직 담아 둔 음악이 없는 사용자입니다." />
         )
@@ -73,8 +73,11 @@ export default function ListenLaterTab({ userId, mine = false, onRemoved }) {
                         <CoverCard
                             to={targetPath(target)}
                             cover={target.imageUrl?.replace('100x100', '300x300')}
+                            art={target.type === 'ARTIST'
+                                ? <SubjectArt shape="round" name={target.title} photo={target.artistImage} className="w-full" />
+                                : undefined}
                             title={target.title}
-                            artist={`${targetTypeLabel(target)} · ${target.artist}`}
+                            artist={[targetTypeLabel(target), target.artist].filter(Boolean).join(' · ')}
                         />
                         {mine && (
                             <Button

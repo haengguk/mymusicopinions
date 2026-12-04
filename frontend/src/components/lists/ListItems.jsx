@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Star } from 'lucide-react'
-import { Card, CoverArt } from '../ui'
+import { Card, SubjectArt } from '../ui'
 import { TYPE_LABEL, itemPath } from './listItemUtils'
 
 const rowSub = (item) => [TYPE_LABEL[item.type], item.artist, item.releaseYear].filter(Boolean).join(' · ')
@@ -14,7 +14,13 @@ export function ItemGrid({ items, numbered = false }) {
                 <li key={item.itemId} className="min-w-0">
                     <Link to={itemPath(item)} className="group block rounded text-center">
                         <span className="relative block">
-                            <CoverArt src={item.imageUrl?.replace('100x100', '300x300')} alt="" className="w-full" />
+                            <SubjectArt
+                                shape={item.type === 'ARTIST' ? 'round' : 'square'}
+                                name={item.title}
+                                photo={item.artistImage}
+                                src={item.imageUrl?.replace('100x100', '300x300')}
+                                className="w-full"
+                            />
                             {numbered && (
                                 <span
                                     aria-hidden="true"
@@ -53,7 +59,13 @@ export function ItemRows({ items, numbered = false }) {
                                 <span aria-hidden="true">{item.position}</span>
                             </span>
                         )}
-                        <CoverArt src={item.imageUrl?.replace('100x100', '200x200')} alt="" size={64} />
+                        <SubjectArt
+                            shape={item.type === 'ARTIST' ? 'round' : 'square'}
+                            name={item.title}
+                            photo={item.artistImage}
+                            src={item.imageUrl?.replace('100x100', '200x200')}
+                            size={64}
+                        />
                         <div className="min-w-0 flex-1 self-center">
                             <Link to={itemPath(item)} className="block truncate font-semibold text-mb-text after:absolute after:inset-0 hover:underline focus-visible:outline-offset-[-2px]">
                                 {item.title}
