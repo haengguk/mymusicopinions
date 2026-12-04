@@ -40,7 +40,6 @@ const SORTS = [
 ]
 
 const SORT_OPTIONS = SORTS.map((item) => ({ value: item.key, label: item.option }))
-const TYPE_OPTIONS = TYPES.map((item) => ({ value: item.key, label: item.label }))
 
 const HELP = {
     rating: (minRatings, noun) => `평가 ${minRatings}개 이상인 ${noun}만 보입니다. 평가가 적으면 전체 평균 쪽으로 보정한 점수로 정렬합니다.`,
@@ -77,7 +76,7 @@ function apiUrl(filters) {
     return `/api/rankings?${params}`
 }
 
-// lg 이상 오른쪽 열. 모든 조건이 평소엔 접힌 카드. 정렬·유형은 늘 값이 있어 지우기 없음
+// lg 이상 오른쪽 열. 모든 조건이 평소엔 접힌 카드. 정렬은 늘 값이 있어 지우기 없음. 대상은 목록 위 탭
 function SideFilters({ filters, genreOptions, onChange }) {
     return (
         <div className="hidden flex-col gap-3 lg:flex">
@@ -87,14 +86,6 @@ function SideFilters({ filters, genreOptions, onChange }) {
                 options={SORT_OPTIONS}
                 value={filters.sort}
                 onChange={(sort) => onChange({ sort })}
-                clearable={false}
-            />
-            <FilterDisclosure
-                label="유형"
-                valueLabel={optionLabel(TYPE_OPTIONS, filters.type)}
-                options={TYPE_OPTIONS}
-                value={filters.type}
-                onChange={(type) => onChange({ type })}
                 clearable={false}
             />
             {hasCatalogFilters(filters.type) && (
@@ -132,38 +123,28 @@ function CompactFilters({ filters, genreOptions, onChange, onReset }) {
                 onChange={(sort) => onChange({ sort })}
                 className="w-full sm:w-auto"
             />
-            {/* 선택 상자 안쪽 여백만큼 줄 전체를 당겨 줄바꿈된 둘째 줄도 본문 왼쪽 선에 맞춤 */}
-            <div className="-ml-2 mt-3 flex flex-wrap items-center gap-1">
-                <InlineSelect
-                    label="유형"
-                    value={filters.type}
-                    display={optionLabel(TYPE_OPTIONS, filters.type)}
-                    onChange={(type) => onChange({ type })}
-                >
-                    {TYPE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                </InlineSelect>
-                {hasCatalogFilters(filters.type) && (
-                    <>
-                        <InlineSelect
-                            label="발매 연도"
-                            value={filters.period}
-                            display={optionLabel(YEAR_OPTIONS, filters.period)}
-                            onChange={(period) => onChange({ period })}
-                        >
-                            {YEAR_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                        </InlineSelect>
-                        <InlineSelect
-                            label="장르"
-                            value={filters.genre}
-                            display={optionLabel(genreOptions, filters.genre)}
-                            onChange={(genre) => onChange({ genre })}
-                        >
-                            {genreOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                        </InlineSelect>
-                    </>
-                )}
-                {filtered && <Button variant="ghost" className="h-11 px-3" onClick={onReset}>필터 초기화</Button>}
-            </div>
+            {/* 선택 상자 안쪽 여백만큼 줄 전체를 당겨 줄바꿈된 둘째 줄도 본문 왼쪽 선에 맞춤. 아티스트는 걸 조건이 없어 줄 생략 */}
+            {hasCatalogFilters(filters.type) && (
+                <div className="-ml-2 mt-3 flex flex-wrap items-center gap-1">
+                    <InlineSelect
+                        label="발매 연도"
+                        value={filters.period}
+                        display={optionLabel(YEAR_OPTIONS, filters.period)}
+                        onChange={(period) => onChange({ period })}
+                    >
+                        {YEAR_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                    </InlineSelect>
+                    <InlineSelect
+                        label="장르"
+                        value={filters.genre}
+                        display={optionLabel(genreOptions, filters.genre)}
+                        onChange={(genre) => onChange({ genre })}
+                    >
+                        {genreOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                    </InlineSelect>
+                    {filtered && <Button variant="ghost" className="h-11 px-3" onClick={onReset}>필터 초기화</Button>}
+                </div>
+            )}
         </div>
     )
 }
@@ -303,6 +284,17 @@ export default function RankingsPage() {
             sideLabel="순위 조건"
             mainRef={listRef}
         >
+            {/* 메뉴는 정렬만 고르고 들어오므로 대상은 목록 바로 위에서 전환. 넓은 화면은 글자 폭만큼만 */}
+            <div className="mb-4">
+                <SegmentedControl
+                    label="순위 대상"
+                    items={TYPES}
+                    value={filters.type}
+                    onChange={(next) => update({ type: next })}
+                    className="w-full sm:inline-flex sm:w-auto"
+                />
+            </div>
+
             {rankings.error && (
                 <div className="flex flex-wrap items-center gap-2">
                     <ErrorNotice>순위를 불러오지 못했습니다.</ErrorNotice>

@@ -36,6 +36,19 @@ describe('RankingsPage 주소와 조건', () => {
         expect(lastQuery().get('sort')).toBe('rating')
     })
 
+    it('목록 위 대상 탭으로 앨범·곡·아티스트를 바꾸고 정렬은 그대로 둠', async () => {
+        const { events, getLocation } = renderWithProviders(<RankingsPage />, { route: '/rankings?sort=week' })
+
+        expect(await screen.findByRole('radio', { name: '앨범' })).toBeChecked()
+        await events.click(screen.getByRole('radio', { name: '곡' }))
+        expect(getLocation().search).toBe('?type=SONG&sort=week')
+        expect(await screen.findByRole('heading', { level: 1, name: '이번 주 인기 곡' })).toBeInTheDocument()
+
+        await events.click(screen.getByRole('radio', { name: '아티스트' }))
+        expect(getLocation().search).toBe('?type=ARTIST&sort=week')
+        expect(lastQuery().get('type')).toBe('ARTIST')
+    })
+
     it('정렬을 바꾸면 주소에 남기고, 기본값으로 돌아오면 주소에서 뺌', async () => {
         const { events, getLocation } = renderWithProviders(<RankingsPage />, { route: '/rankings?genre=ROCK' })
 
