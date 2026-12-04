@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import api from '../api/axios'
 import EmailVerifyBanner from '../components/auth/EmailVerifyBanner'
+import FeedItem from '../components/home/FeedItem'
 import FollowListDialog from '../components/follow/FollowListDialog'
 import RecentActivity from '../components/follow/RecentActivity'
 import UserLists from '../components/lists/UserLists'
@@ -12,8 +13,9 @@ import ProfileHeader, { ProfileHeaderSkeleton } from '../components/profile/Prof
 import { PROFILE_CONTAINER } from '../components/profile/profileLayout'
 import ProfilePicks from '../components/profile/ProfilePicks'
 import RatingSummaryCard from '../components/profile/RatingSummaryCard'
-import { Button, CoverCard, EmptyState, ErrorNotice, ReviewCard, Skeleton, Tabs, tabPanelProps } from '../components/ui'
+import { Button, CoverCard, EmptyState, ErrorNotice, Skeleton, Tabs, tabPanelProps } from '../components/ui'
 import { logError } from '../utils/logError'
+import { reviewAsFeedItem } from '../utils/reviewFeedItem'
 import useDocumentTitle from '../hooks/useDocumentTitle'
 
 const TAB_ITEMS = [
@@ -257,16 +259,7 @@ function MyProfile() {
                         <RatingSummaryCard url="/api/users/me/rating-stats" className="mb-4" />
                         <ul className="space-y-3">
                             {myReviews.map((review) => (
-                                <li key={review.id}>
-                                    <ReviewCard
-                                        review={review}
-                                        showSong
-                                        songTo={`/songs/${review.songId}`}
-                                        songTitle={review.songTitle}
-                                        songArtist={review.songArtist}
-                                        songCover={review.songImageUrl}
-                                    />
-                                </li>
+                                <li key={review.id}><FeedItem item={reviewAsFeedItem(review)} /></li>
                             ))}
                         </ul>
                         </>

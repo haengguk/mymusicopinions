@@ -13,6 +13,7 @@ import {
 } from '../components/ui'
 import { useApiData } from '../hooks/useApiData'
 import useDocumentTitle from '../hooks/useDocumentTitle'
+import { reviewAsFeedItem } from '../utils/reviewFeedItem'
 import { useRetainedData } from '../hooks/useRetainedData'
 import { YEAR_OPTIONS, genreOptions as toGenreOptions, optionLabel, periodParams, readPeriod } from '../utils/filterOptions'
 
@@ -78,14 +79,6 @@ function apiUrl(filters) {
     if (filters.genre) params.set('genre', filters.genre)
     return `/api/reviews?${params}`
 }
-
-// 리뷰 응답(평면)을 피드 항목 모양으로 맞춰 홈 타임라인과 같은 카드로 그림
-const toFeedItem = (review) => ({
-    type: 'REVIEW',
-    actor: { id: review.userId, username: review.username },
-    review,
-    createdAt: review.createdAt,
-})
 
 // lg 이상 오른쪽 열. 모든 조건이 평소엔 접힌 카드라 목록 첫 화면을 가리지 않음
 function SideFilters({ filters, genreOptions, onChange }) {
@@ -270,7 +263,7 @@ export default function ReviewsPage() {
             {data && !reviews.error && items.length > 0 && (
                 <div className="mb-results" aria-busy={reviews.busy}>
                     <ul key={reviews.url} className={`space-y-4 ${enter}`}>
-                        {items.map((review) => <li key={review.id}><FeedItem item={toFeedItem(review)} /></li>)}
+                        {items.map((review) => <li key={review.id}><FeedItem item={reviewAsFeedItem(review)} /></li>)}
                     </ul>
                     <div className="mt-8">
                         <Pagination page={filters.page} totalPages={totalPages} onChange={changePage} label="리뷰 페이지" />
