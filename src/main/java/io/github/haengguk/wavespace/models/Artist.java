@@ -15,6 +15,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 @Entity
 @Getter
@@ -23,6 +24,8 @@ import java.time.LocalDateTime;
 @Table(name = "artists", uniqueConstraints = @UniqueConstraint(
         name = "uk_artists_itunes_artist_id", columnNames = "itunes_artist_id"))
 public class Artist {
+
+    public static final short DEFAULT_BANNER_FOCUS_Y = 30;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -52,6 +55,46 @@ public class Artist {
     @Column(nullable = false, length = 16)
     private ArtistImageStatus imageStatus = ArtistImageStatus.PENDING;
     private LocalDateTime imageCheckedAt;
+    // MANUAL이면 배치가 사진 칸을 덮어쓰지 않음
+    @Enumerated(EnumType.STRING)
+    @Column(length = 16)
+    private ArtistMediaSource imageSource;
+    private Integer imageWidth;
+    private Integer imageHeight;
+
+    // 머리말 배경으로 쓰는 위키미디어 공용 가로 사진. 크레딧 칸은 프로필 사진과 같은 규칙
+    @Column(length = 512)
+    private String bannerFile;
+    @Column(length = 512)
+    private String bannerAuthor;
+    @Column(length = 128)
+    private String bannerLicense;
+    @Column(length = 512)
+    private String bannerLicenseUrl;
+    @Enumerated(EnumType.STRING)
+    @Column(length = 16)
+    private ArtistMediaSource bannerSource;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 16)
+    private ArtistImageStatus bannerStatus = ArtistImageStatus.PENDING;
+    // 세로 잘림 기준점(0 위 ~ 100 아래). 인물 얼굴이 위쪽에 오는 경우가 많아 기본 30
+    @Column(name = "banner_focus_y", nullable = false)
+    private short bannerFocusY = DEFAULT_BANNER_FOCUS_Y;
+    private LocalDateTime bannerCheckedAt;
+
+    // Fanart.tv 공식 CDN 주소. 키를 비우면 응답에서만 빠지고 값은 남음
+    @Setter(AccessLevel.NONE)
+    @Column(length = 512)
+    private String fanartThumbUrl;
+    @Setter(AccessLevel.NONE)
+    @Column(length = 512)
+    private String fanartBackgroundUrl;
+    @Setter(AccessLevel.NONE)
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 16)
+    private ArtistImageStatus fanartStatus = ArtistImageStatus.PENDING;
+    @Setter(AccessLevel.NONE)
+    private LocalDateTime fanartCheckedAt;
 
     // setlist.fm 조회용. 값과 출처는 함께 비거나 함께 채워짐
     @Setter(AccessLevel.NONE)
@@ -73,19 +116,81 @@ public class Artist {
 
     public void applyFoundImage(String wikidataId, String file, String author, String license, String licenseUrl,
             LocalDateTime checkedAt) {
+        applyFoundImage(wikidataId, file, author, license, licenseUrl, null, null, checkedAt);
+    }
+
+    // 관리자 지정 사진은 위키데이터 ID와 확인 시각만 갱신
+    public void applyFoundImage(String wikidataId, String file, String author, String license, String licenseUrl,
+            Integer width, Integer height, LocalDateTime checkedAt) {
         this.wikidataId = wikidataId;
+        this.imageCheckedAt = checkedAt;
+        if (imageSource == ArtistMediaSource.MANUAL) {
+            return;
+        }
         this.imageFile = file;
         this.imageAuthor = author;
         this.imageLicense = license;
         this.imageLicenseUrl = licenseUrl;
+        this.imageWidth = width;
+        this.imageHeight = height;
+        this.imageSource = ArtistMediaSource.WIKIMEDIA;
         this.imageStatus = ArtistImageStatus.FOUND;
-        this.imageCheckedAt = checkedAt;
+    }
+
+    public void applyFoundBanner(String file, String author, String license, String licenseUrl,
+            LocalDateTime checkedAt) {
+        this.bannerCheckedAt = checkedAt;
+        if (bannerSource == ArtistMediaSource.MANUAL) {
+            return;
+        }
+        if (!file.equals(bannerFile)) {
+            this.bannerFocusY = DEFAULT_BANNER_FOCUS_Y;
+        }
+        this.bannerFile = file;
+        this.bannerAuthor = author;
+        this.bannerLicense = license;
+        this.bannerLicenseUrl = licenseUrl;
+        this.bannerSource = ArtistMediaSource.WIKIMEDIA;
+        this.bannerStatus = ArtistImageStatus.FOUND;
+    }
+
+    public void applyNoBanner(LocalDateTime checkedAt) {
+        this.bannerCheckedAt = checkedAt;
+        if (bannerSource == ArtistMediaSource.MANUAL) {
+            return;
+        }
+        this.bannerFile = null;
+        this.bannerAuthor = null;
+        this.bannerLicense = null;
+        this.bannerLicenseUrl = null;
+        this.bannerSource = null;
+        this.bannerFocusY = DEFAULT_BANNER_FOCUS_Y;
+        this.bannerStatus = ArtistImageStatus.NONE;
+    }
+
+    // 둘 다 없으면 NONE. 주소 검증은 수집 쪽 책임
+    public void applyFanart(String thumbUrl, String backgroundUrl, LocalDateTime checkedAt) {
+        this.fanartThumbUrl = thumbUrl;
+        this.fanartBackgroundUrl = backgroundUrl;
+        this.fanartStatus = thumbUrl == null && backgroundUrl == null ? ArtistImageStatus.NONE : ArtistImageStatus.FOUND;
+        this.fanartCheckedAt = checkedAt;
+    }
+
+    // Fanart.tv는 MBID로만 찾으므로 MBID가 바뀌면 이전 결과는 다른 아티스트 사진일 수 있음
+    private void resetFanart() {
+        this.fanartThumbUrl = null;
+        this.fanartBackgroundUrl = null;
+        this.fanartStatus = ArtistImageStatus.PENDING;
+        this.fanartCheckedAt = null;
     }
 
     // mbid가 null이면 연결 해제. 수동 지정 값은 배치가 덮어쓰지 않음
     public void recordMusicbrainzId(String mbid, MbidSource source, LocalDateTime checkedAt) {
         if (mbidSource == MbidSource.MANUAL) {
             return;
+        }
+        if (!Objects.equals(musicbrainzId, mbid)) {
+            resetFanart();
         }
         this.musicbrainzId = mbid;
         this.mbidSource = mbid == null ? null : source;
@@ -98,6 +203,7 @@ public class Artist {
             return;
         }
         if (mbidSource == MbidSource.WIKIDATA) {
+            resetFanart();
             this.musicbrainzId = null;
             this.mbidSource = null;
         }
@@ -107,11 +213,17 @@ public class Artist {
     // 사진이 없거나 쓸 수 없는 라이선스일 때. 이전에 찾은 사진 정보는 함께 지운다.
     public void applyNoImage(String wikidataId, LocalDateTime checkedAt) {
         this.wikidataId = wikidataId;
+        this.imageCheckedAt = checkedAt;
+        if (imageSource == ArtistMediaSource.MANUAL) {
+            return;
+        }
         this.imageFile = null;
         this.imageAuthor = null;
         this.imageLicense = null;
         this.imageLicenseUrl = null;
+        this.imageWidth = null;
+        this.imageHeight = null;
+        this.imageSource = null;
         this.imageStatus = ArtistImageStatus.NONE;
-        this.imageCheckedAt = checkedAt;
     }
 }

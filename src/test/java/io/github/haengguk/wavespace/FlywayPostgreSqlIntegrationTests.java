@@ -6,6 +6,7 @@ import org.flywaydb.core.api.MigrationInfo;
 import org.flywaydb.core.api.output.MigrateResult;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -17,6 +18,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @PostgreSqlIntegrationTest
 class FlywayPostgreSqlIntegrationTests {
@@ -50,7 +52,30 @@ class FlywayPostgreSqlIntegrationTests {
 
         assertThat(success).isEqualTo(37);
         assertThat(flyway.info().current()).isNotNull();
-        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("40");
+        assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("41");
+    }
+
+    @Test
+    void 아티스트_배경과_Fanart_tv_칸은_대기_상태로_시작하고_기존_위키미디어_사진은_출처가_채워진다() {
+        jdbcTemplate.update("""
+                INSERT INTO artists (itunes_artist_id, name, image_file, image_status)
+                VALUES (941001, '마이그레이션 가수', 'Photo.jpg', 'FOUND')
+                """);
+        Map<String, Object> artist = jdbcTemplate.queryForMap("""
+                SELECT banner_status, banner_focus_y, fanart_status, image_source
+                FROM artists WHERE itunes_artist_id = 941001
+                """);
+
+        assertThat(artist.get("banner_status")).isEqualTo("PENDING");
+        assertThat(((Number) artist.get("banner_focus_y")).intValue()).isEqualTo(30);
+        assertThat(artist.get("fanart_status")).isEqualTo("PENDING");
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                "UPDATE artists SET banner_focus_y = 101 WHERE itunes_artist_id = 941001"))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbcTemplate.update(
+                "UPDATE artists SET image_source = 'FANART' WHERE itunes_artist_id = 941001"))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        jdbcTemplate.update("DELETE FROM artists WHERE itunes_artist_id = 941001");
     }
 
     @Test
