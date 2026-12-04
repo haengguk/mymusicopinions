@@ -1,0 +1,133 @@
+﻿import { screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import api from '../api/axios'
+import { renderWithProviders } from '../test/render'
+import ArtistPage from './ArtistPage'
+
+vi.mock('../api/axios', () => ({ default: { get: vi.fn() } }))
+
+const PREVIEW = { itunesTrackId: 501, title: '대표곡', artist: '가수', imageUrl: null, previewUrl: 'https://example.test/p.m4a' }
+const distribution = [{ rating: 4, count: 2 }]
+
+// 주소별 가짜 응답. 끝부분(아티스트 API) 또는 앞부분(미리듣기 API)으로 찾음
+function mockApi(overrides = {}) {
+    const routes = {
+        '/top-tracks': { data: [] },
+        '/albums': { data: [{ collectionId: 9, collectionName: '첫 앨범', releaseDate: '2015-03-01' }] },
+        '/stats': { data: { reviewCount: 0 } },
+        '/profile': { data: { itunesArtistId: 123, imageStatus: 'NONE' } },
+        '/concerts': { data: [] },
+        '/ratings': { data: { reviewCount: 2, averageRating: 4, distribution, myReview: null } },
+        '/reviews': { data: { content: [], last: true } },
+        '/api/music/previews/artists': { status: 200, data: PREVIEW },
+        ...overrides,
+    }
+    api.get.mockImplementation((url) => {
+        const path = url.split('?')[0]
+        const key = Object.keys(routes).find((suffix) => path.endsWith(suffix) || path.startsWith(suffix))
+        if (!key) return Promise.reject(new Error(`unexpected ${url}`))
+        return Promise.resolve(routes[key])
+    })
+}
+
+// 미리듣기 조회 결과가 모듈 안에 캐시되므로 테스트마다 다른 아티스트 이름 사용
+const renderArtist = (name, options = {}) =>
+    renderWithProviders(<ArtistPage />, { route: `/artists/${encodeURIComponent(name)}`, path: '/artists/:artistName', ...options })
+
+const actions = async () => within((await screen.findByRole('button', { name: /링크 복사/ })).closest('ul'))
+
+describe('ArtistPage 사이드', () => {
+    const originalShare = navigator.share
+
+    beforeEach(() => {
+        api.get.mockReset()
+    })
+
+    afterEach(() => {
+        navigator.share = originalShare
+    })
+
+    it('상호작용 목록·Apple Music 배지·평점 분포를 보이고 사이드를 고정하지 않음', async () => {
+        mockApi()
+        renderArtist('가수 하나')
+
+        const list = await actions()
+        expect(list.getByRole('button', { name: '로그인하고 평가하기' })).toBeEnabled()
+        expect(await list.findByRole('button', { name: '대표곡 미리듣기' })).toBeEnabled()
+        expect(screen.getByRole('link', { name: 'Apple Music에서 듣기' })).toHaveAttribute('href', 'https://music.apple.com/kr/artist/123')
+        expect(await screen.findByRole('list', { name: /평점 분포/ })).toBeInTheDocument()
+        expect(screen.getByText('첫 발매')).toBeInTheDocument()
+        expect(screen.getByRole('complementary').className).not.toContain('sticky')
+    })
+
+    it('비로그인으로 리뷰 쓰기를 누르면 로그인 화면으로 보내고 돌아올 위치를 남김', async () => {
+        mockApi()
+        const { events, getLocation } = renderArtist('가수 둘')
+
+        await events.click((await actions()).getByRole('button', { name: '로그인하고 평가하기' }))
+
+        expect(getLocation().pathname).toBe('/login')
+        expect(getLocation().state.from.pathname).toBe(`/artists/${encodeURIComponent('가수 둘')}`)
+    })
+
+    it('로그인 사용자는 내 평가가 있으면 내 리뷰 수정', async () => {
+        mockApi({ '/ratings': { data: { reviewCount: 1, averageRating: 4, distribution, myReview: { id: 7, rating: 4 } } } })
+        renderArtist('가수 셋', { user: { username: 'me' } })
+
+        expect(await (await actions()).findByRole('button', { name: '내 리뷰 수정' })).toBeEnabled()
+    })
+
+    it('아티스트 ID를 확인하지 못하면 리뷰를 막고 안내하며 배지와 분포를 숨김', async () => {
+        mockApi({ '/profile': { data: { itunesArtistId: null, imageStatus: 'NONE' } } })
+        renderArtist('가수 넷')
+
+        expect(await screen.findByText('아티스트를 확인하지 못해 리뷰를 쓸 수 없습니다.')).toBeInTheDocument()
+        expect((await actions()).getByRole('button', { name: '로그인하고 평가하기' })).toBeDisabled()
+        expect(screen.queryByRole('link', { name: 'Apple Music에서 듣기' })).toBeNull()
+        expect(screen.queryByRole('list', { name: /평점 분포/ })).toBeNull()
+    })
+
+    it('미리듣기가 없으면(204) 비활성 항목으로 알림', async () => {
+        mockApi({ '/api/music/previews/artists': { status: 204, data: '' } })
+        renderArtist('가수 다섯')
+
+        expect(await (await actions()).findByRole('button', { name: '미리듣기 없음' })).toBeDisabled()
+    })
+
+    it('공유를 지원하지 않으면 공유 항목을 그리지 않고, 지원하면 ID가 든 주소로 공유', async () => {
+        delete navigator.share
+        mockApi()
+        const { unmount } = renderArtist('가수 여섯')
+        expect((await actions()).queryByRole('button', { name: '공유' })).toBeNull()
+        unmount()
+
+        navigator.share = vi.fn().mockResolvedValue(undefined)
+        const { events } = renderArtist('가수 일곱')
+        await events.click((await actions()).getByRole('button', { name: '공유' }))
+
+        expect(navigator.share).toHaveBeenCalledWith({
+            title: '가수 일곱',
+            url: `${window.location.origin}/artists/${encodeURIComponent('가수 일곱')}?id=123`,
+        })
+    })
+
+    it('링크 복사는 ID가 든 주소를 복사하고 복사됨으로 바뀜', async () => {
+        mockApi()
+        const { events } = renderArtist('가수 여덟')
+        // userEvent가 클립보드를 가짜로 바꾸므로 setup 이후에 감시
+        const writeText = vi.spyOn(navigator.clipboard, 'writeText')
+
+        await events.click((await actions()).getByRole('button', { name: '링크 복사' }))
+
+        expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/artists/${encodeURIComponent('가수 여덟')}?id=123`)
+        expect(await screen.findByRole('button', { name: /복사됨/ })).toBeInTheDocument()
+    })
+
+    it('홈이 아닌 탭에서는 좁은 화면에서 사이드를 숨김', async () => {
+        mockApi()
+        renderWithProviders(<ArtistPage />, { route: '/artists/x?tab=albums', path: '/artists/:artistName' })
+
+        await actions()
+        expect(screen.getByRole('complementary').className).toContain('hidden lg:block')
+    })
+})
