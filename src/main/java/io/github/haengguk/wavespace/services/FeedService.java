@@ -5,14 +5,8 @@ import io.github.haengguk.wavespace.dto.FeedPageResponseDto;
 import io.github.haengguk.wavespace.exceptions.BusinessException;
 import io.github.haengguk.wavespace.exceptions.ErrorCode;
 import io.github.haengguk.wavespace.models.Activity;
-import io.github.haengguk.wavespace.models.ActivityType;
-import io.github.haengguk.wavespace.models.MusicList;
-import io.github.haengguk.wavespace.models.Post;
 import io.github.haengguk.wavespace.models.Review;
 import io.github.haengguk.wavespace.repositories.ActivityRepository;
-import io.github.haengguk.wavespace.repositories.MusicListRepository;
-import io.github.haengguk.wavespace.repositories.PostLikeRepository;
-import io.github.haengguk.wavespace.repositories.PostRepository;
 import io.github.haengguk.wavespace.repositories.ReviewLikeRepository;
 import io.github.haengguk.wavespace.repositories.ReviewRepository;
 import io.github.haengguk.wavespace.repositories.UserRepository;
@@ -20,7 +14,6 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -37,27 +30,17 @@ public class FeedService {
 
     private final ActivityRepository activityRepository;
     private final ReviewRepository reviewRepository;
-    private final PostRepository postRepository;
     private final ReviewLikeRepository reviewLikeRepository;
-    private final PostLikeRepository postLikeRepository;
     private final UserRepository userRepository;
-    private final MusicListRepository musicListRepository;
-    private final MusicListSummaryAssembler summaryAssembler;
     private final ArtistMediaResolver artistMedia;
 
     public FeedService(ActivityRepository activityRepository, ReviewRepository reviewRepository,
-            PostRepository postRepository, ReviewLikeRepository reviewLikeRepository,
-            PostLikeRepository postLikeRepository, UserRepository userRepository,
-            MusicListRepository musicListRepository, MusicListSummaryAssembler summaryAssembler,
+            ReviewLikeRepository reviewLikeRepository, UserRepository userRepository,
             ArtistMediaResolver artistMedia) {
         this.activityRepository = activityRepository;
         this.reviewRepository = reviewRepository;
-        this.postRepository = postRepository;
         this.reviewLikeRepository = reviewLikeRepository;
-        this.postLikeRepository = postLikeRepository;
         this.userRepository = userRepository;
-        this.musicListRepository = musicListRepository;
-        this.summaryAssembler = summaryAssembler;
         this.artistMedia = artistMedia;
     }
 
@@ -89,16 +72,12 @@ public class FeedService {
         List<Activity> activities = hasNext ? rows.subList(0, pageSize) : rows;
         Long nextCursor = hasNext ? activities.get(activities.size() - 1).getId() : null;
 
-        // 활동 종류별로 원본을 한 번씩만 조회. 항목 수와 무관하게 쿼리 수 고정
+        // 리뷰 원본과 좋아요 여부를 한 번씩만 조회. 항목 수와 무관하게 쿼리 수 고정
         Map<Long, Review> reviews = loadReviews(activities);
-        Map<Long, Post> posts = loadPosts(activities);
-        Map<Long, MusicList> lists = loadLists(activities);
-        Map<Long, List<String>> listPreviews = summaryAssembler.previewImages(lists.keySet());
-        Set<Long> likedReviewIds = likedIds(viewerId, reviews.keySet(), reviewLikeRepository::findLikedReviewIds);
-        Set<Long> likedPostIds = likedIds(viewerId, posts.keySet(), postLikeRepository::findLikedPostIds);
+        Set<Long> likedReviewIds = likedIds(viewerId, reviews.keySet());
 
         List<FeedItemResponseDto> items = activities.stream()
-                .map(activity -> toItem(activity, reviews, posts, lists, listPreviews, likedReviewIds, likedPostIds))
+                .map(activity -> toItem(activity, reviews, likedReviewIds))
                 .flatMap(Optional::stream)
                 .toList();
         return new FeedPageResponseDto(items, nextCursor);
@@ -106,28 +85,14 @@ public class FeedService {
 
     // 활동을 읽은 뒤 원본이 삭제된 드문 경우는 해당 항목만 제외
     private Optional<FeedItemResponseDto> toItem(Activity activity, Map<Long, Review> reviews,
-            Map<Long, Post> posts, Map<Long, MusicList> lists, Map<Long, List<String>> listPreviews,
-            Set<Long> likedReviewIds, Set<Long> likedPostIds) {
-        if (activity.getType() == ActivityType.REVIEW) {
-            Review review = reviews.get(activity.getReview().getId());
-            return Optional.ofNullable(review)
-                    .map(found -> FeedItemResponseDto.ofReview(activity, found, likedReviewIds.contains(found.getId()),
-                            artistMedia.image(found.getArtist())));
-        }
-        if (activity.getType() == ActivityType.LIST) {
-            MusicList list = lists.get(activity.getMusicList().getId());
-            return Optional.ofNullable(list)
-                    .map(found -> FeedItemResponseDto.ofList(activity, found,
-                            listPreviews.getOrDefault(found.getId(), List.of())));
-        }
-        Post post = posts.get(activity.getPost().getId());
-        return Optional.ofNullable(post)
-                .map(found -> FeedItemResponseDto.ofPost(activity, found, likedPostIds.contains(found.getId())));
+            Set<Long> likedReviewIds) {
+        return Optional.ofNullable(reviews.get(activity.getReview().getId()))
+                .map(found -> FeedItemResponseDto.ofReview(activity, found, likedReviewIds.contains(found.getId()),
+                        artistMedia.image(found.getArtist())));
     }
 
     private Map<Long, Review> loadReviews(List<Activity> activities) {
         List<Long> ids = activities.stream()
-                .filter(activity -> activity.getType() == ActivityType.REVIEW)
                 .map(activity -> activity.getReview().getId())
                 .toList();
         if (ids.isEmpty()) {
@@ -137,36 +102,12 @@ public class FeedService {
                 .collect(Collectors.toMap(Review::getId, Function.identity()));
     }
 
-    private Map<Long, Post> loadPosts(List<Activity> activities) {
-        List<Long> ids = activities.stream()
-                .filter(activity -> activity.getType() == ActivityType.POST)
-                .map(activity -> activity.getPost().getId())
-                .toList();
-        if (ids.isEmpty()) {
-            return Map.of();
-        }
-        return postRepository.findByIdInAndDeletedAtIsNull(ids).stream()
-                .collect(Collectors.toMap(Post::getId, Function.identity()));
-    }
-
-    private Map<Long, MusicList> loadLists(List<Activity> activities) {
-        List<Long> ids = activities.stream()
-                .filter(activity -> activity.getType() == ActivityType.LIST)
-                .map(activity -> activity.getMusicList().getId())
-                .toList();
-        if (ids.isEmpty()) {
-            return Map.of();
-        }
-        return musicListRepository.findVisibleByIdIn(ids).stream()
-                .collect(Collectors.toMap(MusicList::getId, Function.identity()));
-    }
-
     // 비로그인이거나 대상이 없으면 조회하지 않고, 그 외에는 한 번의 쿼리로 확인
-    private Set<Long> likedIds(Long viewerId, Collection<Long> targetIds, LikedLookup lookup) {
-        if (viewerId == null || targetIds.isEmpty()) {
+    private Set<Long> likedIds(Long viewerId, Set<Long> reviewIds) {
+        if (viewerId == null || reviewIds.isEmpty()) {
             return Set.of();
         }
-        return Set.copyOf(lookup.find(viewerId, targetIds));
+        return Set.copyOf(reviewLikeRepository.findLikedReviewIds(viewerId, reviewIds));
     }
 
     private PageRequest lookAhead(int pageSize) {
@@ -180,10 +121,5 @@ public class FeedService {
     // 첫 페이지는 커서가 없으므로 모든 id보다 큰 값으로 대신
     private Long cursorOf(Long cursor) {
         return cursor == null ? Long.MAX_VALUE : cursor;
-    }
-
-    @FunctionalInterface
-    private interface LikedLookup {
-        List<Long> find(Long viewerId, Collection<Long> targetIds);
     }
 }

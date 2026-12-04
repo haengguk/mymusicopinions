@@ -309,6 +309,24 @@ class ArtistReviewApiIntegrationTests {
     }
 
     @Test
+    void 평가_기록은_종류로_거르고_별점순으로_정렬하며_모르는_정렬은_최근순() throws Exception {
+        Artist artist = artist("기록 가수");
+        long artistReviewId = createReview(artist, aliceToken, null);
+        long highSongId = songReview(song("높은 곡", artist), alice, "4.5");
+        long lowSongId = songReview(song("낮은 곡", artist), alice, "2");
+
+        assertThat(historyIds(alice, "type", "SONG", "sort", "ratingHalf,desc"))
+                .containsExactly(highSongId, lowSongId);
+        assertThat(historyIds(alice, "type", "ARTIST")).containsExactly(artistReviewId);
+        assertThat(historyIds(alice, "sort", "ratingHalf,asc"))
+                .containsExactly(lowSongId, artistReviewId, highSongId);
+        assertThat(historyIds(alice, "sort", "user.password,desc"))
+                .containsExactly(lowSongId, highSongId, artistReviewId);
+        mockMvc.perform(get("/api/users/{id}/reviews", alice.getId()).param("type", "VIDEO"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void 알림_활동_신고_공유_미리보기가_아티스트_리뷰를_대상_이름으로_보여_준다() throws Exception {
         Artist artist = artist("연결 가수");
         Song song = song("연결 곡", artist);
@@ -387,6 +405,25 @@ class ArtistReviewApiIntegrationTests {
         String body = comment == null ? "{\"rating\":4}"
                 : "{\"rating\":4,\"comment\":\"" + comment + "\"}";
         return readJson(writeReview(artist, token, body).andExpect(status().isCreated())).get("id").asLong();
+    }
+
+    private long songReview(Song song, User user, String rating) {
+        Review review = new Review();
+        review.setSong(song);
+        review.setUser(user);
+        review.setRating(new BigDecimal(rating));
+        return reviewRepository.saveAndFlush(review).getId();
+    }
+
+    private List<Long> historyIds(User user, String... params) throws Exception {
+        MockHttpServletRequestBuilder request = get("/api/users/{id}/reviews", user.getId());
+        for (int i = 0; i < params.length; i += 2) {
+            request.param(params[i], params[i + 1]);
+        }
+        List<Long> ids = new ArrayList<>();
+        readJson(mockMvc.perform(request).andExpect(status().isOk())).get("content")
+                .forEach(item -> ids.add(item.get("id").asLong()));
+        return ids;
     }
 
     private ResultActions ratings(Artist artist, String token) throws Exception {

@@ -11,6 +11,7 @@ import io.github.haengguk.wavespace.dto.UserUpdateRequestDto;
 import io.github.haengguk.wavespace.dto.UsernameChangeRequestDto;
 import io.github.haengguk.wavespace.dto.SongResponseDto;
 import io.github.haengguk.wavespace.dto.WithdrawRequestDto;
+import io.github.haengguk.wavespace.models.ReviewSubjectType;
 import io.github.haengguk.wavespace.security.AuthUser;
 import io.github.haengguk.wavespace.services.UserService;
 import io.github.haengguk.wavespace.services.WithdrawalService;
@@ -87,9 +88,11 @@ public class UserController {
     @GetMapping("/{userId}/reviews")
     public ResponseEntity<Page<ReviewResponseDto>> getPublicReviews(
             @PathVariable("userId") Long userId,
+            @RequestParam(name = "type", required = false) ReviewSubjectType type,
             @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable,
             @AuthenticationPrincipal AuthUser authUser) {
-        return ResponseEntity.ok(userService.getPublicReviews(userId, pageable, authUser == null ? null : authUser.id()));
+        return ResponseEntity.ok(userService.getPublicReviews(userId, type, pageable,
+                authUser == null ? null : authUser.id()));
     }
 
     @GetMapping("/{userId}/rating-stats")

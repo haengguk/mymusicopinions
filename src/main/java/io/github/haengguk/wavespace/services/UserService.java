@@ -20,6 +20,7 @@ import io.github.haengguk.wavespace.repositories.FollowRepository;
 import io.github.haengguk.wavespace.repositories.SongLikeRepository;
 import io.github.haengguk.wavespace.repositories.PostRepository;
 import io.github.haengguk.wavespace.models.Review;
+import io.github.haengguk.wavespace.models.ReviewSubjectType;
 import io.github.haengguk.wavespace.repositories.ReviewLikeRepository;
 import io.github.haengguk.wavespace.repositories.ReviewRepository;
 import io.github.haengguk.wavespace.repositories.UserIdentityRepository;
@@ -31,10 +32,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
@@ -49,6 +53,8 @@ public class UserService {
     static final long NO_USER_ID = -1L;
     static final String USERNAME_CHANGE_INTERVAL_MESSAGE = "사용자 이름은 14일에 한 번만 바꿀 수 있습니다.";
     private static final int MAX_BIO_LENGTH = 255;
+    // 평가 기록 화면이 쓰는 정렬. 임의 속성 정렬로 인한 조회 오류 방지
+    private static final Set<String> HISTORY_SORTS = Set.of("createdAt", "ratingHalf");
 
     private final UserRepository userRepository;
     private final UserIdentityRepository userIdentityRepository;
@@ -274,9 +280,17 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
-    public Page<ReviewResponseDto> getPublicReviews(Long userId, Pageable pageable, Long viewerId) {
+    public Page<ReviewResponseDto> getPublicReviews(Long userId, ReviewSubjectType type, Pageable pageable,
+            Long viewerId) {
         findActiveUser(userId);
-        Page<Review> page = reviewRepository.findByUserIdAndDeletedAtIsNull(userId, pageable);
+        Pageable sorted = historyPageable(pageable);
+        Page<Review> page = type == null
+                ? reviewRepository.findByUserIdAndDeletedAtIsNull(userId, sorted)
+                : switch (type) {
+                    case SONG -> reviewRepository.findByUserIdAndDeletedAtIsNullAndAlbumIsNullAndArtistIsNull(userId, sorted);
+                    case ALBUM -> reviewRepository.findByUserIdAndDeletedAtIsNullAndAlbumIsNotNull(userId, sorted);
+                    case ARTIST -> reviewRepository.findByUserIdAndDeletedAtIsNullAndArtistIsNotNull(userId, sorted);
+                };
         Set<Long> likedIds = viewerId == null || page.isEmpty() ? Set.of()
                 : Set.copyOf(reviewLikeRepository.findLikedReviewIds(viewerId, page.getContent().stream().map(Review::getId).toList()));
         return page.map(review -> ReviewResponseDto.from(review, likedIds.contains(review.getId()),
@@ -287,6 +301,17 @@ public class UserService {
     public Page<BoardResponseDto> getPublicPosts(Long userId, Pageable pageable) {
         findActiveUser(userId);
         return postRepository.findByUserIdAndDeletedAtIsNull(userId, pageable).map(BoardResponseDto::from);
+    }
+
+    // 정렬은 작성일·별점만 허용하고 나머지는 버림. 같은 별점끼리는 최근 평가가 먼저 오도록 작성일 역순을 덧붙임
+    private static Pageable historyPageable(Pageable pageable) {
+        List<Sort.Order> orders = new ArrayList<>(pageable.getSort().stream()
+                .filter(order -> HISTORY_SORTS.contains(order.getProperty()))
+                .toList());
+        if (orders.stream().noneMatch(order -> order.getProperty().equals("createdAt"))) {
+            orders.add(Sort.Order.desc("createdAt"));
+        }
+        return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by(orders));
     }
 
     // 탈퇴했거나 없는 사용자는 구분하지 않고 같은 404로 응답한다.

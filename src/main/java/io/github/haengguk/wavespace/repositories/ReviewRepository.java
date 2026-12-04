@@ -71,6 +71,16 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     @EntityGraph(attributePaths = {"user", "song", "album", "artist"})
     Page<Review> findByUserIdAndDeletedAtIsNull(Long userId, Pageable pageable);
 
+    // 평가 기록의 종류 필터. 대상 판정은 Review.getSubjectType과 같은 규칙
+    @EntityGraph(attributePaths = {"user", "song", "album", "artist"})
+    Page<Review> findByUserIdAndDeletedAtIsNullAndAlbumIsNullAndArtistIsNull(Long userId, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"user", "song", "album", "artist"})
+    Page<Review> findByUserIdAndDeletedAtIsNullAndAlbumIsNotNull(Long userId, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"user", "song", "album", "artist"})
+    Page<Review> findByUserIdAndDeletedAtIsNullAndArtistIsNotNull(Long userId, Pageable pageable);
+
     long countByUserIdAndDeletedAtIsNull(Long userId);
 
     @Query("""

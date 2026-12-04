@@ -543,7 +543,6 @@ class MusicListApiIntegrationTests {
         mockMvc.perform(authorized(put("/api/lists/" + listId), owner, "{\"title\":\"함께 듣기\",\"private\":false}"))
                 .andExpect(jsonPath("$.private").value(false));
         mockMvc.perform(get("/api/lists/" + listId)).andExpect(status().isOk());
-        mockMvc.perform(authorized(get("/api/feed"), other, null)).andExpect(jsonPath("$.items.length()").value(1));
     }
 
     @Test
@@ -760,10 +759,9 @@ class MusicListApiIntegrationTests {
     }
 
     @Test
-    void 항목이_있는_리스트의_만들기_활동은_친구_피드에_요약과_함께_나오고_빈_리스트와_삭제된_리스트는_빠진다() throws Exception {
+    void 리스트를_만들어도_친구_피드와_프로필_최근_활동에는_나오지_않는다() throws Exception {
         mockMvc.perform(authorized(put("/api/users/" + owner.getId() + "/follow"), other, null))
                 .andExpect(status().isNoContent());
-        long emptyListId = createList(owner, "빈 리스트");
         long listId = createList(owner, "채운 리스트");
         for (int index = 1; index <= 5; index++) {
             addItem(owner, listId, "ALBUM", base + index);
@@ -771,29 +769,9 @@ class MusicListApiIntegrationTests {
 
         mockMvc.perform(authorized(get("/api/feed"), other, null))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.items.length()").value(1))
-                .andExpect(jsonPath("$.items[0].type").value("LIST"))
-                .andExpect(jsonPath("$.items[0].actor.id").value(owner.getId()))
-                .andExpect(jsonPath("$.items[0].review").doesNotExist())
-                .andExpect(jsonPath("$.items[0].post").doesNotExist())
-                .andExpect(jsonPath("$.items[0].list.id").value(listId))
-                .andExpect(jsonPath("$.items[0].list.title").value("채운 리스트"))
-                .andExpect(jsonPath("$.items[0].list.itemCount").value(5))
-                .andExpect(jsonPath("$.items[0].list.previewImages.length()").value(4));
+                .andExpect(jsonPath("$.items.length()").value(0));
         mockMvc.perform(get("/api/users/" + owner.getId() + "/activities"))
-                .andExpect(jsonPath("$.items.length()").value(1))
-                .andExpect(jsonPath("$.items[0].list.id").value(listId));
-
-        // 빈 리스트에 항목이 생기면 만들 때 남긴 활동이 그대로 보임
-        addItem(owner, emptyListId, "SONG", base + 9);
-        mockMvc.perform(authorized(get("/api/feed"), other, null))
-                .andExpect(jsonPath("$.items.length()").value(2))
-                .andExpect(jsonPath("$.items[0].list.id").value(listId));
-
-        mockMvc.perform(authorized(delete("/api/lists/" + listId), owner, null)).andExpect(status().isNoContent());
-        mockMvc.perform(authorized(get("/api/feed"), other, null))
-                .andExpect(jsonPath("$.items.length()").value(1))
-                .andExpect(jsonPath("$.items[0].list.id").value(emptyListId));
+                .andExpect(jsonPath("$.items.length()").value(0));
     }
 
     @Test

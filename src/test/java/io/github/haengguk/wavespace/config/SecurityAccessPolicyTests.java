@@ -487,7 +487,7 @@ class SecurityAccessPolicyTests {
 
     @Test
     void 공개_프로필_조회는_로그인이_필요_없다() throws Exception {
-        when(userService.getPublicReviews(any(), any(), any())).thenReturn(Page.empty());
+        when(userService.getPublicReviews(any(), any(), any(), any())).thenReturn(Page.empty());
         when(userService.getPublicPosts(any(), any())).thenReturn(Page.empty());
 
         mockMvc.perform(get("/api/users/1/reviews")).andExpect(status().isOk());
