@@ -68,6 +68,24 @@ class FanartTvClientTests {
     }
 
     @Test
+    void 지금_응답의_평평한_파일_주소도_받는다() {
+        String body = """
+                {"name":"Frank Ocean","mbid_id":"%s",
+                 "artistthumb":[
+                   {"id":"1","url":"https://assets.fanart.tv/fanart/ocean-frank-50314f3196dfd.jpg","likes":"4"},
+                   {"id":"2","url":"https://assets.fanart.tv/fanart/ocean-frank-50048b372f747.jpg","likes":"3"}],
+                 "artistbackground":[
+                   {"id":"3","url":"https://assets.fanart.tv/fanart/ocean-frank-500b212fb343c.jpg","likes":"2"}]}
+                """.formatted(MBID);
+        server.expect(once(), requestTo(ENDPOINT)).andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
+
+        ArtistImages images = client.findArtistImages(MBID);
+
+        assertThat(images.thumbUrl()).isEqualTo("https://assets.fanart.tv/fanart/ocean-frank-50314f3196dfd.jpg");
+        assertThat(images.backgroundUrl()).isEqualTo("https://assets.fanart.tv/fanart/ocean-frank-500b212fb343c.jpg");
+    }
+
+    @Test
     void 개인_키가_있으면_함께_보낸다() {
         FanartTvClient withClientKey = clientWith("project-key", "personal-key");
         server.expect(once(), requestTo(ENDPOINT))
@@ -109,14 +127,18 @@ class FanartTvClientTests {
     }
 
     @Test
-    void 공식_CDN의_음악_이미지_경로만_https로_고쳐_허용한다() {
+    void 공식_CDN의_이미지_파일만_https로_고쳐_허용한다() {
         assertThat(FanartTvClient.safeAssetUrl("http://assets.fanart.tv/fanart/music/x/artistthumb/a.jpg"))
                 .contains("https://assets.fanart.tv/fanart/music/x/artistthumb/a.jpg");
         assertThat(FanartTvClient.safeAssetUrl("https://images.fanart.tv/fanart/music/x/a.jpg"))
                 .contains("https://images.fanart.tv/fanart/music/x/a.jpg");
         assertThat(FanartTvClient.safeAssetUrl("https://evil.example/fanart/music/x/a.jpg")).isEmpty();
         assertThat(FanartTvClient.safeAssetUrl("https://assets.fanart.tv.evil.example/fanart/music/a.jpg")).isEmpty();
-        assertThat(FanartTvClient.safeAssetUrl("https://assets.fanart.tv/fanart/movies/x/a.jpg")).isEmpty();
+        assertThat(FanartTvClient.safeAssetUrl("http://assets.fanart.tv/fanart/ocean-frank-50314f3196dfd.jpg"))
+                .contains("https://assets.fanart.tv/fanart/ocean-frank-50314f3196dfd.jpg");
+        assertThat(FanartTvClient.safeAssetUrl("https://assets.fanart.tv/other/x/a.jpg")).isEmpty();
+        assertThat(FanartTvClient.safeAssetUrl("https://assets.fanart.tv/fanart/")).isEmpty();
+        assertThat(FanartTvClient.safeAssetUrl("https://assets.fanart.tv/fanart/page.html")).isEmpty();
         assertThat(FanartTvClient.safeAssetUrl("https://assets.fanart.tv:8443/fanart/music/x/a.jpg")).isEmpty();
         assertThat(FanartTvClient.safeAssetUrl("https://user@assets.fanart.tv/fanart/music/x/a.jpg")).isEmpty();
         assertThat(FanartTvClient.safeAssetUrl("https://assets.fanart.tv/fanart/music/x/a.jpg?track=1")).isEmpty();

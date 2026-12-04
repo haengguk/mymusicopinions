@@ -14,6 +14,7 @@ import java.net.URISyntaxException;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 // Fanart.tv 음악 아티스트 이미지. 이름이 아닌 MusicBrainz 아티스트 ID로만 조회
 // 호출 제한 처리를 위해 HTTP 오류는 감싸지 않고 그대로 전달. 키는 로그·예외 메시지에 남지 않도록 헤더로만 전달
@@ -22,7 +23,9 @@ public class FanartTvClient {
 
     static final String MUSIC_API = "https://webservice.fanart.tv/v3/music/{mbid}";
     static final Set<String> ASSET_HOSTS = Set.of("assets.fanart.tv", "images.fanart.tv");
-    static final String ASSET_PATH_PREFIX = "/fanart/music/";
+    // 예전 응답은 /fanart/music/{mbid}/종류/파일, 지금 응답은 /fanart/{파일} 형식이라 둘 다 이 아래
+    static final String ASSET_PATH_PREFIX = "/fanart/";
+    private static final Pattern IMAGE_FILE = Pattern.compile("(?i).+[.](jpe?g|png)$");
     private static final int MAX_URL_LENGTH = 512;
     private static final String MBID_PATTERN = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
 
@@ -109,7 +112,7 @@ public class FanartTvClient {
         }
     }
 
-    // Fanart.tv 공식 CDN의 음악 이미지 경로만 https로 고쳐 허용. 다른 호스트·포트·계정 정보·쿼리가 있으면 버림
+    // Fanart.tv 공식 CDN의 이미지 파일만 https로 고쳐 허용. 다른 호스트·포트·계정 정보·쿼리가 있으면 버림
     static Optional<String> safeAssetUrl(String raw) {
         if (raw == null || raw.isBlank()) {
             return Optional.empty();
@@ -131,7 +134,8 @@ public class FanartTvClient {
                 && uri.getRawFragment() == null
                 && path != null
                 && path.startsWith(ASSET_PATH_PREFIX)
-                && !path.contains("..");
+                && !path.contains("..")
+                && IMAGE_FILE.matcher(path).matches();
         if (!allowed) {
             return Optional.empty();
         }
