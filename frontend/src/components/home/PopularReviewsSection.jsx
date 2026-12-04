@@ -27,7 +27,7 @@ export default function PopularReviewsSection({ reviews, state, onRetry, title =
                             key={review.id}
                             review={review}
                             showSong
-                            songTo={review.songId ? `/songs/${review.songId}` : undefined}
+                            songTo={review.songItunesTrackId || review.songId ? `/songs/${review.songItunesTrackId || review.songId}` : undefined}
                             songTitle={review.songTitle}
                             songArtist={review.songArtist}
                             songCover={review.songImageUrl}

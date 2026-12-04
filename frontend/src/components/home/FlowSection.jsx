@@ -64,7 +64,7 @@ export default function FlowSection({ song, review, post, loading }) {
                     ) : song && (
                         <div className={FRAGMENT}>
                             <TrackRow
-                                to={`/songs/${song.id}`}
+                                to={`/songs/${song.itunesTrackId || song.id}`}
                                 title={song.title}
                                 artist={song.artist}
                                 artistTo={artistSubjectPath(song.artist, song.itunesArtistId)}

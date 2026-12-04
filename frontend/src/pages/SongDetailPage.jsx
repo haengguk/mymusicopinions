@@ -623,7 +623,7 @@ export default function SongDetailPage() {
 
     const writeLabel = !user ? '로그인하고 평가하기' : myReview ? '내 리뷰 수정' : '리뷰 쓰기'
     const albumTracks = album.data?.tracks || []
-    const currentTrack = albumTracks.find((track) => String(track.itunesTrackId) === String(itunesTrackId))
+    const currentTrack = albumTracks.find((track) => String(track.itunesTrackId) === String(listenTargetId))
     const trackLine = songInfo.collectionName
         ? `${songInfo.collectionName}${currentTrack?.trackNumber ? `의 ${currentTrack.trackNumber}번 트랙` : ' 수록'}`
         : null
@@ -822,7 +822,7 @@ export default function SongDetailPage() {
                         {actionError?.key === 'panel' && <ErrorNotice className="mt-2">{actionError.message}</ErrorNotice>}
                         {/* 모바일에서는 본문을 먼저 보이도록 페이지 맨 아래로 이동 */}
                         {albumTracks.length > 0 && (
-                            <AlbumTracklist tracks={albumTracks} currentTrackId={itunesTrackId} cover={album.data?.imageUrl} compact heading={tracklistHeading} className="mt-6 hidden lg:block" />
+                            <AlbumTracklist tracks={albumTracks} currentTrackId={listenTargetId} cover={album.data?.imageUrl} compact heading={tracklistHeading} className="mt-6 hidden lg:block" />
                         )}
                         <SongPostsCard songId={resolvedSongId} song={songInfo} />
                     </aside>
@@ -887,7 +887,7 @@ export default function SongDetailPage() {
                         )}
 
                         {albumTracks.length > 0 && (
-                            <AlbumTracklist tracks={albumTracks} currentTrackId={itunesTrackId} cover={album.data?.imageUrl} heading={tracklistHeading} className="mt-8 lg:hidden" />
+                            <AlbumTracklist tracks={albumTracks} currentTrackId={listenTargetId} cover={album.data?.imageUrl} heading={tracklistHeading} className="mt-8 lg:hidden" />
                         )}
                     </div>
                 </div>
@@ -914,7 +914,7 @@ export default function SongDetailPage() {
             {listDialogOpen && (
                 <AddToListDialog
                     type="SONG"
-                    itunesId={Number(itunesTrackId)}
+                    itunesId={listenTargetId}
                     targetTitle={songInfo.trackName}
                     onClose={() => setListDialogOpen(false)}
                 />
