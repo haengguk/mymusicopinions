@@ -93,7 +93,8 @@ function MenuLinks({ location, linkClassName, columns = false, dividerClassName 
                     const titleId = `${idBase}-${group.sort}`
                     return (
                         <div key={group.sort} role="group" aria-labelledby={titleId}>
-                            <p id={titleId} className="flex h-8 items-end px-3 pb-1 text-sm text-mb-text-2">{group.title}</p>
+                            {/* 흐린 회색이면 묶음 제목으로 읽히지 않아 본문색·굵게 */}
+                            <p id={titleId} className="flex h-8 items-end px-3 pb-1 text-sm font-semibold text-mb-text">{group.title}</p>
                             <ul>
                                 {group.links.map((link) => (
                                     <li key={link.key}><MenuLink link={link} location={location} linkClassName={linkClassName} /></li>
