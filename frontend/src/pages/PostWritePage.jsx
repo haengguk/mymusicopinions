@@ -61,6 +61,8 @@ export default function PostWritePage() {
     const formRef = useRef(null)
     const titleRef = useRef(null)
     const contentRef = useRef(null)
+    const attachRef = useRef(null)
+    const pickerByPointerRef = useRef(false)
     const holdTimerRef = useRef(null)
     useEffect(() => () => clearTimeout(holdTimerRef.current), [])
 
@@ -78,6 +80,22 @@ export default function PostWritePage() {
     const errors = {
         title: !title.trim() ? '제목을 입력해 주세요.' : '',
         content: !content.trim() ? '본문을 입력해 주세요.' : '',
+    }
+
+    // 마우스로 연 창을 Esc로 닫으면 브라우저가 키보드 포커스 고리를 단추에 다시 그림.
+    // 마우스 사용자에겐 굵은 테두리로만 보여 고리 없이 포커스만 되돌림. 키보드로 연 경우는 고리 유지
+    const openPicker = (event) => {
+        pickerByPointerRef.current = event.detail > 0
+        setPickerOpen(true)
+    }
+
+    const closePicker = () => {
+        setPickerOpen(false)
+        const button = attachRef.current
+        if (pickerByPointerRef.current && button && document.activeElement === button) {
+            button.blur()
+            button.focus({ focusVisible: false })
+        }
     }
 
     const handlePick = (item) => {
@@ -221,7 +239,7 @@ export default function PostWritePage() {
                         <ErrorNotice className="px-5 pb-3 sm:px-8">{submitError}</ErrorNotice>
 
                         <div className="sticky bottom-[var(--mb-player-h)] flex items-center justify-between gap-3 rounded-b-lg border-t border-mb-border bg-mb-surface px-3 py-2 sm:px-6">
-                            <Button variant="ghost" onClick={() => setPickerOpen(true)} aria-haspopup="dialog">
+                            <Button ref={attachRef} variant="secondary" onClick={openPicker} aria-haspopup="dialog">
                                 <Music className="h-4 w-4 text-mb-accent-text" aria-hidden="true" />
                                 {song ? '곡 바꾸기' : '곡 첨부'}
                             </Button>
@@ -244,7 +262,7 @@ export default function PostWritePage() {
                     takenKeys={new Set(song ? [`SONG:${song.itunesTrackId}`] : [])}
                     takenLabel="첨부됨"
                     onPick={handlePick}
-                    onClose={() => setPickerOpen(false)}
+                    onClose={closePicker}
                 />
             )}
             {pending && (
