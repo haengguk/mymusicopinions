@@ -119,6 +119,31 @@ describe('AdminUserDetailPage', () => {
         expect(api.post).not.toHaveBeenCalled()
     })
 
+    it('사진이 있는 회원만 사진 삭제가 보이고, 사유를 받아 지운 뒤 다시 읽음', async () => {
+        api.post.mockReset()
+        api.post.mockResolvedValue({})
+        const { events: user } = renderDetail(detail({ avatarPath: 'avatars/7/a.jpg' }))
+
+        await user.click(await screen.findByRole('button', { name: '사진 삭제' }))
+        const dialog = screen.getByRole('dialog')
+        await user.click(within(dialog).getByRole('button', { name: '사진 삭제' }))
+        expect(within(dialog).getByText('삭제 사유를 입력해 주세요.')).toBeInTheDocument()
+        expect(api.post).not.toHaveBeenCalled()
+
+        await user.type(within(dialog).getByLabelText(/삭제 사유/), '부적절한 사진')
+        await user.click(within(dialog).getByRole('button', { name: '사진 삭제' }))
+
+        expect(api.post).toHaveBeenCalledWith('/api/admin/users/7/avatar/remove', { reason: '부적절한 사진' })
+        await vi.waitFor(() => expect(api.get).toHaveBeenCalledTimes(2))
+    })
+
+    it('사진이 없으면 사진 삭제 동작이 없음', async () => {
+        renderDetail(detail())
+
+        expect(await screen.findByRole('button', { name: '이용 정지' })).toBeInTheDocument()
+        expect(screen.queryByRole('button', { name: '사진 삭제' })).not.toBeInTheDocument()
+    })
+
     it('없는 회원은 404', async () => {
         api.get.mockImplementation((url) => (String(url).startsWith('/api/admin/users/')
             ? Promise.reject(Object.assign(new Error('not found'), { response: { status: 404 } }))

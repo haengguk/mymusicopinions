@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from 'react'
-import { liftSuspension, revokeUserSessions, suspendUser } from '../../api/admin'
+import { liftSuspension, removeUserAvatar, revokeUserSessions, suspendUser } from '../../api/admin'
 import { FIELD_CLASS } from '../ui'
 import { logError } from '../../utils/logError'
 import AdminDialog from './AdminDialog'
@@ -128,6 +128,60 @@ export function RevokeSessionsDialog({ user, activeSessions, onDone, onCancel })
                 disabled={request.busy}
                 className={`mt-2 ${FIELD_CLASS} py-2 leading-relaxed`}
             />
+        </AdminDialog>
+    )
+}
+
+// 부적절한 사진만 지우고 계정은 그대로. 사유는 관리 기록에만 남고 회원에게는 보이지 않음
+export function RemoveAvatarDialog({ user, onDone, onCancel }) {
+    const reasonId = useId()
+    const reasonRef = useRef(null)
+    const [reason, setReason] = useState('')
+    const [reasonError, setReasonError] = useState('')
+    const request = useDialogRequest('Failed to remove user avatar')
+
+    const confirm = () => {
+        if (!reason.trim()) {
+            setReasonError('삭제 사유를 입력해 주세요.')
+            reasonRef.current?.focus()
+            return
+        }
+        setReasonError('')
+        request.run(() => removeUserAvatar(user.id, reason.trim()), () => onDone())
+    }
+
+    return (
+        <AdminDialog
+            title="프로필 사진을 지울까요?"
+            description={`${user.username} 님의 사진을 지우고 기본 얼굴로 돌립니다. 지운 사진은 되돌릴 수 없고, 회원은 새 사진을 다시 올릴 수 있습니다.`}
+            confirmLabel="사진 삭제"
+            busyLabel="지우는 중"
+            danger
+            busy={request.busy}
+            error={request.error}
+            onConfirm={confirm}
+            onCancel={onCancel}
+            initialFocusRef={reasonRef}
+        >
+            <label htmlFor={reasonId} className="mt-4 block text-title font-semibold text-mb-text">
+                삭제 사유 <span className="text-sm font-normal text-mb-text-2">(관리 기록에만 남음)</span>
+            </label>
+            <textarea
+                ref={reasonRef}
+                id={reasonId}
+                value={reason}
+                onChange={(event) => {
+                    setReason(event.target.value)
+                    setReasonError('')
+                }}
+                maxLength={MAX_REASON}
+                rows={2}
+                disabled={request.busy}
+                aria-invalid={Boolean(reasonError)}
+                aria-describedby={reasonError ? `${reasonId}-error` : undefined}
+                className={`mt-2 ${FIELD_CLASS} py-2 leading-relaxed`}
+            />
+            {reasonError && <p id={`${reasonId}-error`} className="mt-1 text-sm text-mb-danger">{reasonError}</p>}
         </AdminDialog>
     )
 }

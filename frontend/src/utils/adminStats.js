@@ -19,6 +19,7 @@ export const JOB_LABELS = {
     REFRESH_TOKEN_CLEANUP: '로그인 토큰 정리',
     EMAIL_TOKEN_CLEANUP: '메일 토큰 정리',
     STATS_RETENTION: '통계 보관 정리',
+    AVATAR_ORPHAN_CLEANUP: '프로필 사진 정리',
 }
 
 // LocalDate 문자열은 UTC로 읽으면 하루 밀리므로 숫자만 떼어 씀

@@ -9,6 +9,7 @@ export const AUDIT_ACTION_OPTIONS = [
     { value: 'USER_SUSPEND', label: '정지' },
     { value: 'USER_SUSPENSION_LIFT', label: '정지 해제' },
     { value: 'USER_SESSIONS_REVOKE', label: '로그아웃' },
+    { value: 'USER_AVATAR_REMOVE', label: '사진 삭제' },
     { value: 'JOB_RUN', label: '작업 실행' },
 ]
 
@@ -37,6 +38,8 @@ export function auditSentence(item) {
             return [subject, { text: ' 님의 정지를 해제했습니다' }]
         case 'USER_SESSIONS_REVOKE':
             return [subject, { text: ` 님을 모든 기기에서 로그아웃했습니다${details.revokedFamilies != null ? ` (기기 ${details.revokedFamilies}대)` : ''}` }]
+        case 'USER_AVATAR_REMOVE':
+            return [subject, { text: ' 님의 프로필 사진을 지웠습니다' }]
         case 'JOB_RUN': {
             const job = JOB_LABELS[details.job] ?? item.target?.label ?? '작업'
             return [{ text: `${withObjectParticle(job)} 바로 실행했습니다` }]
@@ -52,7 +55,7 @@ export function auditNotes(item) {
     const lines = []
     if (details.preview) lines.push(`“${details.preview}”`)
     if (details.reasons && Object.keys(details.reasons).length > 0) lines.push(`신고 사유: ${summarizeReasons(details.reasons)}`)
-    if (item.note) lines.push(`${item.action === 'USER_SUSPEND' ? '사유' : '메모'}: ${item.note}`)
+    if (item.note) lines.push(`${['USER_SUSPEND', 'USER_AVATAR_REMOVE'].includes(item.action) ? '사유' : '메모'}: ${item.note}`)
     if (item.action === 'USER_SUSPENSION_LIFT' && details.previousReason) lines.push(`이전 정지 사유: ${details.previousReason}`)
     return lines
 }

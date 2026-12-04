@@ -11,7 +11,7 @@ import {
     ReportsCard,
     VisitCard,
 } from '../components/admin/UserDetailSections'
-import { LiftSuspensionDialog, RevokeSessionsDialog, SuspendDialog } from '../components/admin/UserActionDialogs'
+import { LiftSuspensionDialog, RemoveAvatarDialog, RevokeSessionsDialog, SuspendDialog } from '../components/admin/UserActionDialogs'
 import { formatFullDate, localToday, signupSentence, suspensionUntilText } from '../components/admin/userLabels'
 import { Avatar, Button, ErrorNotice, Skeleton } from '../components/ui'
 import { useAuth } from '../context/authState'
@@ -42,11 +42,12 @@ function HeaderActions({ user, self, onOpen }) {
         return <p className="text-sm text-mb-text-2">{formatFullDate(user.withdrawnAt)}에 탈퇴한 회원입니다. 기록만 볼 수 있습니다.</p>
     }
     if (user.role === 'ADMIN' || self) {
-        return <p className="text-sm text-mb-text-2">관리자 계정은 정지·로그아웃 대상이 아닙니다.</p>
+        return <p className="text-sm text-mb-text-2">관리자 계정은 정지·로그아웃·사진 삭제 대상이 아닙니다.</p>
     }
     const suspended = user.status === 'SUSPENDED'
     return (
-        <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap md:justify-end">
+            {user.avatarPath && <Button variant="secondary" onClick={() => onOpen('avatar')}>사진 삭제</Button>}
             <Button variant="secondary" onClick={() => onOpen('revoke')}>모든 기기에서 로그아웃</Button>
             {suspended
                 ? <Button variant="secondary" onClick={() => onOpen('lift')}>정지 해제</Button>
@@ -98,7 +99,7 @@ export default function AdminUserDetailPage() {
                 <div className="mb-results" aria-busy={detail.busy}>
                     <header className="mt-2 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
                         <div className="flex min-w-0 items-start gap-4">
-                            {user.status === 'WITHDRAWN' ? <WithdrawnAvatar size={64} /> : <Avatar name={user.username} size={64} />}
+                            {user.status === 'WITHDRAWN' ? <WithdrawnAvatar size={64} /> : <Avatar name={user.username} path={user.avatarPath} size={64} />}
                             <div className="min-w-0">
                                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                                     <h1 className="break-all text-headline font-bold leading-tight text-mb-text sm:text-display-sm">{user.username}</h1>
@@ -161,6 +162,9 @@ export default function AdminUserDetailPage() {
             )}
             {user && dialog === 'lift' && (
                 <LiftSuspensionDialog user={user} onCancel={() => setDialog(null)} onDone={() => finish('정지를 해제했습니다')} />
+            )}
+            {user && dialog === 'avatar' && (
+                <RemoveAvatarDialog user={user} onCancel={() => setDialog(null)} onDone={() => finish('프로필 사진을 지웠습니다')} />
             )}
             {user && dialog === 'revoke' && (
                 <RevokeSessionsDialog
