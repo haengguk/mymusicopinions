@@ -8,7 +8,8 @@ public enum AdminAuditTargetType {
     LIST,
     LIST_COMMENT,
     REVIEW_COMMENT,
-    JOB_RUN;
+    JOB_RUN,
+    ARTIST;
 
     public static AdminAuditTargetType of(ReportTargetType type) {
         return switch (type) {
@@ -30,7 +31,7 @@ public enum AdminAuditTargetType {
             case LIST -> ReportTargetType.LIST;
             case LIST_COMMENT -> ReportTargetType.LIST_COMMENT;
             case REVIEW_COMMENT -> ReportTargetType.REVIEW_COMMENT;
-            case USER, JOB_RUN -> null;
+            case USER, JOB_RUN, ARTIST -> null;
         };
     }
 }
