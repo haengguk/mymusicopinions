@@ -17,6 +17,7 @@ import { KOPIS_ID_PATTERN, SETLIST_ID_PATTERN } from './utils/concert'
 
 const LandingPage = lazy(() => import('./pages/LandingPage'))
 const BoardPage = lazy(() => import('./pages/BoardPage'))
+const RatingHistoryPage = lazy(() => import('./pages/RatingHistoryPage'))
 const PostWritePage = lazy(() => import('./pages/PostWritePage'))
 const PostDetailPage = lazy(() => import('./pages/PostDetailPage'))
 const LoginPage = lazy(() => import('./pages/LoginPage'))
@@ -198,6 +199,7 @@ function App() {
               )}
             />
             <Route path="/users/:userId" element={<NumericRoute param="userId"><UserProfilePage /></NumericRoute>} />
+            <Route path="/users/:userId/history" element={<NumericRoute param="userId"><RatingHistoryPage /></NumericRoute>} />
             <Route path="/artists/:artistName" element={<ArtistPage />} />
             <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
               <Route index element={<AdminOverviewPage />} />
