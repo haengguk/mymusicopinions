@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import EmailVerifyBanner from '../components/auth/EmailVerifyBanner'
 import AllFeed from '../components/home/AllFeed'
 import FriendsFeed from '../components/home/FriendsFeed'
@@ -8,6 +8,7 @@ import { Skeleton, Tabs, tabPanelProps } from '../components/ui'
 import { useAuth } from '../context/authState'
 import { useApiData } from '../hooks/useApiData'
 import useDocumentTitle from '../hooks/useDocumentTitle'
+import { REVIEW_SAVED_EVENT } from '../utils/reviewEvents'
 
 const ME_URL = '/api/users/me'
 const HOME_TAB_KEY = 'wavespace_home_tab'
@@ -42,8 +43,14 @@ export default function Dashboard() {
     // 기본 탭을 정하려면 내 팔로잉 수가 필요함. 공개 프로필 응답에만 수가 있어 내 번호로 한 번 더 부름.
     const profile = useApiData(me.data?.id ? `/api/users/${me.data.id}` : null)
     const [chosen, setChosen] = useState(readStoredTab)
-    // 홈에서 평가를 남기면 올라가는 값. 타임라인이 첫 페이지를 다시 받아 방금 쓴 리뷰 표시
+    // 작성기나 상단 바 + 단추로 평가를 남기면 올라가는 값. 타임라인이 첫 페이지를 다시 받아 방금 쓴 리뷰 표시
     const [feedVersion, setFeedVersion] = useState(0)
+
+    useEffect(() => {
+        const bump = () => setFeedVersion((version) => version + 1)
+        window.addEventListener(REVIEW_SAVED_EVENT, bump)
+        return () => window.removeEventListener(REVIEW_SAVED_EVENT, bump)
+    }, [])
 
     const followingCount = profile.state === 'ready' ? profile.data.followingCount : null
     // 저장된 선택이 없을 때만 팔로잉 수를 기다림. 나를 못 불러오면 전체 탭.
@@ -65,11 +72,7 @@ export default function Dashboard() {
 
             <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
                 <div className="min-w-0">
-                    <HomeComposer
-                        username={user?.username}
-                        avatarPath={user?.avatarPath}
-                        onSaved={() => setFeedVersion((version) => version + 1)}
-                    />
+                    <HomeComposer username={user?.username} avatarPath={user?.avatarPath} />
 
                     <div className="mt-8 flex items-center justify-between gap-3">
                         <h2 className="text-xl font-semibold text-mb-text">타임라인</h2>

@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { LogOut, Menu, Search, User, X } from 'lucide-react'
+import { LogOut, Menu, Plus, Search, User, X } from 'lucide-react'
 import { SITE_NAME } from '../../brand'
 import { useAuth } from '../../context/authState'
 import useUnreadCount from '../../hooks/useUnreadCount'
@@ -10,6 +10,8 @@ import { Avatar, Button } from '../ui'
 import BrandLogo from './BrandLogo'
 import { MusicMenu, MusicSheetLinks } from './MusicMenu'
 import NotificationBell, { CountBadge } from './NotificationBell'
+import QuickReviewButton from './QuickReviewButton'
+import { loadQuickReviewDialog, preloadQuickReview } from '../../utils/quickReview'
 import { OPEN_SEARCH_EVENT } from '../../utils/searchPalette'
 
 // 음악은 순위 바로가기 메뉴가 붙어 MusicMenu가 따로 그림
@@ -33,6 +35,7 @@ const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigat
 const loadCommandPalette = () => import('../search/CommandPalette')
 const CommandPalette = lazy(loadCommandPalette)
 const preloadPalette = () => { loadCommandPalette() }
+const QuickReviewDialog = lazy(loadQuickReviewDialog)
 
 // 1024px 미만에서는 검색칸이 메뉴와 로그인 단추를 밀어내므로 모바일처럼 아이콘 단추
 function SearchIconButton({ onOpen, className = '' }) {
@@ -81,6 +84,7 @@ export default function Navbar() {
     // 열린 시점의 경로를 함께 저장해 페이지를 옮기면 자동으로 닫힌 상태가 된다
     const [sheetPath, setSheetPath] = useState(null)
     const [paletteOpen, setPaletteOpen] = useState(false)
+    const [reviewOpen, setReviewOpen] = useState(false)
     const [userMenuPath, setUserMenuPath] = useState(null)
     const sheetOpen = sheetPath === location.pathname
     const userMenuOpen = userMenuPath === location.pathname
@@ -169,6 +173,7 @@ export default function Navbar() {
                         <div className="h-11 w-[164px]" aria-hidden="true" />
                     ) : user ? (
                         <>
+                        <QuickReviewButton open={reviewOpen} onOpen={() => setReviewOpen(true)} className="flex" />
                         <NotificationBell count={unreadCount} />
                         <div
                             ref={userMenuRef}
@@ -182,11 +187,11 @@ export default function Navbar() {
                                 aria-expanded={userMenuOpen}
                                 aria-controls={userMenuOpen ? 'user-menu' : undefined}
                                 aria-label={user.username}
-                                className="flex items-center gap-2 rounded-lg p-1.5 hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px] lg:pr-3"
+                                className="flex items-center gap-2 rounded-lg p-1.5 hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px] xl:pr-3"
                             >
                                 <Avatar name={user.username} path={user.avatarPath} size={32} />
-                                {/* 1024px 미만은 메뉴 링크가 다섯 개라 이름 길이만큼 헤더가 넘칠 수 있어 아바타만 */}
-                                <span className="hidden text-title font-semibold text-mb-text lg:inline">{user.username}</span>
+                                {/* 1280px 미만은 검색칸·메뉴 링크·평가·알림 단추로 자리가 차 이름 길이만큼 헤더가 넘칠 수 있어 아바타만 */}
+                                <span className="hidden text-title font-semibold text-mb-text xl:inline">{user.username}</span>
                             </button>
                             {userMenuOpen && (
                                 <div id="user-menu" className="absolute right-0 top-full mt-2 w-44 overflow-hidden rounded-lg border border-mb-border bg-mb-surface py-1">
@@ -210,6 +215,8 @@ export default function Navbar() {
 
                 <div className="ml-auto flex items-center gap-1 md:hidden">
                     <SearchIconButton onOpen={() => setPaletteOpen(true)} className="flex" />
+                    {/* 640px 미만은 로고·검색·알림·메뉴 단추로 폭이 차서 평가 단추는 메뉴 시트 맨 위 줄로 */}
+                    {user && <QuickReviewButton open={reviewOpen} onOpen={() => setReviewOpen(true)} className="hidden sm:flex" />}
                     {user && <NotificationBell count={unreadCount} />}
                     <button
                         ref={sheetButtonRef}
@@ -230,9 +237,26 @@ export default function Navbar() {
                     <CommandPalette onClose={() => setPaletteOpen(false)} />
                 </Suspense>
             )}
+            {reviewOpen && (
+                <Suspense fallback={null}>
+                    <QuickReviewDialog onClose={() => setReviewOpen(false)} />
+                </Suspense>
+            )}
 
             {sheetOpen && (
                 <nav aria-label="모바일 메뉴" className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-mb-border bg-mb-surface px-4 py-2 md:hidden">
+                    {user && (
+                        <button
+                            type="button"
+                            onClick={() => { setSheetOpen(false); setReviewOpen(true) }}
+                            onPointerEnter={preloadQuickReview}
+                            aria-haspopup="dialog"
+                            className="flex h-12 w-full items-center gap-2 text-title font-semibold text-mb-text sm:hidden"
+                        >
+                            <Plus className="h-5 w-5 text-mb-accent-text" strokeWidth={2.25} aria-hidden="true" />
+                            곡·앨범 평가하기
+                        </button>
+                    )}
                     <MusicSheetLinks linkClassName={navLinkClass} />
                     {NAV_LINKS.map((link) => (
                         <NavLink key={link.path} to={link.path} className={(state) => `flex h-12 items-center ${menuLinkClass(state)}`}>

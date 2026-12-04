@@ -5,6 +5,7 @@ import api from '../../api/axios'
 import { useToast } from '../../context/toastState'
 import { useSearchResults } from '../../hooks/useSearchResults'
 import { logError } from '../../utils/logError'
+import { notifyReviewSaved } from '../../utils/reviewEvents'
 import { CoverArt, ErrorNotice, ReviewDialog, Skeleton } from '../ui'
 
 const CLOSE_MS = 150
@@ -223,7 +224,7 @@ function MusicPicker({ query, onQueryChange, onPick, onClose }) {
 }
 
 // 홈에서 바로 평가: 곡·앨범을 고르면 그 자리에서 평가 창으로 넘어감. 이미 평가했으면 수정으로 엶
-export default function QuickReviewDialog({ onSaved, onClose }) {
+export default function QuickReviewDialog({ onClose }) {
     const navigate = useNavigate()
     const toast = useToast()
     const [query, setQuery] = useState('')
@@ -258,7 +259,7 @@ export default function QuickReviewDialog({ onSaved, onClose }) {
             return error.response?.data?.message
                 || (myReview ? '리뷰를 수정하지 못했습니다. 잠시 후 다시 시도해 주세요.' : '리뷰를 등록하지 못했습니다. 잠시 후 다시 시도해 주세요.')
         }
-        onSaved?.()
+        notifyReviewSaved()
         pendingToastRef.current = {
             message: myReview ? '리뷰를 수정했습니다' : listen ? '리뷰를 등록하고 들은 기록에 남겼습니다' : '리뷰를 등록했습니다',
             action: reviewId ? { label: '리뷰 보기', to: `/reviews/${reviewId}` } : undefined,
