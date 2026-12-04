@@ -5,17 +5,18 @@ import { RATING_VALUES, distributionCounts, formatRating } from '../../utils/rat
 const TIP_PADDING = 16
 const TIP_GAP = 4
 
-const tipText = (index, count) => `${formatRating(RATING_VALUES[index])}점 · ${count}명`
+const tipText = (index, count, unit) => `${formatRating(RATING_VALUES[index])}점 · ${count}${unit}`
 
 // distribution: API의 [{ rating, count }] 10칸(0.5점부터 5점까지)
-export default function RatingHistogram({ distribution, className = '' }) {
+// unit: 한 대상의 분포는 사람마다 한 번이라 '명', 한 사용자가 여러 대상에 남긴 분포는 '건'
+export default function RatingHistogram({ distribution, unit = '명', className = '' }) {
     const counts = distributionCounts(distribution)
     const total = counts.reduce((a, b) => a + b, 0)
     const max = Math.max(...counts, 1)
     const interactive = total > 0
     const summary = total === 0
         ? '아직 평가가 없습니다'
-        : `평점 분포: ${counts.map((c, i) => `${formatRating(RATING_VALUES[i])}점 ${c}명`).join(', ')}`
+        : `평점 분포: ${counts.map((c, i) => `${formatRating(RATING_VALUES[i])}점 ${c}${unit}`).join(', ')}`
 
     // 툴팁 하나가 막대 사이를 옮겨 다닌다. previous는 이어서 옮겨 온 경우에만 값이 있다.
     const [tip, setTip] = useState({ index: 0, previous: null, tick: 0, visible: false })
@@ -105,7 +106,7 @@ export default function RatingHistogram({ distribution, className = '' }) {
                             ref={(node) => { columnRefs.current[i] = node }}
                             role="listitem"
                             tabIndex={interactive ? (i === tabIndex ? 0 : -1) : undefined}
-                            aria-label={`${formatRating(RATING_VALUES[i])}점 ${count}명`}
+                            aria-label={`${formatRating(RATING_VALUES[i])}점 ${count}${unit}`}
                             onPointerEnter={interactive ? (event) => { if (event.pointerType !== 'touch') show(i) } : undefined}
                             onPointerDown={interactive ? (event) => handlePointerDown(event, i) : undefined}
                             onClick={interactive ? () => handleClick(i) : undefined}
@@ -123,7 +124,7 @@ export default function RatingHistogram({ distribution, className = '' }) {
                 {interactive && (
                     <>
                         <span ref={measureRef} aria-hidden="true" className="invisible absolute left-0 top-0 whitespace-nowrap text-sm">
-                            {tipText(tip.index, counts[tip.index])}
+                            {tipText(tip.index, counts[tip.index], unit)}
                         </span>
                         <div
                             ref={tipRef}
@@ -132,7 +133,7 @@ export default function RatingHistogram({ distribution, className = '' }) {
                         >
                             {tip.previous !== null && (
                                 <span key={`out-${tip.tick}`} className="mb-tip-out absolute inset-x-0 top-0 text-center" style={{ '--dir': dir }}>
-                                    {tipText(tip.previous, counts[tip.previous])}
+                                    {tipText(tip.previous, counts[tip.previous], unit)}
                                 </span>
                             )}
                             <span
@@ -140,7 +141,7 @@ export default function RatingHistogram({ distribution, className = '' }) {
                                 className={`absolute inset-x-0 top-0 text-center ${tip.previous !== null ? 'mb-tip-in' : ''}`}
                                 style={{ '--dir': dir }}
                             >
-                                {tipText(tip.index, counts[tip.index])}
+                                {tipText(tip.index, counts[tip.index], unit)}
                             </span>
                         </div>
                     </>

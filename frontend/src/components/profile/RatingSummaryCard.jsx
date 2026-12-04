@@ -24,7 +24,7 @@ export default function RatingSummaryCard({ url, className = '' }) {
                 <span className="text-stat font-bold text-mb-text">평균 {Number(data.average).toFixed(1)}</span>
                 {' '}/ 5 · 리뷰 <b className="font-semibold text-mb-text">{data.count}</b>개
             </p>
-            <RatingHistogram distribution={data.distribution} className="min-w-0 md:max-w-[360px] md:flex-1" />
+            <RatingHistogram distribution={data.distribution} unit="건" className="min-w-0 md:max-w-[360px] md:flex-1" />
         </Card>
     )
 }

@@ -218,7 +218,7 @@ export function CompositionGrid({ engagement, genreLabels }) {
                 <BarList items={targets} noun="개" emptyText="이 기간에 남긴 평가가 없습니다" />
             </Panel>
             <Panel title="평점 분포" meta="이 기간">
-                <RatingHistogram distribution={distribution} />
+                <RatingHistogram distribution={distribution} unit="건" />
             </Panel>
             <Panel title="가입 경로" meta="전체 회원">
                 <BarList items={methods} noun="명" emptyText="회원이 없습니다" />
