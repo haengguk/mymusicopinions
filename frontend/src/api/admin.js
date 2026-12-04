@@ -19,6 +19,15 @@ export const adminStatsUrl = (kind, params) => `/api/admin/stats/${kind}?${new U
 // 회원 목록·관리 기록은 조건이 주소에 남아 화면이 주소로 직접 불러옴(useRetainedData)
 export const adminUsersUrl = (params) => `/api/admin/users?${new URLSearchParams(params)}`
 export const adminUserUrl = (userId) => `/api/admin/users/${userId}`
+export const adminArtistsUrl = (params) => `/api/admin/artists?${new URLSearchParams(params)}`
+export const adminArtistUrl = (artistId) => `/api/admin/artists/${artistId}`
+// 변경 요청은 모두 바뀐 상세를 돌려줌. kind는 'photo' 또는 'banner'
+export const assignArtistMedia = (artistId, kind, payload) => api
+    .put(`/api/admin/artists/${artistId}/${kind}`, payload).then((response) => response.data)
+export const releaseArtistMedia = (artistId, kind) => api
+    .delete(`/api/admin/artists/${artistId}/${kind}`).then((response) => response.data)
+export const changeArtistBannerFocus = (artistId, focusY) => api
+    .patch(`/api/admin/artists/${artistId}/banner/focus`, { focusY }).then((response) => response.data)
 export const adminAuditUrl = (params) => `/api/admin/audit-logs?${new URLSearchParams(params)}`
 
 export const fetchAuditPage = (url) => api.get(url).then((response) => response.data)

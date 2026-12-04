@@ -1,17 +1,11 @@
 import { useState } from 'react'
 import { Avatar, CoverArt, Skeleton } from '../ui'
-import { artistBannerSrcSet } from '../../utils/commons'
+import { artistBannerSrcSet, bannerFocusY } from '../../utils/commons'
 
 const PORTRAIT = 'h-40 w-40 rounded-full md:h-44 md:w-44'
 const CONTAINER = 'mx-auto max-w-[1200px] px-4 md:px-6'
 // 배경은 화면 폭 전체로 깔리므로 창 폭 기준으로 후보 선택
 const BANNER_SIZES = '100vw'
-// 자동으로 고른 사진은 사진마다 초점 정보가 없어 얼굴이 많이 오는 위쪽 20%를 기준점으로. 관리자 지정만 저장값 사용
-const AUTO_FOCUS_Y = 20
-
-const focusOf = (banner) => (banner.source === 'MANUAL'
-    ? Math.min(100, Math.max(0, banner.focusY ?? AUTO_FOCUS_Y))
-    : AUTO_FOCUS_Y)
 
 function Portrait({ artistName, loading, media, coverUrl }) {
     if (loading) {
@@ -81,7 +75,7 @@ export default function ArtistHero({ artistName, loading, media, coverUrl, rende
                     data-loaded={loadedBanner === bannerSrc ? '' : undefined}
                     onLoad={() => setLoadedBanner(bannerSrc)}
                     onError={failBanner}
-                    style={{ objectPosition: `50% ${focusOf(banner)}%` }}
+                    style={{ objectPosition: `50% ${bannerFocusY(banner)}%` }}
                     className="mb-poster-img absolute inset-0 h-full w-full object-cover"
                 />
                 <div aria-hidden="true" className="mb-banner-scrim pointer-events-none absolute inset-x-0 bottom-0 h-2/5" />

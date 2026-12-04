@@ -33,6 +33,12 @@ export const artistBannerSrcSet = (banner) => {
     return BANNER_WIDTHS.map((width) => `${commonsPhotoUrl(banner.fileName, width)} ${width}w`).join(', ')
 }
 
+// 자동으로 고른 배경은 사진마다 초점 정보가 없어 얼굴이 많이 오는 위쪽 20%를 기준점으로. 관리자 지정만 저장값 사용
+export const AUTO_BANNER_FOCUS_Y = 20
+export const bannerFocusY = (banner) => (banner?.source === 'MANUAL'
+    ? Math.min(100, Math.max(0, banner.focusY ?? AUTO_BANNER_FOCUS_Y))
+    : AUTO_BANNER_FOCUS_Y)
+
 // 사진을 작게 쓰는 카드·행의 크레딧. 전체 표기(링크 포함)는 아티스트 화면 머리말
 export const photoCreditText = (image) => (isFanart(image)
     ? '이미지: fanart.tv'

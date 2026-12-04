@@ -11,6 +11,8 @@ export const AUDIT_ACTION_OPTIONS = [
     { value: 'USER_SESSIONS_REVOKE', label: '로그아웃' },
     { value: 'USER_AVATAR_REMOVE', label: '사진 삭제' },
     { value: 'JOB_RUN', label: '작업 실행' },
+    { value: 'ARTIST_MEDIA_SET', label: '아티스트 사진 지정' },
+    { value: 'ARTIST_MEDIA_RELEASE', label: '아티스트 사진 잠금 해제' },
 ]
 
 export const auditActionLabel = (value) => AUDIT_ACTION_OPTIONS.find((option) => option.value === value)?.label ?? '전체'
@@ -43,6 +45,16 @@ export function auditSentence(item) {
         case 'JOB_RUN': {
             const job = JOB_LABELS[details.job] ?? item.target?.label ?? '작업'
             return [{ text: `${withObjectParticle(job)} 바로 실행했습니다` }]
+        }
+        case 'ARTIST_MEDIA_SET':
+        case 'ARTIST_MEDIA_RELEASE': {
+            const media = details.kind === 'BANNER' ? '배경 사진' : '프로필 사진'
+            const artist = item.target ? { target: item.target } : { text: details.artistName ?? '아티스트' }
+            if (item.action === 'ARTIST_MEDIA_RELEASE') return [artist, { text: `의 ${media} 지정을 풀었습니다` }]
+            const what = details.fileName && details.fileName === details.previousFile && details.focusY != null
+                ? ` 초점을 ${details.focusY}%로 맞췄습니다`
+                : `을 직접 지정했습니다`
+            return [artist, { text: `의 ${media}${what}` }]
         }
         default:
             return [{ text: item.action }]

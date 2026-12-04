@@ -9,6 +9,7 @@ const LINKS = [
     { name: '개요', path: '/admin', end: true },
     { name: '신고', path: '/admin/reports' },
     { name: '회원', path: '/admin/users' },
+    { name: '아티스트', path: '/admin/artists' },
     { name: '작업', path: '/admin/jobs' },
     { name: '기록', path: '/admin/audit' },
 ]
