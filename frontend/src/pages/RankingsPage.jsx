@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
+    ArtistLink,
     BrowseLayout,
     Button,
     Card,
@@ -179,40 +180,41 @@ function RankingRow({ item }) {
     const to = (ROW_PATHS[item.type] ?? ROW_PATHS.SONG)(item)
     const top = item.rank <= TOP_RANKS
     return (
-        <li>
-            <Link
-                to={to}
-                className="flex min-h-[4.5rem] items-center gap-3 px-3 py-2.5 hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px] sm:gap-4 sm:px-4"
+        // 제목 링크가 행 전체를 덮고 아티스트 링크만 그 위로 올림
+        <li className="relative flex min-h-[4.5rem] items-center gap-3 px-3 py-2.5 hover:bg-mb-surface-2 sm:gap-4 sm:px-4">
+            <span
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-semibold ${top ? 'bg-mb-accent-soft text-mb-accent-text' : 'text-mb-text-2'}`}
             >
-                <span
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-semibold ${top ? 'bg-mb-accent-soft text-mb-accent-text' : 'text-mb-text-2'}`}
+                {item.rank}
+                <span className="sr-only">위</span>
+            </span>
+            <SubjectArt
+                shape={isArtist ? 'round' : 'square'}
+                name={item.title}
+                src={item.imageUrl?.replace('100x100', '200x200')}
+                size={52}
+            />
+            <span className="min-w-0 flex-1">
+                <Link
+                    to={to}
+                    className="block truncate rounded font-semibold text-mb-text after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-[-2px] focus-visible:after:outline-mb-accent"
                 >
-                    {item.rank}
-                    <span className="sr-only">위</span>
-                </span>
-                <SubjectArt
-                    shape={isArtist ? 'round' : 'square'}
-                    name={item.title}
-                    src={item.imageUrl?.replace('100x100', '200x200')}
-                    size={52}
-                />
-                <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold text-mb-text">{item.title}</span>
-                    {!isArtist && (
-                        <span className="block truncate text-sm text-mb-text-2">
-                            {item.artist}{item.releaseYear ? ` · ${item.releaseYear}` : ''}
-                        </span>
-                    )}
-                </span>
-                <span className="shrink-0 text-right">
-                    <span className="flex items-center justify-end gap-1 font-semibold text-mb-text">
-                        <StarIcon fill={1} className="h-4 w-4" />
-                        <span className="sr-only">평균</span>
-                        {formatAverage(item.averageRating)}
+                    {item.title}
+                </Link>
+                {!isArtist && (
+                    <span className="block truncate text-sm text-mb-text-2">
+                        <ArtistLink name={item.artist} />{item.releaseYear ? ` · ${item.releaseYear}` : ''}
                     </span>
-                    <span className="block text-sm text-mb-text-2">평가 {item.ratingCount.toLocaleString()}</span>
+                )}
+            </span>
+            <span className="shrink-0 text-right">
+                <span className="flex items-center justify-end gap-1 font-semibold text-mb-text">
+                    <StarIcon fill={1} className="h-4 w-4" />
+                    <span className="sr-only">평균</span>
+                    {formatAverage(item.averageRating)}
                 </span>
-            </Link>
+                <span className="block text-sm text-mb-text-2">평가 {item.ratingCount.toLocaleString()}</span>
+            </span>
         </li>
     )
 }

@@ -17,6 +17,7 @@ describe('reviewSubject', () => {
             to: '/songs/1001',
             title: 'Thunder',
             sub: 'Imagine Dragons',
+            artist: { name: 'Imagine Dragons', to: '/artists/Imagine%20Dragons' },
             cover: 'cover.jpg',
             imageShape: 'square',
             isAlbum: false,
@@ -26,9 +27,10 @@ describe('reviewSubject', () => {
     })
 
     it('피드 항목처럼 song이 중첩된 응답도 같은 모양', () => {
-        const subject = reviewSubject({ song: { id: 3, title: 'Believer', artist: 'Imagine Dragons', imageUrl: 'b.jpg' } })
+        const subject = reviewSubject({ song: { id: 3, title: 'Believer', artist: 'Imagine Dragons', itunesArtistId: 358714030, imageUrl: 'b.jpg' } })
 
         expect(subject).toMatchObject({ kind: 'SONG', to: '/songs/3', title: 'Believer', sub: 'Imagine Dragons', cover: 'b.jpg' })
+        expect(subject.artist).toEqual({ name: 'Imagine Dragons', to: '/artists/Imagine%20Dragons?id=358714030' })
     })
 
     it('앨범은 보조 줄에 종류 표시, ID가 없으면 링크 없음', () => {
@@ -39,6 +41,7 @@ describe('reviewSubject', () => {
             to: '/albums/55',
             title: 'Evolve',
             sub: '앨범 · Imagine Dragons',
+            artist: { name: 'Imagine Dragons', to: '/artists/Imagine%20Dragons' },
             cover: 'e.jpg',
             imageShape: 'square',
             isAlbum: true,

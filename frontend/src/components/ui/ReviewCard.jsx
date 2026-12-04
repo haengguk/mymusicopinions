@@ -10,8 +10,9 @@ import LikeIcon from './LikeIcon'
 import RatingStars from './RatingStars'
 import RollingNumber from './RollingNumber'
 import SubjectArt from './SubjectArt'
+import SubjectSubline from './SubjectSubline'
 import UserLink from './UserLink'
-import { reviewSubject } from '../../utils/reviewSubject'
+import { artistSubjectPath, reviewSubject } from '../../utils/reviewSubject'
 
 const formatDate = (value) => {
     if (!value) return ''
@@ -24,10 +25,26 @@ const formatDate = (value) => {
 // 좋아요와 같은 모양의 하단 동작. 눌림 영역을 위아래로 넓혀 44px를 채움
 const ACTION_LINK = "relative inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm text-mb-text-2 before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] hover:bg-mb-surface-2 hover:text-mb-text"
 
-// 링크 대상이 없으면 링크가 아닌 요소로 그린다.
-function SongLink({ to, children }) {
-    const className = 'mb-4 flex items-center gap-3 rounded'
-    return to ? <Link to={to} className={className}>{children}</Link> : <div className={className}>{children}</div>
+// 대상 링크가 묶음 전체를 덮고 아티스트 링크만 그 위로 올림. 링크 대상이 없으면 글자로만
+function SubjectHeader({ subject }) {
+    return (
+        <div className={`mb-4 flex items-center gap-3 ${subject.to ? 'relative' : ''}`}>
+            <SubjectArt shape={subject.imageShape} name={subject.title} src={subject.cover} size={56} />
+            <div className="min-w-0">
+                {subject.to ? (
+                    <Link
+                        to={subject.to}
+                        className="block truncate rounded font-semibold text-mb-text after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-mb-accent"
+                    >
+                        {subject.title}
+                    </Link>
+                ) : (
+                    <p className="truncate font-semibold text-mb-text">{subject.title}</p>
+                )}
+                <SubjectSubline subject={subject} className="truncate text-sm text-mb-text-2" />
+            </div>
+        </div>
+    )
 }
 
 // review: { id, username, rating, comment, likeCount, liked, createdAt, song 정보(showSong일 때) }
@@ -52,19 +69,19 @@ export default function ReviewCard({
     // 앨범·아티스트 리뷰는 곡 props 대신 리뷰 자체의 대상 정보 사용
     const subject = review.targetType && review.targetType !== 'SONG'
         ? reviewSubject(review)
-        : { to: songTo, title: songTitle, sub: songArtist, cover: songCover, imageShape: 'square' }
+        : {
+            kind: 'SONG',
+            to: songTo,
+            title: songTitle,
+            sub: songArtist,
+            artist: songArtist ? { name: songArtist, to: artistSubjectPath(songArtist) } : null,
+            cover: songCover,
+            imageShape: 'square',
+        }
 
     return (
         <article id={id} className="rounded-lg bg-mb-surface p-4">
-            {showSong && (
-                <SongLink to={subject.to}>
-                    <SubjectArt shape={subject.imageShape} name={subject.title} src={subject.cover} size={56} />
-                    <span className="min-w-0">
-                        <span className="block truncate font-semibold text-mb-text">{subject.title}</span>
-                        <span className="block truncate text-sm text-mb-text-2">{subject.sub}</span>
-                    </span>
-                </SongLink>
-            )}
+            {showSong && <SubjectHeader subject={subject} />}
 
             {/* 큰 아바타 옆에 두 줄(작성자 / 작성일)을 가운데 맞춰 한 덩어리로 읽히게 함. 댓글 수는 하단 동작 줄 */}
             <div className="flex items-center gap-3">

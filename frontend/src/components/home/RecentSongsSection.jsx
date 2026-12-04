@@ -1,3 +1,4 @@
+import { artistSubjectPath } from '../../utils/reviewSubject'
 import { Button, CoverCard, EmptyState, ErrorNotice, SectionHeader, Skeleton } from '../ui'
 
 const GRID = 'grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-6'
@@ -44,6 +45,7 @@ export default function RecentSongsSection({
                             cover={song.imageUrl?.replace('100x100', '300x300')}
                             title={song.title}
                             artist={song.artist}
+                            artistTo={artistSubjectPath(song.artist, song.itunesArtistId)}
                             averageRating={song.averageRating}
                             reviewCount={song.reviewCount}
                         />

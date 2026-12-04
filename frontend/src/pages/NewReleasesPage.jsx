@@ -16,6 +16,7 @@ import { useApiData } from '../hooks/useApiData'
 import useDocumentTitle from '../hooks/useDocumentTitle'
 import { useRetainedData } from '../hooks/useRetainedData'
 import { genreOptions as toGenreOptions, optionLabel } from '../utils/filterOptions'
+import { artistSubjectPath } from '../utils/reviewSubject'
 import { formatReleaseDay, recordTypeLabel, releaseTitle, weekLabel, weeksBefore } from '../utils/release'
 
 const PAGE_SIZE = 24
@@ -103,6 +104,7 @@ function ReleaseCard({ item }) {
                 cover={item.imageUrl?.replace('100x100', '300x300')}
                 title={releaseTitle(item.title)}
                 artist={item.artist}
+                artistTo={artistSubjectPath(item.artist)}
                 footer={<ReleaseMeta item={item} />}
             />
         </li>

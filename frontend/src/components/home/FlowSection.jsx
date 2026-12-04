@@ -5,7 +5,7 @@ import api from '../../api/axios'
 import { logError } from '../../utils/logError'
 import { RatingHistogram, Skeleton, TrackRow } from '../ui'
 import PostRow from '../board/PostRow'
-import { reviewSubject } from '../../utils/reviewSubject'
+import { artistSubjectPath, reviewSubject } from '../../utils/reviewSubject'
 
 function Step({ title, description, children }) {
     return (
@@ -67,6 +67,7 @@ export default function FlowSection({ song, review, post, loading }) {
                                 to={`/songs/${song.id}`}
                                 title={song.title}
                                 artist={song.artist}
+                                artistTo={artistSubjectPath(song.artist, song.itunesArtistId)}
                                 durationMs={song.durationMs}
                                 averageRating={song.averageRating}
                                 reviewCount={song.reviewCount}

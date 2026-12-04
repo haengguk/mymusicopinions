@@ -6,7 +6,7 @@ import { useAuth } from '../../context/authState'
 import { useToast } from '../../context/toastState'
 import { formatDate } from '../../utils/formatDate'
 import { logError } from '../../utils/logError'
-import { Avatar, CoverArt, RatingStars, SubjectArt, UserLink } from '../ui'
+import { ArtistLink, Avatar, CoverArt, RatingStars, SubjectArt, SubjectSubline, UserLink } from '../ui'
 import LikeButton from '../content/LikeButton'
 import { reviewSubject } from '../../utils/reviewSubject'
 import ListCard from '../lists/ListCard'
@@ -117,7 +117,7 @@ function ReviewItem({ item }) {
                 </Link>
                 <div className="min-w-0 flex-1">
                     <Link to={subject.to} className="block truncate rounded font-semibold text-mb-text hover:underline">{subject.title}</Link>
-                    <p className="truncate text-sm text-mb-text-2">{subject.kind === 'SONG' ? [subject.sub, '곡'].filter(Boolean).join(' · ') : subject.sub}</p>
+                    <SubjectSubline subject={subject} withKind className="truncate text-sm text-mb-text-2" />
                 </div>
             </div>
 
@@ -165,13 +165,23 @@ function PostItem({ item }) {
     return (
         <article className="rounded-lg bg-mb-surface p-4">
             <Actor actor={actor} verb="커뮤니티에 글을 썼어요" />
-            <Link to={postUrl} className="mt-3 flex items-center gap-3 rounded">
+            {/* 글 링크가 묶음 전체를 덮고, 첨부 곡의 아티스트만 그 위로 올라와 따로 눌림 */}
+            <div className="relative mt-3 flex items-center gap-3">
                 {post.song && <CoverArt src={largeCover(post.song)} alt="" size={56} />}
-                <span className="min-w-0">
-                    <span className="block font-semibold leading-snug text-mb-text [overflow-wrap:anywhere]">{post.title}</span>
-                    {post.song && <span className="block truncate text-sm text-mb-text-2">{post.song.title} · {post.song.artist}</span>}
-                </span>
-            </Link>
+                <div className="min-w-0">
+                    <Link
+                        to={postUrl}
+                        className="block rounded font-semibold leading-snug text-mb-text [overflow-wrap:anywhere] after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-mb-accent"
+                    >
+                        {post.title}
+                    </Link>
+                    {post.song && (
+                        <p className="truncate text-sm text-mb-text-2">
+                            {post.song.title} · <ArtistLink name={post.song.artist} itunesArtistId={post.song.itunesArtistId} />
+                        </p>
+                    )}
+                </div>
+            </div>
             <Actions createdAt={item.createdAt}>
                 <LikeButton label="좋아요" count={like.count} liked={like.liked} onClick={toggleLike} />
                 <CommentLink to={`${postUrl}#comments`} count={post.commentCount} />

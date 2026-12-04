@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Play, Pause, Star } from 'lucide-react'
+import ArtistLink from './ArtistLink'
 import NowPlayingBars from './NowPlayingBars'
 
 function formatDuration(ms) {
@@ -8,11 +9,13 @@ function formatDuration(ms) {
     return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`
 }
 
+// artist 자리에 앨범 이름을 넣는 화면도 있어 artistTo를 준 경우만 아티스트 링크
 export default function TrackRow({
     index,
     to,
     title,
     artist,
+    artistTo,
     durationMs,
     averageRating,
     reviewCount,
@@ -35,7 +38,11 @@ export default function TrackRow({
                 ) : (
                     <p className={`truncate font-semibold ${current ? 'text-mb-accent-text' : 'text-mb-text'}`}>{title}</p>
                 )}
-                {artist && <p className="truncate text-sm text-mb-text-2">{artist}</p>}
+                {artist && (
+                    <p className="truncate text-sm text-mb-text-2">
+                        {artistTo ? <ArtistLink name={artist} to={artistTo} /> : artist}
+                    </p>
+                )}
             </div>
             {/* 사이드바처럼 좁은 곳에서는 제목 폭 확보를 위해 재생 시간 생략 */}
             {!compact && <span className="hidden w-12 shrink-0 text-right text-sm text-mb-text-2 sm:block">{formatDuration(durationMs)}</span>}

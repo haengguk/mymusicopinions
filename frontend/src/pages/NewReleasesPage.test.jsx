@@ -48,15 +48,18 @@ describe('NewReleasesPage', () => {
         renderWithProviders(<NewReleasesPage />, { route: '/new-releases' })
 
         expect(await screen.findByRole('heading', { level: 1, name: '새로 나온 앨범' })).toBeInTheDocument()
-        const first = await screen.findByRole('link', { name: /Whiplash/ })
-        expect(first).toHaveAttribute('href', '/albums/1')
+        const firstLink = await screen.findByRole('link', { name: 'Whiplash' })
+        expect(firstLink).toHaveAttribute('href', '/albums/1')
+        // 카드는 제목 링크와 아티스트 링크를 나눠 가지므로 칸 단위로 확인
+        const first = firstLink.closest('li')
         expect(within(first).queryByText('Whiplash - EP')).not.toBeInTheDocument()
+        expect(within(first).getByRole('link', { name: release(1).artist })).toHaveAttribute('href', `/artists/${encodeURIComponent(release(1).artist)}`)
         // 셋째 줄 구분점은 CSS로 그리므로 항목 글자만 확인
         expect(within(first).getByText('11월 27일')).toBeInTheDocument()
         expect(within(first).getByText('EP')).toBeInTheDocument()
         expect(within(first).getByText('차트 12위')).toBeInTheDocument()
         // 정규 앨범은 형태를 생략
-        const second = screen.getByRole('link', { name: /앨범 2/ })
+        const second = screen.getByRole('link', { name: /앨범 2/ }).closest('li')
         expect(within(second).getByText('11월 20일')).toBeInTheDocument()
         expect(within(second).queryByText('앨범')).not.toBeInTheDocument()
         // 화제순은 주 단위로 끊지 않음
@@ -80,9 +83,10 @@ describe('NewReleasesPage', () => {
         renderWithProviders(<NewReleasesPage />, { route: '/new-releases?sort=latest' })
 
         const thisWeek = await screen.findByRole('region', { name: '이번 주' })
-        expect(within(thisWeek).getAllByRole('link')).toHaveLength(2)
-        expect(within(screen.getByRole('region', { name: '지난주' })).getAllByRole('link')).toHaveLength(1)
-        expect(within(screen.getByRole('region', { name: '3주 전' })).getAllByRole('link')).toHaveLength(1)
+        const albumLinks = (region) => within(region).getAllByRole('link').filter((link) => link.getAttribute('href').startsWith('/albums/'))
+        expect(albumLinks(thisWeek)).toHaveLength(2)
+        expect(albumLinks(screen.getByRole('region', { name: '지난주' }))).toHaveLength(1)
+        expect(albumLinks(screen.getByRole('region', { name: '3주 전' }))).toHaveLength(1)
         expect(requestedUrls()[0]).toContain('sort=latest')
     })
 

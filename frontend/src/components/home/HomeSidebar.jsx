@@ -3,7 +3,7 @@ import { ChevronRight, Heart, MessageSquare } from 'lucide-react'
 import { useApiData } from '../../hooks/useApiData'
 import { formatDate } from '../../utils/formatDate'
 import FollowButton from '../follow/FollowButton'
-import { Avatar, CoverArt, ErrorNotice, Skeleton, UserLink } from '../ui'
+import { ArtistLink, Avatar, CoverArt, ErrorNotice, Skeleton, UserLink } from '../ui'
 
 const POPULAR_SONGS_URL = '/api/songs/popular?size=6'
 const POPULAR_LISTS_URL = '/api/lists?sort=popular&size=3'
@@ -40,12 +40,18 @@ function PopularSongs() {
         <Panel title="지금 인기 곡" state={state} empty={songs.length === 0}>
             <ul className="grid grid-cols-3 gap-x-3 gap-y-4">
                 {songs.map((song) => (
-                    <li key={song.itunesTrackId} className="min-w-0">
-                        <Link to={`/songs/${song.itunesTrackId}`} className="group block rounded">
-                            <CoverArt src={song.imageUrl?.replace('100x100', '200x200')} alt="" className="mb-cover-lift w-full" />
-                            <span className="mt-1.5 block truncate text-sm font-semibold text-mb-text">{song.title}</span>
-                            <span className="block truncate text-sm text-mb-text-2">{song.artist}</span>
+                    // 곡 링크가 칸 전체를 덮고 아티스트 링크만 그 위로 올림
+                    <li key={song.itunesTrackId} className="group relative min-w-0">
+                        <CoverArt src={song.imageUrl?.replace('100x100', '200x200')} alt="" className="mb-cover-lift w-full" />
+                        <Link
+                            to={`/songs/${song.itunesTrackId}`}
+                            className="mt-1.5 block truncate rounded text-sm font-semibold text-mb-text after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:rounded focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-mb-accent"
+                        >
+                            {song.title}
                         </Link>
+                        <p className="truncate text-sm text-mb-text-2">
+                            <ArtistLink name={song.artist} itunesArtistId={song.itunesArtistId} />
+                        </p>
                     </li>
                 ))}
             </ul>

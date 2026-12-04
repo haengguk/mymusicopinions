@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import api from '../../api/axios'
+import { artistSubjectPath } from '../../utils/reviewSubject'
 import { CoverCard, EmptyState, ErrorNotice, Skeleton } from '../ui'
 import { SITE_NAME } from '../../brand'
 import { logError } from '../../utils/logError'
@@ -13,6 +14,7 @@ const toGenreSong = (song) => ({
     cover: song.imageUrl?.replace('100x100', '300x300'),
     title: song.title,
     artist: song.artist,
+    artistTo: artistSubjectPath(song.artist, song.itunesArtistId),
     averageRating: song.averageRating,
     reviewCount: song.reviewCount ?? 0,
 })

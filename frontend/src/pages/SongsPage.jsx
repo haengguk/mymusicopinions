@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Search } from 'lucide-react'
 import api from '../api/axios'
 import GenreBrowser from '../components/song/GenreBrowser'
+import { artistSubjectPath } from '../utils/reviewSubject'
 import { Avatar, Button, Card, CoverCard, EmptyState, ErrorNotice, Skeleton, Tabs, tabPanelProps } from '../components/ui'
 import { logError } from '../utils/logError'
 import useDocumentTitle from '../hooks/useDocumentTitle'
@@ -24,6 +25,7 @@ const toSearchTrack = (track) => ({
     cover: track.artworkUrl100?.replace('100x100', '300x300'),
     title: track.trackName,
     artist: track.artistName,
+    artistTo: artistSubjectPath(track.artistName, track.artistId),
     averageRating: track.averageRating,
     reviewCount: track.reviewCount ?? 0,
 })
@@ -34,6 +36,7 @@ const toRecentSong = (song) => ({
     cover: song.imageUrl?.replace('100x100', '300x300'),
     title: song.title,
     artist: song.artist,
+    artistTo: artistSubjectPath(song.artist, song.itunesArtistId),
     averageRating: song.averageRating,
     reviewCount: song.reviewCount ?? 0,
 })
@@ -223,6 +226,7 @@ ${query.trim()}`
                                         cover={album.imageUrl?.replace('100x100', '300x300')}
                                         title={album.title}
                                         artist={album.artist}
+                                        artistTo={artistSubjectPath(album.artist)}
                                         averageRating={album.averageRating}
                                         reviewCount={album.reviewCount}
                                     />
