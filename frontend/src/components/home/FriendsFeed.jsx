@@ -38,8 +38,8 @@ export default function FriendsFeed({ followingCount, refreshKey = 0 }) {
                 </h2>
                 <p className="mt-1 text-body text-mb-text-2">
                     {none
-                        ? '취향이 비슷한 사람을 팔로우하면 그 사람의 리뷰와 글이 여기에 모여요.'
-                        : '팔로우한 사람이 리뷰나 글을 남기면 여기에 나타나요. 다른 사람도 둘러보세요.'}
+                        ? '취향이 비슷한 사람을 팔로우하면 그 사람의 평가가 여기에 모여요.'
+                        : '팔로우한 사람이 평가를 남기면 여기에 나타나요. 다른 사람도 둘러보세요.'}
                 </p>
                 {followedNew && (
                     <Button variant="secondary" className="mt-4" onClick={list.retry}>피드 새로 불러오기</Button>

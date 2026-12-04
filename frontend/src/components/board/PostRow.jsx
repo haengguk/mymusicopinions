@@ -1,6 +1,9 @@
 import { Link } from 'react-router-dom'
-import { Heart, MessageSquare } from 'lucide-react'
-import { Avatar } from '../ui'
+import { Avatar, UserLink } from '../ui'
+import CommentLink from '../content/CommentLink'
+import LikeButton from '../content/LikeButton'
+import { useCardLink } from '../../hooks/useCardLink'
+import useLikeToggle from '../../hooks/useLikeToggle'
 import AttachedSongCard from './AttachedSongCard'
 import { formatDateTime } from '../../utils/formatDate'
 import { formatRelativeTime } from '../../utils/formatRelativeTime'
@@ -21,51 +24,49 @@ function Badge({ tone, children }) {
     )
 }
 
-function Count({ icon, label, value }) {
-    return (
-        <span className="inline-flex items-center gap-1 font-semibold text-mb-text-2">
-            {icon}
-            <span className="sr-only">{label}</span>
-            {value || 0}
-        </span>
-    )
-}
-
-// 목록 패널 안의 한 행. 곡을 첨부한 글은 본문 아래 곡 카드 표시
+// 목록 패널 안의 한 행. 인스타그램처럼 위에 작성자(사진·이름·시간), 그 아래 제목·본문·첨부 곡·반응.
+// 타임라인 카드처럼 빈 곳을 누르면 글로, 작성자·좋아요·댓글은 각자 제 화면이나 동작으로
 export default function PostRow({ post, now }) {
     const hasSong = Boolean(post.songTitle)
     const author = post.username || '익명'
+    const postUrl = `/board/${post.id}`
+    const openPost = useCardLink(postUrl)
+    const [like, toggleLike] = useLikeToggle(`/api/board/${post.id}/like`, post.liked, post.likeCount, '좋아요를 반영하지 못했습니다.')
     const createdAt = new Date(post.createdAt).getTime()
     const isNew = now - createdAt < NEW_POST_MS
     const isHot = (post.likeCount || 0) + (post.commentCount || 0) >= HOT_POST_SCORE
 
     return (
         <li>
-            <Link
-                to={`/board/${post.id}`}
-                className="flex gap-4 p-4 hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px]"
-            >
-                <Avatar name={author} path={post.avatarPath} size={40} />
-                <div className="min-w-0 flex-1">
-                    <p className="flex items-center gap-1.5">
+            <article onClick={openPost} className="mb-card-hover p-4">
+                <div className="flex items-center gap-2.5">
+                    <UserLink userId={post.userId} username={author} className="shrink-0 rounded-full">
+                        <Avatar name={author} path={post.avatarPath} size={36} />
+                    </UserLink>
+                    <p className="flex min-w-0 items-baseline gap-1.5 text-sm">
+                        <UserLink userId={post.userId} username={author} className="truncate font-semibold text-mb-text hover:underline">
+                            {author}
+                        </UserLink>
+                        <time dateTime={post.createdAt} title={formatDateTime(post.createdAt)} className="shrink-0 text-mb-text-2">
+                            {formatRelativeTime(post.createdAt, now)}
+                        </time>
+                    </p>
+                </div>
+                <Link to={postUrl} className="mt-3 block rounded">
+                    <span className="flex items-center gap-1.5">
                         {isHot && <Badge tone="hot">인기</Badge>}
                         {isNew && <Badge tone="new">새 글</Badge>}
                         <span className="truncate text-base font-semibold leading-snug text-mb-text">{post.title}</span>
-                    </p>
-                    {post.content && <p className="mt-1 line-clamp-2 text-sm leading-5 text-mb-text-2">{post.content}</p>}
-                    {/* 행 전체가 링크라 곡 링크를 중첩하지 않는 표시 전용 카드 */}
-                    {hasSong && <AttachedSongCard title={post.songTitle} artist={post.songArtist} imageUrl={post.songImageUrl} className="mt-3" />}
-                    <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm text-mb-text-2">
-                        <span className="min-w-0 truncate">
-                            {author} · <time dateTime={post.createdAt} title={formatDateTime(post.createdAt)}>{formatRelativeTime(post.createdAt, now)}</time>
-                        </span>
-                        <span className="flex items-center gap-3">
-                            <Count icon={<Heart className="h-4 w-4" aria-hidden="true" />} label="좋아요" value={post.likeCount} />
-                            <Count icon={<MessageSquare className="h-4 w-4" aria-hidden="true" />} label="댓글" value={post.commentCount} />
-                        </span>
-                    </div>
+                    </span>
+                    {post.content && <span className="mt-1 line-clamp-2 text-sm leading-5 text-mb-text-2">{post.content}</span>}
+                </Link>
+                {/* 곡 카드는 표시 전용이라 누르면 카드 클릭으로 글 상세 */}
+                {hasSong && <AttachedSongCard title={post.songTitle} artist={post.songArtist} imageUrl={post.songImageUrl} className="mt-3" />}
+                <div className="-ml-2 mt-2 flex items-center gap-1">
+                    <LikeButton label="좋아요" count={like.count} liked={like.liked} onClick={toggleLike} />
+                    <CommentLink to={`${postUrl}#comments`} count={post.commentCount} />
                 </div>
-            </Link>
+            </article>
         </li>
     )
 }

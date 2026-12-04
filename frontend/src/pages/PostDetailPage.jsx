@@ -8,7 +8,7 @@ import CommentSection from '../components/content/CommentSection'
 import LikeButton from '../components/content/LikeButton'
 import OwnerActions from '../components/content/OwnerActions'
 import ReportButton from '../components/content/ReportButton'
-import { Avatar, Button, CoverArt, EmptyState, ErrorNotice, Skeleton, UserLink, FIELD_CLASS } from '../components/ui'
+import { ArtistLink, Avatar, Button, CoverArt, EmptyState, ErrorNotice, Skeleton, UserLink, FIELD_CLASS } from '../components/ui'
 import { formatDateTime } from '../utils/formatDate'
 import { logError } from '../utils/logError'
 import useDocumentTitle from '../hooks/useDocumentTitle'
@@ -225,17 +225,22 @@ export default function PostDetailPage() {
                             {post.content}
                         </p>
 
+                        {/* 곡 링크가 묶음 전체를 덮고, 아티스트 이름만 그 위로 올라와 아티스트 화면으로 */}
                         {post.songTitle && (
-                            <Link
-                                to={`/songs/${post.itunesTrackId || post.songId}`}
-                                className="mt-4 flex items-center gap-3 rounded-lg bg-mb-surface-2 p-3 hover:bg-mb-border"
-                            >
+                            <div className="relative mt-4 flex items-center gap-3 rounded-lg bg-mb-surface-2 p-3 hover:bg-mb-border">
                                 <CoverArt src={post.songImageUrl} alt="" size={48} />
                                 <span className="min-w-0">
-                                    <span className="block truncate font-semibold text-mb-text">{post.songTitle}</span>
-                                    <span className="block truncate text-sm text-mb-text-2">{post.songArtist}</span>
+                                    <Link
+                                        to={`/songs/${post.songItunesTrackId || post.songId}`}
+                                        className="block truncate rounded font-semibold text-mb-text after:absolute after:inset-0 after:rounded-lg after:content-[''] focus-visible:outline-none focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-mb-accent"
+                                    >
+                                        {post.songTitle}
+                                    </Link>
+                                    <span className="block truncate text-sm text-mb-text-2">
+                                        <ArtistLink name={post.songArtist} itunesArtistId={post.songItunesArtistId} />
+                                    </span>
                                 </span>
-                            </Link>
+                            </div>
                         )}
 
                         <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
