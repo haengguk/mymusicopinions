@@ -27,6 +27,9 @@ public class PostResponseDto {
     private String songTitle;
     private String songArtist;
     private String songImageUrl;
+    // 곡·아티스트 화면 주소용. 화면 주소는 내부 번호가 아니라 iTunes 번호
+    private Long songItunesTrackId;
+    private Long songItunesArtistId;
 
     public static PostResponseDto from(Post post, boolean liked) {
         PostResponseDto dto = from(post);
@@ -52,6 +55,8 @@ public class PostResponseDto {
             dto.setSongTitle(post.getSong().getTitle());
             dto.setSongArtist(post.getSong().getArtist());
             dto.setSongImageUrl(post.getSong().visibleImageUrl());
+            dto.setSongItunesTrackId(post.getSong().getItunesTrackId());
+            dto.setSongItunesArtistId(post.getSong().getItunesArtistId());
         }
         return dto;
     }

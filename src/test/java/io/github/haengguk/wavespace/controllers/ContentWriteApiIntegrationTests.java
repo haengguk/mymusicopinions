@@ -107,6 +107,21 @@ class ContentWriteApiIntegrationTests {
     }
 
     @Test
+    void 곡을_첨부한_게시글은_곡과_아티스트의_iTunes_번호를_함께_준다() throws Exception {
+        long trackId = SEQUENCE.incrementAndGet();
+        long postId = json(authorized(post("/api/board"), """
+                {"title":"곡 첨부 글","content":"본문","itunesTrackId":%d}
+                """.formatted(trackId))
+                .andExpect(status().isCreated())).get("id").asLong();
+
+        mockMvc.perform(get("/api/board/" + postId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.songItunesTrackId").value(trackId))
+                .andExpect(jsonPath("$.songItunesArtistId").value(777))
+                .andExpect(jsonPath("$.songArtist").value("Test Artist"));
+    }
+
+    @Test
     void 댓글이_달린_게시글도_삭제되고_조회에서_사라진다() throws Exception {
         long postId = createPost();
         authorized(post("/api/board/" + postId + "/comments"), """
