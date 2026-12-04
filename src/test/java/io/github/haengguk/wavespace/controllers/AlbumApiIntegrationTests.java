@@ -297,7 +297,7 @@ class AlbumApiIntegrationTests {
     }
 
     @Test
-    void 앨범_리뷰는_홈_사용자_리뷰_최근_활동_피드에_나오고_곡_통계와_내_평점_통계에는_빠진다() throws Exception {
+    void 앨범_리뷰는_홈_사용자_리뷰_최근_활동_피드와_내_평점_통계에_들어가고_곡_통계에는_빠진다() throws Exception {
         long cid = nextCollectionId();
         long songTrackId = nextCollectionId();
         authorized(post("/api/reviews"), aliceToken, """
@@ -329,11 +329,13 @@ class AlbumApiIntegrationTests {
         JsonNode feed = readJson(authorized(get("/api/feed"), bobToken).andExpect(status().isOk()));
         assertThat(reviewSummaryById(feed.get("items"), albumReviewId).get("targetType").asText()).isEqualTo("ALBUM");
 
-        // 곡 쪽 집계에는 앨범 리뷰가 들어가지 않음
+        // 사용자 평점 통계는 곡 4점과 앨범 5점을 함께 집계
         JsonNode stats = readJson(mockMvc.perform(get("/api/users/" + alice.getId() + "/rating-stats"))
                 .andExpect(status().isOk()));
-        assertThat(stats.get("count").asLong()).isEqualTo(1);
-        assertThat(stats.get("average").asDouble()).isEqualTo(4.0);
+        assertThat(stats.get("count").asLong()).isEqualTo(2);
+        assertThat(stats.get("average").asDouble()).isEqualTo(4.5);
+
+        // 곡 쪽 집계에는 앨범 리뷰가 들어가지 않음
 
         Song song = songRepository.findByItunesTrackId(songTrackId).orElseThrow();
         assertThat(song.getReviewCount()).isEqualTo(1);

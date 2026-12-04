@@ -181,11 +181,11 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
             """)
     List<ListenedReview> findListenedByAlbumIds(@Param("userId") Long userId, @Param("albumIds") Collection<Long> albumIds);
 
-    // 내 평점 통계는 곡 리뷰만 집계
+    // 프로필 리뷰 수·리뷰 탭 목록과 같은 기준이 되도록 곡·앨범·아티스트 리뷰 모두 집계
     @Query("""
             select new io.github.haengguk.wavespace.repositories.RatingCount(review.ratingHalf, count(review))
             from Review review
-            where review.user.id = :userId and review.deletedAt is null and review.song is not null
+            where review.user.id = :userId and review.deletedAt is null
             group by review.ratingHalf
             """)
     List<RatingCount> countRatingsByUserId(@Param("userId") Long userId);

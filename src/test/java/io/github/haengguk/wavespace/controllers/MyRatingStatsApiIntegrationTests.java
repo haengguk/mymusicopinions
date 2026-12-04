@@ -1,9 +1,13 @@
 package io.github.haengguk.wavespace.controllers;
 
 import io.github.haengguk.wavespace.config.JwtUtil;
+import io.github.haengguk.wavespace.models.Album;
+import io.github.haengguk.wavespace.models.Artist;
 import io.github.haengguk.wavespace.models.Review;
 import io.github.haengguk.wavespace.models.Song;
 import io.github.haengguk.wavespace.models.User;
+import io.github.haengguk.wavespace.repositories.AlbumRepository;
+import io.github.haengguk.wavespace.repositories.ArtistRepository;
 import io.github.haengguk.wavespace.repositories.ReviewRepository;
 import io.github.haengguk.wavespace.repositories.SongRepository;
 import io.github.haengguk.wavespace.repositories.UserRepository;
@@ -36,6 +40,10 @@ class MyRatingStatsApiIntegrationTests {
     private UserRepository userRepository;
     @Autowired
     private SongRepository songRepository;
+    @Autowired
+    private AlbumRepository albumRepository;
+    @Autowired
+    private ArtistRepository artistRepository;
     @Autowired
     private ReviewRepository reviewRepository;
 
@@ -71,6 +79,37 @@ class MyRatingStatsApiIntegrationTests {
                 .andExpect(jsonPath("$.distribution[7].count").value(0))
                 .andExpect(jsonPath("$.distribution[8].rating").value(4.5))
                 .andExpect(jsonPath("$.distribution[8].count").value(2))
+                .andExpect(jsonPath("$.distribution[9].count").value(1));
+    }
+
+    @Test
+    void 곡_앨범_아티스트_리뷰를_모두_집계한다() throws Exception {
+        User user = saveUser();
+        saveReview(user, "4", false);
+
+        long sequence = SEQUENCE.incrementAndGet();
+        Album album = new Album();
+        album.setItunesCollectionId(sequence);
+        album.setTitle("앨범 " + sequence);
+        album.setArtist("가수");
+        Review albumReview = new Review();
+        albumReview.setUser(user);
+        albumReview.setAlbum(albumRepository.save(album));
+        albumReview.setRating(new BigDecimal("5"));
+        reviewRepository.save(albumReview);
+
+        Review artistReview = new Review();
+        artistReview.setUser(user);
+        artistReview.setArtist(artistRepository.save(new Artist(SEQUENCE.incrementAndGet(), "가수 " + sequence)));
+        artistReview.setRating(new BigDecimal("3"));
+        reviewRepository.save(artistReview);
+
+        stats(user)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.count").value(3))
+                .andExpect(jsonPath("$.average").value(4.0))
+                .andExpect(jsonPath("$.distribution[5].count").value(1))
+                .andExpect(jsonPath("$.distribution[7].count").value(1))
                 .andExpect(jsonPath("$.distribution[9].count").value(1));
     }
 
