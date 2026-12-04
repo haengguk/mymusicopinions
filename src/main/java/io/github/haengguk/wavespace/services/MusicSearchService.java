@@ -5,11 +5,14 @@ import io.github.haengguk.wavespace.dto.ItunesAlbumLookup;
 import io.github.haengguk.wavespace.dto.ItunesResponseDto.ItunesResultDto;
 import io.github.haengguk.wavespace.models.Album;
 import io.github.haengguk.wavespace.models.Artist;
-import io.github.haengguk.wavespace.models.ArtistImageStatus;
 import io.github.haengguk.wavespace.models.Song;
 import io.github.haengguk.wavespace.repositories.AlbumRepository;
 import io.github.haengguk.wavespace.repositories.ArtistRepository;
 import io.github.haengguk.wavespace.repositories.SongRepository;
+import io.github.haengguk.wavespace.services.catalog.ArtistImageOnDemandService;
+import io.github.haengguk.wavespace.services.catalog.ItunesArtistResolver;
+import io.github.haengguk.wavespace.services.catalog.ItunesArtistResolver.Resolved;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
@@ -21,6 +24,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 public class MusicSearchService {
 
@@ -28,13 +32,20 @@ public class MusicSearchService {
     private final SongRepository songRepository;
     private final ArtistRepository artistRepository;
     private final AlbumRepository albumRepository;
+    private final ItunesArtistResolver artistResolver;
+    private final ArtistImageOnDemandService onDemandImages;
+    private final ArtistMediaResolver artistMedia;
 
     public MusicSearchService(ItunesClient itunesClient, SongRepository songRepository,
-            ArtistRepository artistRepository, AlbumRepository albumRepository) {
+            ArtistRepository artistRepository, AlbumRepository albumRepository, ItunesArtistResolver artistResolver,
+            ArtistImageOnDemandService onDemandImages, ArtistMediaResolver artistMedia) {
         this.itunesClient = itunesClient;
         this.songRepository = songRepository;
         this.artistRepository = artistRepository;
         this.albumRepository = albumRepository;
+        this.artistResolver = artistResolver;
+        this.onDemandImages = onDemandImages;
+        this.artistMedia = artistMedia;
     }
 
     // 뮤직비디오는 곡으로 저장하지 않도록 곡 항목만 반환
@@ -117,17 +128,35 @@ public class MusicSearchService {
                 .toList();
     }
 
-    // iTunes 아티스트 ID를 알면 그 ID로, 모르면 같은 이름의 곡이 가장 많은 ID로 찾는다. 사진은 FOUND일 때만 내려 준다.
+    // iTunes 아티스트 ID를 알면 그 ID로, 모르면 같은 이름의 곡이 가장 많은 ID로 찾는다.
+    // 처음 보는 아티스트는 iTunes로 확인해 등록하고, 사진이 아직 없으면 즉시 수집을 큐에 넣고 바로 응답
     public ArtistProfileResponseDto getArtistProfile(String artistName, Long itunesArtistId) {
         Long artistId = itunesArtistId != null ? itunesArtistId : songRepository
                 .findArtistIdsByExactName(artistName, PageRequest.of(0, 1)).stream().findFirst().orElse(null);
-        if (artistId == null) {
-            return ArtistProfileResponseDto.withoutImage(null, artistName);
+        Optional<Artist> artist = artistId == null ? Optional.empty() : artistRepository.findByItunesArtistId(artistId);
+        if (artist.isEmpty()) {
+            Optional<Resolved> resolved = registerQuietly(artistName, artistId);
+            if (resolved.isPresent()) {
+                artistId = resolved.get().itunesArtistId();
+                artist = artistRepository.findByItunesArtistId(artistId);
+            }
         }
-        Optional<Artist> artist = artistRepository.findByItunesArtistId(artistId);
-        if (artist.isEmpty() || artist.get().getImageStatus() != ArtistImageStatus.FOUND) {
-            return ArtistProfileResponseDto.withoutImage(artistId, artist.map(Artist::getName).orElse(artistName));
+        if (artist.isEmpty()) {
+            return ArtistProfileResponseDto.withoutImage(artistId, artistName);
         }
-        return ArtistProfileResponseDto.from(artist.get());
+        Artist found = artist.get();
+        boolean collecting = onDemandImages.request(found);
+        return ArtistProfileResponseDto.of(found.getItunesArtistId(), found.getName(), artistMedia.image(found),
+                artistMedia.banner(found), collecting);
+    }
+
+    // 사진은 없어도 화면을 쓸 수 있으므로 iTunes 실패는 사진 없음으로 처리
+    private Optional<Resolved> registerQuietly(String artistName, Long itunesArtistId) {
+        try {
+            return artistResolver.registerFromItunes(artistName, itunesArtistId);
+        } catch (RuntimeException e) {
+            log.warn("아티스트 프로필용 iTunes 확인 실패: {}", e.getClass().getSimpleName());
+            return Optional.empty();
+        }
     }
 }
