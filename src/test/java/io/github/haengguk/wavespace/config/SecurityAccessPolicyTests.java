@@ -1104,6 +1104,8 @@ class SecurityAccessPolicyTests {
             mockMvc.perform(get(path)).andExpect(status().isUnauthorized());
         }
         mockMvc.perform(post(SESSION_REVOKE_PATH)).andExpect(status().isUnauthorized());
+        mockMvc.perform(post(AVATAR_REMOVE_PATH).contentType("application/json").content(AVATAR_REMOVE_BODY))
+                .andExpect(status().isUnauthorized());
 
         verifyNoInteractions(adminReportService, userSuspensionService, adminStatsService, adminUserService,
                 adminAuditService);
@@ -1134,6 +1136,9 @@ class SecurityAccessPolicyTests {
             mockMvc.perform(get(path).with(authentication(user))).andExpect(status().isForbidden());
         }
         mockMvc.perform(post(SESSION_REVOKE_PATH).with(authentication(user))).andExpect(status().isForbidden());
+        mockMvc.perform(post(AVATAR_REMOVE_PATH).with(authentication(user))
+                        .contentType("application/json").content(AVATAR_REMOVE_BODY))
+                .andExpect(status().isForbidden());
 
         verifyNoInteractions(adminReportService, userSuspensionService, adminStatsService, adminUserService,
                 adminAuditService);
@@ -1220,6 +1225,21 @@ class SecurityAccessPolicyTests {
     }
 
     @Test
+    void 관리자는_사유와_함께_회원_사진을_지운다() throws Exception {
+        UsernamePasswordAuthenticationToken admin = roleAuthentication(new AuthUser(9L, "admin", UserRole.ADMIN));
+
+        mockMvc.perform(post(AVATAR_REMOVE_PATH).with(authentication(admin))
+                        .contentType("application/json").content(AVATAR_REMOVE_BODY))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(post(AVATAR_REMOVE_PATH).with(authentication(admin))
+                        .contentType("application/json").content("{\"reason\":\" \"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("삭제 사유를 입력해주세요."));
+
+        verify(adminUserService).removeAvatar(9L, 3L, "부적절한 사진");
+    }
+
+    @Test
     void 관리자_회원_요청은_조건값과_로그아웃_메모를_검증한다() throws Exception {
         UsernamePasswordAuthenticationToken admin = roleAuthentication(new AuthUser(9L, "admin", UserRole.ADMIN));
 
@@ -1266,6 +1286,8 @@ class SecurityAccessPolicyTests {
     private static final List<String> ADMIN_MEMBER_PATHS = List.of(
             "/api/admin/users", "/api/admin/users/3", "/api/admin/audit-logs");
     private static final String SESSION_REVOKE_PATH = "/api/admin/users/3/sessions/revoke";
+    private static final String AVATAR_REMOVE_PATH = "/api/admin/users/3/avatar/remove";
+    private static final String AVATAR_REMOVE_BODY = "{\"reason\":\"부적절한 사진\"}";
 
     private static final String ADMIN_ACTION_BODY =
             "{\"targetType\":\"REVIEW\",\"targetId\":1,\"action\":\"DISMISS\",\"note\":null,\"suspend\":null}";

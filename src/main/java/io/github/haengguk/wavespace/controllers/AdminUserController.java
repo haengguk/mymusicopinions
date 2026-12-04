@@ -1,5 +1,6 @@
 package io.github.haengguk.wavespace.controllers;
 
+import io.github.haengguk.wavespace.dto.AdminAvatarRemoveRequestDto;
 import io.github.haengguk.wavespace.dto.AdminSessionRevokeRequestDto;
 import io.github.haengguk.wavespace.dto.AdminUserDetailResponseDto;
 import io.github.haengguk.wavespace.dto.AdminUserFilter;
@@ -54,6 +55,15 @@ public class AdminUserController {
             @Valid @RequestBody(required = false) AdminSessionRevokeRequestDto request,
             @AuthenticationPrincipal AuthUser authUser) {
         adminUserService.revokeSessions(authUser.id(), userId, request == null ? null : request.note());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{userId}/avatar/remove")
+    public ResponseEntity<Void> removeAvatar(
+            @PathVariable Long userId,
+            @Valid @RequestBody AdminAvatarRemoveRequestDto request,
+            @AuthenticationPrincipal AuthUser authUser) {
+        adminUserService.removeAvatar(authUser.id(), userId, request.reason());
         return ResponseEntity.noContent().build();
     }
 }

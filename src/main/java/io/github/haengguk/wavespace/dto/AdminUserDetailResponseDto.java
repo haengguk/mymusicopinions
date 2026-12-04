@@ -9,10 +9,11 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
-// 정지 기한·사유는 지금 정지 중일 때만. 지난 정지는 관리 기록에 남음
+// 정지 기한·사유는 지금 정지 중일 때만. 지난 정지는 관리 기록에 남음. avatarPath는 탈퇴 회원이면 null
 public record AdminUserDetailResponseDto(
         Long id,
         String username,
+        String avatarPath,
         UserRole role,
         AdminUserStatus status,
         LocalDateTime createdAt,

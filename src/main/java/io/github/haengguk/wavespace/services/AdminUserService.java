@@ -15,6 +15,7 @@ import io.github.haengguk.wavespace.dto.AdminUserSort;
 import io.github.haengguk.wavespace.dto.AdminUserStatus;
 import io.github.haengguk.wavespace.exceptions.BusinessException;
 import io.github.haengguk.wavespace.exceptions.ErrorCode;
+import io.github.haengguk.wavespace.media.MediaDeleteRequested;
 import io.github.haengguk.wavespace.models.AdminAuditAction;
 import io.github.haengguk.wavespace.models.AdminAuditTargetType;
 import io.github.haengguk.wavespace.models.ReportTargetType;
@@ -33,6 +34,7 @@ import io.github.haengguk.wavespace.repositories.AdminUserRepository.UserRow;
 import io.github.haengguk.wavespace.repositories.RefreshTokenRepository;
 import io.github.haengguk.wavespace.repositories.UserRepository;
 import io.github.haengguk.wavespace.services.ReportTargetLoader.TargetKey;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -49,7 +51,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-// 관리자 회원 조회와 모든 기기 로그아웃. 한 페이지의 마지막 방문·평가 수·글 수·받은 신고 수는 종류별로 쿼리 한 번씩
+// 관리자 회원 조회, 모든 기기 로그아웃, 프로필 사진 삭제. 한 페이지의 마지막 방문·평가 수·글 수·받은 신고 수는 종류별로 쿼리 한 번씩
 @Service
 @Transactional(readOnly = true)
 public class AdminUserService {
@@ -70,12 +72,13 @@ public class AdminUserService {
     private final ReportTargetLoader targetLoader;
     private final AdminAuditService auditService;
     private final AdminAuditLogger auditLogger;
+    private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
     public AdminUserService(AdminGuard adminGuard, AdminUserRepository adminUserRepository,
             UserRepository userRepository, RefreshTokenRepository refreshTokenRepository,
             RefreshTokenService refreshTokenService, ReportTargetLoader targetLoader, AdminAuditService auditService,
-            AdminAuditLogger auditLogger, Clock clock) {
+            AdminAuditLogger auditLogger, ApplicationEventPublisher eventPublisher, Clock clock) {
         this.adminGuard = adminGuard;
         this.adminUserRepository = adminUserRepository;
         this.userRepository = userRepository;
@@ -84,6 +87,7 @@ public class AdminUserService {
         this.targetLoader = targetLoader;
         this.auditService = auditService;
         this.auditLogger = auditLogger;
+        this.eventPublisher = eventPublisher;
         this.clock = clock;
     }
 
@@ -148,6 +152,7 @@ public class AdminUserService {
         return new AdminUserDetailResponseDto(
                 user.getId(),
                 user.getUsername(),
+                user.getAvatarPath(),
                 user.getRole(),
                 status,
                 user.getCreatedAt(),
@@ -181,6 +186,28 @@ public class AdminUserService {
         refreshTokenService.revokeAll(target.getId());
         auditLogger.record(admin, AdminAuditAction.USER_SESSIONS_REVOKE, AdminAuditTargetType.USER, target.getId(),
                 target.getId(), normalizeNote(note), Map.of("revokedFamilies", families));
+    }
+
+    // 부적절한 사진만 지우고 계정은 그대로. 객체는 커밋 뒤 삭제, 감사 기록에는 지운 키를 남김
+    @Transactional
+    public void removeAvatar(Long adminId, Long userId, String reason) {
+        User admin = adminGuard.requireAdmin(adminId);
+        User target = userRepository.findByIdForUpdate(userId)
+                .filter(user -> !user.isWithdrawn())
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "사용자를 찾을 수 없습니다."));
+        if (target.getId().equals(admin.getId())) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "내 사진은 프로필 수정에서 지워 주세요.");
+        }
+        if (target.isAdmin()) {
+            throw new BusinessException(ErrorCode.FORBIDDEN, "관리자 계정의 사진은 지울 수 없습니다.");
+        }
+        String previous = target.replaceAvatarKey(null);
+        if (previous == null) {
+            throw new BusinessException(ErrorCode.CONFLICT, "지울 프로필 사진이 없습니다.");
+        }
+        eventPublisher.publishEvent(new MediaDeleteRequested(previous));
+        auditLogger.record(admin, AdminAuditAction.USER_AVATAR_REMOVE, AdminAuditTargetType.USER, target.getId(),
+                target.getId(), reason.strip(), Map.of("avatarKey", previous));
     }
 
     // @가 있으면 이메일 정확 일치, #42나 숫자만이면 회원 번호, 그 밖은 사용자 이름 포함·로그인 아이디 정확 일치

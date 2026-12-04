@@ -6,6 +6,7 @@ public enum AdminAuditAction {
     USER_SUSPEND,
     USER_SUSPENSION_LIFT,
     USER_SESSIONS_REVOKE,
+    USER_AVATAR_REMOVE,
     JOB_RUN;
 
     public static AdminAuditAction of(ReportAction action) {
