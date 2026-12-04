@@ -2,7 +2,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Plus } from 'lucide-react'
 import { useAuth } from '../context/authState'
 import ListFeedCard from '../components/lists/ListFeedCard'
-import { BrowseLayout, Button, EmptyState, ErrorNotice, FilterDisclosure, InlineSelect, Skeleton } from '../components/ui'
+import { BrowseLayout, Button, EmptyState, ErrorNotice, FilterDisclosure, Select, Skeleton } from '../components/ui'
 import { usePagedList } from '../hooks/usePagedList'
 import useDocumentTitle from '../hooks/useDocumentTitle'
 
@@ -84,9 +84,7 @@ export default function ListsPage() {
             side={(
                 <>
                     <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-mb-surface p-2 pl-3 lg:hidden">
-                        <InlineSelect label="정렬 기준" value={sort} display={SORTS[sort].label} onChange={changeSort} className="-ml-2">
-                            {SORT_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                        </InlineSelect>
+                        <Select label="정렬 기준" value={sort} options={SORT_OPTIONS} onChange={changeSort} className="-ml-2" />
                         <Button onClick={create}>
                             <Plus className="h-4 w-4" aria-hidden="true" />
                             리스트 만들기

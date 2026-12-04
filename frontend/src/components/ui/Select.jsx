@@ -43,7 +43,7 @@ function HighlightFace({ value }) {
 // '지역 서울 ▾'처럼 라벨과 값이 한 줄로 읽히는 선택 상자. 기능은 Radix Select(키보드·타이프어헤드·포커스 복귀),
 // 열림·닫힘은 data-state 키프레임(.mb-select-pop), 항목 사이를 미끄러지는 강조 면은 요소 하나의 이동(.mb-select-active)
 // options: [{ value, label }]. value ''은 '전체' 같은 빈 선택
-export default function Select({ label, value, options, onChange, display, className = '' }) {
+export default function Select({ label, value, options, onChange, display, disabled = false, className = '' }) {
     const [open, setOpen] = useState(false)
     // 키보드·포인터로 가리킨 항목. 강조 면이 이 항목으로 옮겨 감
     const [highlighted, setHighlighted] = useState(null)
@@ -60,10 +60,11 @@ export default function Select({ label, value, options, onChange, display, class
             onValueChange={(next) => onChange(next === EMPTY_VALUE ? '' : next)}
             open={open}
             onOpenChange={changeOpen}
+            disabled={disabled}
         >
             <RadixSelect.Trigger
                 aria-label={`${label} ${display ?? current?.label ?? ''}`}
-                className={`group relative inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg pl-2 pr-7 text-sm text-mb-text-2 hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px] data-[state=open]:bg-mb-surface-2 ${className}`}
+                className={`group relative inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg pl-2 pr-7 text-sm text-mb-text-2 hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px] disabled:pointer-events-none disabled:opacity-50 data-[state=open]:bg-mb-surface-2 ${className}`}
             >
                 <span>{label}</span>
                 {/* 닫혀 있을 때는 목록을 그리지 않아 Radix의 Value 대신 직접 표시 */}

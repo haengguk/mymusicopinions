@@ -1,8 +1,19 @@
 import { LayoutGrid, List } from 'lucide-react'
-import { InlineSelect } from '../ui'
+import { Select } from '../ui'
 import { ITEM_SORTS, ITEM_TYPES } from './listItemUtils'
 
 const yearLabel = (year) => (year === 'all' ? '전체' : year.endsWith('s') ? `${year.slice(0, -1)}년대` : year)
+
+const toOptions = (items) => items.map((item) => ({ value: item.key, label: item.label }))
+
+// 연대마다 '연대 전체' 다음에 그 안의 연도를 최근 순으로 이어 붙인 한 줄 목록
+const yearOptionsOf = (years) => [
+    { value: 'all', label: '전체' },
+    ...years.flatMap(({ decade, years: decadeYears }) => [
+        { value: `${decade}s`, label: `${decade}년대 전체` },
+        ...decadeYears.map((year) => ({ value: String(year), label: `${year}년` })),
+    ]),
+]
 
 const VIEW_BUTTON = 'mb-press flex h-11 w-11 items-center justify-center rounded-lg'
 
@@ -10,25 +21,23 @@ const VIEW_BUTTON = 'mb-press flex h-11 w-11 items-center justify-center rounded
 export default function ListToolbar({ filters, genres, years, onChange, view, onView }) {
     return (
         <div className="flex flex-wrap items-center gap-x-1 rounded-lg bg-mb-surface px-1">
-            <InlineSelect label="정렬" value={filters.sort} display={ITEM_SORTS.find((item) => item.key === filters.sort)?.label} onChange={(value) => onChange('sort', value)}>
-                {ITEM_SORTS.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}
-            </InlineSelect>
-            <InlineSelect label="종류" value={filters.type} display={ITEM_TYPES.find((item) => item.key === filters.type)?.label} onChange={(value) => onChange('type', value)}>
-                {ITEM_TYPES.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}
-            </InlineSelect>
-            <InlineSelect label="장르" value={filters.genre} display={filters.genre === 'all' ? '전체' : filters.genre} onChange={(value) => onChange('genre', value)} disabled={genres.length === 0}>
-                <option value="all">전체</option>
-                {genres.map((genre) => <option key={genre} value={genre}>{genre}</option>)}
-            </InlineSelect>
-            <InlineSelect label="발매 연도" value={filters.year} display={yearLabel(filters.year)} onChange={(value) => onChange('year', value)} disabled={years.length === 0}>
-                <option value="all">전체</option>
-                {years.map(({ decade, years: decadeYears }) => (
-                    <optgroup key={decade} label={`${decade}년대`}>
-                        <option value={`${decade}s`}>{decade}년대 전체</option>
-                        {decadeYears.map((year) => <option key={year} value={String(year)}>{year}</option>)}
-                    </optgroup>
-                ))}
-            </InlineSelect>
+            <Select label="정렬" value={filters.sort} options={toOptions(ITEM_SORTS)} onChange={(value) => onChange('sort', value)} />
+            <Select label="종류" value={filters.type} options={toOptions(ITEM_TYPES)} onChange={(value) => onChange('type', value)} />
+            <Select
+                label="장르"
+                value={filters.genre}
+                options={[{ value: 'all', label: '전체' }, ...genres.map((genre) => ({ value: genre, label: genre }))]}
+                onChange={(value) => onChange('genre', value)}
+                disabled={genres.length === 0}
+            />
+            <Select
+                label="발매 연도"
+                value={filters.year}
+                display={yearLabel(filters.year)}
+                options={yearOptionsOf(years)}
+                onChange={(value) => onChange('year', value)}
+                disabled={years.length === 0}
+            />
 
             <div role="group" aria-label="보기 방식" className="ml-auto flex">
                 <button
