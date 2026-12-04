@@ -3,8 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Star } from 'lucide-react'
 import api from '../api/axios'
 import {
-    AppleMusicLink, ArtistPhotoCredit, Button, Card, CoverArt, EmptyState, ErrorNotice, InfoGrid, PreviewCredit, RatingHistogram, SectionHeader,
-    Skeleton, StatTriplet, Tabs, TrackRow, tabPanelProps,
+    Button, Card, CoverArt, EmptyState, ErrorNotice, SectionHeader, Skeleton, StatTriplet, Tabs, TrackRow, tabPanelProps,
 } from '../components/ui'
 import { logError } from '../utils/logError'
 import { formatAverage, formatRating } from '../utils/rating'
@@ -13,6 +12,7 @@ import ArtistConcerts from '../components/concert/ArtistConcerts'
 import ConcertRow from '../components/concert/ConcertRow'
 import ArtistHero from '../components/artist/ArtistHero'
 import ArtistReviewsTab from '../components/artist/ArtistReviewsTab'
+import ArtistInfoCard from '../components/artist/ArtistInfoCard'
 import ArtistSideActions from '../components/artist/ArtistSideActions'
 import useArtistPreview from '../components/artist/useArtistPreview'
 import useArtistMedia from '../components/artist/useArtistMedia'
@@ -108,7 +108,7 @@ function ArtistContent({ artistName, artistId }) {
         }
 
         // 사진이 없어도 화면은 쓸 수 있으므로 실패하면 앨범 커버, 이니셜 순서로 대신한다.
-        // 서버가 사진을 모으는 중(PENDING)이면 잠시 뒤 한 번만 다시 받아 실제 사진·배경으로 교체
+        // 서버가 사진·위키데이터 정보를 모으는 중(PENDING)이면 잠시 뒤 한 번만 다시 받아 실제 값으로 교체
         const fetchProfile = async (retry) => {
             try {
                 const response = await api.get(`/api/artists/${encoded}/profile`, {
@@ -116,7 +116,7 @@ function ArtistContent({ artistName, artistId }) {
                 })
                 if (!active) return
                 setProfile(response.data)
-                if (retry && response.data?.imageStatus === 'PENDING') {
+                if (retry && (response.data?.imageStatus === 'PENDING' || response.data?.infoStatus === 'PENDING')) {
                     retryTimer = setTimeout(() => fetchProfile(false), PROFILE_RETRY_MS)
                 }
             } catch (error) {
@@ -209,7 +209,7 @@ function ArtistContent({ artistName, artistId }) {
     const hasInfo = info.some((item) => item.value)
     const media = useArtistMedia(profile, state === 'loading')
     // 분포를 그릴 수 없고 다른 정보도 없으면 제목만 남으므로 카드째 뺌
-    const showInfoCard = !ratingUnavailable || hasInfo || Boolean(media.photo || media.banner)
+    const showInfoCard = !ratingUnavailable || hasInfo || Boolean(profile?.info || media.photo || media.banner)
     const home = tab === 'home'
     const showConcerts = concerts.state === 'ready' && concerts.items.length > 0
     const hasHomeRest = previewReviews.length > 0 || showConcerts || albums.length > 0
@@ -307,25 +307,20 @@ function ArtistContent({ artistName, artistId }) {
                             {/* 사이드가 화면보다 길어 고정하지 않음. 다른 탭의 좁은 화면에서는 긴 목록 아래 같은 블록이 반복되지 않도록 숨김 */}
                             <aside className={`min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1 ${home ? '' : 'hidden lg:block'}`}>
                                 <ArtistSideActions artistName={artistName} artistId={ratingArtistId} idSettled={profileSettled} preview={preview} reviews={reviews} />
-                                {showInfoCard && <section className="mt-6" aria-labelledby="artist-info-heading">
-                                    <Card>
-                                        <h2 id="artist-info-heading" className="mb-3 text-lg font-semibold text-mb-text">정보</h2>
-                                        {summary ? (
-                                            <RatingHistogram distribution={summary.distribution} />
-                                        ) : reviews.ratings.state === 'error' ? (
-                                            <ErrorNotice>평점 분포를 불러오지 못했습니다.</ErrorNotice>
-                                        ) : !ratingUnavailable && (
-                                            <Skeleton height={124} />
-                                        )}
-                                        <InfoGrid items={info} single className={ratingUnavailable ? 'text-sm' : 'mt-3 text-sm'} />
-                                        {/* 듣는 곳과 출처는 카드 맨 아래 한 묶음. 정보 행마다 아래 선이 있어 마지막 행의 선이 구분선 */}
-                                        <div className="mt-2 flex flex-col items-start gap-1">
-                                            <AppleMusicLink href={ratingArtistId ? `https://music.apple.com/kr/artist/${ratingArtistId}` : null} />
-                                            {preview && <PreviewCredit />}
-                                            <ArtistPhotoCredit image={media.photo} banner={media.banner} />
-                                        </div>
-                                    </Card>
-                                </section>}
+                                {showInfoCard && (
+                                    <div className="mt-6">
+                                        <ArtistInfoCard
+                                            summary={summary}
+                                            ratingsFailed={reviews.ratings.state === 'error'}
+                                            unavailable={ratingUnavailable}
+                                            info={profile?.info}
+                                            itunesItems={info}
+                                            artistId={ratingArtistId}
+                                            preview={preview}
+                                            media={media}
+                                        />
+                                    </div>
+                                )}
                             </aside>
 
                             {home && hasHomeRest && (

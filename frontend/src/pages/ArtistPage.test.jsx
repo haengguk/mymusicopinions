@@ -181,4 +181,76 @@ describe('ArtistPage 사이드', () => {
         expect(await screen.findByRole('dialog')).toBeInTheDocument()
         expect(api.get).toHaveBeenCalledWith('/api/users/me/lists', { params: { type: 'ARTIST', itunesId: 123 } })
     })
+
+    it('위키데이터 정보가 있으면 결성·출신·멤버·레이블·웹사이트·SNS·출처 행을 순서대로 보임', async () => {
+        const members = Array.from({ length: 8 }, (_, index) => ({ name: `멤버${index + 1}`, itunesArtistId: index === 0 ? 55 : null }))
+        mockApi({
+            '/profile': {
+                data: {
+                    itunesArtistId: 123,
+                    imageStatus: 'NONE',
+                    infoStatus: 'FOUND',
+                    info: {
+                        wikidataId: 'Q42',
+                        kind: 'GROUP',
+                        beginDate: '2013-06-01',
+                        beginPrecision: 'MONTH',
+                        origin: '서울, 대한민국',
+                        website: 'https://www.example.com/home',
+                        instagram: 'group.official',
+                        youtubeChannelId: null,
+                        x: 'group_x',
+                        members,
+                        memberTotal: 8,
+                        memberOf: [],
+                        labels: ['레이블 하나', '레이블 둘'],
+                    },
+                },
+            },
+        })
+        renderArtist('가수 열둘')
+
+        const card = await screen.findByRole('region', { name: '정보' })
+        const terms = within(card).getAllByRole('term').map((term) => term.textContent)
+        expect(terms).toEqual(['결성', '출신', '멤버', '레이블', '첫 발매', '앨범', '웹사이트', 'SNS', '출처'])
+        expect(within(card).getByText('2013년 6월')).toBeInTheDocument()
+        expect(within(card).getByText('서울, 대한민국')).toBeInTheDocument()
+        expect(within(card).getByRole('link', { name: '멤버1' })).toHaveAttribute('href', '/artists/%EB%A9%A4%EB%B2%841?id=55')
+        expect(within(card).queryByText(/멤버7/)).toBeNull()
+        expect(within(card).getByText(/외 2명/)).toBeInTheDocument()
+        expect(within(card).getByText('레이블 하나, 레이블 둘')).toBeInTheDocument()
+        expect(within(card).getByRole('link', { name: /example\.com/ })).toHaveAttribute('href', 'https://www.example.com/home')
+        expect(within(card).getByRole('link', { name: /Instagram/ })).toHaveAttribute('href', 'https://www.instagram.com/group.official/')
+        expect(within(card).getByRole('link', { name: /^X/ })).toHaveAttribute('href', 'https://x.com/group_x')
+        expect(within(card).queryByRole('link', { name: /YouTube/ })).toBeNull()
+        expect(within(card).getByRole('link', { name: /Wikidata/ })).toHaveAttribute('href', 'https://www.wikidata.org/wiki/Q42')
+    })
+
+    it('사람은 출생과 소속 그룹으로 표기하고 위키데이터 정보가 없으면 iTunes 행과 출처만', async () => {
+        mockApi({
+            '/profile': {
+                data: {
+                    itunesArtistId: 123,
+                    imageStatus: 'NONE',
+                    infoStatus: 'FOUND',
+                    info: {
+                        wikidataId: 'Q7', kind: 'PERSON', beginDate: '1993-05-16', beginPrecision: 'DAY',
+                        members: [], memberTotal: 0, memberOf: [{ name: '그룹', itunesArtistId: 9 }], labels: [],
+                    },
+                },
+            },
+        })
+        const { unmount } = renderArtist('가수 열셋')
+        const card = await screen.findByRole('region', { name: '정보' })
+        expect(within(card).getByText('출생')).toBeInTheDocument()
+        expect(within(card).getByText('1993년 5월 16일')).toBeInTheDocument()
+        expect(within(card).getByText('소속 그룹')).toBeInTheDocument()
+        unmount()
+
+        mockApi()
+        renderArtist('가수 열넷')
+        const plain = await screen.findByRole('region', { name: '정보' })
+        expect(within(plain).getAllByRole('term').map((term) => term.textContent)).toEqual(['첫 발매', '앨범', '출처'])
+        expect(within(plain).getByText('iTunes')).toBeInTheDocument()
+    })
 })
