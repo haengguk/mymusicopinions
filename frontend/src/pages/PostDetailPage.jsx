@@ -4,18 +4,17 @@ import { ArrowLeft } from 'lucide-react'
 import api from '../api/axios'
 import { useAuth } from '../context/authState'
 import { useToast } from '../context/toastState'
-import BoardSidebar from '../components/board/BoardSidebar'
-import { SORT_STORAGE_KEY, readSavedSort, saveBoardFilter } from '../components/board/boardFilters'
 import CommentSection from '../components/content/CommentSection'
 import LikeButton from '../components/content/LikeButton'
 import OwnerActions from '../components/content/OwnerActions'
 import ReportButton from '../components/content/ReportButton'
-import useGoWrite from '../hooks/useGoWrite'
 import { Avatar, Button, CoverArt, EmptyState, ErrorNotice, Skeleton, UserLink, FIELD_CLASS } from '../components/ui'
 import { formatDateTime } from '../utils/formatDate'
 import { logError } from '../utils/logError'
 import useDocumentTitle from '../hooks/useDocumentTitle'
 
+// 목록 화면과 달리 사이드바 없이 본문·댓글을 가운데 한 단으로
+const PAGE = 'mx-auto max-w-3xl px-4 pb-16 md:px-6'
 const FIELD = `${FIELD_CLASS} py-2`
 
 export default function PostDetailPage() {
@@ -39,13 +38,6 @@ export default function PostDetailPage() {
     const [postError, setPostError] = useState('')
 
     const goLogin = () => navigate('/login', { state: { from: location } })
-    const goWrite = useGoWrite()
-
-    // 사이드의 필터는 선택한 값을 저장해 두고 목록 화면에서 보여 준다.
-    const goBoardWith = (storageKey, value) => {
-        saveBoardFilter(storageKey, value)
-        navigate('/board')
-    }
 
     const fetchPost = useCallback(async () => {
         try {
@@ -151,20 +143,16 @@ export default function PostDetailPage() {
 
     if (loading) {
         return (
-            <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-8 md:px-6" aria-busy="true">
-                <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-                    <Skeleton height={320} borderRadius={8} />
-                    <div className="hidden lg:block">
-                        <Skeleton height={180} borderRadius={8} />
-                    </div>
-                </div>
+            <div className={`${PAGE} pt-6`} aria-busy="true">
+                <Skeleton height={44} width={88} borderRadius={8} />
+                <Skeleton height={320} borderRadius={8} className="mt-2" />
             </div>
         )
     }
 
     if (loadError || !post) {
         return (
-            <div className="mx-auto max-w-[760px] px-4 pb-16 pt-10 md:px-6">
+            <div className={`${PAGE} pt-10`}>
                 <EmptyState
                     title={loadError === 'failed' ? '게시글을 불러오지 못했습니다' : '게시글을 찾을 수 없습니다'}
                     description={loadError === 'failed' ? '네트워크 상태를 확인하고 다시 시도해 주세요.' : '삭제되었거나 주소가 잘못되었을 수 있습니다.'}
@@ -177,119 +165,107 @@ export default function PostDetailPage() {
     }
 
     return (
-        <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-6 md:px-6">
-            <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
-                <div className="min-w-0">
-                    <Button
-                        variant="ghost"
-                        className="-ml-3"
-                        onClick={() => (location.key !== 'default' ? navigate(-1) : navigate('/board'))}
-                    >
-                        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                        목록
-                    </Button>
+        <div className={`${PAGE} pt-6`}>
+            <Button
+                variant="ghost"
+                className="-ml-3"
+                onClick={() => (location.key !== 'default' ? navigate(-1) : navigate('/board'))}
+            >
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                목록
+            </Button>
 
-                    <article className="mt-2 rounded-lg bg-mb-surface p-5">
-                        <div className="flex items-center gap-3">
-                            <UserLink userId={post.userId} username={post.username} className="shrink-0">
-                                <Avatar name={post.username || '익명'} path={post.avatarPath} size={40} />
-                            </UserLink>
-                            <div className="min-w-0">
-                                <p className="font-semibold text-mb-text">
-                                    <UserLink userId={post.userId} username={post.username} className="hover:underline">{post.username || '익명'}</UserLink>
-                                </p>
-                                <p className="text-sm text-mb-text-2">
-                                    {formatDateTime(post.createdAt)}
-                                </p>
-                            </div>
-                        </div>
-
-                        {isEditingPost ? (
-                            <form onSubmit={handleUpdatePost} className="mt-4">
-                                <label htmlFor="edit-title" className="block text-title font-semibold">제목</label>
-                                <input
-                                    id="edit-title"
-                                    autoFocus
-                                    type="text"
-                                    value={editTitle}
-                                    onChange={(e) => setEditTitle(e.target.value)}
-                                    className={`${FIELD} mt-2`}
-                                    required
-                                />
-                                <label htmlFor="edit-content" className="mt-4 block text-title font-semibold">본문</label>
-                                <textarea
-                                    id="edit-content"
-                                    value={editContent}
-                                    onChange={(e) => setEditContent(e.target.value)}
-                                    className={`${FIELD} mt-2 min-h-64 resize-y leading-relaxed`}
-                                    required
-                                />
-                                <ErrorNotice className="mt-2">{postError}</ErrorNotice>
-                                <div className="mt-4 flex justify-end gap-2">
-                                    <Button variant="secondary" onClick={cancelPostEdit} disabled={postActionLoading}>취소</Button>
-                                    <Button type="submit" loading={postActionLoading} disabled={!editTitle.trim() || !editContent.trim()}>
-                                        {postActionLoading ? '저장 중' : '변경 저장'}
-                                    </Button>
-                                </div>
-                            </form>
-                        ) : (
-                            <>
-                                <h1 className="mt-4 text-headline font-bold leading-tight text-mb-text [overflow-wrap:anywhere]">{post.title}</h1>
-                                <p className="mt-3 max-w-[68ch] whitespace-pre-wrap text-base leading-relaxed text-mb-text [overflow-wrap:anywhere]">
-                                    {post.content}
-                                </p>
-
-                                {post.songTitle && (
-                                    <Link
-                                        to={`/songs/${post.itunesTrackId || post.songId}`}
-                                        className="mt-4 flex items-center gap-3 rounded-lg bg-mb-surface-2 p-3 hover:bg-mb-border"
-                                    >
-                                        <CoverArt src={post.songImageUrl} alt="" size={48} />
-                                        <span className="min-w-0">
-                                            <span className="block truncate font-semibold text-mb-text">{post.songTitle}</span>
-                                            <span className="block truncate text-sm text-mb-text-2">{post.songArtist}</span>
-                                        </span>
-                                    </Link>
-                                )}
-
-                                <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-                                    <LikeButton label="게시글 좋아요" count={post.likeCount} liked={post.liked} onClick={handlePostLike} />
-                                    {isPostOwner && (
-                                        <OwnerActions
-                                            itemLabel="게시글"
-                                            confirming={confirmPostDelete}
-                                            loading={postActionLoading}
-                                            onEdit={startPostEdit}
-                                            onRequestDelete={() => setConfirmPostDelete(true)}
-                                            onConfirmDelete={handleDeletePost}
-                                            onCancelDelete={() => setConfirmPostDelete(false)}
-                                        />
-                                    )}
-                                    {!isPostOwner && <ReportButton targetType="POST" targetId={post.id} />}
-                                </div>
-                                <ErrorNotice className="mt-2">{postError}</ErrorNotice>
-                            </>
-                        )}
-                    </article>
-
-                    <CommentSection
-                        key={postId}
-                        baseUrl={`/api/board/${postId}`}
-                        reportType="POST_COMMENT"
-                        withLikes
-                        count={post.commentCount}
-                        onChanged={fetchPost}
-                    />
+            <article className="mt-2 rounded-lg bg-mb-surface p-5">
+                <div className="flex items-center gap-3">
+                    <UserLink userId={post.userId} username={post.username} className="shrink-0">
+                        <Avatar name={post.username || '익명'} path={post.avatarPath} size={40} />
+                    </UserLink>
+                    <div className="min-w-0">
+                        <p className="font-semibold text-mb-text">
+                            <UserLink userId={post.userId} username={post.username} className="hover:underline">{post.username || '익명'}</UserLink>
+                        </p>
+                        <p className="text-sm text-mb-text-2">
+                            {formatDateTime(post.createdAt)}
+                        </p>
+                    </div>
                 </div>
 
-                <aside className="hidden lg:sticky lg:top-20 lg:block lg:self-start">
-                    <BoardSidebar
-                        sort={readSavedSort()}
-                        onSortChange={(next) => goBoardWith(SORT_STORAGE_KEY, next)}
-                        onWrite={() => goWrite()}
-                    />
-                </aside>
-            </div>
+                {isEditingPost ? (
+                    <form onSubmit={handleUpdatePost} className="mt-4">
+                        <label htmlFor="edit-title" className="block text-title font-semibold">제목</label>
+                        <input
+                            id="edit-title"
+                            autoFocus
+                            type="text"
+                            value={editTitle}
+                            onChange={(e) => setEditTitle(e.target.value)}
+                            className={`${FIELD} mt-2`}
+                            required
+                        />
+                        <label htmlFor="edit-content" className="mt-4 block text-title font-semibold">본문</label>
+                        <textarea
+                            id="edit-content"
+                            value={editContent}
+                            onChange={(e) => setEditContent(e.target.value)}
+                            className={`${FIELD} mt-2 min-h-64 resize-y leading-relaxed`}
+                            required
+                        />
+                        <ErrorNotice className="mt-2">{postError}</ErrorNotice>
+                        <div className="mt-4 flex justify-end gap-2">
+                            <Button variant="secondary" onClick={cancelPostEdit} disabled={postActionLoading}>취소</Button>
+                            <Button type="submit" loading={postActionLoading} disabled={!editTitle.trim() || !editContent.trim()}>
+                                {postActionLoading ? '저장 중' : '변경 저장'}
+                            </Button>
+                        </div>
+                    </form>
+                ) : (
+                    <>
+                        <h1 className="mt-4 text-headline font-bold leading-tight text-mb-text [overflow-wrap:anywhere]">{post.title}</h1>
+                        <p className="mt-3 max-w-[68ch] whitespace-pre-wrap text-base leading-relaxed text-mb-text [overflow-wrap:anywhere]">
+                            {post.content}
+                        </p>
+
+                        {post.songTitle && (
+                            <Link
+                                to={`/songs/${post.itunesTrackId || post.songId}`}
+                                className="mt-4 flex items-center gap-3 rounded-lg bg-mb-surface-2 p-3 hover:bg-mb-border"
+                            >
+                                <CoverArt src={post.songImageUrl} alt="" size={48} />
+                                <span className="min-w-0">
+                                    <span className="block truncate font-semibold text-mb-text">{post.songTitle}</span>
+                                    <span className="block truncate text-sm text-mb-text-2">{post.songArtist}</span>
+                                </span>
+                            </Link>
+                        )}
+
+                        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                            <LikeButton label="게시글 좋아요" count={post.likeCount} liked={post.liked} onClick={handlePostLike} />
+                            {isPostOwner && (
+                                <OwnerActions
+                                    itemLabel="게시글"
+                                    confirming={confirmPostDelete}
+                                    loading={postActionLoading}
+                                    onEdit={startPostEdit}
+                                    onRequestDelete={() => setConfirmPostDelete(true)}
+                                    onConfirmDelete={handleDeletePost}
+                                    onCancelDelete={() => setConfirmPostDelete(false)}
+                                />
+                            )}
+                            {!isPostOwner && <ReportButton targetType="POST" targetId={post.id} />}
+                        </div>
+                        <ErrorNotice className="mt-2">{postError}</ErrorNotice>
+                    </>
+                )}
+            </article>
+
+            <CommentSection
+                key={postId}
+                baseUrl={`/api/board/${postId}`}
+                reportType="POST_COMMENT"
+                withLikes
+                count={post.commentCount}
+                onChanged={fetchPost}
+            />
         </div>
     )
 }
