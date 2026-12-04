@@ -25,6 +25,7 @@ const ALBUM_KINDS = [[' - Single', '싱글'], [' - EP', 'EP']]
 const HOME_CONCERT_COUNT = 3
 // 처음 연 아티스트는 서버가 사진을 바로 모으므로 이만큼 뒤에 한 번만 다시 조회
 const PROFILE_RETRY_MS = 2500
+const STAT_STAR = 'h-4 w-4 shrink-0 sm:h-5 sm:w-5'
 
 const albumCover = (album) => album.artworkUrl100?.replace('100x100', '300x300')
 const albumYear = (album) => (album.releaseDate ? new Date(album.releaseDate).getFullYear() : null)
@@ -212,11 +213,22 @@ function ArtistContent({ artistName, artistId }) {
     const { summary, myReview } = reviews
     const rated = summary && summary.reviewCount > 0
 
-    // 뮤직보드 머리 숫자 구성. 평가가 없으면 숫자 칸은 줄표, 버튼이 첫 평가를 권함
-    const statItems = [
+    // 뮤직보드 머리 숫자 구성. 평가가 없으면 숫자 칸은 줄표, 버튼이 첫 평가를 권함.
+    // 별은 곡·앨범 RatingPanel과 같은 규칙: 평균은 늘 채운 별, 내 평가는 남겼을 때만 채움
+    const statItems = (onImage) => [
         { label: '아티스트 평가', value: rated ? summary.reviewCount : null },
-        { label: '평균', value: rated ? formatAverage(summary.averageRating) : null, suffix: rated ? '/ 5' : undefined },
-        { label: '내 평가', value: myReview ? formatRating(myReview.rating) : null, suffix: myReview ? '/ 5' : undefined },
+        {
+            label: '평균',
+            icon: <Star className={`${STAT_STAR} fill-mb-star text-mb-star-edge`} aria-hidden="true" />,
+            value: rated ? formatAverage(summary.averageRating) : null,
+            suffix: rated ? '/ 5' : undefined,
+        },
+        {
+            label: '내 평가',
+            icon: <Star className={`${STAT_STAR} ${myReview ? 'fill-mb-star text-mb-star-edge' : onImage ? 'fill-white/30 text-white/30' : 'fill-mb-border text-mb-border'}`} aria-hidden="true" />,
+            value: myReview ? formatRating(myReview.rating) : null,
+            suffix: myReview ? '/ 5' : undefined,
+        },
     ]
     const tabItems = [
         { key: 'home', label: '홈' },
@@ -246,8 +258,9 @@ function ArtistContent({ artistName, artistId }) {
                 coverUrl={coverUrl}
                 renderActions={(onImage) => (
                     <>
-                        <StatTriplet items={statItems} onImage={onImage} />
+                        <StatTriplet items={statItems(onImage)} onImage={onImage} />
                         <Button className="mt-4 w-full" onClick={reviews.openDialog} disabled={ratingUnavailable}>
+                            <Star className="h-4 w-4 fill-current" aria-hidden="true" />
                             {reviews.writeLabel}
                         </Button>
                         {reviews.ratings.state === 'error' && (

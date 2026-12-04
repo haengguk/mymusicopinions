@@ -6,7 +6,7 @@ const PANEL_GRID = {
     7: 'grid-cols-4 md:grid-cols-7 [&>*:last-child]:col-span-2 md:[&>*:last-child]:col-span-1',
 }
 
-// items: [{ label, value, suffix, note }]. note는 라벨 아래 보조 줄(비교 값 등).
+// items: [{ label, value, suffix, note, icon }]. note는 라벨 아래 보조 줄(비교 값 등), icon은 숫자 앞 장식(평점 별 등).
 // variant "panel"은 칸들을 흰 판 하나에 담아 PANEL_GRID대로 배치하고 왼쪽 정렬.
 // onImage는 어두운 사진 띠 위에 얹을 때의 흰 글자(inline 전용)
 export default function StatTriplet({ items, variant = 'inline', onImage = false, className = '' }) {
@@ -30,9 +30,12 @@ export default function StatTriplet({ items, variant = 'inline', onImage = false
                         : 'flex flex-col px-3 text-center first:pl-0 last:pr-0'}
                 >
                     <dt className={`mt-0.5 text-sm ${tone.label}`}>{item.label}</dt>
-                    <dd className={`order-first text-stat font-bold leading-tight ${tone.value} ${panel ? 'tabular-nums' : ''}`}>
-                        {item.value == null ? '—' : <RollingNumber value={item.value} />}
-                        {item.suffix && <span className={`font-normal ${tone.suffix}`}> {item.suffix}</span>}
+                    <dd className={`order-first text-stat font-bold leading-tight ${tone.value} ${panel ? 'tabular-nums' : ''} ${item.icon ? `flex items-center gap-1.5 whitespace-nowrap ${panel ? '' : 'justify-center'}` : ''}`}>
+                        {item.icon}
+                        <span>
+                            {item.value == null ? '—' : <RollingNumber value={item.value} />}
+                            {item.suffix && <span className={`font-normal ${tone.suffix}`}> {item.suffix}</span>}
+                        </span>
                     </dd>
                     {/* 비교 줄이 없는 칸도 높이를 맞춰 칸끼리 기준선 유지 */}
                     {hasNote && <dd className="mt-1 min-h-5 text-sm text-mb-text-2">{item.note}</dd>}
