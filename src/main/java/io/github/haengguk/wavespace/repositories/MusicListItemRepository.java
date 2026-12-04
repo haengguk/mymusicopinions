@@ -14,6 +14,7 @@ public interface MusicListItemRepository extends JpaRepository<MusicListItem, Lo
             select i from MusicListItem i
             left join fetch i.song
             left join fetch i.album
+            left join fetch i.artist
             where i.list.id = :listId
             order by i.position asc
             """)
@@ -24,6 +25,7 @@ public interface MusicListItemRepository extends JpaRepository<MusicListItem, Lo
             select i from MusicListItem i
             left join fetch i.song
             left join fetch i.album
+            left join fetch i.artist
             where i.list.id in :listIds and i.position <= :limit
             order by i.list.id asc, i.position asc
             """)
@@ -36,11 +38,16 @@ public interface MusicListItemRepository extends JpaRepository<MusicListItem, Lo
 
     boolean existsByListIdAndAlbumId(Long listId, Long albumId);
 
+    boolean existsByListIdAndArtistId(Long listId, Long artistId);
+
     @Query("select i.list.id from MusicListItem i where i.list.id in :listIds and i.song.id = :songId")
     List<Long> findListIdsContainingSong(@Param("listIds") Collection<Long> listIds, @Param("songId") Long songId);
 
     @Query("select i.list.id from MusicListItem i where i.list.id in :listIds and i.album.id = :albumId")
     List<Long> findListIdsContainingAlbum(@Param("listIds") Collection<Long> listIds, @Param("albumId") Long albumId);
+
+    @Query("select i.list.id from MusicListItem i where i.list.id in :listIds and i.artist.id = :artistId")
+    List<Long> findListIdsContainingArtist(@Param("listIds") Collection<Long> listIds, @Param("artistId") Long artistId);
 
     long countByListId(Long listId);
 }

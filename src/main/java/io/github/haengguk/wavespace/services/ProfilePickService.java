@@ -79,6 +79,9 @@ public class ProfilePickService {
                     || request.itunesId() == null || request.itunesId() <= 0) {
                 throw new BusinessException(ErrorCode.BAD_REQUEST, "칸 번호, 종류, 대상 번호가 필요합니다.");
             }
+            if (request.type() == ReviewTargetType.ARTIST) {
+                throw new BusinessException(ErrorCode.BAD_REQUEST, "아티스트는 대표 픽에 쓸 수 없습니다.");
+            }
             if (request.position() < 1 || request.position() > SLOT_COUNT) {
                 throw new BusinessException(ErrorCode.BAD_REQUEST, "칸 번호는 1부터 " + SLOT_COUNT + "까지입니다.");
             }

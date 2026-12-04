@@ -1,8 +1,10 @@
 package io.github.haengguk.wavespace.controllers;
 
 import io.github.haengguk.wavespace.config.JwtUtil;
+import io.github.haengguk.wavespace.models.Artist;
 import io.github.haengguk.wavespace.models.User;
 import io.github.haengguk.wavespace.repositories.AlbumRepository;
+import io.github.haengguk.wavespace.repositories.ArtistRepository;
 import io.github.haengguk.wavespace.repositories.ReportRepository;
 import io.github.haengguk.wavespace.repositories.SongRepository;
 import io.github.haengguk.wavespace.repositories.UserRepository;
@@ -60,6 +62,8 @@ class MusicListApiIntegrationTests {
     private SongRepository songRepository;
     @Autowired
     private AlbumRepository albumRepository;
+    @Autowired
+    private ArtistRepository artistRepository;
     @Autowired
     private ReportRepository reportRepository;
     @Autowired
@@ -236,7 +240,7 @@ class MusicListApiIntegrationTests {
         mockMvc.perform(authorized(post("/api/lists/" + listId + "/items"), owner, "{\"type\":\"SONG\"}"))
                 .andExpect(status().isBadRequest());
         mockMvc.perform(authorized(post("/api/lists/" + listId + "/items"), owner,
-                        "{\"type\":\"ARTIST\",\"itunesId\":1}"))
+                        "{\"type\":\"VIDEO\",\"itunesId\":1}"))
                 .andExpect(status().isBadRequest());
         mockMvc.perform(authorized(post("/api/lists/" + listId + "/items"), owner,
                         itemBody("SONG", base + 1, "가".repeat(301))))
@@ -246,6 +250,117 @@ class MusicListApiIntegrationTests {
                 .andExpect(status().isNotFound());
 
         assertThat(countItems(listId)).isZero();
+    }
+
+    @Test
+    void 등록된_아티스트를_담으면_리스트_상세_목록_카드_재배치에서_곡_앨범과_함께_보인다() throws Exception {
+        Artist artist = artistRepository.save(new Artist(base + 50, "담긴 아티스트"));
+        long listId = createList(owner, "아티스트 섞인 리스트");
+        addItem(owner, listId, "ALBUM", base + 1);
+
+        mockMvc.perform(authorized(post("/api/lists/" + listId + "/items"), owner, itemBody("ARTIST", base + 50, "메모")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.type").value("ARTIST"))
+                .andExpect(jsonPath("$.itunesId").value(base + 50))
+                .andExpect(jsonPath("$.title").value("담긴 아티스트"))
+                .andExpect(jsonPath("$.artist").doesNotExist())
+                .andExpect(jsonPath("$.position").value(2));
+        mockMvc.perform(authorized(post("/api/lists/" + listId + "/items"), owner, itemBody("ARTIST", base + 50, null)))
+                .andExpect(status().isConflict());
+        // 아티스트 화면에서 확인·등록되지 않은 아티스트는 담지 않음
+        mockMvc.perform(authorized(post("/api/lists/" + listId + "/items"), owner, itemBody("ARTIST", base + 51, null)))
+                .andExpect(status().isNotFound());
+
+        String detail = mockMvc.perform(get("/api/lists/" + listId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.itemCount").value(2))
+                .andExpect(jsonPath("$.items[1].type").value("ARTIST"))
+                .andExpect(jsonPath("$.items[1].note").value("메모"))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        long artistItemId = objectMapper.readTree(detail).get("items").get(1).get("itemId").asLong();
+        long albumItemId = objectMapper.readTree(detail).get("items").get(0).get("itemId").asLong();
+
+        // 카드 커버는 곡·앨범만(앨범 커버 1장). 아티스트가 섞여도 목록·프로필 카드가 깨지지 않음
+        mockMvc.perform(get("/api/lists")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].previewImages.length()").value(1));
+        mockMvc.perform(get("/api/users/" + owner.getId() + "/lists")).andExpect(status().isOk());
+
+        mockMvc.perform(authorized(put("/api/lists/" + listId + "/items"), owner, """
+                [{"itemId":%d,"note":"앞으로"},{"itemId":%d}]
+                """.formatted(artistItemId, albumItemId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].type").value("ARTIST"))
+                .andExpect(jsonPath("$[0].note").value("앞으로"))
+                .andExpect(jsonPath("$[1].type").value("ALBUM"));
+
+        mockMvc.perform(authorized(get("/api/users/me/lists?type=ARTIST&itunesId=" + (base + 50)), owner, null))
+                .andExpect(jsonPath("$[?(@.id == %d)].contains".formatted(listId)).value(true));
+        assertThat(artist.getId()).isNotNull();
+    }
+
+    @Test
+    void DB_제약이_아티스트와_다른_대상을_함께_가리키는_행과_같은_아티스트_중복을_막는다() throws Exception {
+        Artist artist = artistRepository.save(new Artist(base + 60, "제약 아티스트"));
+        long listId = createList(owner, "아티스트 제약");
+        addItem(owner, listId, "SONG", base + 1);
+        Long songId = songRepository.findByItunesTrackId(base + 1).orElseThrow().getId();
+        addItem(owner, listId, "ARTIST", base + 60);
+
+        List<String> bad = List.of(
+                "insert into list_items (list_id, position, song_id, artist_id, created_at) values (%d, 9, %d, %d, now())"
+                        .formatted(listId, songId, artist.getId()),
+                "insert into list_items (list_id, position, artist_id, created_at) values (%d, 9, %d, now())"
+                        .formatted(listId, artist.getId()),
+                "insert into listen_later (user_id, song_id, artist_id, created_at) values (%d, %d, %d, now())"
+                        .formatted(owner.getId(), songId, artist.getId()));
+        for (String sql : bad) {
+            assertThatThrownBy(() -> jdbcTemplate.update(sql)).isInstanceOf(DataIntegrityViolationException.class);
+        }
+    }
+
+    @Test
+    void 아티스트를_나중에_듣기에_담고_빼며_상태와_목록에_곡과_함께_보인다() throws Exception {
+        artistRepository.save(new Artist(base + 70, "나중에 들을 아티스트"));
+
+        mockMvc.perform(authorized(put("/api/users/me/listen-later/song/" + (base + 1)), owner, null))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(authorized(put("/api/users/me/listen-later/artist/" + (base + 70)), owner, null))
+                .andExpect(status().isNoContent());
+        // 멱등
+        mockMvc.perform(authorized(put("/api/users/me/listen-later/artist/" + (base + 70)), owner, null))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(authorized(put("/api/users/me/listen-later/artist/" + (base + 71)), owner, null))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(authorized(get("/api/users/me/artists/" + (base + 70) + "/status"), owner, null))
+                .andExpect(jsonPath("$.listenLater").value(true));
+        mockMvc.perform(authorized(get("/api/users/me/artists/" + (base + 70) + "/status"), other, null))
+                .andExpect(jsonPath("$.listenLater").value(false));
+        mockMvc.perform(get("/api/users/" + owner.getId() + "/listen-later"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(2))
+                .andExpect(jsonPath("$.content[0].target.type").value("ARTIST"))
+                .andExpect(jsonPath("$.content[0].target.title").value("나중에 들을 아티스트"))
+                .andExpect(jsonPath("$.content[1].target.type").value("SONG"));
+
+        mockMvc.perform(authorized(delete("/api/users/me/listen-later/artist/" + (base + 70)), owner, null))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(authorized(get("/api/users/me/artists/" + (base + 70) + "/status"), owner, null))
+                .andExpect(jsonPath("$.listenLater").value(false));
+    }
+
+    @Test
+    void 아티스트는_들은_기록과_대표_픽에_쓸_수_없어_400이다() throws Exception {
+        artistRepository.save(new Artist(base + 80, "기록 불가 아티스트"));
+
+        mockMvc.perform(authorized(post("/api/listens"), owner,
+                        "{\"type\":\"ARTIST\",\"itunesId\":%d,\"listenedOn\":\"2026-11-30\"}".formatted(base + 80)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("아티스트는 들은 기록에 쓸 수 없습니다."));
+        mockMvc.perform(authorized(put("/api/users/me/picks"), owner,
+                        "[{\"position\":1,\"type\":\"ARTIST\",\"itunesId\":%d}]".formatted(base + 80)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("아티스트는 대표 픽에 쓸 수 없습니다."));
     }
 
     @Test
@@ -859,6 +974,7 @@ class MusicListApiIntegrationTests {
         jdbcTemplate.update("delete from list_comments");
         jdbcTemplate.update("delete from list_likes");
         jdbcTemplate.update("delete from list_items");
+        jdbcTemplate.update("delete from listen_later where artist_id is not null");
         jdbcTemplate.update("delete from activities where list_id is not null");
         jdbcTemplate.update("delete from lists");
     }

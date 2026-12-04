@@ -763,6 +763,26 @@ class SecurityAccessPolicyTests {
     }
 
     @Test
+    void 아티스트_내_상태는_로그인이_필요하고_로그인하면_조회와_담기가_된다() throws Exception {
+        mockMvc.perform(get("/api/users/me/artists/1/status"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+        mockMvc.perform(put("/api/users/me/listen-later/artist/1")).andExpect(status().isUnauthorized());
+        verifyNoInteractions(listenLaterService);
+
+        AuthUser principal = new AuthUser(7L, "listener");
+        mockMvc.perform(get("/api/users/me/artists/1/status")
+                        .with(authentication(new UsernamePasswordAuthenticationToken(principal, null, List.of()))))
+                .andExpect(status().isOk());
+        mockMvc.perform(put("/api/users/me/listen-later/artist/1")
+                        .with(authentication(new UsernamePasswordAuthenticationToken(principal, null, List.of()))))
+                .andExpect(status().isNoContent());
+
+        verify(listenLaterService).getArtistStatus(7L, 1L);
+        verify(listenLaterService).add(7L, ReviewTargetType.ARTIST, 1L);
+    }
+
+    @Test
     void 나중에_듣기_대상_종류가_올바르지_않으면_400이다() throws Exception {
         AuthUser principal = new AuthUser(7L, "listener");
 

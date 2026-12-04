@@ -17,6 +17,7 @@ import io.github.haengguk.wavespace.models.ReviewTargetType;
 import io.github.haengguk.wavespace.models.User;
 import io.github.haengguk.wavespace.repositories.ActivityRepository;
 import io.github.haengguk.wavespace.repositories.AlbumRepository;
+import io.github.haengguk.wavespace.repositories.ArtistRepository;
 import io.github.haengguk.wavespace.repositories.MusicListItemRepository;
 import io.github.haengguk.wavespace.repositories.MusicListLikeRepository;
 import io.github.haengguk.wavespace.repositories.MusicListRepository;
@@ -60,13 +61,16 @@ public class MusicListService {
     private final ActivityRepository activityRepository;
     private final SongRepository songRepository;
     private final AlbumRepository albumRepository;
+    private final ArtistRepository artistRepository;
     private final MusicListSummaryAssembler summaryAssembler;
     private final NotificationService notificationService;
+    private final ArtistMediaResolver artistMedia;
 
     public MusicListService(MusicListRepository musicListRepository, MusicListItemRepository musicListItemRepository,
             MusicListLikeRepository musicListLikeRepository, UserRepository userRepository,
             ActivityRepository activityRepository, SongRepository songRepository, AlbumRepository albumRepository,
-            MusicListSummaryAssembler summaryAssembler, NotificationService notificationService) {
+            ArtistRepository artistRepository, MusicListSummaryAssembler summaryAssembler,
+            NotificationService notificationService, ArtistMediaResolver artistMedia) {
         this.musicListRepository = musicListRepository;
         this.musicListItemRepository = musicListItemRepository;
         this.musicListLikeRepository = musicListLikeRepository;
@@ -74,8 +78,10 @@ public class MusicListService {
         this.activityRepository = activityRepository;
         this.songRepository = songRepository;
         this.albumRepository = albumRepository;
+        this.artistRepository = artistRepository;
         this.summaryAssembler = summaryAssembler;
         this.notificationService = notificationService;
+        this.artistMedia = artistMedia;
     }
 
     public Page<MusicListSummaryResponseDto> getPublicLists(String sort, int page, int size) {
@@ -139,7 +145,7 @@ public class MusicListService {
                 .orElseThrow(this::notFound);
         List<MusicListItem> items = musicListItemRepository.findByListIdWithTarget(listId);
         boolean liked = viewerId != null && musicListLikeRepository.existsByUserIdAndListId(viewerId, listId);
-        return MusicListDetailResponseDto.of(list, items, liked);
+        return MusicListDetailResponseDto.of(list, toItemResponses(items), liked);
     }
 
     @Transactional
@@ -163,7 +169,7 @@ public class MusicListService {
 
         List<MusicListItem> items = musicListItemRepository.findByListIdWithTarget(listId);
         boolean liked = musicListLikeRepository.existsByUserIdAndListId(userId, listId);
-        return MusicListDetailResponseDto.of(list, items, liked);
+        return MusicListDetailResponseDto.of(list, toItemResponses(items), liked);
     }
 
     @Transactional
@@ -215,9 +221,7 @@ public class MusicListService {
         list.changeItemCount(requests.size());
         musicListItemRepository.flush();
 
-        return requests.stream()
-                .map(request -> MusicListItemResponseDto.from(currentById.get(request.itemId())))
-                .toList();
+        return toItemResponses(requests.stream().map(request -> currentById.get(request.itemId())).toList());
     }
 
     // 리스트 행을 잠가 동시 요청이 좋아요 수를 덮어쓰지 않게 함
@@ -269,14 +273,21 @@ public class MusicListService {
             return Set.of();
         }
         List<Long> listIds = lists.stream().map(MusicList::getId).toList();
-        if (type == ReviewTargetType.SONG) {
-            return songRepository.findByItunesTrackId(itunesId)
-                    .map(song -> Set.copyOf(musicListItemRepository.findListIdsContainingSong(listIds, song.getId())))
-                    .orElse(Set.of());
-        }
-        return albumRepository.findByItunesCollectionId(itunesId)
-                .map(album -> Set.copyOf(musicListItemRepository.findListIdsContainingAlbum(listIds, album.getId())))
-                .orElse(Set.of());
+        Optional<List<Long>> containing = switch (type) {
+            case SONG -> songRepository.findByItunesTrackId(itunesId)
+                    .map(song -> musicListItemRepository.findListIdsContainingSong(listIds, song.getId()));
+            case ALBUM -> albumRepository.findByItunesCollectionId(itunesId)
+                    .map(album -> musicListItemRepository.findListIdsContainingAlbum(listIds, album.getId()));
+            case ARTIST -> artistRepository.findByItunesArtistId(itunesId)
+                    .map(artist -> musicListItemRepository.findListIdsContainingArtist(listIds, artist.getId()));
+        };
+        return containing.map(Set::copyOf).orElse(Set.of());
+    }
+
+    private List<MusicListItemResponseDto> toItemResponses(List<MusicListItem> items) {
+        return items.stream()
+                .map(item -> MusicListItemResponseDto.from(item, artistMedia.image(item.getArtist())))
+                .toList();
     }
 
     private Page<MusicListSummaryResponseDto> toSummaryPage(Page<MusicList> lists) {

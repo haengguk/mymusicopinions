@@ -141,6 +141,18 @@ class ListenServiceTests {
     }
 
     @Test
+    void 아티스트는_외부_조회와_저장_없이_400이다() {
+        ListenService service = serviceAt("2026-12-01T03:00:00Z");
+        ListenRequestDto request = new ListenRequestDto(ReviewTargetType.ARTIST, 1234L, LocalDate.of(2026, 11, 30), false);
+
+        assertThatThrownBy(() -> service.create(owner.getId(), request))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.BAD_REQUEST));
+
+        verifyNoInteractions(songService, albumService, transactionTemplate, listenRepository);
+    }
+
+    @Test
     void 기록한_사람이_아니면_수정할_수_없다() {
         ListenService service = serviceAt("2026-12-01T03:00:00Z");
         when(listenRepository.findDetailById(5L)).thenReturn(Optional.of(listenOf(owner, LocalDate.of(2026, 11, 29))));

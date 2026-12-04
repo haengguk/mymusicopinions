@@ -2,9 +2,11 @@ package io.github.haengguk.wavespace.services;
 
 import io.github.haengguk.wavespace.exceptions.BusinessException;
 import io.github.haengguk.wavespace.exceptions.ErrorCode;
+import io.github.haengguk.wavespace.models.Artist;
 import io.github.haengguk.wavespace.models.ReviewTargetType;
 import io.github.haengguk.wavespace.models.Song;
 import io.github.haengguk.wavespace.repositories.AlbumRepository;
+import io.github.haengguk.wavespace.repositories.ArtistRepository;
 import io.github.haengguk.wavespace.repositories.ListenLaterRepository;
 import io.github.haengguk.wavespace.repositories.SongRepository;
 import io.github.haengguk.wavespace.repositories.UserRepository;
@@ -14,6 +16,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.transaction.TransactionStatus;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.Optional;
@@ -23,6 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -41,21 +45,28 @@ class ListenLaterServiceTests {
     @Mock
     private AlbumRepository albumRepository;
     @Mock
+    private ArtistRepository artistRepository;
+    @Mock
     private SongService songService;
     @Mock
     private AlbumService albumService;
+    @Mock
+    private ArtistMediaResolver artistMedia;
     @Mock
     private TransactionTemplate transactionTemplate;
 
     private ListenLaterService service;
     private Song song;
+    private Artist artist;
 
     @BeforeEach
     void setUp() {
         service = new ListenLaterService(listenLaterRepository, userRepository, songRepository, albumRepository,
-                songService, albumService, transactionTemplate);
+                artistRepository, songService, albumService, artistMedia, transactionTemplate);
         song = new Song();
         song.setId(10L);
+        artist = new Artist(777L, "아티스트");
+        ReflectionTestUtils.setField(artist, "id", 20L);
     }
 
     // 트랜잭션 템플릿은 콜백을 그대로 실행하도록 대체
@@ -118,5 +129,48 @@ class ListenLaterServiceTests {
         service.remove(1L, ReviewTargetType.SONG, 1234L);
 
         verify(listenLaterRepository).deleteByUserIdAndSongId(1L, 10L);
+    }
+
+    @Test
+    void 등록된_아티스트를_담으면_아티스트로_저장한다() {
+        runCallbacksInline();
+        when(artistRepository.findByItunesArtistId(777L)).thenReturn(Optional.of(artist));
+        when(listenLaterRepository.existsByArtistIdAndUserId(20L, 1L)).thenReturn(false);
+
+        service.add(1L, ReviewTargetType.ARTIST, 777L);
+
+        verify(listenLaterRepository).insertArtistIfAbsent(eq(1L),
+                eq(20L), any());
+        verifyNoInteractions(songService, albumService);
+    }
+
+    @Test
+    void 등록되지_않은_아티스트는_404이고_저장하지_않는다() {
+        when(artistRepository.findByItunesArtistId(777L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.add(1L, ReviewTargetType.ARTIST, 777L))
+                .isInstanceOfSatisfying(BusinessException.class,
+                        e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.NOT_FOUND));
+
+        verifyNoInteractions(transactionTemplate);
+    }
+
+    @Test
+    void 아티스트_상태는_담긴_여부를_알려_주고_미등록_아티스트는_담기지_않은_것으로_본다() {
+        when(artistRepository.findByItunesArtistId(777L)).thenReturn(Optional.of(artist));
+        when(listenLaterRepository.existsByArtistIdAndUserId(20L, 1L)).thenReturn(true);
+        when(artistRepository.findByItunesArtistId(888L)).thenReturn(Optional.empty());
+
+        assertThat(service.getArtistStatus(1L, 777L).listenLater()).isTrue();
+        assertThat(service.getArtistStatus(1L, 888L).listenLater()).isFalse();
+    }
+
+    @Test
+    void 담긴_아티스트를_빼면_사용자와_아티스트로_삭제한다() {
+        when(artistRepository.findByItunesArtistId(777L)).thenReturn(Optional.of(artist));
+
+        service.remove(1L, ReviewTargetType.ARTIST, 777L);
+
+        verify(listenLaterRepository).deleteByUserIdAndArtistId(1L, 20L);
     }
 }

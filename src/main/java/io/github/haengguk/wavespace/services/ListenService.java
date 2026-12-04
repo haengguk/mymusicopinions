@@ -79,6 +79,9 @@ public class ListenService {
     public ListenCreateResponseDto create(Long userId, ListenRequestDto request) {
         validateListenedOn(request.listenedOn());
         ReviewTargetType type = request.type();
+        if (type == ReviewTargetType.ARTIST) {
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "아티스트는 들은 기록에 쓸 수 없습니다.");
+        }
         Long targetId = type == ReviewTargetType.ALBUM
                 ? albumService.findOrCreate(request.itunesId()).getId()
                 : songService.findOrCreate(request.itunesId()).getId();

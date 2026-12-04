@@ -33,7 +33,7 @@ public class MusicListItem {
     @Column(nullable = false)
     private int position;
 
-    // song과 album 중 정확히 하나만 채움
+    // song·album·artist 중 정확히 하나만 채움
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "song_id")
     private Song song;
@@ -42,26 +42,35 @@ public class MusicListItem {
     @JoinColumn(name = "album_id")
     private Album album;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "artist_id")
+    private Artist artist;
+
     @Column(length = MAX_NOTE_LENGTH)
     private String note;
 
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
-    private MusicListItem(MusicList list, int position, Song song, Album album, String note) {
+    private MusicListItem(MusicList list, int position, Song song, Album album, Artist artist, String note) {
         this.list = list;
         this.position = position;
         this.song = song;
         this.album = album;
+        this.artist = artist;
         this.note = note;
     }
 
     public static MusicListItem ofSong(MusicList list, int position, Song song, String note) {
-        return new MusicListItem(list, position, song, null, note);
+        return new MusicListItem(list, position, song, null, null, note);
     }
 
     public static MusicListItem ofAlbum(MusicList list, int position, Album album, String note) {
-        return new MusicListItem(list, position, null, album, note);
+        return new MusicListItem(list, position, null, album, null, note);
+    }
+
+    public static MusicListItem ofArtist(MusicList list, int position, Artist artist, String note) {
+        return new MusicListItem(list, position, null, null, artist, note);
     }
 
     public void moveTo(int position, String note) {

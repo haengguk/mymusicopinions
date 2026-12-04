@@ -85,6 +85,18 @@ class ArtistMediaResolverTests {
     }
 
     @Test
+    void 주소_하나만_필요한_곳에는_Fanart_tv_주소나_위키미디어_썸네일_주소를_준다() {
+        Artist artist = withEverything();
+        artist.applyFoundImage("Q1", "Live photo é.jpg", "김사진", "CC BY 4.0", "https://license", 800, 1000, NOW);
+
+        assertThat(fanartOn.imageUrl(artist)).isEqualTo(THUMB);
+        assertThat(fanartOff.imageUrl(artist))
+                .isEqualTo("https://commons.wikimedia.org/wiki/Special:FilePath/Live%20photo%20%C3%A9.jpg?width=330");
+        assertThat(fanartOn.imageUrl(new Artist(3L, "사진 없는 가수"))).isNull();
+        assertThat(fanartOn.imageUrl(null)).isNull();
+    }
+
+    @Test
     void 출처_칸이_비어_있는_옛_위키미디어_사진도_위키미디어로_내려_준다() {
         Artist artist = withEverything();
         artist.setImageSource(null);

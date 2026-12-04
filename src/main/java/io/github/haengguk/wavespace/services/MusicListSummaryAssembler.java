@@ -21,9 +21,11 @@ public class MusicListSummaryAssembler {
     public static final int CARD_PREVIEW_COUNT = 10;
 
     private final MusicListItemRepository musicListItemRepository;
+    private final ArtistMediaResolver artistMedia;
 
-    public MusicListSummaryAssembler(MusicListItemRepository musicListItemRepository) {
+    public MusicListSummaryAssembler(MusicListItemRepository musicListItemRepository, ArtistMediaResolver artistMedia) {
         this.musicListItemRepository = musicListItemRepository;
+        this.artistMedia = artistMedia;
     }
 
     public List<MusicListSummaryResponseDto> toSummaries(List<MusicList> lists) {
@@ -43,8 +45,15 @@ public class MusicListSummaryAssembler {
         }
         Map<Long, List<String>> previews = new LinkedHashMap<>();
         for (MusicListItem item : musicListItemRepository.findPreviewItems(listIds, limit)) {
-            String imageUrl = item.getSong() != null ? item.getSong().visibleImageUrl()
-                    : item.getAlbum().visibleImageUrl();
+            // 아티스트 사진도 커버 칸에 그대로 넣음. 출처 전체 표기는 검색·랭킹 카드처럼 아티스트 화면이 맡음
+            String imageUrl;
+            if (item.getSong() != null) {
+                imageUrl = item.getSong().visibleImageUrl();
+            } else if (item.getAlbum() != null) {
+                imageUrl = item.getAlbum().visibleImageUrl();
+            } else {
+                imageUrl = artistMedia.imageUrl(item.getArtist());
+            }
             if (imageUrl != null) {
                 previews.computeIfAbsent(item.getList().getId(), id -> new ArrayList<>()).add(imageUrl);
             }

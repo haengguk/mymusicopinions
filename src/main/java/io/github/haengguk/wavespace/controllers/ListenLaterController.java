@@ -1,5 +1,6 @@
 package io.github.haengguk.wavespace.controllers;
 
+import io.github.haengguk.wavespace.dto.ArtistStatusResponseDto;
 import io.github.haengguk.wavespace.dto.ListenLaterItemResponseDto;
 import io.github.haengguk.wavespace.exceptions.BusinessException;
 import io.github.haengguk.wavespace.exceptions.ErrorCode;
@@ -47,6 +48,14 @@ public class ListenLaterController {
         return ResponseEntity.noContent().build();
     }
 
+    // /api/artists/** GET은 공개 경로라 로그인 사용자 전용 상태는 /api/users/me 아래에 둠
+    @GetMapping("/api/users/me/artists/{itunesArtistId}/status")
+    public ResponseEntity<ArtistStatusResponseDto> getArtistStatus(
+            @PathVariable("itunesArtistId") Long itunesArtistId,
+            @AuthenticationPrincipal AuthUser authUser) {
+        return ResponseEntity.ok(listenLaterService.getArtistStatus(authUser.id(), itunesArtistId));
+    }
+
     @GetMapping("/api/users/{userId}/listen-later")
     public ResponseEntity<Page<ListenLaterItemResponseDto>> getListenLater(
             @PathVariable("userId") Long userId,
@@ -55,12 +64,12 @@ public class ListenLaterController {
         return ResponseEntity.ok(listenLaterService.getListenLater(userId, page, size));
     }
 
-    // 경로의 종류는 소문자 song | album
+    // 경로의 종류는 소문자 song | album | artist
     private ReviewTargetType parseType(String type) {
         try {
             return ReviewTargetType.valueOf(type.toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            throw new BusinessException(ErrorCode.BAD_REQUEST, "종류는 song 또는 album이어야 합니다.");
+            throw new BusinessException(ErrorCode.BAD_REQUEST, "종류는 song, album, artist 중 하나여야 합니다.");
         }
     }
 }

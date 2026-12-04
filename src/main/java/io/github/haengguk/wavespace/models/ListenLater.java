@@ -14,7 +14,7 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
-// 곡과 앨범 중 정확히 하나만 채움(DB의 ck_listen_later_target). 이전 이름은 favorites(보관함)
+// 곡·앨범·아티스트 중 정확히 하나만 채움(DB의 ck_listen_later_target). 이전 이름은 favorites(보관함)
 @Entity
 @Getter
 @NoArgsConstructor
@@ -37,20 +37,29 @@ public class ListenLater {
     @JoinColumn(name = "album_id")
     private Album album;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "artist_id")
+    private Artist artist;
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
 
-    private ListenLater(User user, Song song, Album album) {
+    private ListenLater(User user, Song song, Album album, Artist artist) {
         this.user = user;
         this.song = song;
         this.album = album;
+        this.artist = artist;
     }
 
     public static ListenLater ofSong(User user, Song song) {
-        return new ListenLater(user, song, null);
+        return new ListenLater(user, song, null, null);
     }
 
     public static ListenLater ofAlbum(User user, Album album) {
-        return new ListenLater(user, null, album);
+        return new ListenLater(user, null, album, null);
+    }
+
+    public static ListenLater ofArtist(User user, Artist artist) {
+        return new ListenLater(user, null, null, artist);
     }
 }
