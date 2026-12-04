@@ -31,6 +31,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -277,6 +278,37 @@ class ArtistReviewApiIntegrationTests {
     }
 
     @Test
+    void 사진을_찾은_아티스트의_리뷰는_활동_목록_상세에_사진과_크레딧을_싣고_없으면_null() throws Exception {
+        Artist withPhoto = artist("사진 가수");
+        withPhoto.applyFoundImage("Q9", "Singer live.jpg", "김사진", "CC BY 4.0",
+                "https://creativecommons.org/licenses/by/4.0", LocalDateTime.now());
+        artistRepository.saveAndFlush(withPhoto);
+        Artist withoutPhoto = artist("사진 없는 가수");
+        long photoReviewId = createReview(withPhoto, aliceToken, "사진 있는 평");
+        long plainReviewId = createReview(withoutPhoto, aliceToken, "사진 없는 평");
+
+        JsonNode activities = readJson(mockMvc.perform(get("/api/users/{id}/activities", alice.getId()))
+                .andExpect(status().isOk())).get("items");
+        JsonNode photoImage = reviewIn(activities, photoReviewId).get("artistImage");
+        assertThat(photoImage.get("fileName").asText()).isEqualTo("Singer live.jpg");
+        assertThat(photoImage.get("author").asText()).isEqualTo("김사진");
+        assertThat(photoImage.get("license").asText()).isEqualTo("CC BY 4.0");
+        assertThat(reviewIn(activities, plainReviewId).get("artistImage").isNull()).isTrue();
+
+        JsonNode reviews = readJson(mockMvc.perform(get("/api/users/{id}/reviews", alice.getId()))
+                .andExpect(status().isOk())).get("content");
+        assertThat(findById(reviews, photoReviewId).get("artistImage").get("fileName").asText())
+                .isEqualTo("Singer live.jpg");
+        assertThat(findById(reviews, plainReviewId).get("artistImage").isNull()).isTrue();
+
+        JsonNode target = readJson(mockMvc.perform(get("/api/reviews/{id}", photoReviewId))
+                .andExpect(status().isOk())).get("target");
+        assertThat(target.get("imageUrl").isNull()).isTrue();
+        assertThat(target.get("artistImage").get("licenseUrl").asText())
+                .isEqualTo("https://creativecommons.org/licenses/by/4.0");
+    }
+
+    @Test
     void 알림_활동_신고_공유_미리보기가_아티스트_리뷰를_대상_이름으로_보여_준다() throws Exception {
         Artist artist = artist("연결 가수");
         Song song = song("연결 곡", artist);
@@ -418,6 +450,24 @@ class ArtistReviewApiIntegrationTests {
 
     private static long nextId() {
         return SEQUENCE.incrementAndGet();
+    }
+
+    private static JsonNode reviewIn(JsonNode feedItems, long reviewId) {
+        for (JsonNode item : feedItems) {
+            if (item.get("review").isObject() && item.get("review").get("id").asLong() == reviewId) {
+                return item.get("review");
+            }
+        }
+        throw new AssertionError("활동 목록에 리뷰 " + reviewId + "가 없음");
+    }
+
+    private static JsonNode findById(JsonNode items, long id) {
+        for (JsonNode item : items) {
+            if (item.get("id").asLong() == id) {
+                return item;
+            }
+        }
+        throw new AssertionError("목록에 " + id + "가 없음");
     }
 
     private JsonNode readJson(ResultActions result) throws Exception {

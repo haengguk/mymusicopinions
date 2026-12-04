@@ -43,11 +43,13 @@ public class FeedService {
     private final UserRepository userRepository;
     private final MusicListRepository musicListRepository;
     private final MusicListSummaryAssembler summaryAssembler;
+    private final ArtistMediaResolver artistMedia;
 
     public FeedService(ActivityRepository activityRepository, ReviewRepository reviewRepository,
             PostRepository postRepository, ReviewLikeRepository reviewLikeRepository,
             PostLikeRepository postLikeRepository, UserRepository userRepository,
-            MusicListRepository musicListRepository, MusicListSummaryAssembler summaryAssembler) {
+            MusicListRepository musicListRepository, MusicListSummaryAssembler summaryAssembler,
+            ArtistMediaResolver artistMedia) {
         this.activityRepository = activityRepository;
         this.reviewRepository = reviewRepository;
         this.postRepository = postRepository;
@@ -56,6 +58,7 @@ public class FeedService {
         this.userRepository = userRepository;
         this.musicListRepository = musicListRepository;
         this.summaryAssembler = summaryAssembler;
+        this.artistMedia = artistMedia;
     }
 
     public FeedPageResponseDto getFeed(Long viewerId, Long cursor, int size) {
@@ -108,7 +111,8 @@ public class FeedService {
         if (activity.getType() == ActivityType.REVIEW) {
             Review review = reviews.get(activity.getReview().getId());
             return Optional.ofNullable(review)
-                    .map(found -> FeedItemResponseDto.ofReview(activity, found, likedReviewIds.contains(found.getId())));
+                    .map(found -> FeedItemResponseDto.ofReview(activity, found, likedReviewIds.contains(found.getId()),
+                            artistMedia.image(found.getArtist())));
         }
         if (activity.getType() == ActivityType.LIST) {
             MusicList list = lists.get(activity.getMusicList().getId());

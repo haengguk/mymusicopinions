@@ -1,5 +1,6 @@
 package io.github.haengguk.wavespace.services;
 
+import io.github.haengguk.wavespace.config.FanartProperties;
 import io.github.haengguk.wavespace.config.ReviewTrendingProperties;
 import io.github.haengguk.wavespace.dto.PostCommentRequestDto;
 import io.github.haengguk.wavespace.dto.PostRequestDto;
@@ -92,7 +93,8 @@ class OwnershipAuthorizationTests {
                 userRepository, activityRepository,
                 mock(AlbumService.class), mock(AlbumRepository.class), mock(NotificationService.class),
                 mock(ListenService.class), mock(ReviewBrowseRepository.class), mock(ArtistRepository.class),
-                mock(ItunesArtistResolver.class), Clock.systemDefaultZone(), new ReviewTrendingProperties(7, 2));
+                mock(ItunesArtistResolver.class), Clock.systemDefaultZone(), new ReviewTrendingProperties(7, 2),
+                new ArtistMediaResolver(new FanartProperties("", "", null, null, 0, null, null, null)));
         postCommentService = new PostCommentService(postRepository, postCommentRepository, postCommentLikeRepository,
                 userRepository, mock(NotificationService.class));
     }

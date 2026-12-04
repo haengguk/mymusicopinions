@@ -2,6 +2,7 @@ package io.github.haengguk.wavespace.services;
 
 import io.github.haengguk.wavespace.config.CacheConfig;
 import io.github.haengguk.wavespace.config.RankingProperties;
+import io.github.haengguk.wavespace.dto.ArtistImageDto;
 import io.github.haengguk.wavespace.dto.RankingItemResponseDto;
 import io.github.haengguk.wavespace.models.Album;
 import io.github.haengguk.wavespace.models.Artist;
@@ -66,16 +67,18 @@ public class RankingCalculator {
     private final ArtistRepository artistRepository;
     private final RankingProperties properties;
     private final Clock clock;
+    private final ArtistMediaResolver artistMedia;
 
     public RankingCalculator(RankingRepository rankingRepository, SongRepository songRepository,
             AlbumRepository albumRepository, ArtistRepository artistRepository, RankingProperties properties,
-            Clock clock) {
+            Clock clock, ArtistMediaResolver artistMedia) {
         this.rankingRepository = rankingRepository;
         this.songRepository = songRepository;
         this.albumRepository = albumRepository;
         this.artistRepository = artistRepository;
         this.properties = properties;
         this.clock = clock;
+        this.artistMedia = artistMedia;
     }
 
     int minRatings(RankingSort sort) {
@@ -113,12 +116,12 @@ public class RankingCalculator {
                 continue;
             }
             items.add(item(items.size() + 1, ReviewSubjectType.ALBUM, album.getItunesCollectionId(), album.getTitle(),
-                    album.getArtist(), album.visibleImageUrl(), album.getReleaseYear(), target));
+                    album.getArtist(), album.visibleImageUrl(), album.getReleaseYear(), null, target));
         }
         return List.copyOf(items);
     }
 
-    // 위키미디어 사진은 크레딧을 함께 둘 수 있는 아티스트 화면에서만 쓰므로 이미지 없음
+    // 커버 대신 아티스트 사진. 크레딧은 화면이 사진 툴팁과 아티스트 화면 링크로 표기
     private List<RankingItemResponseDto> artistItems(List<RankedTarget> targets) {
         Map<Long, Artist> artists = artistRepository.findAllById(targets.stream().map(RankedTarget::targetId).toList())
                 .stream()
@@ -130,7 +133,7 @@ public class RankingCalculator {
                 continue;
             }
             items.add(item(items.size() + 1, ReviewSubjectType.ARTIST, artist.getItunesArtistId(), artist.getName(),
-                    null, null, null, target));
+                    null, null, null, artistMedia.image(artist), target));
         }
         return List.copyOf(items);
     }
@@ -153,15 +156,15 @@ public class RankingCalculator {
         for (RankedTarget target : representatives.values().stream().sorted(rankOrder).limit(MAX_RANK).toList()) {
             Song song = songs.get(target.targetId());
             items.add(item(items.size() + 1, ReviewSubjectType.SONG, song.getItunesTrackId(), song.getTitle(),
-                    song.getArtist(), song.visibleImageUrl(), song.getReleaseYear(), target));
+                    song.getArtist(), song.visibleImageUrl(), song.getReleaseYear(), null, target));
         }
         return List.copyOf(items);
     }
 
     private RankingItemResponseDto item(int rank, ReviewSubjectType type, Long itunesId, String title, String artist,
-            String imageUrl, Integer releaseYear, RankedTarget target) {
+            String imageUrl, Integer releaseYear, ArtistImageDto artistImage, RankedTarget target) {
         Integer knownYear = releaseYear == null || releaseYear <= 0 ? null : releaseYear;
         return new RankingItemResponseDto(rank, type, itunesId, title, artist, imageUrl, knownYear,
-                Math.round(target.average() * 10.0) / 10.0, (int) target.ratingCount());
+                Math.round(target.average() * 10.0) / 10.0, (int) target.ratingCount(), artistImage);
     }
 }

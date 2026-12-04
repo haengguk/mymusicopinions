@@ -80,6 +80,7 @@ public class ReviewService {
     private final ItunesArtistResolver artistResolver;
     private final Clock clock;
     private final ReviewTrendingProperties trendingProperties;
+    private final ArtistMediaResolver artistMedia;
 
     public ReviewService(ReviewRepository reviewRepository, SongService songService,
             ReviewLikeRepository reviewLikeRepository, TransactionTemplate transactionTemplate,
@@ -87,7 +88,7 @@ public class ReviewService {
             AlbumService albumService, AlbumRepository albumRepository, NotificationService notificationService,
             ListenService listenService, ReviewBrowseRepository reviewBrowseRepository,
             ArtistRepository artistRepository, ItunesArtistResolver artistResolver, Clock clock,
-            ReviewTrendingProperties trendingProperties) {
+            ReviewTrendingProperties trendingProperties, ArtistMediaResolver artistMedia) {
         this.reviewRepository = reviewRepository;
         this.songService = songService;
         this.albumService = albumService;
@@ -103,6 +104,7 @@ public class ReviewService {
         this.artistResolver = artistResolver;
         this.clock = clock;
         this.trendingProperties = trendingProperties;
+        this.artistMedia = artistMedia;
     }
 
     // 곡 조회·생성(외부 호출 포함)은 트랜잭션 밖에서 끝내고, 리뷰 저장만 하나의 트랜잭션으로 묶는다.
@@ -152,7 +154,7 @@ public class ReviewService {
         review.setHeadline(request.getHeadline());
         review.setComment(request.getComment());
         review.setUser(user);
-        return ReviewResponseDto.from(persist(review, DUPLICATE_ARTIST_REVIEW_MESSAGE));
+        return toDto(persist(review, DUPLICATE_ARTIST_REVIEW_MESSAGE));
     }
 
     // 아티스트 행은 사진 동기화도 고쳐 쓰므로 집계 대신 잠금만 걸어 같은 아티스트의 리뷰 쓰기를 줄 세움
@@ -180,7 +182,7 @@ public class ReviewService {
         songService.updateSongStats(song.getId());
         recordListen(userId, ReviewTargetType.SONG, song.getId(), reviewRequestDto.getListenedOn(),
                 reviewRequestDto.isRelisten());
-        return ReviewResponseDto.from(savedReview);
+        return toDto(savedReview);
     }
 
     private ReviewResponseDto saveAlbumReview(Long albumId, AlbumReviewRequestDto request, Long userId) {
@@ -201,7 +203,7 @@ public class ReviewService {
         Review savedReview = persist(review, DUPLICATE_ALBUM_REVIEW_MESSAGE);
         albumService.updateAlbumStats(album.getId());
         recordListen(userId, ReviewTargetType.ALBUM, album.getId(), request.getListenedOn(), request.isRelisten());
-        return ReviewResponseDto.from(savedReview);
+        return toDto(savedReview);
     }
 
     // 날짜는 외부 호출과 저장 전에 미리 거르고, 기록은 리뷰와 같은 트랜잭션에서 남김
@@ -237,7 +239,8 @@ public class ReviewService {
         Review review = reviewRepository.findDetailByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "해당 리뷰가 없습니다."));
         boolean liked = findLikedReviewIds(viewerId, List.of(review)).contains(id);
-        return ReviewDetailResponseDto.from(review, liked, listeningOf(review), artistStatsOf(review));
+        return ReviewDetailResponseDto.from(review, liked, listeningOf(review), artistStatsOf(review),
+                artistMedia.image(review.getArtist()));
     }
 
     // 곡·앨범은 대상 행에 저장된 집계를 쓰므로 null
@@ -283,7 +286,7 @@ public class ReviewService {
         List<Review> reviews = reviewRepository.findBySongIdAndDeletedAtIsNull(songId, sortObj);
         Set<Long> likedIds = findLikedReviewIds(viewerId, reviews);
         return reviews.stream()
-                .map(review -> ReviewResponseDto.from(review, likedIds.contains(review.getId())))
+                .map(review -> toDto(review, likedIds.contains(review.getId())))
                 .toList();
     }
 
@@ -297,7 +300,7 @@ public class ReviewService {
                 reviewRequestDto.getComment());
 
         refreshTargetStats(updateReview);
-        return ReviewResponseDto.from(updateReview, findLikedReviewIds(userId, List.of(updateReview)).contains(id));
+        return toDto(updateReview, findLikedReviewIds(userId, List.of(updateReview)).contains(id));
     }
 
     @Transactional
@@ -345,7 +348,7 @@ public class ReviewService {
                 .orElseGet(() -> RatingDistribution.from(List.of()));
         ReviewResponseDto myReview = viewerId == null ? null : artist
                 .flatMap(found -> reviewRepository.findByArtistIdAndUserIdAndDeletedAtIsNull(found.getId(), viewerId))
-                .map(review -> ReviewResponseDto.from(review, findLikedReviewIds(viewerId, List.of(review))
+                .map(review -> toDto(review, findLikedReviewIds(viewerId, List.of(review))
                         .contains(review.getId())))
                 .orElse(null);
         return new ArtistRatingSummaryResponseDto(itunesArtistId, distribution.total(), distribution.average(),
@@ -434,9 +437,17 @@ public class ReviewService {
                         "order는 trending, popular, week, latest, oldest, highest, lowest 중 하나여야 합니다."));
     }
 
+    private ReviewResponseDto toDto(Review review) {
+        return ReviewResponseDto.from(review, artistMedia.image(review.getArtist()));
+    }
+
+    private ReviewResponseDto toDto(Review review, boolean liked) {
+        return ReviewResponseDto.from(review, liked, artistMedia.image(review.getArtist()));
+    }
+
     private Page<ReviewResponseDto> withLiked(Page<Review> page, Long viewerId) {
         Set<Long> likedIds = findLikedReviewIds(viewerId, page.getContent());
-        return page.map(review -> ReviewResponseDto.from(review, likedIds.contains(review.getId())));
+        return page.map(review -> toDto(review, likedIds.contains(review.getId())));
     }
 
     // 비로그인이거나 목록이 비면 조회하지 않고, 그 외에는 목록 전체를 한 번의 쿼리로 확인한다.

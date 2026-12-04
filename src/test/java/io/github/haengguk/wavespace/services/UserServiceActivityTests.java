@@ -68,6 +68,8 @@ class UserServiceActivityTests {
     private SongLikeRepository songLikeRepository;
     @Mock
     private UsernameService usernameService;
+    @Mock
+    private ArtistMediaResolver artistMedia;
 
     @InjectMocks
     private UserService userService;

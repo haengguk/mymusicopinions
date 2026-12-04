@@ -41,14 +41,17 @@ public class ReviewResponseDto {
     private String albumImageUrl;
     private Long itunesArtistId;
     private String artistName;
+    // 아티스트 리뷰가 아니거나 찾은 사진이 없으면 null
+    private ArtistImageDto artistImage;
 
-    public static ReviewResponseDto from(Review review, boolean liked) {
-        ReviewResponseDto dto = from(review);
+    // artistImage는 아티스트 리뷰일 때 응답에 쓸 사진. 고르는 규칙은 ArtistMediaResolver
+    public static ReviewResponseDto from(Review review, boolean liked, ArtistImageDto artistImage) {
+        ReviewResponseDto dto = from(review, artistImage);
         dto.setLiked(liked);
         return dto;
     }
 
-    public static ReviewResponseDto from(Review review) {
+    public static ReviewResponseDto from(Review review, ArtistImageDto artistImage) {
         ReviewResponseDto dto = new ReviewResponseDto();
         dto.setId(review.getId());
         dto.setRating(review.getRating());
@@ -83,6 +86,7 @@ public class ReviewResponseDto {
             case ARTIST -> {
                 dto.setItunesArtistId(review.getArtist().getItunesArtistId());
                 dto.setArtistName(review.getArtist().getName());
+                dto.setArtistImage(artistImage);
             }
         }
         return dto;

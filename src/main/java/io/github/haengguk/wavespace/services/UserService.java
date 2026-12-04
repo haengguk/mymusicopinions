@@ -63,6 +63,7 @@ public class UserService {
     private final FollowRepository followRepository;
     private final UsernameService usernameService;
     private final Clock clock;
+    private final ArtistMediaResolver artistMedia;
 
     public UserService(
             UserRepository userRepository,
@@ -77,7 +78,8 @@ public class UserService {
             SongLikeRepository songLikeRepository,
             FollowRepository followRepository,
             UsernameService usernameService,
-            Clock clock) {
+            Clock clock,
+            ArtistMediaResolver artistMedia) {
         this.userRepository = userRepository;
         this.userIdentityRepository = userIdentityRepository;
         this.passwordEncoder = passwordEncoder;
@@ -91,6 +93,7 @@ public class UserService {
         this.followRepository = followRepository;
         this.usernameService = usernameService;
         this.clock = clock;
+        this.artistMedia = artistMedia;
     }
 
     // 이메일은 미인증 상태로 저장. 같은 주소를 다른 계정이 인증했더라도 가입은 막지 않고 인증 단계에서 409
@@ -276,7 +279,8 @@ public class UserService {
         Page<Review> page = reviewRepository.findByUserIdAndDeletedAtIsNull(userId, pageable);
         Set<Long> likedIds = viewerId == null || page.isEmpty() ? Set.of()
                 : Set.copyOf(reviewLikeRepository.findLikedReviewIds(viewerId, page.getContent().stream().map(Review::getId).toList()));
-        return page.map(review -> ReviewResponseDto.from(review, likedIds.contains(review.getId())));
+        return page.map(review -> ReviewResponseDto.from(review, likedIds.contains(review.getId()),
+                        artistMedia.image(review.getArtist())));
     }
 
     @Transactional(readOnly = true)
@@ -298,7 +302,8 @@ public class UserService {
         Set<Long> likedIds = reviews.isEmpty() ? Set.of()
                 : Set.copyOf(reviewLikeRepository.findLikedReviewIds(userId, reviews.stream().map(Review::getId).toList()));
         return reviews.stream()
-                .map(review -> ReviewResponseDto.from(review, likedIds.contains(review.getId())))
+                .map(review -> ReviewResponseDto.from(review, likedIds.contains(review.getId()),
+                        artistMedia.image(review.getArtist())))
                 .collect(Collectors.toList());
     }
 

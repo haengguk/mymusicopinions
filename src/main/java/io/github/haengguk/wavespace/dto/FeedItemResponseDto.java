@@ -42,9 +42,10 @@ public record FeedItemResponseDto(
             String albumTitle,
             String albumArtist,
             String albumImageUrl,
-            // 아티스트 리뷰가 아니면 null
+            // 아티스트 리뷰가 아니면 null. artistImage는 찾은 사진이 없어도 null
             Long itunesArtistId,
-            String artistName) {
+            String artistName,
+            ArtistImageDto artistImage) {
     }
 
     public record PostSummary(
@@ -68,21 +69,24 @@ public record FeedItemResponseDto(
             List<String> previewImages) {
     }
 
-    public static FeedItemResponseDto ofReview(Activity activity, Review review, boolean liked) {
+    // artistImage는 아티스트 리뷰일 때 응답에 쓸 사진. 고르는 규칙은 ArtistMediaResolver
+    public static FeedItemResponseDto ofReview(Activity activity, Review review, boolean liked,
+            ArtistImageDto artistImage) {
         Song song = review.getSong();
         Album album = review.getAlbum();
         Artist artist = review.getArtist();
         ReviewSummary summary = switch (review.getSubjectType()) {
             case SONG -> new ReviewSummary(review.getId(), review.getRating(), review.getHeadline(),
                     review.getComment(), review.getLikeCount(), review.getCommentCount(), liked, SongResponseDto.from(song),
-                    ReviewSubjectType.SONG, null, null, null, null, null, null);
+                    ReviewSubjectType.SONG, null, null, null, null, null, null, null);
             case ALBUM -> new ReviewSummary(review.getId(), review.getRating(), review.getHeadline(),
                     review.getComment(), review.getLikeCount(), review.getCommentCount(), liked, null,
                     ReviewSubjectType.ALBUM, album.getItunesCollectionId(), album.getTitle(), album.getArtist(),
-                    album.visibleImageUrl(), null, null);
+                    album.visibleImageUrl(), null, null, null);
             case ARTIST -> new ReviewSummary(review.getId(), review.getRating(), review.getHeadline(),
                     review.getComment(), review.getLikeCount(), review.getCommentCount(), liked, null,
-                    ReviewSubjectType.ARTIST, null, null, null, null, artist.getItunesArtistId(), artist.getName());
+                    ReviewSubjectType.ARTIST, null, null, null, null, artist.getItunesArtistId(), artist.getName(),
+                    artistImage);
         };
         return new FeedItemResponseDto(activity.getId(), activity.getType(), activity.getCreatedAt(),
                 actorOf(activity), summary, null, null);

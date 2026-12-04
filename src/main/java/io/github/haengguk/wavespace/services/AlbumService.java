@@ -161,7 +161,8 @@ public class AlbumService {
         }
         Long albumId = album.get().getId();
         ReviewResponseDto myReview = reviewRepository.findByAlbumIdAndUserIdAndDeletedAtIsNull(albumId, userId)
-                .map(ReviewResponseDto::from)
+                // 앨범 리뷰라 아티스트 사진 없음
+                .map(review -> ReviewResponseDto.from(review, null))
                 .orElse(null);
         ListenStats listens = listenRepository.findStatsByAlbum(userId, albumId);
         return new AlbumStatusResponseDto(myReview != null, myReview,

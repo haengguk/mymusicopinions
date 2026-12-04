@@ -216,7 +216,8 @@ public class SongService {
         boolean listenLater = listenLaterRepository.existsBySongIdAndUserId(songId, userId);
         ListenStats listens = listenRepository.findStatsBySong(userId, songId);
         ReviewResponseDto myReview = reviewRepository.findBySongIdAndUserIdAndDeletedAtIsNull(songId, userId)
-                .map(ReviewResponseDto::from)
+                // 곡 리뷰라 아티스트 사진 없음
+                .map(review -> ReviewResponseDto.from(review, null))
                 .orElse(null);
         return new SongStatusResponseDto(liked, listenLater, myReview != null, myReview,
                 listens.countOrZero(), listens.lastListenedOn());
