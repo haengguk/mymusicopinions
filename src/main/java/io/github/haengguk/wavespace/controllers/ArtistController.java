@@ -6,8 +6,10 @@ import io.github.haengguk.wavespace.dto.ArtistReviewRequestDto;
 import io.github.haengguk.wavespace.dto.ArtistStatsResponseDto;
 import io.github.haengguk.wavespace.dto.ItunesResponseDto;
 import io.github.haengguk.wavespace.dto.ReviewResponseDto;
+import io.github.haengguk.wavespace.dto.SimilarArtistsResponseDto;
 import io.github.haengguk.wavespace.dto.SongResponseDto;
 import io.github.haengguk.wavespace.security.AuthUser;
+import io.github.haengguk.wavespace.services.ArtistSimilarService;
 import io.github.haengguk.wavespace.services.MusicSearchService;
 import io.github.haengguk.wavespace.services.ReviewService;
 import io.github.haengguk.wavespace.services.SongService;
@@ -33,12 +35,14 @@ public class ArtistController {
     private final MusicSearchService musicSearchService;
     private final SongService songService;
     private final ReviewService reviewService;
+    private final ArtistSimilarService artistSimilarService;
 
     public ArtistController(MusicSearchService musicSearchService, SongService songService,
-            ReviewService reviewService) {
+            ReviewService reviewService, ArtistSimilarService artistSimilarService) {
         this.musicSearchService = musicSearchService;
         this.songService = songService;
         this.reviewService = reviewService;
+        this.artistSimilarService = artistSimilarService;
     }
 
     @GetMapping("/{artistName}/profile")
@@ -46,6 +50,14 @@ public class ArtistController {
             @PathVariable("artistName") String artistName,
             @RequestParam(name = "artistId", required = false) Long artistId) {
         return ResponseEntity.ok(musicSearchService.getArtistProfile(artistName, artistId));
+    }
+
+    // 이름은 주소 모양만 맞추고 조회는 iTunes 아티스트 ID로만
+    @GetMapping("/{artistName}/similar")
+    public SimilarArtistsResponseDto getSimilarArtists(
+            @PathVariable("artistName") String artistName,
+            @RequestParam(name = "artistId", required = false) Long artistId) {
+        return artistSimilarService.getSimilarArtists(artistId);
     }
 
     @GetMapping("/{artistName}/albums")

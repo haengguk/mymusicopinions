@@ -154,6 +154,16 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
             """)
     ReviewStats findStatsByArtistId(@Param("artistId") Long artistId);
 
+    // 비슷한 아티스트 목록처럼 여러 아티스트를 한 번에 셈
+    @Query("""
+            select new io.github.haengguk.wavespace.repositories.ArtistReviewStats(
+                review.artist.id, count(review), avg(review.ratingHalf))
+            from Review review
+            where review.artist.id in :artistIds and review.deletedAt is null
+            group by review.artist.id
+            """)
+    List<ArtistReviewStats> findStatsByArtistIds(@Param("artistIds") Collection<Long> artistIds);
+
     @Query("""
             select new io.github.haengguk.wavespace.repositories.RatingCount(review.ratingHalf, count(review))
             from Review review

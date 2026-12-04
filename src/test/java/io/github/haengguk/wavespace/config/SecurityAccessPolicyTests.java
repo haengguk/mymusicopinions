@@ -33,6 +33,7 @@ import io.github.haengguk.wavespace.controllers.MusicListController;
 import io.github.haengguk.wavespace.controllers.NotificationController;
 import io.github.haengguk.wavespace.controllers.OgController;
 import io.github.haengguk.wavespace.dto.ArtistRatingSummaryResponseDto;
+import io.github.haengguk.wavespace.dto.SimilarArtistsResponseDto;
 import io.github.haengguk.wavespace.dto.ArtistSetlistsResponseDto;
 import io.github.haengguk.wavespace.dto.ConcertPageResponseDto;
 import io.github.haengguk.wavespace.dto.ConcertSetlistsResponseDto;
@@ -98,6 +99,7 @@ import io.github.haengguk.wavespace.services.NotificationInboxService;
 import io.github.haengguk.wavespace.services.ProfilePickService;
 import io.github.haengguk.wavespace.services.RankingService;
 import io.github.haengguk.wavespace.services.ReviewCommentService;
+import io.github.haengguk.wavespace.services.ArtistSimilarService;
 import io.github.haengguk.wavespace.services.ReviewService;
 import io.github.haengguk.wavespace.services.UserService;
 import io.github.haengguk.wavespace.services.UsernameService;
@@ -201,6 +203,8 @@ class SecurityAccessPolicyTests {
     private NewReleaseService newReleaseService;
     @MockitoBean
     private ReviewService reviewService;
+    @MockitoBean
+    private ArtistSimilarService artistSimilarService;
     @MockitoBean
     private ReviewCommentService reviewCommentService;
     @MockitoBean
@@ -373,6 +377,16 @@ class SecurityAccessPolicyTests {
 
         mockMvc.perform(get("/api/artists/oasis/albums"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void 비로그인_사용자도_비슷한_아티스트를_조회할_수_있다() throws Exception {
+        when(artistSimilarService.getSimilarArtists(1L))
+                .thenReturn(new SimilarArtistsResponseDto("FOUND", List.of()));
+
+        mockMvc.perform(get("/api/artists/{artistName}/similar", "oasis").param("artistId", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("FOUND"));
     }
 
     @Test
