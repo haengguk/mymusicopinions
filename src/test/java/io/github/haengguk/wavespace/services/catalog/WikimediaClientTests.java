@@ -199,7 +199,8 @@ class WikimediaClientTests {
     @Test
     void 공용_파일의_라이선스와_작성자를_읽고_작성자의_HTML을_정리한다() {
         String body = """
-                {"query":{"pages":[{"title":"File:Photo.jpg","imageinfo":[{"extmetadata":{
+                {"query":{"pages":[{"title":"File:Photo.jpg","imageinfo":[{"width":1200,"height":1600,
+                  "mime":"image/jpeg","extmetadata":{
                   "LicenseShortName":{"value":"CC BY-SA 4.0"},
                   "LicenseUrl":{"value":"https://creativecommons.org/licenses/by-sa/4.0"},
                   "Artist":{"value":"<a href=\\"//commons.wikimedia.org/wiki/User:Kim\\">Kim &amp; Lee</a>\\n"}
@@ -207,7 +208,7 @@ class WikimediaClientTests {
                 """;
         server.expect(once(), requestTo(org.hamcrest.Matchers.startsWith(WikimediaClient.COMMONS_API)))
                 .andExpect(queryParam("prop", "imageinfo"))
-                .andExpect(queryParam("iiprop", "extmetadata"))
+                .andExpect(queryParam("iiprop", "extmetadata%7Csize%7Cmime"))
                 .andExpect(queryParam("titles", "File%3APhoto.jpg"))
                 .andExpect(queryParam("iiextmetadatafilter", "LicenseShortName%7CLicenseUrl%7CArtist"))
                 .andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
@@ -218,6 +219,58 @@ class WikimediaClientTests {
         assertThat(file.get().licenseName()).isEqualTo("CC BY-SA 4.0");
         assertThat(file.get().licenseUrl()).isEqualTo("https://creativecommons.org/licenses/by-sa/4.0");
         assertThat(file.get().author()).isEqualTo("Kim & Lee");
+        assertThat(file.get().width()).isEqualTo(1200);
+        assertThat(file.get().height()).isEqualTo(1600);
+        assertThat(file.get().mime()).isEqualTo("image/jpeg");
+    }
+
+    @Test
+    void 공용_분류와_페이지_배너를_같은_항목_조회에서_읽는다() {
+        String body = """
+                {"entities":{"Q3":{"id":"Q3","claims":{
+                  "P373":[{"rank":"normal","mainsnak":{"snaktype":"value","datavalue":{"value":"Frank Ocean"}}}],
+                  "P948":[{"rank":"normal","mainsnak":{"snaktype":"value","datavalue":{"value":"Ocean banner.jpg"}}}]
+                }}}}
+                """;
+        server.expect(once(), requestTo(org.hamcrest.Matchers.startsWith(WikimediaClient.WIKIDATA_API)))
+                .andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
+        server.expect(once(), requestTo(org.hamcrest.Matchers.startsWith(WikimediaClient.WIKIDATA_API)))
+                .andRespond(withSuccess("{\"entities\":{\"Q4\":{\"id\":\"Q4\",\"claims\":{}}}}",
+                        MediaType.APPLICATION_JSON));
+
+        WikidataEntity entity = client.findEntity("Q3").orElseThrow();
+        WikidataEntity empty = client.findEntity("Q4").orElseThrow();
+
+        assertThat(entity.commonsCategory()).isEqualTo("Frank Ocean");
+        assertThat(entity.pageBanner()).isEqualTo("Ocean banner.jpg");
+        assertThat(empty.commonsCategory()).isNull();
+        assertThat(empty.pageBanner()).isNull();
+    }
+
+    @Test
+    void 공용_분류의_파일을_크기_형식_크레딧과_함께_한_번에_읽는다() {
+        String body = """
+                {"query":{"pages":[
+                  {"title":"File:Live stage.jpg","imageinfo":[{"width":2400,"height":1200,"mime":"image/jpeg",
+                    "extmetadata":{"LicenseShortName":{"value":"CC BY 2.0"},
+                      "LicenseUrl":{"value":"https://creativecommons.org/licenses/by/2.0"},
+                      "Artist":{"value":"<b>Kim</b>"}}}]},
+                  {"title":"File:No meta.jpg","imageinfo":[{"width":10,"height":10}]},
+                  {"title":"Category:Sub","missing":true}
+                ]}}
+                """;
+        server.expect(once(), requestTo(org.hamcrest.Matchers.startsWith(WikimediaClient.COMMONS_API)))
+                .andExpect(queryParam("generator", "categorymembers"))
+                .andExpect(queryParam("gcmtitle", "Category%3AFrank%20Ocean"))
+                .andExpect(queryParam("gcmtype", "file"))
+                .andExpect(queryParam("gcmlimit", String.valueOf(WikimediaClient.CATEGORY_IMAGE_LIMIT)))
+                .andExpect(queryParam("iiprop", "extmetadata%7Csize%7Cmime"))
+                .andExpect(header("User-Agent", USER_AGENT))
+                .andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
+
+        assertThat(client.findCategoryImages("Frank Ocean")).containsExactly(new CommonsFile("Live stage.jpg", "Kim",
+                "CC BY 2.0", "https://creativecommons.org/licenses/by/2.0", 2400, 1200, "image/jpeg"));
+        server.verify();
     }
 
     @Test

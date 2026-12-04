@@ -22,15 +22,31 @@ public class ArtistImageWriter {
     // 위키데이터 별칭이 많은 아티스트도 매칭 비용이 커지지 않도록 상한
     static final int MAX_ALIASES = 30;
 
-    // 조회로 알아낸 사진 정보. FOUND이면 파일과 크레딧 값이 모두 있다.
-    public record ImageLookup(String wikidataId, String file, String author, String licenseName, String licenseUrl) {
+    // 조회로 알아낸 사진 정보. FOUND이면 파일과 크레딧 값이 모두 있다. 크기를 모르면 null
+    public record ImageLookup(String wikidataId, String file, String author, String licenseName, String licenseUrl,
+            Integer width, Integer height) {
         public boolean found() {
             return file != null;
         }
 
         public static ImageLookup none(String wikidataId) {
-            return new ImageLookup(wikidataId, null, null, null, null);
+            return new ImageLookup(wikidataId, null, null, null, null, null, null);
         }
+    }
+
+    // 위키미디어 공용 분류에서 고른 배경 사진. 고를 사진이 없으면 file이 null
+    public record BannerLookup(String file, String author, String licenseName, String licenseUrl) {
+        public boolean found() {
+            return file != null;
+        }
+
+        public static BannerLookup none() {
+            return new BannerLookup(null, null, null, null);
+        }
+    }
+
+    // Fanart.tv 조회 결과. 둘 다 null이면 등록된 이미지 없음
+    public record FanartLookup(String thumbUrl, String backgroundUrl) {
     }
 
     // MBID 조회 결과. 확인하지 못한 경우와 없다고 확인한 경우를 구분
@@ -67,7 +83,9 @@ public class ArtistImageWriter {
     }
 
     // 아티스트 한 명의 조회 결과 전체. 한 트랜잭션으로 반영
-    public record ArtistLookup(ImageLookup image, MbidLookup mbid, List<AliasCandidate> aliases) {
+    // 위키미디어를 조회하지 않았으면 image·banner·aliases가, Fanart.tv를 조회하지 못했으면 fanart가 null이고 기존 값 유지
+    public record ArtistLookup(ImageLookup image, BannerLookup banner, MbidLookup mbid, List<AliasCandidate> aliases,
+            FanartLookup fanart) {
     }
 
     private final ArtistRepository artistRepository;
@@ -82,14 +100,27 @@ public class ArtistImageWriter {
     public void record(Long artistId, ArtistLookup lookup, LocalDateTime checkedAt) {
         Artist artist = artistRepository.findById(artistId).orElseThrow();
         ImageLookup image = lookup.image();
-        if (image.found()) {
+        if (image != null && image.found()) {
             artist.applyFoundImage(image.wikidataId(), image.file(), image.author(), image.licenseName(),
-                    image.licenseUrl(), checkedAt);
-        } else {
+                    image.licenseUrl(), image.width(), image.height(), checkedAt);
+        } else if (image != null) {
             artist.applyNoImage(image.wikidataId(), checkedAt);
         }
+        BannerLookup banner = lookup.banner();
+        if (banner != null && banner.found()) {
+            artist.applyFoundBanner(banner.file(), banner.author(), banner.licenseName(), banner.licenseUrl(),
+                    checkedAt);
+        } else if (banner != null) {
+            artist.applyNoBanner(checkedAt);
+        }
+        // MBID가 바뀌면 이전 Fanart.tv 결과를 비우므로 Fanart.tv 반영보다 먼저
         recordMusicbrainzId(artist, lookup.mbid(), checkedAt);
-        replaceAliases(artist, lookup.aliases());
+        if (lookup.aliases() != null) {
+            replaceAliases(artist, lookup.aliases());
+        }
+        if (lookup.fanart() != null) {
+            artist.applyFanart(lookup.fanart().thumbUrl(), lookup.fanart().backgroundUrl(), checkedAt);
+        }
     }
 
     private void recordMusicbrainzId(Artist artist, MbidLookup mbid, LocalDateTime checkedAt) {

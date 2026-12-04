@@ -54,11 +54,13 @@ public final class JobOutcomes {
         if (result.skipReason() != null) {
             return JobOutcome.skipped(result.skipReason());
         }
-        String summary = "확인 %d명, 사진 %d명, 없음 %d명, MBID %d명".formatted(
-                result.checked(), result.found(), result.none(), result.withMusicbrainzId());
+        String summary = "확인 %d명, 사진 %d명, 없음 %d명, MBID %d명, 배경 %d명, Fanart.tv %d명".formatted(
+                result.checked(), result.found(), result.none(), result.withMusicbrainzId(), result.banners(),
+                result.fanart());
         return JobOutcome.of(status(result.interrupted()), interrupted(summary, result.interrupted()),
                 map("checked", result.checked(), "found", result.found(), "none", result.none(),
-                        "withMusicbrainzId", result.withMusicbrainzId()));
+                        "withMusicbrainzId", result.withMusicbrainzId(), "banners", result.banners(),
+                        "fanart", result.fanart()));
     }
 
     // 상세 일부를 다음 실행으로 넘기는 것은 상한에 따른 정상 동작이라 성공

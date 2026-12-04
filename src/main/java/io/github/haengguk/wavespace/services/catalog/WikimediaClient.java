@@ -26,17 +26,24 @@ public class WikimediaClient {
     static final String PHOTO_PROPERTY = "P18";
     static final String MUSICBRAINZ_ARTIST_PROPERTY = "P434";
     static final String BIRTH_NAME_PROPERTY = "P1477";
+    static final String COMMONS_CATEGORY_PROPERTY = "P373";
+    static final String PAGE_BANNER_PROPERTY = "P948";
+    // 배너 후보를 고르는 데 충분하고 응답이 커지지 않는 수
+    static final int CATEGORY_IMAGE_LIMIT = 20;
     // 공연 출연진이 한국어 또는 영어로 적히므로 두 언어 이름만 사용
     private static final List<String> NAME_LANGUAGES = List.of("ko", "en");
 
     // 공용 파일의 작성자와 라이선스. 허용 여부는 호출한 쪽이 ImageLicensePolicy로 판단한다.
-    public record CommonsFile(String fileName, String author, String licenseName, String licenseUrl) {
+    // 크기와 형식은 응답에 없으면 0과 빈 문자열
+    public record CommonsFile(String fileName, String author, String licenseName, String licenseUrl, int width,
+            int height, String mime) {
     }
 
     // 위키데이터 항목에서 쓰는 값. 이름은 한국어·영어 순, 사진이 없으면 imageFile은 null.
     // birthNames는 사람 항목의 출생명(P1477). 대표 이름이 본명인지 가리는 데 사용
+    // commonsCategory(P373)와 pageBanner(P948)는 머리말 배경 후보. 없으면 null
     public record WikidataEntity(String id, String imageFile, List<String> musicbrainzIds, List<String> labels,
-            List<String> aliases, List<String> birthNames) {
+            List<String> aliases, List<String> birthNames, String commonsCategory, String pageBanner) {
     }
 
     private final RestClient restClient;
@@ -63,7 +70,8 @@ public class WikimediaClient {
         return items.size() == 1 ? Optional.of(items.get(0)) : Optional.empty();
     }
 
-    // 사진(P18), MusicBrainz 아티스트 ID(P434), 출생명(P1477), 한국어·영어 이름과 별칭을 한 번의 호출로 조회
+    // 사진(P18), MusicBrainz 아티스트 ID(P434), 출생명(P1477), 공용 분류(P373), 페이지 배너(P948),
+    // 한국어·영어 이름과 별칭을 한 번의 호출로 조회
     public Optional<WikidataEntity> findEntity(String wikidataId) {
         JsonNode body = get(WIKIDATA_API + "?action=wbgetentities&ids={ids}&props=claims|labels|aliases"
                 + "&languages=" + String.join("|", NAME_LANGUAGES) + "&format=json&formatversion=2", wikidataId);
@@ -79,30 +87,60 @@ public class WikimediaClient {
                     distinctValues(claims.path(MUSICBRAINZ_ARTIST_PROPERTY)),
                     labels(entity.path("labels")),
                     aliases(entity.path("aliases")),
-                    monolingualTexts(claims.path(BIRTH_NAME_PROPERTY))));
+                    monolingualTexts(claims.path(BIRTH_NAME_PROPERTY)),
+                    preferredValue(claims.path(COMMONS_CATEGORY_PROPERTY)).orElse(null),
+                    preferredValue(claims.path(PAGE_BANNER_PROPERTY)).orElse(null)));
         }
         return Optional.empty();
     }
 
     public Optional<CommonsFile> findFileLicense(String fileName) {
-        JsonNode body = get(COMMONS_API + "?action=query&prop=imageinfo&iiprop=extmetadata"
+        JsonNode body = get(COMMONS_API + "?action=query&prop=imageinfo&iiprop=extmetadata|size|mime"
                 + "&iiextmetadatafilter=LicenseShortName|LicenseUrl|Artist&titles={title}"
                 + "&format=json&formatversion=2", "File:" + fileName);
         for (JsonNode page : body.path("query").path("pages")) {
             if (page.path("missing").asBoolean(false)) {
                 continue;
             }
-            JsonNode metadata = page.path("imageinfo").path(0).path("extmetadata");
-            if (metadata.isMissingNode()) {
-                continue;
+            Optional<CommonsFile> file = commonsFile(fileName, page);
+            if (file.isPresent()) {
+                return file;
             }
-            return Optional.of(new CommonsFile(
-                    fileName,
-                    plainText(metadata.path("Artist").path("value").asText("")),
-                    metadata.path("LicenseShortName").path("value").asText(""),
-                    metadata.path("LicenseUrl").path("value").asText("")));
         }
         return Optional.empty();
+    }
+
+    // 분류에 바로 든 파일만(하위 분류 제외). 분류가 없으면 빈 목록
+    public List<CommonsFile> findCategoryImages(String categoryName) {
+        String category = categoryName.startsWith("Category:") ? categoryName : "Category:" + categoryName;
+        JsonNode body = get(COMMONS_API + "?action=query&generator=categorymembers&gcmtitle={title}&gcmtype=file"
+                + "&gcmlimit=" + CATEGORY_IMAGE_LIMIT + "&prop=imageinfo&iiprop=extmetadata|size|mime"
+                + "&iiextmetadatafilter=LicenseShortName|LicenseUrl|Artist&format=json&formatversion=2", category);
+        List<CommonsFile> files = new ArrayList<>();
+        for (JsonNode page : body.path("query").path("pages")) {
+            String title = page.path("title").asText("");
+            if (page.path("missing").asBoolean(false) || !title.startsWith("File:")) {
+                continue;
+            }
+            commonsFile(title.substring("File:".length()), page).ifPresent(files::add);
+        }
+        return List.copyOf(files);
+    }
+
+    private static Optional<CommonsFile> commonsFile(String fileName, JsonNode page) {
+        JsonNode info = page.path("imageinfo").path(0);
+        JsonNode metadata = info.path("extmetadata");
+        if (metadata.isMissingNode()) {
+            return Optional.empty();
+        }
+        return Optional.of(new CommonsFile(
+                fileName,
+                plainText(metadata.path("Artist").path("value").asText("")),
+                metadata.path("LicenseShortName").path("value").asText(""),
+                metadata.path("LicenseUrl").path("value").asText(""),
+                info.path("width").asInt(0),
+                info.path("height").asInt(0),
+                info.path("mime").asText("")));
     }
 
     private JsonNode get(String uriTemplate, String variable) {

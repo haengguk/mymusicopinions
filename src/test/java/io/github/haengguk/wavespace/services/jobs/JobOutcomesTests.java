@@ -41,7 +41,7 @@ class JobOutcomesTests {
                 .isEqualTo(JobRunStatus.PARTIAL);
         assertThat(JobOutcomes.revalidation(new CatalogSyncService.RevalidationResult(10, 7, 1, false, null))
                 .summary()).isEqualTo("호출 10회, 갱신 7곡, 스토어에서 사라진 곡 1곡");
-        assertThat(JobOutcomes.artistImages(new ArtistImageSyncService.SyncResult(5, 3, 2, 1, true, null))
+        assertThat(JobOutcomes.artistImages(new ArtistImageSyncService.SyncResult(5, 3, 2, 1, 2, 1, true, null))
                 .status()).isEqualTo(JobRunStatus.PARTIAL);
         JobOutcome releases = JobOutcomes.releases(
                 new ReleaseSyncResult(new BackfillResult(2, 40), 3, 12, 5, false, null));

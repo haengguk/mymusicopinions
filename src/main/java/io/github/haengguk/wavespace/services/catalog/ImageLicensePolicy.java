@@ -30,4 +30,12 @@ public final class ImageLicensePolicy {
                 && licenseShortName.trim().toUpperCase(Locale.ROOT).startsWith("CC")
                 && !CC0.matcher(licenseShortName.trim().toUpperCase(Locale.ROOT)).matches();
     }
+
+    // 허용 목록 밖이거나, 저작자 표시가 조건인데 작성자를 알 수 없으면 쓰지 않음
+    public static boolean isUsable(String licenseShortName, String author) {
+        if (!isAllowed(licenseShortName)) {
+            return false;
+        }
+        return !requiresAttribution(licenseShortName) || (author != null && !author.isBlank());
+    }
 }
