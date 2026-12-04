@@ -102,4 +102,29 @@ class MusicBrainzClientTests {
         assertThat(new MusicBrainzClient(RestClient.builder(), properties(" ")).configured()).isFalse();
         assertThat(client.configured()).isTrue();
     }
+
+    @Test
+    void 아티스트의_Apple_Music_링크에서_아티스트_ID만_읽는다() {
+        String mbid = "d166e0c0-a3f8-4944-a236-dee286866945";
+        String body = """
+                {"id":"%s","relations":[
+                  {"type":"streaming","url":{"resource":"https://music.apple.com/us/artist/some-name/1880244805"}},
+                  {"type":"purchase for download","url":{"resource":"https://itunes.apple.com/kr/artist/id1880244805"}},
+                  {"type":"streaming","url":{"resource":"https://music.apple.com/artist/42?l=ko"}},
+                  {"type":"streaming","url":{"resource":"https://music.apple.com/us/album/x/123"}},
+                  {"type":"official homepage","url":{"resource":"https://example.com/artist/77"}}
+                ]}
+                """.formatted(mbid);
+        server.expect(once(), requestTo(startsWith(MusicBrainzClient.ARTIST_LOOKUP_API + mbid)))
+                .andExpect(queryParam("inc", "url-rels"))
+                .andExpect(queryParam("fmt", "json"))
+                .andExpect(header("User-Agent", USER_AGENT))
+                .andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
+        server.expect(once(), requestTo(startsWith(MusicBrainzClient.ARTIST_LOOKUP_API)))
+                .andRespond(withStatus(HttpStatus.NOT_FOUND));
+
+        assertThat(client.findAppleMusicArtistIds(mbid)).containsExactly(1880244805L, 42L);
+        assertThat(client.findAppleMusicArtistIds(mbid)).isEmpty();
+        server.verify();
+    }
 }

@@ -8,7 +8,7 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 @EnableConfigurationProperties({CatalogSyncProperties.class, ReleaseSyncProperties.class,
         WikimediaProperties.class, MusicBrainzProperties.class, FanartProperties.class,
-        ArtistMediaProperties.class})
+        ArtistMediaProperties.class, ListenBrainzProperties.class})
 public class CatalogConfig {
 
     public static final String CHART_FEED_CALLER = "chartFeedCaller";
@@ -16,6 +16,7 @@ public class CatalogConfig {
     public static final String WIKIMEDIA_CALLER = "wikimediaCaller";
     public static final String MUSICBRAINZ_CALLER = "musicBrainzCaller";
     public static final String FANART_CALLER = "fanartCaller";
+    public static final String LISTENBRAINZ_CALLER = "listenBrainzCaller";
 
     @Bean(CHART_FEED_CALLER)
     public ThrottledCaller chartFeedCaller(CatalogSyncProperties properties) {
@@ -36,6 +37,12 @@ public class CatalogConfig {
     @Bean(MUSICBRAINZ_CALLER)
     public ThrottledCaller musicBrainzCaller(MusicBrainzProperties properties) {
         return new ThrottledCaller("MusicBrainz", properties.minInterval(), properties.baseBackoff(),
+                properties.maxRetries(), properties.maxWait());
+    }
+
+    @Bean(LISTENBRAINZ_CALLER)
+    public ThrottledCaller listenBrainzCaller(ListenBrainzProperties properties) {
+        return new ThrottledCaller("ListenBrainz", properties.minInterval(), properties.baseBackoff(),
                 properties.maxRetries(), properties.maxWait());
     }
 

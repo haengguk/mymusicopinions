@@ -127,6 +127,7 @@ VM의 `/opt/wavespace/.env.prod`(chmod 600)에 둔다. 예제는 `.env.example`�
 | `APP_CATALOG_RELEASES_ENABLED` | `true`. 신보 수집(04:45). `APP_CATALOG_SYNC_ENABLED`도 켜져 있어야 돈다 |
 | `WIKIMEDIA_USER_AGENT` | `Wavespace/1.0 (https://wavespace.site)`. 비우면 사진 수집을 건너뛴다 |
 | `MUSICBRAINZ_USER_AGENT` | 같은 형식. 비우면 아티스트 MBID는 위키데이터 값만 쓴다 |
+| `LISTENBRAINZ_USER_AGENT` | 같은 형식. 비우면 아티스트 화면의 비슷한 아티스트를 수집하지 않는다 |
 | `KOPIS_SERVICE_KEY` | KOPIS 공연 정보 키. 비우면 공연 동기화를 건너뛴다. 발급 후 1년 만료, 3개월 안 쓰면 취소 |
 | `APP_CONCERT_SYNC_ENABLED` | `true`. 상시 실행 인스턴스 하나에서만 켠다. 매일 05:30 KST |
 | `APP_KOPIS_MIN_INTERVAL` | 기본 `1500ms`. KOPIS 방화벽 차단(HTTP 400)이 잦을 때만 늘린다(15절) |
