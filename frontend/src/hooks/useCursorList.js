@@ -6,7 +6,8 @@ import { useListSnapshot } from './useListSnapshot'
 // { items, nextCursor } 형식의 커서 목록. url이 바뀌면 호출부에서 key로 다시 마운트해 처음부터 시작.
 // state는 loading | ready | error, 추가 페이지의 실패는 moreError로 따로 알린다.
 // restore=false는 열 때마다 새로 받아야 하는 팝오버용. 뒤로 가기 뒤에도 낡은 스냅숏을 쓰지 않음
-export function useCursorList(url, size = 20, { restore = true } = {}) {
+// refreshKey가 바뀌면 지금 목록을 둔 채 첫 페이지를 다시 받아 교체. 방금 쓴 글을 새로고침 없이 반영
+export function useCursorList(url, size = 20, { restore = true, refreshKey = 0 } = {}) {
     const snapshot = useListSnapshot(url)
     const restored = restore ? snapshot.restored : undefined
     const { save } = snapshot
@@ -19,7 +20,7 @@ export function useCursorList(url, size = 20, { restore = true } = {}) {
 
     useEffect(() => {
         // 스냅숏으로 시작했으면 다시 시도 전까지 첫 페이지로 덮어쓰지 않음
-        if (restored && retryKey === 0) return undefined
+        if (restored && retryKey === 0 && refreshKey === 0) return undefined
         let active = true
         api.get(url, { params: { size } })
             .then((response) => {
@@ -33,7 +34,7 @@ export function useCursorList(url, size = 20, { restore = true } = {}) {
                 if (active) setState('error')
             })
         return () => { active = false }
-    }, [url, size, retryKey, restored])
+    }, [url, size, retryKey, refreshKey, restored])
 
     useEffect(() => {
         if (state === 'ready') save({ items, cursor })

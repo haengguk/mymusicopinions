@@ -9,8 +9,8 @@ const FEED_URL = '/api/feed'
 const PAGE_SIZE = 20
 
 // followingCount가 null이면 아직 모르거나 불러오지 못한 상태이며, 빈 안내는 팔로잉이 있는 경우의 문구를 씀.
-export default function FriendsFeed({ followingCount }) {
-    const list = useCursorList(FEED_URL, PAGE_SIZE)
+export default function FriendsFeed({ followingCount, refreshKey = 0 }) {
+    const list = useCursorList(FEED_URL, PAGE_SIZE, { refreshKey })
     // 추천 카드에서 새로 팔로우하면 피드를 다시 불러올 수 있게 안내
     const [followedNew, setFollowedNew] = useState(false)
 

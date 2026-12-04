@@ -5,8 +5,8 @@ import ActivityStream, { FeedSkeleton } from './ActivityStream'
 const ALL_FEED_URL = '/api/feed/all'
 const PAGE_SIZE = 20
 
-export default function AllFeed() {
-    const list = useCursorList(ALL_FEED_URL, PAGE_SIZE)
+export default function AllFeed({ refreshKey = 0 }) {
+    const list = useCursorList(ALL_FEED_URL, PAGE_SIZE, { refreshKey })
 
     if (list.state === 'loading') return <FeedSkeleton />
 

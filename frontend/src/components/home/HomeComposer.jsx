@@ -20,7 +20,7 @@ const promptForHour = (hour) => (
 ).text
 
 // 홈 맨 위 기록 시작점. 입력처럼 보이는 단추와 평가 단추 모두 곡·앨범을 골라 바로 평가하는 창을 엶
-export default function HomeComposer({ username, avatarPath }) {
+export default function HomeComposer({ username, avatarPath, onSaved }) {
     const [prompt] = useState(() => promptForHour(new Date().getHours()))
     const [open, setOpen] = useState(false)
 
@@ -47,7 +47,7 @@ export default function HomeComposer({ username, avatarPath }) {
                     새 리스트 만들기
                 </Link>
             </div>
-            {open && <QuickReviewDialog onClose={() => setOpen(false)} />}
+            {open && <QuickReviewDialog onSaved={onSaved} onClose={() => setOpen(false)} />}
         </section>
     )
 }
