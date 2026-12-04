@@ -10,7 +10,7 @@ export default function ReviewTeaser({ review }) {
     const body = (
         <>
             <div className="flex items-center gap-3">
-                <SubjectArt shape={subject.imageShape} name={subject.title} src={subject.cover} size={56} />
+                <SubjectArt shape={subject.imageShape} name={subject.title} src={subject.cover} photo={subject.photo} size={56} />
                 <div className="min-w-0">
                     <p className="truncate font-semibold text-mb-text">{subject.title}</p>
                     <p className="truncate text-sm text-mb-text-2">{subject.sub}</p>

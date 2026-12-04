@@ -58,10 +58,13 @@ describe('reviewSubject', () => {
             title: '아이유',
             sub: '아티스트',
             cover: undefined,
+            photo: null,
             imageShape: 'round',
             isAlbum: false,
         })
         expect(reviewSubject({ targetType: 'ARTIST' }).to).toBeUndefined()
+        const image = { fileName: 'IU.jpg', author: '김사진', license: 'CC BY 4.0', licenseUrl: 'https://x' }
+        expect(reviewSubject({ targetType: 'ARTIST', artistName: '아이유', artistImage: image }).photo).toBe(image)
     })
 
     it('대상 종류가 없거나 모르는 값이면 곡으로 처리', () => {

@@ -28,7 +28,7 @@ function ReviewRow({ review, withCover }) {
     return (
         <li>
             <Link to={`/reviews/${review.id}`} className="flex gap-3 p-4 hover:bg-mb-surface-2 focus-visible:outline-offset-[-2px]">
-                {withCover && <SubjectArt shape={subject.imageShape} name={subject.title} src={subject.cover?.replace('100x100', '200x200')} size={48} />}
+                {withCover && <SubjectArt shape={subject.imageShape} name={subject.title} src={subject.cover?.replace('100x100', '200x200')} photo={subject.photo} size={48} />}
                 <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-x-2">
                         <span className="min-w-0 truncate font-semibold text-mb-text">{withCover ? subject.title : (review.username || '익명')}</span>

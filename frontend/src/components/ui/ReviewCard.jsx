@@ -32,7 +32,7 @@ const ACTION_LINK = "relative inline-flex h-9 items-center gap-1.5 rounded-lg px
 function SubjectHeader({ subject, previewTarget }) {
     return (
         <div className={`mb-4 flex items-center gap-3 ${subject.to ? 'relative' : ''}`}>
-            <SubjectArt shape={subject.imageShape} name={subject.title} src={subject.cover} size={56} />
+            <SubjectArt shape={subject.imageShape} name={subject.title} src={subject.cover} photo={subject.photo} size={56} />
             <div className="min-w-0">
                 {subject.to ? (
                     <Link

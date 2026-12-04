@@ -42,7 +42,7 @@ function ActivityTile({ item }) {
         <li className="min-w-0">
             <Link to={to} aria-label={label} title={title} className="block rounded">
                 {isReview
-                    ? <SubjectArt shape={subject.imageShape} name={subject.title} src={cover?.replace('100x100', '300x300')} className="w-full" />
+                    ? <SubjectArt shape={subject.imageShape} name={subject.title} src={cover?.replace('100x100', '300x300')} photo={subject.photo} className="w-full" />
                     : <CoverArt src={cover?.replace('100x100', '300x300')} alt="" className="w-full" />}
                 <span className="mt-1.5 block truncate text-sm font-semibold leading-snug text-mb-text" aria-hidden="true">{title}</span>
                 {sub && <span className="block truncate text-sm leading-snug text-mb-text-2" aria-hidden="true">{sub}</span>}

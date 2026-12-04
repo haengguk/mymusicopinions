@@ -155,7 +155,7 @@ const ROW_PATHS = {
     ARTIST: (item) => artistSubjectPath(item.title, item.itunesId),
 }
 
-// 아티스트는 사진 대신 이니셜 원(위키미디어 사진은 크레딧을 둘 수 있는 아티스트 화면에서만)과 이름만
+// 아티스트는 커버 대신 위키미디어 사진(없으면 기본 실루엣 원)과 이름만
 function RankingRow({ item }) {
     const isArtist = item.type === 'ARTIST'
     const to = (ROW_PATHS[item.type] ?? ROW_PATHS.SONG)(item)
@@ -173,6 +173,7 @@ function RankingRow({ item }) {
                 shape={isArtist ? 'round' : 'square'}
                 name={item.title}
                 src={item.imageUrl?.replace('100x100', '200x200')}
+                photo={item.artistImage}
                 size={52}
             />
             <span className="min-w-0 flex-1">

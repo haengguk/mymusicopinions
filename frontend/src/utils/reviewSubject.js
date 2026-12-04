@@ -31,13 +31,14 @@ const SUBJECTS = {
         imageShape: 'square',
         isAlbum: true,
     }),
-    // 위키미디어 사진은 크레딧을 둘 수 있는 아티스트 화면에서만 쓰므로 표지 없음
+    // 커버 대신 위키미디어 사진(photo). 찾은 사진이 없으면 null이라 기본 실루엣
     ARTIST: (review) => ({
         kind: 'ARTIST',
         to: artistSubjectPath(review.artistName, review.itunesArtistId),
         title: review.artistName,
         sub: '아티스트',
         cover: undefined,
+        photo: review.artistImage ?? null,
         imageShape: 'round',
         isAlbum: false,
     }),

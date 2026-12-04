@@ -15,7 +15,7 @@ export default function ReviewTargetCard({ target, className = '' }) {
         <section aria-label={`리뷰한 ${kind}`} className={`rounded-lg bg-mb-surface p-4 ${className}`}>
             <div className="flex gap-4">
                 <Link to={to} tabIndex={-1} aria-hidden="true" className={`shrink-0 ${isArtist ? 'rounded-full' : 'rounded'}`}>
-                    <SubjectArt shape={isArtist ? 'round' : 'square'} name={target.title} src={cover} className="w-24 sm:w-32" />
+                    <SubjectArt shape={isArtist ? 'round' : 'square'} name={target.title} src={cover} photo={target.artistImage} className="w-24 sm:w-32" />
                 </Link>
                 <div className="min-w-0 self-center">
                     <p className="text-lg font-semibold leading-snug text-mb-text [overflow-wrap:anywhere]">
