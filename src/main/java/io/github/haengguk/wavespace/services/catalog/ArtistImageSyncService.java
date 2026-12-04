@@ -223,7 +223,7 @@ public class ArtistImageSyncService {
         String wikidataId = entity.map(WikidataEntity::id).orElse(item.orElse(null));
         String profileFile = entity.map(WikidataEntity::imageFile).orElse(null);
         ImageLookup image = lookUpImage(wikidataId, profileFile);
-        BannerLookup banner = lookUpBanner(entity, profileFile);
+        BannerLookup banner = lookUpBanner(entity, profileFile, artistNames(artist.getName(), entity));
         MbidLookup mbid = artist.getMbidSource() == MbidSource.MANUAL
                 ? MbidLookup.unknown()
                 : lookUpMusicbrainzId(itunesArtistId, entity, state);
@@ -246,7 +246,7 @@ public class ArtistImageSyncService {
     }
 
     // 공용 분류(P373)의 사진과 페이지 배너(P948)를 후보로 가로 사진 한 장 선별
-    private BannerLookup lookUpBanner(Optional<WikidataEntity> entity, String profileFile) {
+    private BannerLookup lookUpBanner(Optional<WikidataEntity> entity, String profileFile, List<String> names) {
         String category = entity.map(WikidataEntity::commonsCategory).orElse(null);
         String pageBanner = entity.map(WikidataEntity::pageBanner).orElse(null);
         if (category == null && pageBanner == null) {
@@ -259,10 +259,21 @@ public class ArtistImageSyncService {
         if (pageBanner != null && candidates.stream().noneMatch(file -> sameFileName(file.fileName(), pageBanner))) {
             wikimediaCaller.call(() -> wikimediaClient.findFileLicense(pageBanner)).ifPresent(candidates::add);
         }
-        return ArtistBannerSelector.select(candidates, profileFile, pageBanner)
+        return ArtistBannerSelector.select(candidates, profileFile, pageBanner, names)
                 .map(file -> new BannerLookup(file.fileName(), blankToNull(file.author()), file.licenseName(),
                         blankToNull(file.licenseUrl())))
                 .orElseGet(BannerLookup::none);
+    }
+
+    // 배경 사진 파일 이름과 맞춰 볼 이름. iTunes 이름과 위키데이터 이름·별칭
+    private static List<String> artistNames(String itunesName, Optional<WikidataEntity> entity) {
+        List<String> names = new ArrayList<>();
+        names.add(itunesName);
+        entity.ifPresent(found -> {
+            names.addAll(found.labels());
+            names.addAll(found.aliases());
+        });
+        return names;
     }
 
     // 이번 조회를 반영한 뒤의 MBID. Fanart.tv는 이 값으로 조회

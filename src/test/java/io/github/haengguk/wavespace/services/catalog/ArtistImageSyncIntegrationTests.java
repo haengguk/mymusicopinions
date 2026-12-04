@@ -412,20 +412,22 @@ class ArtistImageSyncIntegrationTests {
     }
 
     @Test
-    void 공용_분류에서_프로필과_다른_가로_사진을_배경으로_고르고_사진_크기와_출처를_남긴다() {
+    void 공용_분류에서_이름이_든_가로_사진을_배경으로_고르고_사진_크기와_출처를_남긴다() {
         long artistId = newId();
         saveSong(artistId, "배경 가수 " + artistId);
         String item = "Q" + artistId;
         when(wikimediaClient.findItemByAppleMusicArtistId(artistId)).thenReturn(Optional.of(item));
+        // 파일 이름은 위키데이터 영어 이름과 맞춰 봄
         when(wikimediaClient.findEntity(item)).thenReturn(Optional.of(new WikidataEntity(item, "Portrait.jpg",
-                List.of(), List.of(), List.of(), List.of(), "Banner singer", null)));
+                List.of(), List.of("Banner Singer"), List.of(), List.of(), "Banner singer", null)));
         when(wikimediaClient.findFileLicense("Portrait.jpg")).thenReturn(Optional.of(new CommonsFile(
                 "Portrait.jpg", "김사진", CC_BY_SA, "https://creativecommons.org/licenses/by-sa/4.0", 800, 1000,
                 "image/jpeg")));
         when(wikimediaClient.findCategoryImages("Banner singer")).thenReturn(List.of(
                 new CommonsFile("Portrait.jpg", "김사진", CC_BY_SA, "", 800, 1000, "image/jpeg"),
                 new CommonsFile("Logo.png", "김사진", CC_BY_SA, "", 2000, 1000, "image/png"),
-                new CommonsFile("Live at festival.jpg", "이무대", "CC BY 2.0",
+                new CommonsFile("Stage lights at festival.jpg", "이무대", "CC BY 2.0", "", 2400, 1200, "image/jpeg"),
+                new CommonsFile("Banner Singer live at festival.jpg", "이무대", "CC BY 2.0",
                         "https://creativecommons.org/licenses/by/2.0", 2400, 1200, "image/jpeg")));
 
         SyncResult result = syncService.syncImages();
@@ -437,7 +439,7 @@ class ArtistImageSyncIntegrationTests {
         assertThat(artist.getImageHeight()).isEqualTo(1000);
         assertThat(artist.getBannerStatus()).isEqualTo(ArtistImageStatus.FOUND);
         assertThat(artist.getBannerSource()).isEqualTo(ArtistMediaSource.WIKIMEDIA);
-        assertThat(artist.getBannerFile()).isEqualTo("Live at festival.jpg");
+        assertThat(artist.getBannerFile()).isEqualTo("Banner Singer live at festival.jpg");
         assertThat(artist.getBannerAuthor()).isEqualTo("이무대");
         assertThat(artist.getBannerLicense()).isEqualTo("CC BY 2.0");
         assertThat(artist.getBannerFocusY()).isEqualTo(Artist.DEFAULT_BANNER_FOCUS_Y);
