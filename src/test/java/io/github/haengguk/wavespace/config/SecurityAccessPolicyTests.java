@@ -26,6 +26,7 @@ import io.github.haengguk.wavespace.dto.UnreadCountResponseDto;
 import io.github.haengguk.wavespace.controllers.ListenController;
 import io.github.haengguk.wavespace.controllers.ListenLaterController;
 import io.github.haengguk.wavespace.controllers.MusicController;
+import io.github.haengguk.wavespace.controllers.PreviewController;
 import io.github.haengguk.wavespace.controllers.MusicListCommentController;
 import io.github.haengguk.wavespace.controllers.MemberController;
 import io.github.haengguk.wavespace.controllers.MusicListController;
@@ -40,6 +41,7 @@ import io.github.haengguk.wavespace.services.concert.ConcertQueryService;
 import io.github.haengguk.wavespace.dto.MemberPageResponseDto;
 import io.github.haengguk.wavespace.dto.UsernameAvailabilityResponseDto;
 import io.github.haengguk.wavespace.dto.OgPreviewResponseDto;
+import io.github.haengguk.wavespace.dto.PreviewTrackResponseDto;
 import io.github.haengguk.wavespace.dto.SetlistDetailResponseDto;
 import io.github.haengguk.wavespace.services.setlist.SetlistService;
 import io.github.haengguk.wavespace.services.OgPreviewService;
@@ -91,6 +93,7 @@ import io.github.haengguk.wavespace.services.MusicListItemService;
 import io.github.haengguk.wavespace.services.MemberService;
 import io.github.haengguk.wavespace.services.MusicListService;
 import io.github.haengguk.wavespace.services.MusicSearchService;
+import io.github.haengguk.wavespace.services.PreviewService;
 import io.github.haengguk.wavespace.services.NotificationInboxService;
 import io.github.haengguk.wavespace.services.ProfilePickService;
 import io.github.haengguk.wavespace.services.RankingService;
@@ -119,6 +122,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -148,6 +152,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         AdminAuditController.class,
         AlbumController.class,
         MusicController.class,
+        PreviewController.class,
         ArtistController.class,
         ReviewController.class,
         ReviewCommentController.class,
@@ -258,6 +263,8 @@ class SecurityAccessPolicyTests {
     @MockitoBean
     private SetlistService setlistService;
     @MockitoBean
+    private PreviewService previewService;
+    @MockitoBean
     private ConcertQueryService concertQueryService;
     @MockitoBean
     private ArtistConcertService artistConcertService;
@@ -270,6 +277,24 @@ class SecurityAccessPolicyTests {
         mockMvc.perform(get("/api/music/search")
                         .param("term", "oasis"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void 비로그인_사용자도_리뷰_대상의_미리듣기를_조회하고_없으면_204를_받는다() throws Exception {
+        when(previewService.songPreview(11L)).thenReturn(Optional.of(
+                new PreviewTrackResponseDto(11L, "Creep", "Radiohead", "cover.jpg", "https://p/11.m4a")));
+        when(previewService.albumPreview(50L)).thenReturn(Optional.empty());
+        when(previewService.artistPreview("Radiohead", 1L)).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/api/music/previews/songs/11"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.previewUrl").value("https://p/11.m4a"));
+        mockMvc.perform(get("/api/music/previews/albums/50"))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/music/previews/artists").param("name", "Radiohead").param("id", "1"))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(post("/api/music/previews/songs/11"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
