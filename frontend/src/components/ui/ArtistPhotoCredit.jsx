@@ -26,7 +26,8 @@ function CommonsCredit({ media }) {
 
 const sameMedia = (a, b) => (isFanart(a) ? a.url === b.url : a.fileName === b.fileName)
 
-// 사진과 배경의 출처 표기. 실제로 보이는 것만 넘겨받아 함께 보여 줌.
+// 사진과 배경의 출처 표기. 실제로 보이는 것만 넘겨받아 정보 카드 아래에 작게 표기.
+// 라이선스 표기가 목적이라 연회색 대신 보조 글자색으로 명도 대비 유지.
 // 모두 Fanart.tv면 한 줄, 출처가 섞이거나 위키미디어 사진이 둘이면 프로필·배경을 줄로 나눠 각각 표기
 export default function ArtistPhotoCredit({ image, banner, className = '' }) {
     const items = [
@@ -39,11 +40,11 @@ export default function ArtistPhotoCredit({ image, banner, className = '' }) {
     if (items.length === 0) return null
 
     if (items.every(({ media }) => isFanart(media))) {
-        return <p className={`text-sm text-mb-text-2 ${className}`}>이미지: <FanartLink /></p>
+        return <p className={`text-[11px] leading-relaxed text-mb-text-2 ${className}`}>이미지: <FanartLink /></p>
     }
     const paired = items.length > 1
     return (
-        <p className={`text-sm text-mb-text-2 ${className}`}>
+        <p className={`text-[11px] leading-relaxed text-mb-text-2 ${className}`}>
             {items.map(({ key, label, pairedLabel, media }) => (
                 <span key={key} className="block">
                     {paired ? pairedLabel : label}:{' '}

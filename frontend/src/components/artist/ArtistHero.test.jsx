@@ -1,70 +1,82 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import ArtistHero from './ArtistHero'
+import useArtistMedia from './useArtistMedia'
 
 const FANART_THUMB = 'https://assets.fanart.tv/fanart/music/m/artistthumb/a.jpg'
-const FANART_BACKGROUND = 'https://assets.fanart.tv/fanart/music/m/artistbackground/b.jpg'
 const fanartPhoto = { source: 'FANART', url: FANART_THUMB }
 const commonsBanner = {
-    source: 'WIKIMEDIA', fileName: 'Live stage.jpg', focusY: 20, author: '이무대', license: 'CC BY 2.0',
+    source: 'WIKIMEDIA', fileName: 'Live stage.jpg', focusY: 30, author: '이무대', license: 'CC BY 2.0',
     licenseUrl: 'https://creativecommons.org/licenses/by/2.0',
 }
 
-const bannerImage = (container) => container.querySelector('header > div:first-child img')
+// 실제 화면처럼 훅 상태를 머리말에 넘기는 감싸개. 평가 묶음은 어디에 그려졌는지만 표시
+function Hero({ profile, loading = false, coverUrl }) {
+    const media = useArtistMedia(profile, loading)
+    return (
+        <ArtistHero
+            artistName="Frank Ocean"
+            loading={loading}
+            media={media}
+            coverUrl={coverUrl}
+            renderActions={(onImage) => <span data-testid={onImage ? 'actions-on-image' : 'actions-plain'} />}
+        />
+    )
+}
+
+const bannerImage = (container) => container.querySelector('img[srcset]')
 
 describe('ArtistHero', () => {
-    it('배경이 있으면 위쪽 띠에 초점 위치를 지켜 그리고 원형 사진을 띠 경계에 걸침', () => {
-        const { container } = render(
-            <ArtistHero artistName="Frank Ocean" photo={fanartPhoto} banner={commonsBanner} actions={null} />)
+    it('배경이 있으면 화면 폭 띠 안쪽 아래에 흰 이름과 평가 묶음을 올리고 아래 40%에만 어두운 막을 깖', () => {
+        const { container } = render(<Hero profile={{ image: fanartPhoto, banner: commonsBanner }} />)
 
         const banner = bannerImage(container)
         expect(banner).toHaveAttribute('alt', '')
         expect(banner.getAttribute('srcset')).toContain('width=1920 1920w')
-        expect(banner.style.objectPosition).toBe('50% 20%')
+        expect(banner.parentElement.className).not.toMatch(/rounded|max-w/)
+        expect(container.querySelector('.mb-banner-scrim').className).toContain('h-2/5')
+        expect(screen.getByRole('heading', { name: 'Frank Ocean' }).className).toContain('text-white')
         expect(screen.getByAltText('Frank Ocean 사진')).toHaveAttribute('src', FANART_THUMB)
-        expect(screen.getByAltText('Frank Ocean 사진').parentElement.className).toContain('-mt-12')
+        // 1024px 이상은 띠 위, 그보다 좁으면 띠 아래 밝은 바탕
+        expect(screen.getByTestId('actions-on-image').parentElement.className).toContain('lg:block')
+        expect(screen.getByTestId('actions-plain').parentElement.className).toContain('lg:hidden')
     })
 
-    it('출처가 섞이면 프로필과 배경 크레딧을 줄로 나눠 표기', () => {
-        render(<ArtistHero artistName="Frank Ocean" photo={fanartPhoto} banner={commonsBanner} actions={null} />)
+    it('자동으로 고른 배경은 위쪽 20%를, 관리자 지정 배경은 저장한 초점을 기준으로 자름', () => {
+        const { container, rerender } = render(<Hero profile={{ banner: commonsBanner }} />)
+        expect(bannerImage(container).style.objectPosition).toBe('50% 20%')
 
-        expect(screen.getByText(/프로필:/)).toHaveTextContent('프로필: fanart.tv')
-        expect(screen.getByText(/배경:/)).toHaveTextContent('배경: 이무대 · CC BY 2.0 · Wikimedia Commons')
-        expect(screen.getByRole('link', { name: 'CC BY 2.0' }))
-            .toHaveAttribute('href', 'https://creativecommons.org/licenses/by/2.0')
+        rerender(<Hero profile={{ banner: { ...commonsBanner, source: 'MANUAL', focusY: 65 } }} />)
+        expect(bannerImage(container).style.objectPosition).toBe('50% 65%')
     })
 
-    it('모두 Fanart.tv면 크레딧은 한 줄', () => {
-        render(<ArtistHero artistName="Frank Ocean" photo={fanartPhoto}
-            banner={{ source: 'FANART', url: FANART_BACKGROUND, focusY: 30 }} actions={null} />)
+    it('머리말에는 출처를 두지 않음', () => {
+        render(<Hero profile={{ image: fanartPhoto, banner: commonsBanner }} />)
 
-        expect(screen.getByText(/이미지:/)).toHaveTextContent('이미지: fanart.tv')
-        expect(screen.getByRole('link', { name: 'fanart.tv' })).toHaveAttribute('href', 'https://fanart.tv')
+        expect(screen.queryByText(/fanart\.tv/)).toBeNull()
+        expect(screen.queryByText(/Wikimedia Commons/)).toBeNull()
     })
 
-    it('배경을 불러오지 못하면 빈 띠 없이 기존 머리말로 돌아가고 배경 크레딧도 뺌', () => {
-        const { container } = render(
-            <ArtistHero artistName="Frank Ocean" photo={fanartPhoto} banner={commonsBanner} actions={null} />)
+    it('배경을 불러오지 못하면 밝은 바탕의 기존 머리말로 돌아감', () => {
+        const { container } = render(<Hero profile={{ image: fanartPhoto, banner: commonsBanner }} />)
 
         fireEvent.error(bannerImage(container))
 
-        expect(container.querySelector('img[srcset]')).toBeNull()
-        expect(screen.getByAltText('Frank Ocean 사진').parentElement.className).not.toContain('-mt-12')
-        expect(screen.queryByText(/배경:/)).toBeNull()
-        expect(screen.getByText(/이미지:/)).toHaveTextContent('이미지: fanart.tv')
+        expect(bannerImage(container)).toBeNull()
+        expect(container.querySelector('.mb-banner-scrim')).toBeNull()
+        expect(screen.getByRole('heading', { name: 'Frank Ocean' }).className).toContain('text-mb-text')
+        expect(screen.getByTestId('actions-plain')).toBeInTheDocument()
+        expect(screen.queryByTestId('actions-on-image')).toBeNull()
     })
 
     it('불러오는 동안은 배경 띠를 그리지 않고 사진이 실패하면 앨범 커버로 대신', () => {
-        const { container, rerender } = render(
-            <ArtistHero artistName="Frank Ocean" loading photo={fanartPhoto} banner={commonsBanner} actions={null} />)
-        expect(container.querySelector('img[srcset]')).toBeNull()
+        const { container, rerender } = render(<Hero profile={{ image: fanartPhoto, banner: commonsBanner }} loading />)
+        expect(bannerImage(container)).toBeNull()
 
-        rerender(<ArtistHero artistName="Frank Ocean" photo={fanartPhoto} coverUrl="https://example.test/cover.jpg"
-            actions={null} />)
+        rerender(<Hero profile={{ image: fanartPhoto }} coverUrl="https://example.test/cover.jpg" />)
         fireEvent.error(screen.getByAltText('Frank Ocean 사진'))
 
         expect(screen.queryByAltText('Frank Ocean 사진')).toBeNull()
         expect(container.querySelector('img[src="https://example.test/cover.jpg"]')).not.toBeNull()
-        expect(screen.queryByText(/이미지:/)).toBeNull()
     })
 })

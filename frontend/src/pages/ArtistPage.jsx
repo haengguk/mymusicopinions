@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Star } from 'lucide-react'
 import api from '../api/axios'
 import {
-    Button, Card, CoverArt, EmptyState, ErrorNotice, InfoGrid, SectionHeader,
+    ArtistPhotoCredit, Button, Card, CoverArt, EmptyState, ErrorNotice, InfoGrid, SectionHeader,
     Skeleton, StatTriplet, Tabs, TrackRow, tabPanelProps,
 } from '../components/ui'
 import { logError } from '../utils/logError'
@@ -13,6 +13,7 @@ import ArtistConcerts from '../components/concert/ArtistConcerts'
 import ConcertRow from '../components/concert/ConcertRow'
 import ArtistHero from '../components/artist/ArtistHero'
 import ArtistReviewsTab from '../components/artist/ArtistReviewsTab'
+import useArtistMedia from '../components/artist/useArtistMedia'
 import { useArtistReviews } from '../components/artist/useArtistReviews'
 
 const TAB_KEYS = ['home', 'albums', 'concerts', 'reviews']
@@ -224,18 +225,22 @@ function ArtistContent({ artistName, artistId }) {
     const previewReviews = reviews.popular.error ? [] : reviews.popular.items
 
     const hasInfo = info.some((item) => item.value)
+    const media = useArtistMedia(profile, state === 'loading')
+    const hasCredit = Boolean(media.photo || media.banner)
+
+    // 배경 사진 띠가 있으면 머리말이 화면 폭 전체를 쓰므로 본문 폭 틀 밖에 두고, 탭을 띠 바로 아래에 붙임
+    const fullBleed = Boolean(media.banner)
 
     return (
-        <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-8 md:px-6">
+        <div className="pb-16">
             <ArtistHero
                 artistName={artistName}
                 loading={state === 'loading'}
-                photo={profile?.image ?? null}
+                media={media}
                 coverUrl={coverUrl}
-                banner={profile?.banner ?? null}
-                actions={(
+                renderActions={(onImage) => (
                     <>
-                        <StatTriplet items={statItems} />
+                        <StatTriplet items={statItems} onImage={onImage} />
                         <Button className="mt-4 w-full" onClick={reviews.openDialog} disabled={ratingUnavailable}>
                             {reviews.writeLabel}
                         </Button>
@@ -246,99 +251,104 @@ function ArtistContent({ artistName, artistId }) {
                 )}
             />
 
-            {state === 'error' && (
-                <ErrorNotice className="mt-8">아티스트 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</ErrorNotice>
-            )}
+            <div className="mx-auto max-w-[1200px] px-4 md:px-6">
+                {state === 'error' && (
+                    <ErrorNotice className="mt-8">아티스트 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</ErrorNotice>
+                )}
 
-            {state === 'loading' && (
-                <div className="mt-8" aria-busy="true">
-                    <Skeleton height={28} width={120} />
-                    <Skeleton height={200} borderRadius={8} className="mt-3" />
-                </div>
-            )}
+                {state === 'loading' && (
+                    <div className="mt-8" aria-busy="true">
+                        <Skeleton height={28} width={120} />
+                        <Skeleton height={200} borderRadius={8} className="mt-3" />
+                    </div>
+                )}
 
-            {state === 'ready' && (
-                <>
-                    <Tabs className="mt-8" label="아티스트 탭" idBase="artist" value={tab} onChange={setTab} items={tabItems} />
+                {state === 'ready' && (
+                    <>
+                        <Tabs className={fullBleed ? 'mt-6 lg:mt-0' : 'mt-8'} label="아티스트 탭" idBase="artist" value={tab} onChange={setTab} items={tabItems} />
 
-                    <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
-                        <div {...tabPanelProps('artist', tab)} className="min-w-0">
-                            {tab === 'home' ? (
-                                <>
-                                    <SongStatsLine artistName={artistName} stats={stats} />
+                        <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-8">
+                            <div {...tabPanelProps('artist', tab)} className="min-w-0">
+                                {tab === 'home' ? (
+                                    <>
+                                        <SongStatsLine artistName={artistName} stats={stats} />
 
-                                    <section aria-labelledby="top-tracks-heading">
-                                        <h2 id="top-tracks-heading" className="mb-3 text-xl font-semibold">인기 곡</h2>
-                                        {topTracks.length === 0 ? (
-                                            <EmptyState title="아직 리뷰된 곡이 없습니다" description="이 아티스트의 곡에 첫 리뷰를 남겨 보세요." actionLabel="곡 찾기" actionTo="/songs" />
+                                        <section aria-labelledby="top-tracks-heading">
+                                            <h2 id="top-tracks-heading" className="mb-3 text-xl font-semibold">인기 곡</h2>
+                                            {topTracks.length === 0 ? (
+                                                <EmptyState title="아직 리뷰된 곡이 없습니다" description="이 아티스트의 곡에 첫 리뷰를 남겨 보세요." actionLabel="곡 찾기" actionTo="/songs" />
+                                            ) : (
+                                                <Card padded={false} className="divide-y divide-mb-border overflow-hidden">
+                                                    {topTracks.map((track, index) => (
+                                                        <TrackRow
+                                                            key={track.id}
+                                                            index={index + 1}
+                                                            to={`/songs/${track.itunesTrackId || track.id}`}
+                                                            title={track.title}
+                                                            artist={track.album}
+                                                            durationMs={track.durationMs}
+                                                            averageRating={track.averageRating}
+                                                            reviewCount={track.reviewCount}
+                                                        />
+                                                    ))}
+                                                </Card>
+                                            )}
+                                        </section>
+
+                                        {previewReviews.length > 0 && (
+                                            <section className="mt-8">
+                                                <SectionHeader title="인기 리뷰" onMore={() => setTab('reviews')} moreLabel="리뷰 탭에서 더 보기" />
+                                                <div className="grid gap-3">{previewReviews.map((review) => reviews.renderReview(review))}</div>
+                                            </section>
+                                        )}
+
+                                        {concerts.state === 'ready' && concerts.items.length > 0 && (
+                                            <section className="mt-8">
+                                                <SectionHeader title="다가오는 공연" onMore={() => setTab('concerts')} moreLabel="공연 탭에서 더 보기" />
+                                                <ul className="divide-y divide-mb-border overflow-hidden rounded-lg bg-mb-surface">
+                                                    {concerts.items.slice(0, HOME_CONCERT_COUNT).map((concert) => (
+                                                        <ConcertRow key={concert.kopisId} concert={concert} />
+                                                    ))}
+                                                </ul>
+                                            </section>
+                                        )}
+
+                                        {albums.length > 0 && (
+                                            <section className="mt-8">
+                                                <SectionHeader title="앨범" onMore={() => setTab('albums')} moreLabel="전체 보기" />
+                                                <AlbumGrid albums={albums.slice(0, HOME_ALBUM_COUNT)} />
+                                            </section>
+                                        )}
+                                    </>
+                                ) : tab === 'concerts' ? (
+                                    <ArtistConcerts artistName={artistName} artistId={artistId} concerts={concertData} />
+                                ) : tab === 'reviews' ? (
+                                    <ArtistReviewsTab reviews={reviews} unavailable={ratingUnavailable} />
+                                ) : (
+                                    <section aria-labelledby="albums-heading">
+                                        <h2 id="albums-heading" className="mb-3 text-xl font-semibold">앨범</h2>
+                                        {albums.length === 0 ? (
+                                            <EmptyState title="앨범 정보가 없습니다" description="이 아티스트의 앨범을 찾지 못했습니다." />
                                         ) : (
-                                            <Card padded={false} className="divide-y divide-mb-border overflow-hidden">
-                                                {topTracks.map((track, index) => (
-                                                    <TrackRow
-                                                        key={track.id}
-                                                        index={index + 1}
-                                                        to={`/songs/${track.itunesTrackId || track.id}`}
-                                                        title={track.title}
-                                                        artist={track.album}
-                                                        durationMs={track.durationMs}
-                                                        averageRating={track.averageRating}
-                                                        reviewCount={track.reviewCount}
-                                                    />
-                                                ))}
-                                            </Card>
+                                            <AlbumGrid albums={albums} />
                                         )}
                                     </section>
+                                )}
+                            </div>
 
-                                    {previewReviews.length > 0 && (
-                                        <section className="mt-8">
-                                            <SectionHeader title="인기 리뷰" onMore={() => setTab('reviews')} moreLabel="리뷰 탭에서 더 보기" />
-                                            <div className="grid gap-3">{previewReviews.map((review) => reviews.renderReview(review))}</div>
-                                        </section>
-                                    )}
-
-                                    {concerts.state === 'ready' && concerts.items.length > 0 && (
-                                        <section className="mt-8">
-                                            <SectionHeader title="다가오는 공연" onMore={() => setTab('concerts')} moreLabel="공연 탭에서 더 보기" />
-                                            <ul className="divide-y divide-mb-border overflow-hidden rounded-lg bg-mb-surface">
-                                                {concerts.items.slice(0, HOME_CONCERT_COUNT).map((concert) => (
-                                                    <ConcertRow key={concert.kopisId} concert={concert} />
-                                                ))}
-                                            </ul>
-                                        </section>
-                                    )}
-
-                                    {albums.length > 0 && (
-                                        <section className="mt-8">
-                                            <SectionHeader title="앨범" onMore={() => setTab('albums')} moreLabel="전체 보기" />
-                                            <AlbumGrid albums={albums.slice(0, HOME_ALBUM_COUNT)} />
-                                        </section>
-                                    )}
-                                </>
-                            ) : tab === 'concerts' ? (
-                                <ArtistConcerts artistName={artistName} artistId={artistId} concerts={concertData} />
-                            ) : tab === 'reviews' ? (
-                                <ArtistReviewsTab reviews={reviews} unavailable={ratingUnavailable} />
-                            ) : (
-                                <section aria-labelledby="albums-heading">
-                                    <h2 id="albums-heading" className="mb-3 text-xl font-semibold">앨범</h2>
-                                    {albums.length === 0 ? (
-                                        <EmptyState title="앨범 정보가 없습니다" description="이 아티스트의 앨범을 찾지 못했습니다." />
-                                    ) : (
-                                        <AlbumGrid albums={albums} />
-                                    )}
-                                </section>
-                            )}
+                            <aside className={`lg:sticky lg:top-20 lg:self-start ${hasInfo || hasCredit ? '' : 'hidden'}`}>
+                                <Card>
+                                    <h2 className="text-xl font-semibold text-mb-text">정보</h2>
+                                    <InfoGrid items={info} single className="mt-2" />
+                                    {/* 정보 행마다 아래 선이 있어 마지막 행의 선이 출처와의 구분선 */}
+                                    <ArtistPhotoCredit image={media.photo} banner={media.banner} className={hasInfo ? 'pt-3' : 'mt-2'} />
+                                </Card>
+                            </aside>
                         </div>
+                    </>
+                )}
 
-                        <aside className={`lg:sticky lg:top-20 lg:self-start ${hasInfo ? '' : 'hidden'}`}>
-                            <Card>
-                                <h2 className="text-xl font-semibold text-mb-text">정보</h2>
-                                <InfoGrid items={info} single className="mt-2" />
-                            </Card>
-                        </aside>
-                    </div>
-                </>
-            )}
+            </div>
 
             {reviews.dialogElement}
         </div>

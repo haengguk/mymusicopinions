@@ -7,15 +7,19 @@ const PANEL_GRID = {
 }
 
 // items: [{ label, value, suffix, note }]. note는 라벨 아래 보조 줄(비교 값 등).
-// variant "panel"은 칸들을 흰 판 하나에 담아 PANEL_GRID대로 배치하고 왼쪽 정렬
-export default function StatTriplet({ items, variant = 'inline', className = '' }) {
+// variant "panel"은 칸들을 흰 판 하나에 담아 PANEL_GRID대로 배치하고 왼쪽 정렬.
+// onImage는 어두운 사진 띠 위에 얹을 때의 흰 글자(inline 전용)
+export default function StatTriplet({ items, variant = 'inline', onImage = false, className = '' }) {
     const panel = variant === 'panel'
+    const tone = onImage
+        ? { divide: 'divide-white/25', label: 'text-white/80', value: 'text-white', suffix: 'text-white/80' }
+        : { divide: 'divide-mb-border', label: 'text-mb-text-2', value: 'text-mb-text', suffix: 'text-mb-text-2' }
     const hasNote = items.some((item) => item.note !== undefined)
     return (
         <dl
             className={panel
                 ? `grid gap-px overflow-hidden rounded-lg bg-mb-border ${PANEL_GRID[items.length] ?? PANEL_GRID[4]} ${className}`
-                : `grid divide-x divide-mb-border ${className}`}
+                : `grid divide-x ${tone.divide} ${className}`}
             style={panel ? undefined : { gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
         >
             {items.map((item) => (
@@ -25,10 +29,10 @@ export default function StatTriplet({ items, variant = 'inline', className = '' 
                         ? 'flex flex-col bg-mb-surface px-4 py-4 md:px-5'
                         : 'flex flex-col px-3 text-center first:pl-0 last:pr-0'}
                 >
-                    <dt className="mt-0.5 text-sm text-mb-text-2">{item.label}</dt>
-                    <dd className={`order-first text-stat font-bold leading-tight text-mb-text ${panel ? 'tabular-nums' : ''}`}>
+                    <dt className={`mt-0.5 text-sm ${tone.label}`}>{item.label}</dt>
+                    <dd className={`order-first text-stat font-bold leading-tight ${tone.value} ${panel ? 'tabular-nums' : ''}`}>
                         {item.value == null ? '—' : <RollingNumber value={item.value} />}
-                        {item.suffix && <span className="font-normal text-mb-text-2"> {item.suffix}</span>}
+                        {item.suffix && <span className={`font-normal ${tone.suffix}`}> {item.suffix}</span>}
                     </dd>
                     {/* 비교 줄이 없는 칸도 높이를 맞춰 칸끼리 기준선 유지 */}
                     {hasNote && <dd className="mt-1 min-h-5 text-sm text-mb-text-2">{item.note}</dd>}

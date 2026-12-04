@@ -396,6 +396,12 @@ html[data-player] body { padding-bottom: var(--mb-player-h); }
 .mb-poster-img { opacity: 0; transition: opacity var(--mb-dur-3) var(--mb-ease-enter); }
 .mb-poster-img[data-loaded] { opacity: 1; }
 
+/* 머리말 배경 사진의 아래 40%에만 까는 어두운 막. 위쪽 사진은 그대로 두고 그 위 흰 이름·통계의 대비 확보 */
+.mb-banner-scrim {
+  background-image: linear-gradient(to top, rgb(0 0 0 / 0.78) 0%, rgb(0 0 0 / 0.55) 45%,
+    rgb(0 0 0 / 0.3) 75%, transparent 100%);
+}
+
 /* 필터 칩은 색만 바뀜. SEED 필터 칩과 같은 150ms 표준 곡선 */
 .mb-chip { transition: background-color var(--mb-dur-2) var(--mb-ease-standard), color var(--mb-dur-2) var(--mb-ease-standard); }
 
