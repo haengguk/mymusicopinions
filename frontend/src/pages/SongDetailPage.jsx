@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState, useEffect, useRef } from 'react'
 import { Link, useParams, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, Check, Clock, Headphones, Link2, Play } from 'lucide-react'
+import { ArrowLeft, Check, Clock, Headphones, Heart, Link2, Play } from 'lucide-react'
 import api from '../api/axios'
 import { addListenLater, listenSavedToast, removeListenLater } from '../api/listens'
 import { useAuth } from '../context/authState'
@@ -36,6 +36,7 @@ import {
     SwapText,
     Tabs,
     RollingNumber,
+    LikeIcon,
     tabPanelProps,
 } from '../components/ui'
 import { logError } from '../utils/logError'
@@ -684,7 +685,15 @@ export default function SongDetailPage() {
             disabled: songLoadError,
         },
         { key: 'addToList', label: '리스트에 추가', onClick: openListDialog },
-        { key: 'like', label: <>좋아요 <RollingNumber value={likeCount} /></>, onClick: guarded(handleToggleLike), active: status.liked, disabled: isUnsavedSong || songLoadError },
+        // 다른 토글 항목의 체크 대신 리스트 상세와 같은 하트. 꺼져 있을 때도 빈 하트로 좋아요 항목임을 표시
+        {
+            key: 'like',
+            label: <>좋아요 <RollingNumber value={likeCount} /></>,
+            onClick: guarded(handleToggleLike),
+            active: status.liked,
+            disabled: isUnsavedSong || songLoadError,
+            leading: <LikeIcon icon={Heart} liked={status.liked} className="h-4 w-4" />,
+        },
         previewUrl
             ? {
                 key: 'preview',

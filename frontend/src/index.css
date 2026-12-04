@@ -102,6 +102,12 @@
     scrollbar-gutter: stable;
   }
 
+  /* Radix 선택창·대화상자의 스크롤 잠금이 스크롤바 폭만큼 body에 오른쪽 여백을 더하는데, 위의 자리 고정으로 이미 비워 둔 폭이라
+     두 번 빠지며 본문이 좌우로 흔들림. 잠금 중에도 여백을 더하지 않음 */
+  html body[data-scroll-locked] {
+    margin-right: 0 !important;
+  }
+
   body {
     background: var(--mb-bg);
     color: var(--mb-text);

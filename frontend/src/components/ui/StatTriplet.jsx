@@ -15,12 +15,14 @@ export default function StatTriplet({ items, variant = 'inline', onImage = false
         ? { divide: 'divide-white/25', label: 'text-white/80', value: 'text-white', suffix: 'text-white/80' }
         : { divide: 'divide-mb-border', label: 'text-mb-text-2', value: 'text-mb-text', suffix: 'text-mb-text-2' }
     const hasNote = items.some((item) => item.note !== undefined)
+    // 별·'/ 5'가 붙은 칸은 글자가 길어 같은 폭이면 구분선에 닿으므로 내용 폭보다 좁아지지 않게 하고 남는 폭만 나눔
+    const inlineColumns = `repeat(${items.length}, minmax(max-content, 1fr))`
     return (
         <dl
             className={panel
                 ? `grid gap-px overflow-hidden rounded-lg bg-mb-border ${PANEL_GRID[items.length] ?? PANEL_GRID[4]} ${className}`
                 : `grid divide-x ${tone.divide} ${className}`}
-            style={panel ? undefined : { gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
+            style={panel ? undefined : { gridTemplateColumns: inlineColumns }}
         >
             {items.map((item) => (
                 <div
