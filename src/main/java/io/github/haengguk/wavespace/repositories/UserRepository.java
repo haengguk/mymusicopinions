@@ -30,6 +30,12 @@ public interface UserRepository extends JpaRepository<User, Long> {
     @Query("select u from User u where u.id = :id")
     Optional<User> findByIdForUpdate(@Param("id") Long id);
 
+    long countByAvatarKeyIsNotNull();
+
+    // 고아 정리에서 아직 쓰이는 사진 키만 골라냄. 탈퇴 회원은 키가 비어 있어 걸리지 않음
+    @Query("select u.avatarKey from User u where u.avatarKey in :keys")
+    List<String> findAvatarKeysIn(@Param("keys") Collection<String> keys);
+
     // 인증된 이메일만 로그인·계정 찾기에 쓰이며, lower(email)은 인증 이메일 유니크 인덱스와 같은 식
     @Query("""
             select u from User u

@@ -269,6 +269,8 @@ public class AdminJobService {
                         new Gauge("상세 대기", concerts.detailPending(), null),
                         new Gauge("검수 대기 연결", concerts.suggestedLinks(), "제안 단계라 공연 화면에 아직 보이지 않음"));
             }
+            case AVATAR_ORPHAN_CLEANUP -> List.of(
+                    new Gauge("사진이 있는 회원", userRepository.countByAvatarKeyIsNotNull(), null));
             case REFRESH_TOKEN_CLEANUP, EMAIL_TOKEN_CLEANUP, STATS_RETENTION -> List.of();
         };
     }

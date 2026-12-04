@@ -8,7 +8,10 @@ import software.amazon.awssdk.core.exception.SdkException;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
+import software.amazon.awssdk.services.s3.model.ListObjectsV2Request;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+
+import java.util.List;
 
 // Cloudflare R2(S3 호환) 구현. SDK 예외 메시지에 요청 정보가 섞일 수 있어 로그에는 상태·오류 코드만 기록
 @Slf4j
@@ -41,11 +44,27 @@ public class R2MediaStorage implements MediaStorage, AutoCloseable {
 
     // 남은 객체는 고아 정리 작업이 회수하므로 실패해도 요청은 실패시키지 않음
     @Override
-    public void delete(String key) {
+    public boolean delete(String key) {
         try {
             client.deleteObject(DeleteObjectRequest.builder().bucket(bucket).key(key).build());
+            return true;
         } catch (SdkException e) {
             log.warn("R2 삭제 실패: {}", summary(e));
+            return false;
+        }
+    }
+
+    // 1,000개 단위 페이지를 끝까지 넘김. 실패하면 작업 기록에 남도록 예외로 올림
+    @Override
+    public List<StoredObject> list(String prefix) {
+        ListObjectsV2Request request = ListObjectsV2Request.builder().bucket(bucket).prefix(prefix).build();
+        try {
+            return client.listObjectsV2Paginator(request).contents().stream()
+                    .map(object -> new StoredObject(object.key(), object.lastModified()))
+                    .toList();
+        } catch (SdkException e) {
+            log.warn("R2 목록 조회 실패: {}", summary(e));
+            throw new IllegalStateException("R2 목록 조회 실패");
         }
     }
 

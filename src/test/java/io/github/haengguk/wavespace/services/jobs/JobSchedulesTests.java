@@ -32,6 +32,18 @@ class JobSchedulesTests {
     }
 
     @Test
+    void 요일_하나를_정한_식은_매주_문구로_바뀐다() {
+        JobSchedule weekly = JobSchedule.on("0 30 3 * * SUN", SEOUL);
+
+        assertThat(weekly.label()).isEqualTo("매주 일요일 03:30");
+        // 2026-12-03은 목요일
+        assertThat(weekly.nextRunAt(LocalDateTime.of(2026, 12, 3, 12, 0)))
+                .isEqualTo(LocalDateTime.of(2026, 12, 6, 3, 30));
+        assertThat(JobSchedule.on("0 0 4 * * 1", SEOUL).label()).isEqualTo("매주 월요일 04:00");
+        assertThat(JobSchedule.on("0 0 4 * * MON-FRI", SEOUL).label()).isEqualTo("0 0 4 * * MON-FRI");
+    }
+
+    @Test
     void 매일이_아닌_식은_그대로_보이고_꺼진_작업은_다음_실행이_없다() {
         assertThat(JobSchedule.on("0 0 */6 * * *", SEOUL).label()).isEqualTo("0 0 */6 * * *");
 

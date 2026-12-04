@@ -4,6 +4,7 @@ import io.github.haengguk.wavespace.config.CatalogConfig;
 import io.github.haengguk.wavespace.config.CatalogSyncProperties;
 import io.github.haengguk.wavespace.config.ReleaseSyncProperties;
 import io.github.haengguk.wavespace.config.SchedulingConfig;
+import io.github.haengguk.wavespace.services.AvatarOrphanCleanupService;
 import io.github.haengguk.wavespace.services.jobs.JobRunRecorder;
 import io.github.haengguk.wavespace.services.jobs.JobRunWriter;
 import io.github.haengguk.wavespace.services.jobs.JobRunners;
@@ -25,6 +26,7 @@ class CatalogSchedulerConfigurationTests {
             .withBean(ArtistImageSyncService.class, () -> mock(ArtistImageSyncService.class))
             .withBean(ReleaseSyncService.class, () -> mock(ReleaseSyncService.class))
             .withBean(ConcertSyncService.class, () -> mock(ConcertSyncService.class))
+            .withBean(AvatarOrphanCleanupService.class, () -> mock(AvatarOrphanCleanupService.class))
             .withBean(JobRunners.class)
             .withBean(JobRunRecorder.class, () -> new JobRunRecorder(mock(JobRunWriter.class)));
 

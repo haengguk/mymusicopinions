@@ -137,6 +137,11 @@ class AdminJobIntegrationTests {
                 .andExpect(jsonPath("$.jobs[?(@.job == 'STATS_RETENTION')].schedule").value("매일 03:50"))
                 .andExpect(jsonPath("$.jobs[?(@.job == 'STATS_RETENTION')].manual").value(hasItem(nullValue())))
                 .andExpect(jsonPath("$.jobs[?(@.job == 'STATS_RETENTION')].group").value("CLEANUP"))
+                // 사진 정리는 주 1회이고, 저장소가 꺼진 서버에서는 꺼짐
+                .andExpect(jsonPath("$.jobs[?(@.job == 'AVATAR_ORPHAN_CLEANUP')].schedule").value("매주 일요일 03:30"))
+                .andExpect(jsonPath("$.jobs[?(@.job == 'AVATAR_ORPHAN_CLEANUP')].enabled").value(false))
+                .andExpect(jsonPath("$.jobs[?(@.job == 'AVATAR_ORPHAN_CLEANUP')].manual.allowed").value(false))
+                .andExpect(jsonPath("$.jobs[?(@.job == 'AVATAR_ORPHAN_CLEANUP')].gauges[0].label").value("사진이 있는 회원"))
                 .andExpect(jsonPath("$.external.setlistFm.configured").value(true))
                 .andExpect(jsonPath("$.external.setlistFm.dailyLimit").value(1000));
     }
@@ -150,6 +155,9 @@ class AdminJobIntegrationTests {
                         "이 서버에서는 카탈로그 동기화가 꺼져 있습니다(app.catalog.sync.enabled)."));
         mockMvc.perform(post("/api/admin/jobs/STATS_RETENTION/runs").header(HttpHeaders.AUTHORIZATION, bearer()))
                 .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/admin/jobs/AVATAR_ORPHAN_CLEANUP/runs").header(HttpHeaders.AUTHORIZATION, bearer()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("이 서버에서는 사진 저장소가 꺼져 있습니다(app.media.enabled)."));
         mockMvc.perform(post("/api/admin/jobs/NOT_A_JOB/runs").header(HttpHeaders.AUTHORIZATION, bearer()))
                 .andExpect(status().isBadRequest());
 

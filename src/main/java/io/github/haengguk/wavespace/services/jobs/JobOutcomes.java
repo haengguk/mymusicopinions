@@ -1,6 +1,7 @@
 package io.github.haengguk.wavespace.services.jobs;
 
 import io.github.haengguk.wavespace.models.JobRunStatus;
+import io.github.haengguk.wavespace.services.AvatarOrphanCleanupService;
 import io.github.haengguk.wavespace.services.catalog.ArtistImageSyncService;
 import io.github.haengguk.wavespace.services.catalog.CatalogSyncService;
 import io.github.haengguk.wavespace.services.catalog.ReleaseSyncService.ReleaseSyncResult;
@@ -71,6 +72,17 @@ public final class JobOutcomes {
         return JobOutcome.of(result.listed() ? JobRunStatus.SUCCEEDED : JobRunStatus.FAILED, summary,
                 map("listed", result.listed(), "created", result.created(), "changed", result.changed(),
                         "detailed", result.detailed(), "missing", result.missing(), "venues", result.venues()));
+    }
+
+    // 지우지 못한 사진은 다음 실행에서 다시 대상이 되므로 PARTIAL
+    public static JobOutcome avatarOrphans(AvatarOrphanCleanupService.Result result) {
+        String summary = "사진 %d개 확인, 쓰이지 않는 사진 %d개 삭제".formatted(result.scanned(), result.deleted());
+        if (result.failed() > 0) {
+            summary += " · %d개는 지우지 못해 다음 실행에".formatted(result.failed());
+        }
+        return JobOutcome.of(result.failed() > 0 ? JobRunStatus.PARTIAL : JobRunStatus.SUCCEEDED, summary,
+                map("scanned", result.scanned(), "orphaned", result.orphaned(), "deleted", result.deleted(),
+                        "failed", result.failed()));
     }
 
     public static JobOutcome cleanup(String summary, Map<String, Object> result) {
