@@ -3,15 +3,15 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Star } from 'lucide-react'
 import api from '../api/axios'
 import {
-    ArtistPhotoCredit, Avatar, Button, Card, CoverArt, EmptyState, ErrorNotice, InfoGrid, SectionHeader,
+    Button, Card, CoverArt, EmptyState, ErrorNotice, InfoGrid, SectionHeader,
     Skeleton, StatTriplet, Tabs, TrackRow, tabPanelProps,
 } from '../components/ui'
-import { commonsPhotoUrl } from '../utils/commons'
 import { logError } from '../utils/logError'
 import { formatAverage, formatRating } from '../utils/rating'
 import useDocumentTitle from '../hooks/useDocumentTitle'
 import ArtistConcerts from '../components/concert/ArtistConcerts'
 import ConcertRow from '../components/concert/ConcertRow'
+import ArtistHero from '../components/artist/ArtistHero'
 import ArtistReviewsTab from '../components/artist/ArtistReviewsTab'
 import { useArtistReviews } from '../components/artist/useArtistReviews'
 
@@ -21,7 +21,8 @@ const HOME_ALBUM_COUNT = 8
 // iTunes는 앨범 종류를 따로 주지 않아 이름 끝의 표기로 구분하고 화면에서는 그 꼬리를 뗌
 const ALBUM_KINDS = [[' - Single', '싱글'], [' - EP', 'EP']]
 const HOME_CONCERT_COUNT = 3
-const COVER = 'h-[120px] w-[120px] rounded-full sm:h-[170px] sm:w-[170px]'
+// 처음 연 아티스트는 서버가 사진을 바로 모으므로 이만큼 뒤에 한 번만 다시 조회
+const PROFILE_RETRY_MS = 2500
 
 const albumCover = (album) => album.artworkUrl100?.replace('100x100', '300x300')
 const albumYear = (album) => (album.releaseDate ? new Date(album.releaseDate).getFullYear() : null)
@@ -89,7 +90,6 @@ function ArtistContent({ artistName, artistId }) {
     const [stats, setStats] = useState(null)
     const [profile, setProfile] = useState(null)
     const [profileSettled, setProfileSettled] = useState(false)
-    const [photoFailed, setPhotoFailed] = useState(false)
     const [state, setState] = useState('loading')
     const [concerts, setConcerts] = useState({ state: 'loading', items: [] })
     const [concertsKey, setConcertsKey] = useState(0)
@@ -106,6 +106,7 @@ function ArtistContent({ artistName, artistId }) {
 
     useEffect(() => {
         let active = true
+        let retryTimer = null
         const encoded = encodeURIComponent(artistName)
 
         const fetchData = async () => {
@@ -136,12 +137,17 @@ function ArtistContent({ artistName, artistId }) {
         }
 
         // 사진이 없어도 화면은 쓸 수 있으므로 실패하면 앨범 커버, 이니셜 순서로 대신한다.
-        const fetchProfile = async () => {
+        // 서버가 사진을 모으는 중(PENDING)이면 잠시 뒤 한 번만 다시 받아 실제 사진·배경으로 교체
+        const fetchProfile = async (retry) => {
             try {
                 const response = await api.get(`/api/artists/${encoded}/profile`, {
                     params: artistId ? { artistId } : undefined,
                 })
-                if (active) setProfile(response.data)
+                if (!active) return
+                setProfile(response.data)
+                if (retry && response.data?.imageStatus === 'PENDING') {
+                    retryTimer = setTimeout(() => fetchProfile(false), PROFILE_RETRY_MS)
+                }
             } catch (error) {
                 logError('Failed to fetch artist profile', error)
             } finally {
@@ -152,9 +158,12 @@ function ArtistContent({ artistName, artistId }) {
         if (artistName) {
             fetchData()
             fetchStats()
-            fetchProfile()
+            fetchProfile(true)
         }
-        return () => { active = false }
+        return () => {
+            active = false
+            clearTimeout(retryTimer)
+        }
     }, [artistName, artistId])
 
     // 공연은 홈 미리보기와 공연 탭이 함께 쓰므로 한 번만 불러옴. 실패해도 나머지 화면은 그대로
@@ -183,8 +192,6 @@ function ArtistContent({ artistName, artistId }) {
         const album = albums.find((item) => item.artworkUrl100)
         return album ? albumCover(album) : topTracks.find((track) => track.imageUrl)?.imageUrl
     }, [albums, topTracks])
-
-    const photo = profile?.image && !photoFailed ? profile.image : null
 
     const info = useMemo(() => {
         const years = albums.map(albumYear).filter(Boolean)
@@ -220,43 +227,24 @@ function ArtistContent({ artistName, artistId }) {
 
     return (
         <div className="mx-auto max-w-[1200px] px-4 pb-16 pt-8 md:px-6">
-            <header className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-                <div className="flex items-center gap-4 sm:gap-6">
-                    {state === 'loading' ? (
-                        <>
-                            <Skeleton circle width={120} height={120} className="sm:hidden" />
-                            <Skeleton circle width={170} height={170} className="hidden sm:block" />
-                        </>
-                    ) : photo ? (
-                        <img
-                            src={commonsPhotoUrl(photo.fileName)}
-                            alt={`${artistName} 사진`}
-                            onError={() => setPhotoFailed(true)}
-                            className={`${COVER} shrink-0 bg-mb-surface-2 object-cover`}
-                        />
-                    ) : coverUrl ? (
-                        <CoverArt src={coverUrl} alt="" className={COVER} />
-                    ) : (
-                        <Avatar name={artistName} size={170} />
-                    )}
-                    <div className="min-w-0">
-                        <h1 className="text-headline font-bold leading-tight text-mb-text [overflow-wrap:anywhere] sm:text-display">
-                            {artistName}
-                        </h1>
-                        {photo && <ArtistPhotoCredit image={photo} className="mt-2" />}
-                    </div>
-                </div>
-
-                <div className="w-full lg:w-[320px] lg:shrink-0">
-                    <StatTriplet items={statItems} />
-                    <Button className="mt-4 w-full" onClick={reviews.openDialog} disabled={ratingUnavailable}>
-                        {reviews.writeLabel}
-                    </Button>
-                    {reviews.ratings.state === 'error' && (
-                        <ErrorNotice className="mt-2">아티스트 평가를 불러오지 못했습니다.</ErrorNotice>
-                    )}
-                </div>
-            </header>
+            <ArtistHero
+                artistName={artistName}
+                loading={state === 'loading'}
+                photo={profile?.image ?? null}
+                coverUrl={coverUrl}
+                banner={profile?.banner ?? null}
+                actions={(
+                    <>
+                        <StatTriplet items={statItems} />
+                        <Button className="mt-4 w-full" onClick={reviews.openDialog} disabled={ratingUnavailable}>
+                            {reviews.writeLabel}
+                        </Button>
+                        {reviews.ratings.state === 'error' && (
+                            <ErrorNotice className="mt-2">아티스트 평가를 불러오지 못했습니다.</ErrorNotice>
+                        )}
+                    </>
+                )}
+            />
 
             {state === 'error' && (
                 <ErrorNotice className="mt-8">아티스트 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</ErrorNotice>

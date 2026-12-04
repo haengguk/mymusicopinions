@@ -1,23 +1,55 @@
-import { commonsFilePageUrl } from '../../utils/commons'
+import { FANART_HOME, commonsFilePageUrl, hasArtistMedia, isFanart } from '../../utils/commons'
 
+const LINK = 'underline hover:text-mb-text'
 const isHttps = (url) => typeof url === 'string' && /^https:\/\//i.test(url)
 
-// 자유 라이선스 사진의 작성자·라이선스 표기. 사진이 실제로 보일 때만 함께 보여 준다.
-export default function ArtistPhotoCredit({ image, className = '' }) {
-    if (!image?.fileName) return null
-    const license = image.license || '라이선스 확인'
+function FanartLink() {
+    return <a href={FANART_HOME} target="_blank" rel="noopener noreferrer" className={LINK}>fanart.tv</a>
+}
+
+// 자유 라이선스 사진은 작성자 · 라이선스 · 원본 파일 순으로 표기
+function CommonsCredit({ media }) {
+    const license = media.license || '라이선스 확인'
     return (
-        <p className={`text-sm text-mb-text-2 ${className}`}>
-            사진: {image.author || '작성자 미상'} ·{' '}
-            {isHttps(image.licenseUrl) ? (
-                <a href={image.licenseUrl} target="_blank" rel="noopener noreferrer" className="underline hover:text-mb-text">
-                    {license}
-                </a>
+        <>
+            {media.author || '작성자 미상'} ·{' '}
+            {isHttps(media.licenseUrl) ? (
+                <a href={media.licenseUrl} target="_blank" rel="noopener noreferrer" className={LINK}>{license}</a>
             ) : license}
             {' · '}
-            <a href={commonsFilePageUrl(image.fileName)} target="_blank" rel="noopener noreferrer" className="underline hover:text-mb-text">
+            <a href={commonsFilePageUrl(media.fileName)} target="_blank" rel="noopener noreferrer" className={LINK}>
                 Wikimedia Commons
             </a>
+        </>
+    )
+}
+
+const sameMedia = (a, b) => (isFanart(a) ? a.url === b.url : a.fileName === b.fileName)
+
+// 사진과 배경의 출처 표기. 실제로 보이는 것만 넘겨받아 함께 보여 줌.
+// 모두 Fanart.tv면 한 줄, 출처가 섞이거나 위키미디어 사진이 둘이면 프로필·배경을 줄로 나눠 각각 표기
+export default function ArtistPhotoCredit({ image, banner, className = '' }) {
+    const items = [
+        { key: 'image', label: '사진', pairedLabel: '프로필', media: image },
+        { key: 'banner', label: '배경', pairedLabel: '배경', media: banner },
+    ].filter(({ media }) => hasArtistMedia(media))
+    if (items.length === 2 && items[0].media.source === items[1].media.source && sameMedia(items[0].media, items[1].media)) {
+        items.pop()
+    }
+    if (items.length === 0) return null
+
+    if (items.every(({ media }) => isFanart(media))) {
+        return <p className={`text-sm text-mb-text-2 ${className}`}>이미지: <FanartLink /></p>
+    }
+    const paired = items.length > 1
+    return (
+        <p className={`text-sm text-mb-text-2 ${className}`}>
+            {items.map(({ key, label, pairedLabel, media }) => (
+                <span key={key} className="block">
+                    {paired ? pairedLabel : label}:{' '}
+                    {isFanart(media) ? <FanartLink /> : <CommonsCredit media={media} />}
+                </span>
+            ))}
         </p>
     )
 }
