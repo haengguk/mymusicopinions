@@ -166,12 +166,13 @@ GitHub Actions → ARM64 이미지 검증 → GHCR → VM에서 digest 고정 �
 - DB는 매일 age로 암호화해 백업합니다.
 - 빈 DB에서 Flyway 전체 적용, 백업·복원 확인, 실패 롤백을 로컬 Docker로 리허설했습니다.
 
-실제 배포 전에는 다음이 남아 있습니다.
+서비스 주소는 `https://wavespace.site`(API `api.wavespace.site`, 프로필 사진 `media.wavespace.site`)입니다.
+도메인, 프로필 사진용 R2 버킷, Pages 프로젝트는 준비했고 실제 배포 전에는 다음이 남아 있습니다.
 
-- 도메인 확보
-- VM·터널·Pages 설정
-- 운영 환경 변수 등록
-- 스모크 테스트
+- VM 준비와 터널 호스트 추가
+- 나머지 운영 환경 변수 등록
+- DB 백업 저장소와 외부 감시 설정
+- 최초 배포와 스모크 테스트
 
 환경 변수, 공유 VM 규칙, 배포·롤백·백업 절차는 [배포 운영 가이드](docs/deployment.md)를 확인합니다.
 
