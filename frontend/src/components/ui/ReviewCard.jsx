@@ -13,6 +13,9 @@ import SubjectArt from './SubjectArt'
 import SubjectSubline from './SubjectSubline'
 import UserLink from './UserLink'
 import { artistSubjectPath, reviewSubject } from '../../utils/reviewSubject'
+import { useCardLink } from '../../hooks/useCardLink'
+import { previewTargetOf } from '../../utils/reviewPreview'
+import PreviewButton from '../review/PreviewButton'
 
 const formatDate = (value) => {
     if (!value) return ''
@@ -26,7 +29,7 @@ const formatDate = (value) => {
 const ACTION_LINK = "relative inline-flex h-9 items-center gap-1.5 rounded-lg px-2 text-sm text-mb-text-2 before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] hover:bg-mb-surface-2 hover:text-mb-text"
 
 // 대상 링크가 묶음 전체를 덮고 아티스트 링크만 그 위로 올림. 링크 대상이 없으면 글자로만
-function SubjectHeader({ subject }) {
+function SubjectHeader({ subject, previewTarget }) {
     return (
         <div className={`mb-4 flex items-center gap-3 ${subject.to ? 'relative' : ''}`}>
             <SubjectArt shape={subject.imageShape} name={subject.title} src={subject.cover} size={56} />
@@ -43,6 +46,8 @@ function SubjectHeader({ subject }) {
                 )}
                 <SubjectSubline subject={subject} className="truncate text-sm text-mb-text-2" />
             </div>
+            {/* 대상 링크가 덮은 묶음 위로 올려 단추만 따로 눌림 */}
+            {previewTarget && <PreviewButton target={previewTarget} title={subject.title} className="z-10 ml-auto" />}
         </div>
     )
 }
@@ -65,6 +70,7 @@ export default function ReviewCard({
     id,
 }) {
     const [confirming, setConfirming] = useState(false)
+    const openReview = useCardLink(`/reviews/${review.id}`)
     const comment = review.comment || ''
     // 앨범·아티스트 리뷰는 곡 props 대신 리뷰 자체의 대상 정보 사용
     const subject = review.targetType && review.targetType !== 'SONG'
@@ -80,8 +86,9 @@ export default function ReviewCard({
         }
 
     return (
-        <article id={id} className="rounded-lg bg-mb-surface p-4">
-            {showSong && <SubjectHeader subject={subject} />}
+        // 카드 빈 곳 어디를 눌러도 리뷰 상세. 안쪽 링크·단추는 useCardLink가 걸러 각자 동작
+        <article id={id} onClick={openReview} className="mb-card-hover rounded-lg bg-mb-surface p-4">
+            {showSong && <SubjectHeader subject={subject} previewTarget={previewTargetOf(review)} />}
 
             {/* 큰 아바타 옆에 두 줄(작성자 / 작성일)을 가운데 맞춰 한 덩어리로 읽히게 함. 댓글 수는 하단 동작 줄 */}
             <div className="flex items-center gap-3">

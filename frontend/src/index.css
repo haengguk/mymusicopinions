@@ -174,6 +174,14 @@ h1[tabindex='-1']:focus-visible {
   .mb-lift:hover { transform: translateY(-2px); background-color: var(--mb-surface-2); }
 }
 
+/* 리뷰 카드: 카드 전체가 리뷰 상세 링크라 포인터 기기에서 올리면 바탕만 surface-2로.
+   카드가 surface-2가 되면 안쪽 단추의 같은 색 호버가 묻히므로 안쪽 호버는 한 단계 진한 bg */
+.mb-card-hover { cursor: pointer; transition: background-color var(--mb-dur-1) var(--mb-ease-standard); }
+@media (hover: hover) {
+  .mb-card-hover:hover { background-color: var(--mb-surface-2); }
+  .mb-card-hover .hover\:bg-mb-surface-2:hover { background-color: var(--mb-bg); }
+}
+
 /* 커버 링크: 포인터 기기에서 올리면 커버만 2px 위로 */
 .mb-cover-lift { transition: transform var(--mb-dur-2) var(--mb-ease-standard); }
 @media (hover: hover) {

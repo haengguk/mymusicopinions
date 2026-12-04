@@ -10,6 +10,9 @@ import { ArtistLink, Avatar, CoverArt, RatingStars, SubjectArt, SubjectSubline, 
 import LikeButton from '../content/LikeButton'
 import { reviewSubject } from '../../utils/reviewSubject'
 import ListCard from '../lists/ListCard'
+import PreviewButton from '../review/PreviewButton'
+import { useCardLink } from '../../hooks/useCardLink'
+import { previewTargetOf } from '../../utils/reviewPreview'
 
 const largeCover = (song) => song?.imageUrl?.replace('100x100', '200x200')
 
@@ -100,17 +103,20 @@ function useOverflow(text) {
     return [ref, overflowing]
 }
 
-// 무엇을 평가했는지 위에 두고, 제목·별점·본문은 한 덩어리 링크로 리뷰 상세 연결
+// 무엇을 평가했는지 위에 두고, 카드 빈 곳 어디를 눌러도 리뷰 상세로 이동.
+// 제목·별점·본문 링크는 키보드와 가운데 클릭용으로 유지
 function ReviewItem({ item }) {
     const { actor, review } = item
     const subject = reviewSubject(review)
     const reviewUrl = `/reviews/${review.id}`
+    const openReview = useCardLink(reviewUrl)
+    const previewTarget = previewTargetOf(review)
     const text = review.comment?.trim()
     const [excerptRef, overflowing] = useOverflow(text)
     const [like, toggleLike] = useLikeToggle(`/api/reviews/${review.id}/like`, review.liked, review.likeCount, '좋아요를 반영하지 못했습니다.')
 
     return (
-        <article className="rounded-lg bg-mb-surface p-4 sm:p-5">
+        <article onClick={openReview} className="mb-card-hover rounded-lg bg-mb-surface p-4 sm:p-5">
             <div className="flex items-center gap-3">
                 <Link to={subject.to} tabIndex={-1} aria-hidden="true" className="shrink-0 rounded">
                     <SubjectArt shape={subject.imageShape} name={subject.title} src={subject.cover?.replace('100x100', '200x200')} size={56} />
@@ -119,11 +125,12 @@ function ReviewItem({ item }) {
                     <Link to={subject.to} className="block truncate rounded font-semibold text-mb-text hover:underline">{subject.title}</Link>
                     <SubjectSubline subject={subject} withKind className="truncate text-sm text-mb-text-2" />
                 </div>
+                {previewTarget && <PreviewButton target={previewTarget} title={subject.title} />}
             </div>
 
-            <Link to={reviewUrl} className="group mt-4 block rounded">
+            <Link to={reviewUrl} className="mt-4 block rounded">
                 {review.headline && (
-                    <h3 className="text-lead font-semibold leading-snug text-mb-text [overflow-wrap:anywhere] group-hover:underline">{review.headline}</h3>
+                    <h3 className="text-lead font-semibold leading-snug text-mb-text [overflow-wrap:anywhere]">{review.headline}</h3>
                 )}
                 <RatingStars value={review.rating} size="sm" className={review.headline ? 'mt-1.5' : ''} />
                 {text && (
