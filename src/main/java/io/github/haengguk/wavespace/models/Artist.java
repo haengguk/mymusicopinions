@@ -143,6 +143,14 @@ public class Artist {
     @Setter(AccessLevel.NONE)
     private LocalDateTime infoCheckedAt;
 
+    // ListenBrainz 비슷한 아티스트 수집 상태. 목록은 artist_similars
+    @Setter(AccessLevel.NONE)
+    @Enumerated(EnumType.STRING)
+    @Column(name = "similar_status", nullable = false, length = 16)
+    private ArtistImageStatus similarStatus = ArtistImageStatus.PENDING;
+    @Setter(AccessLevel.NONE)
+    private LocalDateTime similarCheckedAt;
+
     public Artist(Long itunesArtistId, String name) {
         this.itunesArtistId = itunesArtistId;
         this.name = name;
@@ -330,5 +338,10 @@ public class Artist {
     public void applyNoInfo(LocalDateTime checkedAt) {
         applyInfo(null, null, null, null, null, null, null, null, checkedAt);
         this.infoStatus = ArtistImageStatus.NONE;
+    }
+
+    public void applySimilarChecked(boolean found, LocalDateTime checkedAt) {
+        this.similarStatus = found ? ArtistImageStatus.FOUND : ArtistImageStatus.NONE;
+        this.similarCheckedAt = checkedAt;
     }
 }
