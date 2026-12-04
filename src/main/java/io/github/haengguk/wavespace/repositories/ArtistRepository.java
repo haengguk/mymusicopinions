@@ -3,6 +3,7 @@ package io.github.haengguk.wavespace.repositories;
 import io.github.haengguk.wavespace.dto.ArtistSeed;
 import io.github.haengguk.wavespace.models.Artist;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -18,6 +19,9 @@ import java.util.Optional;
 public interface ArtistRepository extends JpaRepository<Artist, Long> {
 
     Optional<Artist> findByItunesArtistId(Long itunesArtistId);
+
+    // 관리자 아티스트 검색
+    Page<Artist> findByNameContainingIgnoreCase(String name, Pageable pageable);
 
     // 아티스트 리뷰 작성·수정·삭제를 같은 아티스트 안에서 줄 세우는 잠금
     @Lock(LockModeType.PESSIMISTIC_WRITE)

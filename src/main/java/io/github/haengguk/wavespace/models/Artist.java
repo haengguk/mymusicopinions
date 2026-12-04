@@ -210,6 +210,56 @@ public class Artist {
         this.mbidCheckedAt = checkedAt;
     }
 
+    // 관리자 지정. 배치와 즉시 수집이 덮어쓰지 않고, 응답에서 Fanart.tv보다 앞섬
+    public void assignManualImage(String file, String author, String license, String licenseUrl, Integer width,
+            Integer height, LocalDateTime assignedAt) {
+        this.imageFile = file;
+        this.imageAuthor = author;
+        this.imageLicense = license;
+        this.imageLicenseUrl = licenseUrl;
+        this.imageWidth = width;
+        this.imageHeight = height;
+        this.imageSource = ArtistMediaSource.MANUAL;
+        this.imageStatus = ArtistImageStatus.FOUND;
+        this.imageCheckedAt = assignedAt;
+    }
+
+    public void assignManualBanner(String file, String author, String license, String licenseUrl, short focusY,
+            LocalDateTime assignedAt) {
+        this.bannerFile = file;
+        this.bannerAuthor = author;
+        this.bannerLicense = license;
+        this.bannerLicenseUrl = licenseUrl;
+        this.bannerFocusY = focusY;
+        this.bannerSource = ArtistMediaSource.MANUAL;
+        this.bannerStatus = ArtistImageStatus.FOUND;
+        this.bannerCheckedAt = assignedAt;
+    }
+
+    // 잠금 해제. 대기 상태로 돌려 다음 수집이 자동으로 다시 고름
+    public void releaseManualImage() {
+        this.imageFile = null;
+        this.imageAuthor = null;
+        this.imageLicense = null;
+        this.imageLicenseUrl = null;
+        this.imageWidth = null;
+        this.imageHeight = null;
+        this.imageSource = null;
+        this.imageStatus = ArtistImageStatus.PENDING;
+        this.imageCheckedAt = null;
+    }
+
+    public void releaseManualBanner() {
+        this.bannerFile = null;
+        this.bannerAuthor = null;
+        this.bannerLicense = null;
+        this.bannerLicenseUrl = null;
+        this.bannerSource = null;
+        this.bannerFocusY = DEFAULT_BANNER_FOCUS_Y;
+        this.bannerStatus = ArtistImageStatus.PENDING;
+        this.bannerCheckedAt = null;
+    }
+
     // 사진이 없거나 쓸 수 없는 라이선스일 때. 이전에 찾은 사진 정보는 함께 지운다.
     public void applyNoImage(String wikidataId, LocalDateTime checkedAt) {
         this.wikidataId = wikidataId;

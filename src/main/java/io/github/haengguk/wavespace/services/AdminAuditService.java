@@ -130,6 +130,10 @@ public class AdminAuditService {
                 yield new Target(type, id, job == null ? JOBS_PATH : JOBS_PATH + "#" + job,
                         job == null ? null : job.toString(), false);
             }
+            case ARTIST -> {
+                Object name = log.getDetails() == null ? null : log.getDetails().get("artistName");
+                yield new Target(type, id, "/admin/artists/" + id, name == null ? null : name.toString(), false);
+            }
             default -> {
                 ReportTarget content = contents.get(new TargetKey(type.reportTargetType(), id));
                 String label = content.title() != null ? content.title() : content.preview();

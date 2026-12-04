@@ -19,6 +19,10 @@ public class ArtistMediaResolver {
         this.fanartEnabled = properties.configured();
     }
 
+    public boolean fanartEnabled() {
+        return fanartEnabled;
+    }
+
     // 아티스트가 없거나 쓸 사진이 없으면 null
     public ArtistImageDto image(Artist artist) {
         if (artist == null) {
