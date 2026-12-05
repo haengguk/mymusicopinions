@@ -92,16 +92,18 @@ Dockerfile은 jar를 빌드 머신 구조로 컴파일하므로 QEMU에서 실�
 
 | 파일 | 역할 |
 | --- | --- |
-| `Dockerfile` | 비루트(uid 10001) 실행 이미지. 로컬 설정 파일은 `.dockerignore`로 제외 |
+| `Dockerfile` | 비루트(uid 10001) 실행 이미지. 로컬 설정 파일은 `.dockerignore`로 제외. `JAR_SOURCE=build`(기본, 이미지 안에서 Gradle 빌드) 또는 `prebuilt`(CI가 넘긴 `build/docker/app.jar`) |
 | `compose.prod.yaml` | 운영 Compose. `compose.local.yaml`과 합치지 않는다 |
 | `.env.example` | VM의 `.env.prod` 예제 |
 | `scripts/ops/deploy.sh` | 배포 직전 백업 → backend 교체 → 헬스체크 → 실패 시 이전 이미지로 롤백 |
 | `scripts/ops/backup-db.sh` | `pg_dump` → 검증 → age 암호화 → SHA-256 → 로컬 7일 보관 → R2 업로드·재검증 |
 | `scripts/ops/restore-check.sh` | 백업을 임시 컨테이너에 복원해 운영 이미지로 기동 확인 |
 | `scripts/ci/verify-image.sh` | CI·로컬에서 빈 DB로 이미지 검증 |
+| `scripts/ci/gradle-retry.sh` | CI의 의존성 단계. Maven Central 429·5xx·연결 오류만 최대 3회 재시도(60초, 120초 대기) |
+| `scripts/ci/check-env-keys.sh` | `.env.example`의 앱 변수가 `compose.prod.yaml` backend `environment:`에 모두 있는지 확인 |
 | `deploy/backup/*.example` | 백업 설정과 R2 자격 증명 예제 |
 | `deploy/systemd/wavespace-backup.*` | 매일 03:00 백업 타이머 |
-| `.github/workflows/backend.yml` | 테스트, main에서 ARM64 이미지 검증·발행 |
+| `.github/workflows/backend.yml` | 테스트, main에서 테스트를 통과한 jar로 ARM64 이미지 검증·발행 |
 | `.github/workflows/frontend.yml` | lint, Functions 테스트, build |
 
 ## 5. 환경 변수
@@ -128,6 +130,7 @@ VM의 `/opt/wavespace/.env.prod`(chmod 600)에 둔다. 예제는 `.env.example`�
 | `WIKIMEDIA_USER_AGENT` | `Wavespace/1.0 (https://wavespace.site)`. 비우면 사진 수집을 건너뛴다 |
 | `MUSICBRAINZ_USER_AGENT` | 같은 형식. 비우면 아티스트 MBID는 위키데이터 값만 쓴다 |
 | `LISTENBRAINZ_USER_AGENT` | 같은 형식. 비우면 아티스트 화면의 비슷한 아티스트를 수집하지 않는다 |
+| `FANART_API_KEY`, `FANART_CLIENT_KEY` | 선택. Fanart.tv 아티스트 사진·배경. 비상업 무료 키라 수익화하면 비운다. 비우면 위키미디어 사진만 쓴다 |
 | `KOPIS_SERVICE_KEY` | KOPIS 공연 정보 키. 비우면 공연 동기화를 건너뛴다. 발급 후 1년 만료, 3개월 안 쓰면 취소 |
 | `APP_CONCERT_SYNC_ENABLED` | `true`. 상시 실행 인스턴스 하나에서만 켠다. 매일 05:30 KST |
 | `APP_KOPIS_MIN_INTERVAL` | 기본 `1500ms`. KOPIS 방화벽 차단(HTTP 400)이 잦을 때만 늘린다(15절) |
@@ -188,6 +191,8 @@ git ls-files | grep -E '(^|/)(\.env|data/)|\.(dump|backup|age)$'
 ```
 
 `verify-image.sh`는 Linux 셸(CI, VM, WSL, 또는 Docker CLI 컨테이너)에서 실행한다. `bash`, `docker compose`, `unzip`이 필요하다.
+로컬은 기본값(`JAR_SOURCE=build`)으로 빌드한다. 로컬에서 만든 jar에는 Git에 없는 `application-local.properties`가 들어가므로
+`prebuilt`로 빌드하면 `verify-image.sh`가 실패한다. `prebuilt`는 그 파일이 없는 CI 체크아웃의 jar 전용이다.
 마지막 명령에서 `.env.example`을 제외한 결과가 나오면 배포 전에 추적을 해제한다.
 
 ## 7. VM 최초 준비
