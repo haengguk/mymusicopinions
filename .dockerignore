@@ -17,6 +17,8 @@ HELP.md
 README.md
 bin
 build
+# CI의 JAR_SOURCE=prebuilt 빌드용 jar만 허용
+!build/docker/app.jar
 data
 deploy
 docs
